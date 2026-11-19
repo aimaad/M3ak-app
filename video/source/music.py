@@ -14,7 +14,7 @@ mix = np.zeros(N)
 def energy(x):
     e = np.interp(x, [0, 12, 30, 60, 82, 98, 150, 172, 200, 214, 218], [.25, .55, .7, .8, .9, 1, 1, .9, .85, .5, .15])
     return e
-E = energy(t)
+E = energy(t * 218 / dur)
 # nappe (pad) : accords tenus, 3 voix, harmoniques douces
 pad = np.zeros(N)
 nbar = int(dur / (2 * bar)) + 2
