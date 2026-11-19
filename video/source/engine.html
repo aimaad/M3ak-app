@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>BIBIP — présentation</title>
+<style>
+@font-face{font-family:'Cairo';font-weight:400;src:url('../assets/fonts/Cairo_400Regular.ttf')}
+@font-face{font-family:'Cairo';font-weight:600;src:url('../assets/fonts/Cairo_600SemiBold.ttf')}
+@font-face{font-family:'Cairo';font-weight:700;src:url('../assets/fonts/Cairo_700Bold.ttf')}
+@font-face{font-family:'Cairo';font-weight:800;src:url('../assets/fonts/Cairo_800ExtraBold.ttf')}
+@font-face{font-family:'Cairo';font-weight:900;src:url('../assets/fonts/Cairo_900Black.ttf')}
+@font-face{font-family:'Montserrat';font-weight:600;src:url('../assets/fonts/Montserrat_600SemiBold.ttf')}
+@font-face{font-family:'Montserrat';font-weight:700;src:url('../assets/fonts/Montserrat_700Bold.ttf')}
+:root{--g:#202527;--g2:#2A3033;--g3:#343B3F;--o:#CA531D;--ol:#EC7A45;--m:#B4BABC;--ok:#3DDC97;--err:#F0657F;--warn:#F2C94C}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#141719;font-family:'Cairo',sans-serif;color:#fff}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;direction:rtl;background:radial-gradient(1300px 760px at 80% 18%,#2D353A 0%,#1C2124 55%,#131618 100%)}
+.orb{position:absolute;border-radius:50%;pointer-events:none}
+.grid{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1.4px,transparent 1.6px);background-size:46px 46px;opacity:.55}
+.scene{position:absolute;inset:0;opacity:0}
+.copy{position:absolute;right:120px;width:900px;text-align:right}
+.kicker{display:inline-flex;align-items:center;gap:12px;font-weight:800;font-size:30px;color:var(--ol);margin-bottom:20px}
+.kicker i{display:block;width:44px;height:4px;border-radius:2px;background:var(--o)}
+.h1{font-weight:900;font-size:74px;line-height:1.22;letter-spacing:0;text-wrap:balance}
+em{font-style:normal;color:var(--ol)}
+.lead{text-wrap:balance;font-weight:600;font-size:36px;line-height:1.5;color:#D5DADC;margin-top:22px}
+.chips{display:flex;flex-wrap:wrap;gap:16px;margin-top:34px;justify-content:flex-start}
+.chip{display:inline-flex;align-items:center;gap:14px;padding:13px 26px 13px 28px;border-radius:999px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);font-weight:700;font-size:34px;white-space:nowrap}
+.chip svg{width:34px;height:34px;flex:none}
+.chip.o{background:rgba(202,83,29,.2);border-color:rgba(236,122,69,.6)}
+.chip.ok{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:#BFF5DC}
+.chip.err{background:rgba(240,101,127,.16);border-color:rgba(240,101,127,.55);color:#FFD3DB}
+svg.ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.phone{zoom:.9;position:absolute;border-radius:64px;background:#0B0E10;padding:14px;box-shadow:0 50px 100px rgba(0,0,0,.6),0 0 0 2px #444C51 inset,0 0 0 1px #000}
+.screen{position:relative;width:100%;height:100%;border-radius:50px;overflow:hidden;background:#fff}
+.screen img.shot{position:absolute;left:0;top:0;width:100%;display:block}
+.glass{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);border-radius:28px}
+#brandmark{position:absolute;left:54px;top:36px;display:flex;align-items:center;gap:10px;direction:ltr;opacity:0}
+#brandmark span{font-family:'Montserrat';font-weight:600;font-size:30px;letter-spacing:-.5px}
+#sub{position:absolute;left:170px;right:170px;bottom:34px;text-align:center;opacity:0}
+#sub span{display:inline-block;padding:13px 34px;border-radius:20px;background:rgba(10,12,13,.76);font-weight:700;font-size:38px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#bar{position:absolute;left:0;bottom:0;height:6px;width:0;background:linear-gradient(90deg,var(--o),var(--ol))}
+.plate{display:inline-flex;direction:ltr;border:3px solid #fff;border-radius:12px;overflow:hidden;background:#fff;color:#111;font-weight:800;font-size:28px;font-family:'Montserrat','Cairo'}
+.plate b{padding:4px 14px;border-inline-end:3px solid #202527;font-weight:800}
+.plate b:last-child{border:0}
+</style></head>
+<body>
+<div id="stage">
+  <div class="grid"></div>
+  <div class="orb" id="orb1" style="width:1100px;height:1100px;left:-250px;top:-350px;background:radial-gradient(circle,rgba(202,83,29,.30),rgba(202,83,29,0) 62%)"></div>
+  <div class="orb" id="orb2" style="width:900px;height:900px;right:-200px;bottom:-420px;background:radial-gradient(circle,rgba(236,122,69,.20),rgba(236,122,69,0) 62%)"></div>
+  <div id="scenes"></div>
+  <div id="brandmark"><svg viewBox="-0.25 -7.3 124 124" width="44" height="44"><line x1="18" y1="8" x2="18" y2="92" stroke="#fff" stroke-width="13" stroke-linecap="round"/><circle cx="46" cy="64" r="26" fill="none" stroke="#fff" stroke-width="13"/><path d="M81.2 34.4 A46 46 0 0 1 81.2 93.6" fill="none" stroke="#CA531D" stroke-width="8" stroke-linecap="round"/><path d="M93.5 24.1 A62 62 0 0 1 93.5 103.9" fill="none" stroke="#CA531D" stroke-width="8" stroke-linecap="round"/></svg><span>bibip</span></div>
+  <div id="sub"><span></span></div>
+  <div id="bar"></div>
+</div>
+<script src="timeline.js"></script>
+<script src="car.js"></script>
+<script src="scenes.js"></script>
+<script src="core.js"></script>
+</body></html>
