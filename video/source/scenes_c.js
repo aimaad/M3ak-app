@@ -67,7 +67,7 @@ SCENES.chatCreate = {
     ];
     root._msgs = msgs;
     root.innerHTML = `${phone(232, 66, 440, 906, chatBuild(msgs))}
-    ${copy({ top: 170, kicker: 'جديد ✦', title: 'زيد طوموبيل… <em>بالدردشة</em>', lead: 'كتهضر، وهو كيمشي معاك خطوة بخطوة.', chips: [{ t: '1 · الكارط گريز', icon: 'file', cls: 'o' }, { t: '2 · تصويرة الطوموبيل', icon: 'camera', cls: 'o' }, { t: '3 · الثمن', icon: 'coin', cls: 'o' }, { t: 'بلا فورم · بلا تعقيد', icon: 'check', cls: 'ok' }] })}`;
+    ${copy({ top: 170, kicker: 'جديد ✦', title: 'زيد طوموبيل… <em>بالدردشة</em>', lead: 'كتهضر، وهو كيمشي معاك خطوة بخطوة.', chips: [{ t: '1 · الكارط گريز', icon: 'file', cls: 'o' }, { t: '2 · تصويرة الطوموبيل', icon: 'camera', cls: 'o' }, { t: '3 · الثمن', icon: 'coin', cls: 'o' }, { t: 'بلا استمارات · بلا تعقيد', icon: 'check', cls: 'ok' }] })}`;
   },
   update(root, t) { phoneIn($(root, '.phone'), t); copyAnim(root, t, .6, [5.0, 12.6, 17.0, 20.4]); chatUpdate(root, t, root._msgs); },
 };
