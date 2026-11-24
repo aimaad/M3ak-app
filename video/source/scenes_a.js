@@ -116,7 +116,7 @@ SCENES.fleet = {
 // ---------- 5. Ajout par scan de la carte grise ----------
 SCENES.scan = {
   build(root) {
-    const fields = [['الماركة', 'DACIA'], ['الموديل', 'LOGAN'], ['اللوحة', '8921 | ب | 14'], ['رقم الشاسي', 'UU1LSDAAH54321876'], ['الوقود', 'ديزل · 5 بلايص · 6 CV']];
+    const fields = [['الماركة', 'DACIA'], ['الموديل', 'LOGAN'], ['اللوحة', '8921 | ب‎ | 14'], ['رقم الشاسي', 'UU1LSDAAH54321876'], ['الوقود', 'ديزل']];
     const boxes = [[3.6, 8.5, 53, 7.5], [3.6, 30, 30, 7.5], [3.6, 11.5, 50, 8.5], [3.6, 38.8, 62, 7.5], [66, 38.8, 30, 7.5]];
     root.innerHTML = `
     <div id="cg" style="position:absolute;left:90px;top:330px;width:800px;height:509px;border-radius:26px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.55);border:3px solid #3B4349;transform-origin:center">
@@ -124,7 +124,7 @@ SCENES.scan = {
       ${boxes.map((b, i) => `<div class="bx" style="position:absolute;left:${b[0]}%;top:${[13, 29.5, 13.5, 40, 40][i]}%;width:${[55, 30, 36, 60, 30][i]}%;height:8%;border:3px solid var(--ol);border-radius:8px;background:rgba(236,122,69,.16);opacity:0"></div>`).join('')}
       <div id="beam" style="position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(180deg,rgba(236,122,69,0),rgba(236,122,69,.55),rgba(236,122,69,0))"></div>
     </div>
-    ${copy({ top: 90, kicker: 'إضافة طوموبيل', title: 'صوّر الكارط گريز… <em>وسالا</em>' })}
+    ${copy({ top: 90, kicker: 'إضافة طوموبيل', title: 'صوّر الكارط گريز… <em>وبركا</em>' })}
     <div id="form" class="glass" style="position:absolute;right:120px;top:330px;width:830px;padding:14px 34px;direction:rtl">${fields.map((f, i) => `<div class="fr" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;${i ? 'border-top:1px solid rgba(255,255,255,.1)' : ''}"><span style="color:var(--m);font-weight:600;font-size:30px">${f[0]}</span><span class="fv" data-v="${f[1]}" style="font-weight:800;font-size:34px;direction:ltr;display:flex;gap:14px;align-items:center"><span class="ck" style="color:var(--ok);opacity:0">${IC('check', 32)}</span><span class="tx"></span></span></div>`).join('')}</div>
     <div id="dup" class="chip ok" style="position:absolute;right:120px;top:790px;opacity:0">${IC('shield')}<span>كيعلمك إلا كانت الطوموبيل ديجا كاينة</span></div>`;
   },
@@ -145,7 +145,7 @@ SCENES.rentals = {
     root.innerHTML = `${phone(232, 66, 440, 906, `<img class="shot" src="${shot('newrental')}"><img class="shot" id="r2" src="${shot('rentals')}" style="opacity:0"><img class="shot" id="r3" src="${shot('calendar')}" style="opacity:0">`)}
     ${copy({ top: 90, kicker: 'الكراء… بسهولة', title: 'الكراء ف <em>دقيقة</em>', chips: [] })}
     <div id="steps" style="position:absolute;right:120px;top:330px;width:900px;display:flex;flex-direction:column;gap:16px">
-      ${[['1', 'كتختار الكليان والطوموبيل والتواريخ', 'BIBIP كيوريك غير الطوموبيلات الفارغة', 'key'], ['2', 'الثمن والضمانة كيتحسبو بوحدهم', 'بلا آلة حاسبة وبلا غلط', 'coin'], ['3', 'الروزنامة: شكون يخرج وشكون يرجع', 'كلشي ف نظرة وحدة', 'cal']].map((s) => `<div class="st glass" style="display:flex;align-items:center;gap:24px;padding:16px 26px"><div class="num" style="width:62px;height:62px;border-radius:50%;background:var(--o);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:38px;flex:none">${s[0]}</div><div style="flex:1"><div style="font-weight:800;font-size:33px;line-height:1.3">${s[1]}</div><div style="font-weight:600;font-size:26px;color:var(--m)">${s[2]}</div></div><span style="color:var(--ol)">${IC(s[3], 48)}</span></div>`).join('')}
+      ${[['1', 'كتختار الكليان والطوموبيل والتواريخ', 'BIBIP كيوريك غير الطوموبيلات الفارغة', 'key'], ['2', 'الثمن والضمانة كيتحسبو بوحدهم', 'بلا آلة حاسبة وبلا غلط', 'coin'], ['3', 'التقويم: شكون يخرج وشكون يرجع', 'كلشي ف نظرة وحدة', 'cal']].map((s) => `<div class="st glass" style="display:flex;align-items:center;gap:24px;padding:16px 26px"><div class="num" style="width:62px;height:62px;border-radius:50%;background:var(--o);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:38px;flex:none">${s[0]}</div><div style="flex:1"><div style="font-weight:800;font-size:33px;line-height:1.3">${s[1]}</div><div style="font-weight:600;font-size:26px;color:var(--m)">${s[2]}</div></div><span style="color:var(--ol)">${IC(s[3], 48)}</span></div>`).join('')}
     </div>`;
   },
   update(root, t) {

@@ -89,7 +89,7 @@ SCENES.alerts = {
 // ---------- 13. Sécurité, rôles, traçabilité ----------
 SCENES.security = {
   build(root) {
-    const cards = [['shield', 'كل وكالة… <em>داتا ديالها</em>', 'ما كيشوف حد معلومات وكالة أخرى'], ['users', 'صلاحيات واضحة', 'المالك · المسؤول · الموظف'], ['clip', 'سجل ديال كل عملية', 'شكون دار شنو، ومتى'], ['wifioff', 'خدّام بلا أنترنيت', 'الفحص كيتصيفط ملي كيرجع الخط']];
+    const cards = [['shield', 'كل وكالة… <em>معلومات ديالها</em>', 'ما كيشوف حد معلومات وكالة أخرى'], ['users', 'صلاحيات واضحة', 'المالك · المسؤول · الموظف'], ['clip', 'سجل ديال كل عملية', 'شكون دار شنو، ومتى'], ['wifioff', 'خدّام بلا أنترنيت', 'الفحص كيتصيفط ملي كيرجع الخط']];
     root.innerHTML = `${copy({ top: 70, kicker: 'الأمان والثقة', title: 'معلومات الكليان… <em>ف أمان</em>' })}
     ${cards.map((c, i) => `<div class="sc glass" style="position:absolute;right:${i % 2 ? 130 + 880 : 130}px;top:${i < 2 ? 380 : 640}px;width:840px;height:220px;padding:28px 34px;display:flex;gap:30px;align-items:center"><div style="width:110px;height:110px;border-radius:30px;background:rgba(202,83,29,.22);display:flex;align-items:center;justify-content:center;color:var(--ol);flex:none">${IC(c[0], 62)}</div><div><div style="font-weight:900;font-size:44px;line-height:1.2">${c[1]}</div><div style="font-weight:600;font-size:30px;color:#D5DADC;margin-top:8px">${c[2]}</div></div></div>`).join('')}`;
   },
