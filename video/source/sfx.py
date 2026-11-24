@@ -12,14 +12,14 @@ total = acc
 # Chaque bip tombe au moment où une des deux ondes oranges du logo commence à se dessiner
 # (1re onde à 55 % de l'animation du logo, 2e onde à 70 %, voir drawLogo dans scenes_a.js).
 # (scène, début de l'animation du logo en s, durée de l'animation) : accroche et logo final.
-events = [('hook', 11.7, 1.4), ('cta', 0.2, 1.3)]
+events = [('hook', 13.6, 1.4), ('cta', 0.2, 1.3)]
 N = int(total * SR); mix = np.zeros(N)
 def env(x, a, d): return np.minimum(1, x / a) * np.exp(-x / d)
 for sc, t0, d in events:
     for frac in (0.55, 0.70):
         i0 = int((start[sc] + t0 + frac * d) * SR); i1 = min(N, i0 + int(.35 * SR))
         x = np.arange(i1 - i0) / SR; mix[i0:i1] += env(x, .004, .12) * np.sin(2 * np.pi * 1318.5 * x)
-mix = mix / (np.max(np.abs(mix)) + 1e-9) * .5
+mix = mix / (np.max(np.abs(mix)) + 1e-9) * .4
 st = (np.stack([mix, np.roll(mix, int(.0006 * SR))], axis=1) * 32767).astype('<i2')
 with wave.open(out, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(st.tobytes())
 print('ok', out, round(total, 1), 's')

@@ -64,12 +64,12 @@ SCENES.hook = {
     <div id="hlogo" style="position:absolute;left:0;right:0;top:420px;display:flex;justify-content:center;align-items:center;gap:36px;direction:ltr;opacity:0">${LOGO(230)}<span style="font-family:Montserrat;font-weight:600;font-size:170px;letter-spacing:-4px">bibip</span></div>`;
   },
   update(root, t) {
-    const qs = $$(root, '.qc'); const times = [0.7, 3.6, 6.9];
-    const out = P(t, 10.1, 0.6);
+    const qs = $$(root, '.qc'); const times = [1.6, 6.2, 9.0];
+    const out = P(t, 11.3, 0.6);
     qs.forEach((q, i) => { const p = ap(q, t, times[i], .7, { x: 140, y: 0 }); q.style.opacity = p * (1 - out); q.style.transform += ` translateY(${-out * 40}px)`; });
-    const car = $(root, '#hcar'); car.style.opacity = P(t, 1.0, 1.2) * 0.22 * (1 - out); car.style.transform = `translateY(${floatY(t, 6)}px) scale(${1 + P(t, 0, 14) * .05})`;
-    const who = $(root, '#hwho'); who.style.opacity = P(t, 10.4, .5) * (1 - P(t, 12.0, .4)); who.style.transform = `translateY(${(1 - EO(P(t, 10.4, .6))) * 30}px)`;
-    const lg = $(root, '#hlogo'); lg.style.opacity = P(t, 11.7, .3); lg.style.transform = `scale(${.9 + .1 * EO(P(t, 11.7, 1.0))})`; drawLogo(lg, P(t, 11.7, 1.4), t);
+    const car = $(root, '#hcar'); car.style.opacity = P(t, 1.0, 1.2) * 0.22 * (1 - out); car.style.transform = `translateY(${floatY(t, 6)}px) scale(${1 + P(t, 0, 16) * .05})`;
+    const who = $(root, '#hwho'); who.style.opacity = P(t, 12.3, .5) * (1 - P(t, 13.6, .3)); who.style.transform = `translateY(${(1 - EO(P(t, 12.3, .6))) * 30}px)`;
+    const lg = $(root, '#hlogo'); lg.style.opacity = P(t, 13.6, .3); lg.style.transform = `scale(${.9 + .1 * EO(P(t, 13.6, 1.0))})`; drawLogo(lg, P(t, 13.6, 1.4), t);
   },
 };
 
@@ -84,8 +84,8 @@ SCENES.brand = {
   },
   update(root, t) {
     const l = $(root, '#bl'); l.style.opacity = P(t, .3, .4); l.style.transform = `scale(${.92 + .08 * EO(P(t, .3, 1.1))}) translateY(${floatY(t, 6)}px)`; drawLogo(l, P(t, .3, 1.5), t);
-    copyAnim(root, t, 1.2, [3.2, 4.2, 5.2, 6.2, 7.2, 8.2]);
-    $$(root, '[data-b]').forEach((b, i) => pop(b, t, 9.4 + i * 0.9, .5));
+    copyAnim(root, t, 2.2, [9.0, 9.8, 10.6, 11.4, 12.2, 13.0]);
+    $$(root, '[data-b]').forEach((b, i) => pop(b, t, 14.7 + i * 2.3, .5));
   },
 };
 

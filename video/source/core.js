@@ -15,6 +15,7 @@
     s.def.build(root, s);
     // fenêtres de sous-titres : proportionnelles à la longueur de chaque phrase
     const pad = 0.55, avail = s.dur - pad - 0.6; const lens = s.phrases.map((p) => p.length); const sum = lens.reduce((a, b) => a + b, 0);
+    if (s.win) { s.windows = s.phrases.map((p, i) => ({ a: s.win[i][0], b: s.win[i][1], text: p })); return; }
     let c = pad; s.windows = s.phrases.map((p, i) => { const d = avail * lens[i] / sum; const w = { a: c, b: c + d, text: p }; c += d; return w; });
   });
 
@@ -44,6 +45,7 @@
       sub.style.opacity = Math.min(fi, fo); sub.style.transform = `translateY(${(1 - fi) * 14}px)`;
     } else sub.style.opacity = 0;
     bar.style.width = (t / TOTAL * 100) + '%';
+    document.getElementById('fade').style.opacity = Math.max(1 - t / 0.7, 0, 1 - (TOTAL - t) / 1.2);
     // orbes : lent mouvement
     document.getElementById('orb1').style.transform = `translate(${Math.sin(t / 7) * 60}px,${Math.cos(t / 9) * 40}px)`;
     document.getElementById('orb2').style.transform = `translate(${Math.cos(t / 8) * 50}px,${Math.sin(t / 6) * 40}px)`;
