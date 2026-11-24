@@ -1,4 +1,4 @@
-# Son « bi-bip » joué quand le logo apparaît. Plus de musique de fond : seulement ce petit son (et plus tard la voix).
+# Son « bi-bip » de la marque joué quand le logo apparaît. Plus de musique de fond : seulement ce petit son (et plus tard la voix).
 # Usage : python3 sfx.py [sortie.wav]   — les instants sont calculés depuis timeline.json.
 import sys, json, wave, numpy as np
 SR = 44100
@@ -8,25 +8,16 @@ start, acc = {}, 0.0
 for s in tl['scenes']:
     start[s['id']] = acc; acc += s['dur']
 total = acc
-# (scène, décalage en secondes, volume) : grand logo du début, logo de la présentation, logo final
-events = [('hook', 11.7, 1.0), ('brand', 0.3, 0.8), ('cta', 0.2, 1.0)]
+# Son d'identité de la marque, identique à la version d'origine : deux bips purs de 1318,5 Hz (mi aigu),
+# 0,35 s chacun, espacés de 0,28 s. Joué à l'apparition du grand logo (accroche) et du logo final.
+events = [('hook', 11.9), ('cta', 0.2)]
 N = int(total * SR); mix = np.zeros(N)
-def tone(f, d, amp):
-    x = np.arange(int(d * SR)) / SR
-    env = np.minimum(1, x / 0.006) * np.exp(-x / (d * 0.32))
-    return env * amp * (np.sin(2 * np.pi * f * x) + .28 * np.sin(2 * np.pi * 2 * f * x) + .1 * np.sin(2 * np.pi * 3 * f * x))
-def bibip():
-    n = int(1.4 * SR); y = np.zeros(n)
-    a = tone(1046.5, .16, .55); y[:len(a)] += a                 # « bi »
-    b = tone(1568.0, .34, .62); i = int(.17 * SR); y[i:i + len(b)] += b   # « bip » plus haut
-    for k, g in ((1, .32), (2, .18), (3, .09)):                     # petit écho
-        j = int(k * .21 * SR); y[j:] += y[:n - j] * g
-    return y
-snd = bibip()
-for sc, off, vol in events:
-    i = int((start[sc] + off) * SR); seg = snd[:max(0, min(len(snd), N - i))]
-    mix[i:i + len(seg)] += seg * vol
-mix = mix / (np.max(np.abs(mix)) + 1e-9) * .6
+def env(x, a, d): return np.minimum(1, x / a) * np.exp(-x / d)
+for sc, off in events:
+    for gap in (0.0, 0.28):
+        i0 = int((start[sc] + off + gap) * SR); i1 = min(N, i0 + int(.35 * SR))
+        x = np.arange(i1 - i0) / SR; mix[i0:i1] += env(x, .004, .12) * np.sin(2 * np.pi * 1318.5 * x)
+mix = mix / (np.max(np.abs(mix)) + 1e-9) * .5
 st = (np.stack([mix, np.roll(mix, int(.0006 * SR))], axis=1) * 32767).astype('<i2')
 with wave.open(out, 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(st.tobytes())
 print('ok', out, round(total, 1), 's')
