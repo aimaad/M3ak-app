@@ -4581,7 +4581,13 @@
     "next": "Continuer vers l'intérieur",
     "offlineQueued": "{{count}} photo(s) seront envoyées dès le retour du réseau",
     "starting": "Préparation…",
-    "errorStart": "Impossible de démarrer l'inspection"
+    "errorStart": "Impossible de démarrer l'inspection",
+    "pending": "{{count}} photo(s) en attente d'envoi",
+    "blocked": "{{count}} photo(s) à renvoyer : vérifiez la connexion",
+    "retakeReason": "Photo refusée : {{reason}}. Reprenez-la.",
+    "captureError": "La photo n'a pas pu être enregistrée. Réessayez.",
+    "waitUpload": "Envoi des photos en cours…",
+    "sensorsOff": "Le capteur de mouvement n'est pas disponible : mode manuel."
   },
   "inspectionInterior": {
     "title": "Intérieur et équipements",
@@ -4643,6 +4649,27 @@
       "leger": "Léger",
       "modere": "Modéré",
       "grave": "Grave"
+    },
+    "closeupRequired": "Gros plan requis",
+    "addCloseup": "Prendre le gros plan",
+    "closeupDone": "Gros plan enregistré ✓",
+    "closeupsMissing": "Prenez le gros plan de chaque dommage confirmé avant de valider.",
+    "uploadPending": "Envoi des photos en cours : patientez avant de valider."
+  },
+  "inspectionWheels": {
+    "title": "Les roues",
+    "crouch": "Baissez-vous : cadrez la jante et le pneu dans le cadre du bas.",
+    "wheels": {
+      "jante_avant_droit": "Roue avant droite",
+      "jante_avant_gauche": "Roue avant gauche",
+      "jante_arriere_droit": "Roue arrière droite",
+      "jante_arriere_gauche": "Roue arrière gauche"
     }
+  },
+  "inspectionCloseup": {
+    "title": "Gros plan du dommage",
+    "intro": "Gros plan : {{damage}}",
+    "hint": "Approchez-vous (environ 30 cm) et centrez le dommage dans le cadre.",
+    "where": "Où ?"
   }
 }

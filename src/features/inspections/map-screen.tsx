@@ -1,6 +1,6 @@
 // Carte des dommages : l'IA PROPOSE, l'humain DÉCIDE (confirmer, ou écarter avec une raison), puis « Valider l'état ».
 // Aucun montant n'est affiché ici : un employé ne voit jamais de prix.
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { useLanguage } from '@/i18n/use-language';
 
 import { decideFinding, getInspectionReadings, listFindings, listVehicleDamages, validateState, type FindingV2, type VehicleDamageV2 } from './v2-api';
 import { getSupabase } from '@/lib/supabase';
+import { useEvidenceSync } from './use-evidence-sync';
 
 type Props = { inspectionId: string; type: string };
 
@@ -25,10 +26,12 @@ export function MapScreen({ inspectionId, type }: Props) {
   const [reason, setReason] = useState('');
   const [validating, setValidating] = useState(false);
   const [error, setError] = useState(false);
+  const [agencyId, setAgencyId] = useState('');
 
   const load = useCallback(async () => {
     try {
-      const { data } = await getSupabase().from('inspections').select('vehicle_id').eq('id', inspectionId).single();
+      const { data } = await getSupabase().from('inspections').select('vehicle_id, agency_id').eq('id', inspectionId).single();
+      setAgencyId((data as { agency_id: string }).agency_id);
       const [f, r, k] = await Promise.all([listFindings(inspectionId), getInspectionReadings(inspectionId), listVehicleDamages((data as { vehicle_id: string }).vehicle_id)]);
       setFindings(f);
       setReadings(r);
@@ -38,11 +41,15 @@ export function MapScreen({ inspectionId, type }: Props) {
     }
   }, [inspectionId]);
 
+  // Lecture asynchrone du serveur au premier affichage ; puis à chaque retour sur l'écran (après un gros plan).
   useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  const { pending: uploading } = useEvidenceSync(inspectionId, load);
 
   const label = (prefix: string, value: string) => { const key = `${prefix}.${value}`; const text = t(key); return text === key ? value : text; };
   const fresh = findings.filter((f) => !f.matchesDamageId);
   const pending = fresh.filter((f) => f.decision === 'propose');
+  const missingCloseups = fresh.filter((f) => f.decision === 'confirme' && !f.closeupPhotoId);
 
   async function decide(id: string, decision: 'confirme' | 'ecarte', why?: string) {
     try {
@@ -96,6 +103,10 @@ export function MapScreen({ inspectionId, type }: Props) {
               </View>
             ) : null}
             {f.decision !== 'propose' ? <ThemedText type="small">{f.decision === 'confirme' ? t('inspectionMap.confirm') : t('inspectionMap.dismiss')} ✓</ThemedText> : null}
+            {f.decision === 'confirme' && !f.closeupPhotoId ? (
+              <Button variant="secondary" icon="camera-outline" label={t('inspectionMap.addCloseup')} onPress={() => router.push({ pathname: '/inspection/gros-plan', params: { inspectionId, agencyId, findingId: f.id } })} />
+            ) : null}
+            {f.decision === 'confirme' && f.closeupPhotoId ? <ThemedText type="small">{t('inspectionMap.closeupDone')}</ThemedText> : null}
           </View>
         ))}
 
@@ -110,8 +121,10 @@ export function MapScreen({ inspectionId, type }: Props) {
         </View>
 
         {pending.length ? <ThemedText type="small">{t('inspectionMap.pending')}</ThemedText> : null}
+        {!pending.length && missingCloseups.length ? <ThemedText type="small">{t('inspectionMap.closeupsMissing')}</ThemedText> : null}
+        {uploading > 0 ? <ThemedText type="small">{t('inspectionTour.pending', { count: uploading })} · {t('inspectionMap.uploadPending')}</ThemedText> : null}
         {error ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionMap.validateError')}</ThemedText> : null}
-        <Button label={t('inspectionMap.validate')} loading={validating} loadingLabel={t('inspectionMap.validating')} disabled={pending.length > 0} onPress={() => void validate()} />
+        <Button label={t('inspectionMap.validate')} loading={validating} loadingLabel={t('inspectionMap.validating')} disabled={pending.length > 0 || missingCloseups.length > 0 || uploading > 0} onPress={() => void validate()} />
         {type === 'depart' ? <ThemedText type="small">{t('inspectionMap.footer')}</ThemedText> : null}
       </ScrollView>
     </SafeAreaView>

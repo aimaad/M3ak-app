@@ -1,8 +1,7 @@
 // Intérieur et équipements : 4 photos guidées (tableau de bord, sièges avant/arrière, coffre) + relevés, puis analyse.
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FormField, Segmented } from '@/components/form';
@@ -10,18 +9,16 @@ import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 
 import { ANGLE_OF_INTERIOR, INTERIOR_SHOTS } from '../../../supabase/functions/_shared/inspection-v2';
-import { prepareEvidence, uploadEvidence, validateEvidence } from './evidence';
-import { analyseInspection, listPhotosV2, nextSeq, saveReadings, setManualMode } from './v2-api';
+import { ShotSequence } from './shot-sequence';
+import { useEvidenceSync } from './use-evidence-sync';
+import { analyseInspection, saveReadings, setManualMode } from './v2-api';
 
 type Props = { inspectionId: string; agencyId: string; type: string };
 
 export function InteriorScreen({ inspectionId, agencyId, type }: Props) {
   const { t } = useLanguage();
-  const [permission, requestPermission] = useCameraPermissions();
-  const cameraRef = useRef<CameraView>(null);
-  const [index, setIndex] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
+  const [shooting, setShooting] = useState(true);
+  const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
   const [km, setKm] = useState('');
   const [fuel, setFuel] = useState<string | null>(null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
@@ -30,36 +27,13 @@ export function InteriorScreen({ inspectionId, agencyId, type }: Props) {
   const [analysing, setAnalysing] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const shot = INTERIOR_SHOTS[index];
-  const shooting = index < INTERIOR_SHOTS.length;
-
-  async function takeShot() {
-    if (!cameraRef.current || busy) return;
-    setBusy(true);
-    setProblem('');
-    try {
-      const picture = await cameraRef.current.takePictureAsync({ quality: 0.9 });
-      const prepared = await prepareEvidence(picture.uri, 'interior');
-      const angle = ANGLE_OF_INTERIOR[shot];
-      const seq = nextSeq(await listPhotosV2(inspectionId), angle);
-      const photoId = await uploadEvidence({ agencyId, inspectionId, angle, kind: 'interior', seq, prepared });
-      const verdict = await validateEvidence(photoId);
-      if (!verdict.aiAvailable) void setManualMode(inspectionId);
-      if (verdict.validation === 'refusee') setProblem(t('inspectionInterior.retake', { reason: t(`inspectionTour.reasons.${verdict.reasons[0] ?? 'blurry'}`) }));
-      else setIndex((i) => i + 1);
-    } catch {
-      setProblem(t('inspectionTour.offlineQueued', { count: 1 }));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function analyse(manual: boolean) {
     const kmValue = Number(km);
     if (!km || Number.isNaN(kmValue)) { setShowError(true); return; }
     setAnalysing(true);
     setFailed(false);
     try {
+      await syncNow();
       await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, smokeOdor: smoke === null ? null : smoke === 'oui' });
       if (manual) await setManualMode(inspectionId);
       else {
@@ -73,34 +47,17 @@ export function InteriorScreen({ inspectionId, agencyId, type }: Props) {
     }
   }
 
-  if (!permission) return <ActivityIndicator style={{ flex: 1 }} />;
-  if (shooting && !permission.granted) {
-    return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-4 bg-background px-8">
-        <ThemedText className="text-center">{t('inspectionTour.permission')}</ThemedText>
-        <Button label={t('inspectionTour.grant')} onPress={requestPermission} />
-      </SafeAreaView>
-    );
-  }
-
   if (shooting) {
     return (
-      <View className="flex-1 bg-black">
-        <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" />
-        <SafeAreaView className="absolute inset-0 justify-between" pointerEvents="box-none">
-          <View className="gap-1 px-5 pt-2">
-            <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('inspectionInterior.title')}</ThemedText>
-            <ThemedText type="small" style={{ color: '#fff' }}>{t('inspectionInterior.remaining', { count: INTERIOR_SHOTS.length - index })}</ThemedText>
-          </View>
-          <View className="items-center gap-3 px-6 pb-6">
-            <ThemedText type="smallBold" className="text-center" style={{ color: '#fff' }}>{t('inspectionInterior.shotsIntro', { shot: t(`inspectionInterior.shots.${shot}`) })}</ThemedText>
-            {problem ? <ThemedText type="small" className="text-center" style={{ color: '#F5A623' }}>{problem}</ThemedText> : null}
-            <Pressable disabled={busy} onPress={() => void takeShot()} accessibilityLabel={t('inspectionInterior.shoot')} className="h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-white/30">
-              {busy ? <ActivityIndicator color="#fff" /> : null}
-            </Pressable>
-          </View>
-        </SafeAreaView>
-      </View>
+      <ShotSequence
+        agencyId={agencyId}
+        inspectionId={inspectionId}
+        evidenceKind="interior"
+        frame={{ kind: 'wide' }}
+        title={t('inspectionInterior.title')}
+        shots={INTERIOR_SHOTS.map((shot) => ({ key: shot, angle: ANGLE_OF_INTERIOR[shot], label: t('inspectionInterior.shotsIntro', { shot: t(`inspectionInterior.shots.${shot}`) }) }))}
+        onDone={() => setShooting(false)}
+      />
     );
   }
 
@@ -129,7 +86,9 @@ export function InteriorScreen({ inspectionId, agencyId, type }: Props) {
         />
         <ThemedText type="small">{t('inspectionInterior.smokeNote')}</ThemedText>
         {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionInterior.analyseFailed')}</ThemedText> : null}
-        <Button label={t('inspectionInterior.analyse')} loading={analysing} loadingLabel={t('inspectionInterior.analysing')} onPress={() => void analyse(false)} />
+        {pending > 0 ? <ThemedText type="small">{t('inspectionTour.pending', { count: pending })} · {t('inspectionTour.waitUpload')}</ThemedText> : null}
+        {blocked > 0 ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionTour.blocked', { count: blocked })}</ThemedText> : null}
+        <Button label={t('inspectionInterior.analyse')} loading={analysing} loadingLabel={t('inspectionInterior.analysing')} disabled={pending > 0} onPress={() => void analyse(false)} />
         {failed ? <Button variant="secondary" label={t('inspectionInterior.manualContinue')} onPress={() => void analyse(true)} /> : null}
       </ScrollView>
     </SafeAreaView>
