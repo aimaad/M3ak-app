@@ -91,6 +91,11 @@ export default function ReservationCreeeScreen() {
   const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   const dayTime = (iso: string) => `${day(iso)} ${new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })}`;
 
+  // « Commencer » (ligne de l'étape en cours) et « Continuer » ouvrent le même endroit : le dossier de la réservation, à l'étape en cours.
+  function openRental() {
+    router.replace(`/locations/${rental!.id}`);
+  }
+
   async function sendConfirmation() {
     const lang = messageLanguage(customer.languePreferee, language);
     const message = confirmationMessage({
@@ -160,7 +165,13 @@ export default function ReservationCreeeScreen() {
               {steps.map((step, index) => {
                 const first = step.key === currentKey;
                 return (
-                  <View key={step.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: index < steps.length - 1 ? 1 : 0, borderBottomColor: Brand.borderOnDark }}>
+                  <Pressable
+                    key={step.key}
+                    onPress={openRental}
+                    disabled={!first}
+                    accessibilityRole={first ? 'button' : undefined}
+                    accessibilityLabel={first ? `${t('locations.booking.success.begin')} · ${t(`locations.booking.success.steps.${step.key}.title`)}` : undefined}
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: index < steps.length - 1 ? 1 : 0, borderBottomColor: Brand.borderOnDark }}>
                     <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: first ? Brand.orange : Brand.borderOnDark, alignItems: 'center', justifyContent: 'center' }}>
                       <HText weight="bold" size={13} color={first ? Brand.white : Brand.mutedOnDark}>
                         {String(index + 1)}
@@ -179,7 +190,7 @@ export default function ReservationCreeeScreen() {
                         {t('locations.booking.success.begin')}
                       </HText>
                     ) : null}
-                  </View>
+                  </Pressable>
                 );
               })}
             </View>
@@ -187,7 +198,7 @@ export default function ReservationCreeeScreen() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
-          <Pressable onPress={() => router.replace(`/locations/${rental.id}`)} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.success.continue')} ${t(`locations.booking.success.steps.${currentKey}.title`)}`} style={{ minHeight: 54, borderRadius: 27, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
+          <Pressable onPress={openRental} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.success.continue')} ${t(`locations.booking.success.steps.${currentKey}.title`)}`} style={{ minHeight: 54, borderRadius: 27, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
             <HText weight="bold" size={15} color={Brand.white} numberOfLines={1}>
               {`${t('locations.booking.success.continue')} · ${t(`locations.booking.success.steps.${currentKey}.title`)}`}
             </HText>
