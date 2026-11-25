@@ -140,7 +140,7 @@ export function useRecordDeparture() {
       rentalId: string;
       contractId: string;
       kmDepart: number;
-      carburantDepart: number;
+      carburantDepart: number | null;
       input: DepartContractInput;
     }) => recordDeparture(rentalId, contractId, kmDepart, carburantDepart, input),
     onSuccess: (_void, variables) => {

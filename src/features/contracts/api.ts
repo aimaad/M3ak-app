@@ -256,7 +256,7 @@ export async function recordDeparture(
   rentalId: string,
   contractId: string,
   kmDepart: number,
-  carburantDepart: number,
+  carburantDepart: number | null,
   input: DepartContractInput
 ): Promise<void> {
   const { error } = await getSupabase().rpc('start_rental_with_contract', {

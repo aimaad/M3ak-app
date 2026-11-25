@@ -466,17 +466,18 @@ $$;
 revoke all on function public.set_deposit_received(uuid, boolean) from public;
 grant execute on function public.set_deposit_received(uuid, boolean) to authenticated;
 
--- ------------------------------------------------------------------ 7. empreinte (SHA-256) du contrat signé : posée une fois, jamais modifiée
+-- ------------------------------------------------------------------ 7. empreinte (SHA-256) du contrat signé : posée une fois (avec le fichier scellé), jamais modifiée
 alter table public.contracts
   add column if not exists pdf_sha256 text check (pdf_sha256 is null or pdf_sha256 ~ '^[0-9a-f]{64}$'),
-  add column if not exists pdf_sealed_at timestamptz;
+  add column if not exists pdf_sealed_at timestamptz,
+  add column if not exists pdf_sealed_path text;
 
 create or replace function public.contracts_seal_guard()
 returns trigger
 language plpgsql
 as $$
 begin
-  if OLD.pdf_sha256 is not null and (NEW.pdf_sha256 is distinct from OLD.pdf_sha256 or NEW.pdf_sealed_at is distinct from OLD.pdf_sealed_at) then
+  if OLD.pdf_sha256 is not null and (NEW.pdf_sha256 is distinct from OLD.pdf_sha256 or NEW.pdf_sealed_at is distinct from OLD.pdf_sealed_at or NEW.pdf_sealed_path is distinct from OLD.pdf_sealed_path) then
     raise exception 'contract_seal_immutable';
   end if;
   if NEW.pdf_sha256 is not null and OLD.pdf_sha256 is null then NEW.pdf_sealed_at := now(); end if;
