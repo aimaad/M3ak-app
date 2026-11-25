@@ -4699,5 +4699,175 @@
       "brulure": "Brûlure",
       "piece_manquante": "Pièce manquante"
     }
+  },
+  "departure": {
+    "title": "Départ",
+    "steps": {
+      "documents": "Documents",
+      "etat": "État",
+      "signature": "Signature"
+    },
+    "documents": {
+      "title": "Vérifiez les originaux",
+      "drivesHimself": "Conduit lui-même",
+      "driver": "Conducteur",
+      "valid": "valide jusqu'en {{date}}",
+      "expiryUnknown": "Date d'expiration inconnue",
+      "expired": "Expiré le {{date}}",
+      "scan": "Scanner le permis",
+      "enterDate": "Saisir la date",
+      "dateTitle": "Date d'expiration",
+      "dateSave": "Enregistrer",
+      "noDocuments": "Aucune pièce enregistrée",
+      "openCustomer": "Ouvrir la fiche",
+      "original": "J'ai vu les originaux, ils correspondent au client",
+      "originalNote": "La photo et la lecture par l'IA ne remplacent pas l'original.",
+      "confirmedBy": "Vérifié par {{name}} le {{date}}",
+      "managerOnly": "Seul un responsable peut confirmer cette vérification.",
+      "fixFirst": "Corrigez d'abord les documents bloquants.",
+      "continue": "Continuer",
+      "dateError": "Impossible d'enregistrer la date.",
+      "confirmError": "Impossible d'enregistrer la vérification."
+    },
+    "etat": {
+      "title": "État de la voiture",
+      "intro": "Photographiez la voiture avant de remettre les clés : c'est la preuve de son état au départ.",
+      "firstInspection": "Première inspection de cette voiture : elle sert de référence.",
+      "start": "Commencer l'inspection",
+      "resume": "Reprendre l'inspection",
+      "validated": "État validé",
+      "validatedNote": "L'inspection est faite. Le client la signera avec le contrat.",
+      "mandatory": "L'inspection est obligatoire pour cette agence.",
+      "skipLink": "Passer l'inspection",
+      "skipTitle": "Passer l'inspection ?",
+      "skipWarning": "Sans inspection au départ, BIBIP ne pourra pas prouver qu'un dommage vient de ce client.",
+      "skipReasonLabel": "Raison (obligatoire)",
+      "reasons": {
+        "client_presse": "Client pressé",
+        "deja_inspectee": "Voiture déjà inspectée aujourd'hui",
+        "autre": "Autre"
+      },
+      "reasonText": "Précisez la raison",
+      "skipConfirm": "Passer l'inspection",
+      "skipError": "Impossible de passer l'inspection.",
+      "dashboardTitle": "Au minimum : le tableau de bord",
+      "dashboardNote": "Même sans inspection, relevez le kilométrage et photographiez le tableau de bord (5 s).",
+      "km": "Kilométrage",
+      "fuel": "Carburant (huitièmes)",
+      "dashboardPhoto": "Photographier le tableau de bord",
+      "dashboardDone": "Tableau de bord photographié ✓",
+      "saveContinue": "Enregistrer",
+      "skippedSummary": "Inspection passée · {{reason}}",
+      "undoSkip": "Faire l'inspection finalement",
+      "kmRequired": "Indiquez le kilométrage",
+      "continue": "Continuer"
+    },
+    "signature": {
+      "titleOwner": "Paiement et signature",
+      "titleEmployee": "Caution et signature",
+      "contract": "Contrat de location",
+      "contractNote": "Rempli automatiquement · km et carburant inclus",
+      "preview": "Aperçu",
+      "collectNow": "À encaisser maintenant",
+      "pay": {
+        "tout": "Tout",
+        "acompte": "Acompte",
+        "plus_tard": "Plus tard"
+      },
+      "methods": {
+        "especes": "Espèces",
+        "carte": "Carte",
+        "virement": "Virement",
+        "cheque": "Chèque"
+      },
+      "record": "Encaisser {{amount}}",
+      "collected": "Encaissé ✓",
+      "collectError": "Impossible d'enregistrer le paiement.",
+      "deposit": "Caution {{amount}} · {{mode}}",
+      "depositMode": {
+        "carte": "Carte",
+        "especes": "Espèces"
+      },
+      "depositReceived": "Caution reçue",
+      "depositManaged": "Paiement et montants gérés par le responsable",
+      "clientSignature": "Signature du client",
+      "clear": "Effacer",
+      "approved": "Lu et approuvé · {{name}}",
+      "signsBoth": "Le client signe le contrat et la carte des dommages.",
+      "signsContractOnly": "Le client signe le contrat (inspection passée : pas de carte des dommages).",
+      "giveKeys": "Remettre les clés",
+      "working": "Remise des clés…",
+      "blocked": {
+        "documents": "Terminez d'abord les documents",
+        "etat": "L'état de la voiture n'est pas validé",
+        "signature": "La signature du client manque",
+        "payment": "Enregistrez d'abord l'encaissement"
+      },
+      "errors": {
+        "stamp": "Le cachet de l'agence est requis pour signer (Mon entreprise).",
+        "logo": "Le logo de l'agence est requis pour signer (Mon entreprise).",
+        "staff": "Créez d'abord votre signature (Profil).",
+        "generic": "La remise des clés a échoué. Vérifiez la connexion et réessayez.",
+        "inspection": "L'inspection de départ n'est pas valide côté serveur."
+      },
+      "preparing": "Préparation du contrat…"
+    },
+    "started": {
+      "title": "Location démarrée",
+      "status": "En location",
+      "goodRoad": "Bonne route !",
+      "keys": "Les clés de {{vehicle}} sont remises à {{customer}}.",
+      "returnPlanned": "RETOUR PRÉVU",
+      "inDays": "Dans {{count}} jours",
+      "km": "Kilométrage",
+      "fuel": "Carburant",
+      "state": "État",
+      "signed": "Signé",
+      "skipped": "Inspection passée",
+      "sealed": "Contrat, photos et carte des dommages signés",
+      "send": "Envoyer le contrat au client",
+      "sending": "Préparation du lien…",
+      "viewDossier": "Voir le dossier",
+      "home": "Retour à l'accueil",
+      "shareError": "Impossible de préparer le lien. Réessayez.",
+      "whatsapp": "Bonjour {{customer}}, voici votre contrat de location ({{vehicle}}), avec la carte des dommages signée. Lien valable 7 jours : {{link}}"
+    },
+    "dossier": {
+      "departTitle": "Départ du client",
+      "departMinutes": "environ 3 min",
+      "inDays": "Dans {{count}} jours",
+      "today": "Aujourd'hui",
+      "late": "En retard",
+      "start": "Commencer le départ",
+      "resumeDepart": "Reprendre le départ",
+      "returnTitle": "Retour du client",
+      "returnStart": "Commencer le retour",
+      "statusConfirmed": "Réservation confirmée",
+      "noDeposit": "aucun acompte demandé",
+      "depositAsked": "acompte {{amount}} MAD demandé",
+      "figures": {
+        "total": "Total",
+        "toCollect": "À encaisser",
+        "deposit": "Caution"
+      },
+      "start_label": "DÉPART",
+      "end_label": "RETOUR",
+      "duration": "{{count}} jours",
+      "atAgency": "à l'agence",
+      "list": {
+        "client": "Client et conducteurs",
+        "payments": "Paiements",
+        "deposit": "Caution",
+        "extend": "Prolonger la location",
+        "documents": "Documents de la location"
+      },
+      "cancel": "Annuler la réservation",
+      "confirmCard": "Confirmer la réservation",
+      "confirmCardNote": "La réservation est en attente : confirmez-la avant le départ.",
+      "skippedBy": "Inspection passée par {{name}} : {{reason}}",
+      "newLink": "Nouveau lien du contrat (7 jours)",
+      "newLinkDone": "Lien prêt, valable 7 jours",
+      "linkError": "Impossible de créer le lien."
+    }
   }
 }
