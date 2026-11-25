@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { I18nManager, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { I18nManager, PanResponder, Pressable, View, type HostInstance } from 'react-native';
 import { Calendar, LocaleConfig, type DateData } from 'react-native-calendars';
 
 import { Brand, Palette } from '@/constants/theme';
@@ -7,6 +8,7 @@ import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 
 import { setCalendarLocale } from '../calendar-locale';
+import { dayAtPoint, dragRange } from './calendar-geometry';
 import { localDay, type DayLevel } from './day-availability';
 
 const RANGE_FILL = '#FFF1EA';
@@ -47,6 +49,44 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
     else onChange({ start: value.start, end: day });
   }
 
+  // Glisser pour choisir : on pose le doigt sur le premier jour et on le fait glisser jusqu'au dernier. Un simple toucher marche toujours ;
+  // le glissement ne démarre qu'après un petit déplacement, surtout horizontal ou en diagonale (un glissement vertical fait défiler la page).
+  const gridRef = useRef<HostInstance>(null);
+  const live = useRef({ month, today, onChange });
+  useEffect(() => {
+    live.current = { month, today, onChange };
+  });
+  const [grid] = useState(() => ({ width: 0, left: 0, top: 0, startDay: null as string | null }));
+  // Les gestionnaires lisent la valeur la plus récente par `live` : ils ne tournent jamais pendant l'affichage.
+  // eslint-disable-next-line react-hooks/refs
+  const [pan] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, g) => Math.hypot(g.dx, g.dy) > 10 && Math.abs(g.dx) >= Math.abs(g.dy) * 0.6,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (_event, g) => {
+        grid.startDay = null;
+        gridRef.current?.measureInWindow((left, top, width) => {
+          grid.left = left;
+          grid.top = top;
+          grid.width = width;
+          const first = dayAtPoint(live.current.month, g.x0 - left, g.y0 - top, width, I18nManager.isRTL);
+          if (first) {
+            grid.startDay = first;
+            const range = dragRange(first, first, live.current.today);
+            live.current.onChange({ start: range.start, end: range.end });
+          }
+        });
+      },
+      onPanResponderMove: (_event, g) => {
+        if (!grid.startDay) return;
+        const day = dayAtPoint(live.current.month, g.moveX - grid.left, g.moveY - grid.top, grid.width, I18nManager.isRTL);
+        if (!day) return;
+        const range = dragRange(grid.startDay, day, live.current.today);
+        live.current.onChange({ start: range.start, end: range.end });
+      },
+    })
+  );
+
   const NextIcon = I18nManager.isRTL ? 'chevron-back' : 'chevron-forward';
   const PrevIcon = I18nManager.isRTL ? 'chevron-forward' : 'chevron-back';
 
@@ -76,6 +116,7 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
           </View>
         ))}
       </View>
+      <View ref={gridRef} collapsable={false} {...pan.panHandlers}>
       <Calendar
         key={month}
         current={month}
@@ -121,10 +162,14 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
           );
         }}
       />
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 4, paddingTop: 8, flexWrap: 'wrap' }}>
         <Legend color={DOT.few as string} label={t('locations.booking.calendar.few')} />
         <Legend color={DOT.full as string} label={t('locations.booking.calendar.full')} />
       </View>
+      <HText size={11} color={Palette.textSecondary} style={{ paddingHorizontal: 4, paddingTop: 6 }}>
+        {t('locations.booking.calendar.dragHint')}
+      </HText>
     </View>
   );
 }

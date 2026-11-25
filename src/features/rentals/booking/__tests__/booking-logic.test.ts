@@ -247,3 +247,35 @@ describe('réservations en attente oubliées', () => {
     expect(pendingAge({ statut: 'en_attente_confirmation', createdAt: 'xx', acomptePaye: 0 }, now)).toBeNull();
   });
 });
+
+describe('glisser pour choisir les jours', () => {
+  // Novembre 2026 : le 1er est un dimanche (colonne 7), le calendrier commence le lundi.
+  const { dayAtPoint, dragRange } = jest.requireActual('../calendar-geometry');
+  const W = 700; // 100 px par colonne
+
+  it('retrouve le jour sous le doigt (de gauche à droite)', () => {
+    expect(dayAtPoint('2026-11-01', 650, 10, W, false)).toBe('2026-11-01'); // dimanche, 1re ligne
+    expect(dayAtPoint('2026-11-01', 50, 50, W, false)).toBe('2026-11-02'); // lundi, 2e ligne
+    expect(dayAtPoint('2026-11-01', 150, 130, W, false)).toBe('2026-11-17'); // mardi, 4e ligne (40 px par ligne)
+  });
+
+  it("en arabe, le lundi est à droite : les colonnes s'inversent", () => {
+    expect(dayAtPoint('2026-11-01', 50, 10, W, true)).toBe('2026-11-01');
+    expect(dayAtPoint('2026-11-01', 650, 50, W, true)).toBe('2026-11-02');
+  });
+
+  it('hors du mois ou hors de la grille : aucun jour', () => {
+    expect(dayAtPoint('2026-11-01', 50, 10, W, false)).toBeNull(); // case vide avant le 1er
+    expect(dayAtPoint('2026-11-01', 150, 240, W, false)).toBeNull(); // après le 30
+    expect(dayAtPoint('2026-11-01', -5, 10, W, false)).toBeNull();
+    expect(dayAtPoint('2026-11-01', 710, 10, W, false)).toBeNull();
+    expect(dayAtPoint('2026-11-01', 10, 10, 0, false)).toBeNull();
+  });
+
+  it('la plage va du premier jour touché au jour actuel, dans les deux sens, sans jamais remonter avant aujourd’hui', () => {
+    expect(dragRange('2026-11-10', '2026-11-14', '2026-11-05')).toEqual({ start: '2026-11-10', end: '2026-11-14' });
+    expect(dragRange('2026-11-14', '2026-11-10', '2026-11-05')).toEqual({ start: '2026-11-10', end: '2026-11-14' });
+    expect(dragRange('2026-11-10', '2026-11-02', '2026-11-05')).toEqual({ start: '2026-11-05', end: '2026-11-10' });
+    expect(dragRange('2026-11-10', '2026-11-10', '2026-11-05')).toEqual({ start: '2026-11-10', end: '2026-11-10' });
+  });
+});

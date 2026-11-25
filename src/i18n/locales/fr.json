@@ -1066,7 +1066,8 @@
         "prevMonth": "Mois précédent",
         "nextMonth": "Mois suivant",
         "few": "Peu de voitures libres",
-        "full": "Complet"
+        "full": "Complet",
+      "dragHint": "Astuce : touchez un jour, ou glissez le doigt pour choisir plusieurs jours d'un coup."
       },
       "quick": {
         "today": "Aujourd'hui",
