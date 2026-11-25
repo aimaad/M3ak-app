@@ -54,6 +54,10 @@ export type Rental = {
   acomptePaye: number;
   statutPaiement: PaymentStatus;
   cautionMontant: number;
+  /** Motifs de la remise et des frais, et mode de prise de la caution (migration 0087). Absents sur une base plus ancienne. */
+  remiseLibelle?: string | null;
+  fraisLibelle?: string | null;
+  cautionMode?: 'carte' | 'especes';
   notes: string | null;
   createdBy: string | null;
   createdAt: string;
@@ -74,6 +78,9 @@ export type RentalInput = {
   remiseMontant: number;
   acomptePrevu: number;
   cautionMontant: number;
+  remiseLibelle?: string | null;
+  fraisLibelle?: string | null;
+  cautionMode?: 'carte' | 'especes';
   notes: string | null;
   /** 'en_attente_confirmation' (par défaut) ou 'confirmee' si l'agence
    * confirme immédiatement à la création. Le prix n'est volontairement pas

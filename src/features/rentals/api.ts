@@ -33,6 +33,9 @@ type RentalRow = {
   acompte_paye: number;
   statut_paiement: Rental['statutPaiement'];
   caution_montant: number;
+  remise_libelle?: string | null;
+  frais_libelle?: string | null;
+  caution_mode?: 'carte' | 'especes';
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -71,6 +74,9 @@ function fromRow(row: RentalRow): Rental {
     acomptePaye: Number(row.acompte_paye),
     statutPaiement: row.statut_paiement,
     cautionMontant: Number(row.caution_montant),
+    remiseLibelle: row.remise_libelle ?? null,
+    fraisLibelle: row.frais_libelle ?? null,
+    cautionMode: row.caution_mode ?? 'carte',
     notes: row.notes,
     createdBy: row.created_by,
     createdAt: row.created_at,
@@ -179,6 +185,10 @@ export async function createRental(agencyId: string, input: RentalInput): Promis
       remise_montant: input.remiseMontant,
       acompte_prevu: input.acomptePrevu,
       caution_montant: input.cautionMontant,
+      // Colonnes de la migration 0087 : envoyées seulement quand elles servent, pour ne pas casser une base pas encore mise à jour.
+      ...(input.remiseLibelle ? { remise_libelle: input.remiseLibelle } : {}),
+      ...(input.fraisLibelle ? { frais_libelle: input.fraisLibelle } : {}),
+      ...(input.cautionMode && input.cautionMode !== 'carte' ? { caution_mode: input.cautionMode } : {}),
       notes: input.notes,
       created_by: userId,
     })

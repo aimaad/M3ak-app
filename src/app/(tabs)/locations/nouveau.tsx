@@ -1,145 +1,222 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { Card, PressableCard } from '@/components/card';
-import { PickerField } from '@/components/picker-field';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/form';
 import { ThemedView } from '@/components/themed-view';
-import { WizardProgress } from '@/components/wizard-progress';
+import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
-import { useCustomers, useOwnerDocuments } from '@/features/customers/hooks';
 import { customerHasIdentity } from '@/features/customers/documents';
-import { searchCustomers } from '@/features/customers/search';
+import { useCustomers, useOwnerDocuments } from '@/features/customers/hooks';
 import type { Customer } from '@/features/customers/types';
-import { hasBookingConflict, vehicleAvailability } from '@/features/rentals/availability';
-import { DateRangeCalendar, type DateRangeValue } from '@/features/rentals/date-range-calendar';
-import { useCreateRental, useDeparturePolicy, useRentals, useSaveRentalDrivers, useVehicleRentals } from '@/features/rentals/hooks';
-import { EMPTY_DRIVERS_SELECTION, rentalDriversErrorKey, type RentalDriversSelection } from '@/features/rentals/rental-drivers';
-import { RentalDriversEditor } from '@/features/rentals/rental-drivers-editor';
-import { computeRentalPrice } from '@/features/rentals/pricing';
+import { HText } from '@/features/dashboard/home-ui';
 import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
-import { isRentalFormValid, validateRentalForm } from '@/features/rentals/validation';
-import { firstInvalidStep, isStepValid, WIZARD_STEPS } from '@/features/rentals/wizard';
-import { DEFAULT_VEHICLE_FILTERS, filterVehicles } from '@/features/vehicles/filters';
+import { vehicleAvailability } from '@/features/rentals/availability';
+import { ClientStep } from '@/features/rentals/booking/client-step';
+import { ConfirmStep } from '@/features/rentals/booking/confirm-step';
+import { DatesStep } from '@/features/rentals/booking/dates-step';
+import { addDays, dayAvailability, localDay } from '@/features/rentals/booking/day-availability';
+import {
+  BOOKING_STEPS,
+  canSaveAsPending,
+  datesProblem,
+  depositAmount,
+  initialDraft,
+  placeFor,
+  toISO,
+  type BookingDraft,
+  type BookingStep,
+} from '@/features/rentals/booking/draft';
+import { plateNumberOf, rangeLabel } from '@/features/rentals/booking/format';
+import { licenceStatus } from '@/features/rentals/booking/licence';
+import { recommendVehicle } from '@/features/rentals/booking/recommend';
+import { BookingBar, BookingHeader, RecapChips } from '@/features/rentals/booking/ui';
+import { VehicleStep, type VehicleChoice } from '@/features/rentals/booking/vehicle-step';
+import { useCreateRental, useDeparturePolicy, useRentals, useSaveRentalDrivers } from '@/features/rentals/hooks';
+import { computeDurationDays, computeRentalPrice } from '@/features/rentals/pricing';
+import { rentalDriversErrorKey } from '@/features/rentals/rental-drivers';
+import { validateRentalForm } from '@/features/rentals/validation';
+import { canSeePrices } from '@/features/vehicles/fleet-card';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
-import { RentalComplianceWarnings } from '@/features/compliance/rental-warnings';
-import { Palette } from '@/constants/theme';
 
-function toISO(date: string, time: string): string {
-  return new Date(`${date}T${time}:00`).toISOString();
-}
+const SCROLL_SPACE = 150;
+const money = (value: number) => `${Math.round(value).toLocaleString('fr-FR')} MAD`;
 
-export default function NouvelleLocationScreen() {
-  const { t } = useLanguage();
+/** Nouvelle réservation en 4 étapes : Dates · Voiture · Client (conducteur inclus) · Confirmer (prix, acompte, caution inclus). */
+export default function NouvelleReservationScreen() {
+  const { t, language } = useLanguage();
+  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
+  const navigation = useNavigation();
   const agencyQuery = useMyAgency();
+  const showPrices = canSeePrices(agencyQuery.data?.role);
   const vehiclesQuery = useVehicles();
   const customersQuery = useCustomers();
-  const createRental = useCreateRental();
-
-  // Venu des Disponibilités de l'accueil : ?vehicleId=…&date=AAAA-MM-JJ pré-remplit le véhicule et le jour de départ. Sans ces
-  // paramètres (ou s'ils sont invalides), rien ne change. `undefined` = pas encore choisi à la main : on prend le pré-remplissage.
-  const params = useLocalSearchParams<{ vehicleId?: string; date?: string }>();
-  const [pickedState, setPickedVehicle] = useState<Vehicle | null | undefined>(undefined);
-  const prefillVehicle = params.vehicleId ? vehiclesQuery.data?.find((v) => v.id === params.vehicleId && !v.archivedAt) : undefined;
-  const pickedVehicle = pickedState === undefined ? (prefillVehicle ?? null) : pickedState;
-  const [vehicleQuery, setVehicleQuery] = useState('');
-  const [showUnavailable, setShowUnavailable] = useState(false);
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [driversSelection, setDriversSelection] = useState<RentalDriversSelection>(EMPTY_DRIVERS_SELECTION);
-  const [range, setRange] = useState<DateRangeValue>(() => ({ start: /^\d{4}-\d{2}-\d{2}$/.test(params.date ?? '') ? (params.date as string) : null, end: null }));
-  const [heureDepart, setHeureDepart] = useState('09:00');
-  const [heureRetour, setHeureRetour] = useState('18:00');
-  const [lieuDepart, setLieuDepart] = useState('');
-  const [lieuRetour, setLieuRetour] = useState('');
-  const [fraisSupplementaires, setFraisSupplementaires] = useState('0');
-  const [remiseMontant, setRemiseMontant] = useState('0');
-  const [acomptePrevu, setAcomptePrevu] = useState('0');
-  const [cautionMontant, setCautionMontant] = useState('2000');
-  const [notes, setNotes] = useState('');
-  const [touched, setTouched] = useState(false);
-  const [step, setStep] = useState(0);
-  // Vrai quand on est venu corriger une réponse depuis le récapitulatif : « Suivant » y ramène directement.
-  const [returnToRecap, setReturnToRecap] = useState(false);
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submittingAs, setSubmittingAs] = useState<'en_attente_confirmation' | 'confirmee' | null>(null);
-
+  const rentalsQuery = useRentals();
   const policyQuery = useDeparturePolicy(agencyQuery.data?.agencyId);
-  const saveRentalDriversMutation = useSaveRentalDrivers();
+  const createRental = useCreateRental();
+  const saveDrivers = useSaveRentalDrivers();
 
-  const startISO = range.start ? toISO(range.start, heureDepart) : null;
-  const endISO = range.end ? toISO(range.end, heureRetour) : null;
-  const hasPeriod = !!startISO && !!endISO && endISO > startISO;
+  // Venu des Disponibilités de l'accueil : ?vehicleId=…&date=AAAA-MM-JJ ouvre l'étape 1 avec la date, et la voiture est déjà choisie à l'étape 2.
+  const params = useLocalSearchParams<{ vehicleId?: string; date?: string }>();
+  const [today] = useState(() => new Date());
+  const [draft, setDraft] = useState<BookingDraft>(() => ({ ...initialDraft({ date: params.date }, today), vehicleId: params.vehicleId ?? null }));
+  const update = useCallback((patch: Partial<BookingDraft>) => setDraft((current) => ({ ...current, ...patch })), []);
+  const [step, setStep] = useState<BookingStep>('dates');
+  const [month, setMonth] = useState(() => `${(draft.start ?? localDay(today)).slice(0, 7)}-01`);
+  const [deliveryFee, setDeliveryFee] = useState('');
+  const [submitting, setSubmitting] = useState<'en_attente_confirmation' | 'confirmee' | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const allowLeave = useRef(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [vehicleTouched, setVehicleTouched] = useState(false);
 
-  // Voitures libres pour les dates demandées (le client demande une période, on lui propose ce qui est disponible).
-  const allRentalsQuery = useRentals();
-  // Tant que les locations existantes ne sont pas chargées, on n'affiche rien : sinon toutes les voitures paraîtraient libres.
-  const rentalsReady = allRentalsQuery.isSuccess && vehiclesQuery.isSuccess;
+  const vehicles = useMemo(() => vehiclesQuery.data ?? [], [vehiclesQuery.data]);
+  const customers = useMemo(() => customersQuery.data ?? [], [customersQuery.data]);
+  const rentals = useMemo(() => rentalsQuery.data ?? [], [rentalsQuery.data]);
+  const ready = vehiclesQuery.isSuccess && rentalsQuery.isSuccess;
+
+  // ---- Période et voitures libres
+  const problem = datesProblem(draft);
+  const startISO = problem === null && draft.start ? toISO(draft.start, draft.heureDepart) : null;
+  const endISO = problem === null && draft.end ? toISO(draft.end, draft.heureRetour) : null;
   const availability = useMemo(
-    () => (hasPeriod && rentalsReady ? vehicleAvailability(vehiclesQuery.data ?? [], allRentalsQuery.data ?? [], { start: startISO as string, end: endISO as string }) : null),
-    [hasPeriod, rentalsReady, vehiclesQuery.data, allRentalsQuery.data, startISO, endISO]
+    () => (startISO && endISO && ready ? vehicleAvailability(vehicles, rentals, { start: startISO, end: endISO }) : null),
+    [startISO, endISO, ready, vehicles, rentals]
   );
-  // La voiture choisie n'est gardée que si elle est encore libre à ces dates (sinon on a changé les dates après coup).
-  const vehicle = pickedVehicle && availability?.available.some((v) => v.id === pickedVehicle.id) ? pickedVehicle : null;
-  const pickedBecameUnavailable = !!pickedVehicle && !vehicle && hasPeriod && !!availability;
+  const freeCount = availability?.available.length ?? null;
+  const explicitId = draft.vehicleId && availability?.available.some((v) => v.id === draft.vehicleId) ? draft.vehicleId : null;
+  const lostVehicle = draft.vehicleId && availability && !explicitId ? (vehicles.find((v) => v.id === draft.vehicleId && !v.archivedAt) ?? null) : null;
 
-  const vehicleRentalsQuery = useVehicleRentals(vehicle?.id);
+  const monthEnd = addDays(localDay(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1)), -1);
+  const levels = useMemo(() => {
+    if (!ready) return {};
+    return Object.fromEntries(Object.entries(dayAvailability(vehicles, rentals, month, monthEnd)).map(([day, info]) => [day, info.level]));
+  }, [ready, vehicles, rentals, month, monthEnd]);
 
-  const conflict =
-    !!startISO &&
-    !!endISO &&
-    hasBookingConflict(vehicleRentalsQuery.data ?? [], { start: startISO, end: endISO });
+  // Aucune voiture libre : la date libre la plus proche (60 jours devant).
+  const nextFree = useMemo(() => {
+    if (!ready || freeCount !== 0 || !draft.start) return null;
+    const from = addDays(draft.start, 1);
+    const window = dayAvailability(vehicles, rentals, from, addDays(from, 60));
+    return Object.entries(window).find(([, info]) => info.free > 0)?.[0] ?? null;
+  }, [ready, freeCount, draft.start, vehicles, rentals]);
 
-  const errors = validateRentalForm(
-    {
-      vehicleId: vehicle?.id ?? '',
-      customerId: customer?.id ?? '',
-      driverId: null,
-      dateDebutPrevue: startISO ?? '',
-      dateFinPrevue: endISO ?? '',
-      lieuDepart,
-      lieuRetour,
-      fraisSupplementaires,
-      remiseMontant,
-      acomptePrevu,
-      cautionMontant,
-      notes,
-    },
-    conflict
-  );
-  const showErrors = touched;
-  // Exigence du propriétaire : certaines agences n'acceptent de créer une location que pour un client avec CIN ou passeport.
+  const durationDays = startISO && endISO ? computeDurationDays(startISO, endISO) : 0;
+  const durationLabel = durationDays > 0 ? t('locations.booking.days', { count: durationDays }) : null;
+
+  // ---- Voitures proposées, prix de la période (propriétaire et responsable seulement) et voiture conseillée
+  const choices: VehicleChoice[] = useMemo(() => {
+    if (!availability || !startISO || !endISO) return [];
+    return availability.available.map((v) => {
+      if (!showPrices) return { vehicle: v, total: null, perDay: null };
+      const price = computeRentalPrice(startISO, endISO, { prixJour: v.prixJour, prixSemaine: v.prixSemaine, prixMois: v.prixMois }, 0, 0);
+      return { vehicle: v, total: price.total, perDay: v.prixJour };
+    });
+  }, [availability, startISO, endISO, showPrices]);
+
+  const recommendation = useMemo(() => (availability ? recommendVehicle(availability.available, rentals, vehicles) : null), [availability, rentals, vehicles]);
+
+  // Voiture choisie : celle de l'utilisateur (ou venue de l'accueil) si elle est encore libre ; à l'étape 2, tant que rien n'a été
+  // choisi, la voiture conseillée est présélectionnée (elle est enregistrée au « Continuer »).
+  const hasPick = !!draft.vehicleId && vehicles.some((v) => v.id === draft.vehicleId);
+  const preselectedId = !explicitId && !hasPick && !vehicleTouched && step === 'voiture' ? (recommendation?.vehicleId ?? null) : null;
+  const currentVehicleId = explicitId ?? preselectedId;
+  const vehicle = currentVehicleId ? (vehicles.find((v) => v.id === currentVehicleId) ?? null) : null;
+
+  // ---- Client, conducteur, pièces
+  const customer = customers.find((c) => c.id === draft.customerId && !c.archivedAt) ?? null;
   const customerDocuments = useOwnerDocuments(customer ? { kind: 'customer', id: customer.id } : undefined);
-  const identityMissing =
-    !!policyQuery.data?.requireIdAtRental && !!customer && customerDocuments.isSuccess && !customerHasIdentity({ cinOuPasseport: customer.cinOuPasseport, documents: customerDocuments.data });
+  const identityMissing = !!policyQuery.data?.requireIdAtRental && !!customer && customerDocuments.isSuccess && !customerHasIdentity({ cinOuPasseport: customer.cinOuPasseport, documents: customerDocuments.data });
+  const departureDay = draft.start ?? localDay(today);
+  const licenceExpired = !!customer && draft.drivers.principal === null && licenceStatus(customer.documents, departureDay).status === 'expired';
+  const driverCount = (draft.drivers.principal ? 1 : 0) + draft.drivers.additional.length;
+  const driversLabel = driverCount === 0 ? t('locations.booking.client.drivesLabel') : t('locations.booking.client.driversCount', { count: driverCount });
+  const clientRentals = customer ? rentals.filter((rental) => rental.customerId === customer.id && rental.statut === 'terminee').length : 0;
 
-  const priceBreakdown = useMemo(() => {
-    if (!vehicle || !startISO || !endISO || endISO <= startISO) return null;
-    return computeRentalPrice(
-      startISO,
-      endISO,
-      { prixJour: vehicle.prixJour, prixSemaine: vehicle.prixSemaine, prixMois: vehicle.prixMois },
-      Number(fraisSupplementaires || '0'),
-      Number(remiseMontant || '0')
-    );
-  }, [vehicle, startISO, endISO, fraisSupplementaires, remiseMontant]);
+  // ---- Client créé ou scanné depuis cet écran : à notre retour, il est sélectionné.
+  const knownCustomers = useRef<Set<string> | null>(null);
+  function openCustomerCreation(path: '/clients/nouveau/scan' | '/clients/nouveau/formulaire') {
+    knownCustomers.current = new Set(customers.map((c) => c.id));
+    router.push(path);
+  }
+  useFocusEffect(
+    useCallback(() => {
+      const known = knownCustomers.current;
+      if (!known) return;
+      knownCustomers.current = null;
+      customersQuery.refetch().then((result) => {
+        const created = (result.data ?? []).filter((c) => !known.has(c.id) && !c.archivedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        if (created) update({ customerId: created.id, drivers: { principal: null, additional: [] } });
+      });
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
 
-  async function handleSubmit(statutInitial: 'en_attente_confirmation' | 'confirmee') {
-    setTouched(true);
+  // ---- Prix
+  const breakdown = useMemo(() => {
+    if (!vehicle || !startISO || !endISO) return null;
+    return computeRentalPrice(startISO, endISO, { prixJour: vehicle.prixJour, prixSemaine: vehicle.prixSemaine, prixMois: vehicle.prixMois }, showPrices ? (draft.frais?.montant ?? 0) : 0, showPrices ? (draft.remise?.montant ?? 0) : 0);
+  }, [vehicle, startISO, endISO, draft.frais, draft.remise, showPrices]);
+  const total = breakdown?.total ?? 0;
+
+  // ---- Navigation entre étapes
+  const stepIndex = BOOKING_STEPS.indexOf(step);
+  const goTo = useCallback((target: BookingStep) => {
+    setStep(target);
     setSubmitError(null);
-    if (!isRentalFormValid(errors) || !agencyQuery.data || !vehicle || !customer || !startISO || !endISO) {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+  const goBack = useCallback(() => {
+    if (stepIndex > 0) goTo(BOOKING_STEPS[stepIndex - 1]);
+    else router.back();
+  }, [stepIndex, goTo]);
+
+  // Le bouton « retour » du téléphone recule d'une étape ; il ne quitte que depuis la première.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stepIndex > 0 && !submitting) {
+        goTo(BOOKING_STEPS[stepIndex - 1]);
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [stepIndex, submitting, goTo]);
+
+  // Quitter en cours de route (flèche, geste, bouton fermer) : une confirmation, jamais une réservation créée sans qu'on l'ait demandé.
+  useEffect(() => {
+    const stack = navigation as unknown as { addListener: (name: 'beforeRemove', callback: (event: { preventDefault: () => void }) => void) => () => void };
+    return stack.addListener('beforeRemove', (event) => {
+      if (allowLeave.current) return;
+      event.preventDefault();
+      setLeaveOpen(true);
+    });
+  }, [navigation]);
+
+  const pendingPossible = canSaveAsPending({ ...draft }) && !!vehicle && !!customer;
+
+  // ---- Création
+  async function submit(statutInitial: 'en_attente_confirmation' | 'confirmee') {
+    if (!agencyQuery.data || !vehicle || !customer || !startISO || !endISO) return;
+    const frais = showPrices ? draft.frais : null;
+    const remise = showPrices ? draft.remise : null;
+    const errors = validateRentalForm(
+      { vehicleId: vehicle.id, customerId: customer.id, driverId: null, dateDebutPrevue: startISO, dateFinPrevue: endISO, lieuDepart: '', lieuRetour: '', fraisSupplementaires: String(frais?.montant ?? 0), remiseMontant: String(remise?.montant ?? 0), acomptePrevu: '0', cautionMontant: String(draft.caution), notes: draft.notes },
+      false
+    );
+    if (Object.keys(errors).length > 0) {
+      setSubmitError(t('locations.form.createError'));
       return;
     }
-
-    setSubmittingAs(statutInitial);
+    setSubmitting(statutInitial);
+    setSubmitError(null);
     try {
+      const place = placeFor(draft);
       const rental = await createRental.mutateAsync({
         agencyId: agencyQuery.data.agencyId,
         input: {
@@ -148,354 +225,212 @@ export default function NouvelleLocationScreen() {
           driverId: null,
           branchDepartId: null,
           branchRetourId: null,
-          lieuDepart: lieuDepart.trim() || null,
-          lieuRetour: lieuRetour.trim() || null,
+          lieuDepart: place,
+          lieuRetour: place,
           dateDebutPrevue: startISO,
           dateFinPrevue: endISO,
-          fraisSupplementaires: Number(fraisSupplementaires || '0'),
-          remiseMontant: Number(remiseMontant || '0'),
-          acomptePrevu: Number(acomptePrevu || '0'),
-          cautionMontant: Number(cautionMontant),
-          notes: notes.trim() || null,
+          fraisSupplementaires: frais?.montant ?? 0,
+          remiseMontant: remise?.montant ?? 0,
+          remiseLibelle: remise?.libelle || null,
+          fraisLibelle: frais?.libelle || null,
+          acomptePrevu: showPrices ? depositAmount(total, draft.acompteRatio) : 0,
+          cautionMontant: draft.caution,
+          cautionMode: draft.cautionMode,
+          notes: draft.notes.trim() || null,
           statutInitial,
         },
       });
-      // Les conducteurs sont enregistrés juste après la réservation, d'un seul bloc (atomique) : les
-      // fiches existantes sont réutilisées, un nouveau conducteur est créé sous le client.
-      if (driversSelection.principal || driversSelection.additional.length > 0) {
+      // Les conducteurs sont enregistrés juste après la réservation, d'un seul bloc.
+      if (draft.drivers.principal || draft.drivers.additional.length > 0) {
         try {
-          await saveRentalDriversMutation.mutateAsync({
-            agencyId: agencyQuery.data.agencyId,
-            customerId: customer.id,
-            rentalId: rental.id,
-            selection: driversSelection,
-          });
+          await saveDrivers.mutateAsync({ agencyId: agencyQuery.data.agencyId, customerId: customer.id, rentalId: rental.id, selection: draft.drivers });
         } catch (driversError) {
-          Alert.alert(t('common.appName'), t(rentalDriversErrorKey(driversError)));
+          setSubmitError(t(rentalDriversErrorKey(driversError)));
         }
       }
-      router.replace(`/locations/${rental.id}`);
+      allowLeave.current = true;
+      router.replace({ pathname: '/locations/[id]/cree', params: { id: rental.id } });
     } catch (error) {
       const message = (error as { message?: string } | null)?.message ?? '';
       setSubmitError(
         message === RENTAL_CONFLICT_ERROR
           ? t('locations.form.errors.conflict')
-          : message.includes('customer_id_required')
-            ? t('locations.wizard.identityRequiredBody', { name: customer?.nomComplet ?? '' })
-            : t('locations.form.createError')
+          : message.includes('rental_pricing_manager_only')
+            ? t('locations.booking.errors.pricingManagerOnly')
+            : message.includes('customer_id_required')
+              ? t('locations.wizard.identityRequiredBody', { name: customer.nomComplet })
+              : t('locations.form.createError')
       );
     } finally {
-      setSubmittingAs(null);
+      setSubmitting(null);
     }
   }
 
-  const stepKey = WIZARD_STEPS[step];
-  const isLast = step === WIZARD_STEPS.length - 1;
-  const busy = submittingAs !== null;
-
-  function goTo(index: number) {
-    setStep(index);
-    setTouched(false);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  async function savePendingFromLeave() {
+    setLeaveOpen(false);
+    await submit('en_attente_confirmation');
   }
 
-  function handleNext() {
-    if (!isStepValid(stepKey, errors) || (stepKey === 'client' && identityMissing)) {
-      setTouched(true);
-      return;
-    }
-    if (returnToRecap) {
-      setReturnToRecap(false);
-      goTo(WIZARD_STEPS.length - 1);
-      return;
-    }
-    goTo(step + 1);
+  function abandon() {
+    allowLeave.current = true;
+    setLeaveOpen(false);
+    router.back();
   }
 
-  function editFromRecap(target: (typeof WIZARD_STEPS)[number]) {
-    setReturnToRecap(true);
-    goTo(WIZARD_STEPS.indexOf(target));
+  // ---- Barre du bas : résumé du choix, bouton, et la raison quand il est désactivé
+  const rangeText = draft.start && draft.end ? `${rangeLabel(draft.start, draft.end, locale)}${durationLabel ? ` · ${durationLabel}` : ''}` : t('locations.booking.dates.pickDay');
+  const recap = [
+    ...(stepIndex >= 1 && draft.start && draft.end ? [{ key: 'dates', label: `${rangeLabel(draft.start, draft.end, locale)}${durationDays ? ` · ${t('locations.booking.daysShort', { count: durationDays })}` : ''}`, onPress: () => goTo('dates') }] : []),
+    ...(stepIndex >= 2 && vehicle ? [{ key: 'voiture', label: `${displayName(vehicle)} · ${plateNumberOf(vehicle.immatriculation)}`, onPress: () => goTo('voiture') }] : []),
+  ];
+
+  function selectVehicle(selected: Vehicle) {
+    setVehicleTouched(true);
+    update({ vehicleId: selected.id });
   }
 
-  /** Au récapitulatif, une erreur renvoie vers l'étape à corriger. */
-  function submitFromRecap(statutInitial: 'en_attente_confirmation' | 'confirmee') {
-    const invalid = firstInvalidStep(errors) ?? (identityMissing ? 'client' : null);
-    if (invalid) {
-      goTo(WIZARD_STEPS.indexOf(invalid));
-      setTouched(true);
-      return;
-    }
-    handleSubmit(statutInitial);
+  function selectCustomer(selected: Customer) {
+    update({ customerId: selected.id, drivers: { principal: null, additional: [] } });
   }
 
-  const money = (value: number) => `${Math.round(value).toLocaleString('fr-FR')} MAD`;
-  const driversCount = (driversSelection.principal ? 1 : 0) + driversSelection.additional.length;
-  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+  const datesReason = problem === 'order' ? t('locations.booking.dates.order') : problem === 'pick_end' ? t('locations.booking.dates.pickEnd') : t('locations.booking.dates.pickStart');
+  const clientReason = !customer ? t('locations.booking.client.pickClient') : identityMissing ? t('locations.wizard.identityRequiredTitle') : licenceExpired ? t('locations.booking.client.licenceBlocked') : undefined;
 
-  const fieldError = (key: keyof typeof errors) => (showErrors && errors[key] ? t(`locations.form.errors.${errors[key]}`) : undefined);
+  let bar: React.ReactNode = null;
+  if (step === 'dates') {
+    const none = freeCount === 0;
+    bar = (
+      <BookingBar
+        title={freeCount === null ? t('locations.booking.dates.checking') : none ? t('locations.booking.dates.noneFree') : t('locations.booking.freeCount', { count: freeCount })}
+        subtitle={rangeText}
+        dot={freeCount === null ? undefined : none ? 'none' : 'ok'}
+        actionLabel={t('locations.booking.dates.seeCars')}
+        onAction={() => goTo('voiture')}
+        disabled={problem !== null || freeCount === null || none}
+        disabledReason={problem !== null ? datesReason : none ? t('locations.booking.dates.noneFreeHelp') : undefined}
+      />
+    );
+  } else if (step === 'voiture') {
+    bar = (
+      <BookingBar
+        title={vehicle ? displayName(vehicle) : t('locations.booking.vehicle.pick')}
+        subtitle={vehicle ? `${t('locations.booking.vehicle.plateNumber', { number: plateNumberOf(vehicle.immatriculation) })} · ${durationLabel ?? ''}${showPrices && breakdown ? ` · ${money(breakdown.total)}` : ''}` : undefined}
+        actionLabel={t('locations.booking.continue')}
+        onAction={() => {
+          if (vehicle) update({ vehicleId: vehicle.id });
+          goTo('client');
+        }}
+        disabled={!vehicle}
+        disabledReason={t('locations.booking.vehicle.pickReason')}
+      />
+    );
+  } else if (step === 'client') {
+    bar = (
+      <BookingBar
+        title={customer?.nomComplet ?? t('locations.booking.client.pickClient')}
+        subtitle={customer ? driversLabel : undefined}
+        actionLabel={t('locations.booking.continue')}
+        onAction={() => goTo('confirmer')}
+        disabled={!customer || identityMissing || licenceExpired}
+        disabledReason={clientReason}
+      />
+    );
+  }
+
+  const content =
+    step === 'dates' ? (
+      <DatesStep
+        draft={draft}
+        update={update}
+        levels={levels}
+        month={month}
+        onMonthChange={setMonth}
+        canSeePrices={showPrices}
+        deliveryFee={deliveryFee}
+        onDeliveryFee={(value) => {
+          setDeliveryFee(value);
+          const amount = Math.round(Number(value.replace(',', '.')));
+          update({ frais: Number.isFinite(amount) && amount > 0 ? { montant: amount, libelle: t('locations.booking.sheet.suggestions.delivery') } : null });
+        }}
+        durationLabel={durationLabel}
+        today={today}
+        suggestion={nextFree ? { label: new Date(`${nextFree}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }), onPick: () => { update({ start: nextFree, end: addDays(nextFree, 1), quick: null }); setMonth(`${nextFree.slice(0, 7)}-01`); } } : null}
+      />
+    ) : step === 'voiture' ? (
+      <VehicleStep
+        free={choices}
+        unavailable={availability?.unavailable ?? []}
+        selectedId={vehicle?.id ?? null}
+        recommendedId={recommendation?.vehicleId ?? null}
+        recommendationScope={recommendation?.scope ?? 'all'}
+        onSelect={selectVehicle}
+        money={money}
+        formatDay={(iso) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+        pickedBecameUnavailable={lostVehicle ? displayName(lostVehicle) : null}
+      />
+    ) : step === 'client' ? (
+      <ClientStep
+        customers={customers}
+        rentals={rentals}
+        departureDay={departureDay}
+        endDay={draft.end ?? departureDay}
+        selectedId={customer?.id ?? null}
+        onSelect={selectCustomer}
+        drivers={draft.drivers}
+        onDrivers={(drivers) => update({ drivers })}
+        maxAdditional={policyQuery.data?.maxAdditionalDrivers}
+        requireLicenceUntilEnd={!!policyQuery.data?.requireLicenceValidUntilEnd}
+        onScan={() => openCustomerCreation('/clients/nouveau/scan')}
+        onCreate={() => openCustomerCreation('/clients/nouveau/formulaire')}
+        identityMissing={identityMissing}
+        onCompleteCustomer={() => customer && router.push(`/clients/${customer.id}/modifier`)}
+      />
+    ) : vehicle && customer && breakdown && startISO && endISO ? (
+      <ConfirmStep draft={draft} update={update} vehicle={vehicle} customer={customer} canSeePrices={showPrices} breakdown={breakdown} total={total} startISO={startISO} endISO={endISO} money={money} clientRentals={clientRentals} driversLabel={driversLabel} durationLabel={durationLabel ?? ''} onGoTo={goTo} />
+    ) : null;
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right', 'bottom']}>
-        <ScreenHeader title={t('locations.form.newTitle')} showBack />
-        <WizardProgress
-          current={step}
-          total={WIZARD_STEPS.length}
-          title={t(`locations.wizard.steps.${stepKey}.title`)}
-          stepLabel={t('locations.wizard.stepOf', { current: step + 1, total: WIZARD_STEPS.length })}
-        />
-        <ScrollView ref={scrollRef} contentContainerClassName="gap-4 px-6 pb-6" keyboardShouldPersistTaps="handled">
-          <ThemedText type="small" themeColor="textSecondary">
-            {t(`locations.wizard.steps.${stepKey}.help`)}
-          </ThemedText>
-
-          {stepKey === 'client' ? (
-            <PickerField
-              label={t('locations.customer')}
-              placeholder={t('locations.form.customerPlaceholder')}
-              searchPlaceholder={t('locations.form.customerSearch')}
-              items={(customersQuery.data ?? []).filter((c) => !c.archivedAt)}
-              selectedItem={customer}
-              getId={(c) => c.id}
-              getLabel={(c) => c.nomComplet}
-              getSubLabel={(c) => c.telephone ?? undefined}
-              filterItems={searchCustomers}
-              onSelect={(c) => {
-                setCustomer(c);
-                setDriversSelection(EMPTY_DRIVERS_SELECTION);
-              }}
-              error={fieldError('customerId')}
-            />
-          ) : null}
-
-          {stepKey === 'client' && identityMissing && customer ? (
-            <View className="gap-2 rounded-2xl px-4 py-3" style={{ backgroundColor: Palette.errorSoft }}>
-              <ThemedText type="smallBold" style={{ color: Palette.error }}>
-                {t('locations.wizard.identityRequiredTitle')}
-              </ThemedText>
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {t('locations.wizard.identityRequiredBody', { name: customer.nomComplet })}
-              </ThemedText>
-              <Button label={t('locations.wizard.completeCustomer')} size="sm" onPress={() => router.push(`/clients/${customer.id}/modifier`)} />
-            </View>
-          ) : null}
-
-          {stepKey === 'dates' ? (
-            <>
-              <View className="gap-1.5">
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('locations.period')}
-                </ThemedText>
-                <DateRangeCalendar disabledDates={[]} value={range} onChange={(next) => { setRange(next); }} />
-                <View className="flex-row gap-2">
-                  <TextField label={t('locations.heureDepart')} value={heureDepart} onChangeText={setHeureDepart} placeholder="09:00" containerClassName="flex-1" />
-                  <TextField label={t('locations.heureRetour')} value={heureRetour} onChangeText={setHeureRetour} placeholder="18:00" containerClassName="flex-1" />
-                </View>
-                {showErrors && errors.dates ? (
-                  <ThemedText type="small" style={{ color: Palette.error }}>
-                    {t(`locations.form.errors.${errors.dates}`)}
-                  </ThemedText>
-                ) : null}
-                {availability ? (
-                  <ThemedText type="smallBold" style={{ color: availability.available.length > 0 ? Palette.success : Palette.error }}>
-                    {availability.available.length > 0
-                      ? t('locations.wizard.availableCount', { count: availability.available.length })
-                      : t('locations.wizard.noneAvailable')}
-                  </ThemedText>
-                ) : null}
-              </View>
-              <TextField label={t('locations.lieuDepart')} value={lieuDepart} onChangeText={setLieuDepart} optional />
-              <TextField label={t('locations.lieuRetour')} value={lieuRetour} onChangeText={setLieuRetour} optional />
-            </>
-          ) : null}
-
-          {stepKey === 'vehicule' ? (
-            <>
-              {!availability ? (
-                <ThemedText type="small" style={hasPeriod ? undefined : { color: Palette.error }} themeColor={hasPeriod ? 'textSecondary' : undefined}>
-                  {hasPeriod ? t('locations.wizard.checking') : t('locations.wizard.pickDatesFirst')}
-                </ThemedText>
-              ) : (
-                <>
-                  <ThemedText type="smallBold">
-                    {t('locations.wizard.forPeriod', { start: formatDate(startISO), end: formatDate(endISO) })}
-                  </ThemedText>
-                  {pickedBecameUnavailable ? (
-                    <ThemedText type="small" style={{ color: Palette.warning }}>
-                      {t('locations.wizard.pickedUnavailable', { vehicle: `${pickedVehicle?.marque} ${pickedVehicle?.modele}` })}
-                    </ThemedText>
-                  ) : null}
-                  <TextField value={vehicleQuery} onChangeText={setVehicleQuery} placeholder={t('locations.form.vehicleSearch')} />
-                  {(() => {
-                    const free = filterVehicles(availability.available, { ...DEFAULT_VEHICLE_FILTERS, query: vehicleQuery });
-                    if (availability.available.length === 0) {
-                      return (
-                        <ThemedText type="small" themeColor="textSecondary">
-                          {t('locations.wizard.noneAvailableHelp')}
-                        </ThemedText>
-                      );
-                    }
-                    return free.map((v) => {
-                      const price = computeRentalPrice(startISO as string, endISO as string, { prixJour: v.prixJour, prixSemaine: v.prixSemaine, prixMois: v.prixMois }, 0, 0);
-                      const selected = vehicle?.id === v.id;
-                      return (
-                        <PressableCard
-                          key={v.id}
-                          onPress={() => setPickedVehicle(v)}
-                          className="gap-1"
-                          style={{ borderWidth: 2, borderColor: selected ? Palette.primary : 'transparent' }}
-                        >
-                          <View className="flex-row items-center justify-between">
-                            <ThemedText type="smallBold">{`${v.marque} ${v.modele}`}</ThemedText>
-                            {selected ? <ThemedText type="smallBold" style={{ color: Palette.primary }}>✓</ThemedText> : null}
-                          </View>
-                          <ThemedText type="small" themeColor="textSecondary">{v.immatriculation}</ThemedText>
-                          <View className="flex-row items-center justify-between">
-                            <ThemedText type="small">{`${v.prixJour.toLocaleString('fr-FR')} MAD/j`}</ThemedText>
-                            <ThemedText type="smallBold" themeColor="primary">
-                              {t('locations.wizard.totalForPeriod', { total: money(price.total), days: price.dureeJours })}
-                            </ThemedText>
-                          </View>
-                        </PressableCard>
-                      );
-                    });
-                  })()}
-                  {showErrors && errors.vehicleId ? (
-                    <ThemedText type="small" style={{ color: Palette.error }}>
-                      {t(`locations.form.errors.${errors.vehicleId}`)}
-                    </ThemedText>
-                  ) : null}
-                  <RentalComplianceWarnings vehicleId={vehicle?.id} start={startISO} end={endISO} />
-
-                  {availability.unavailable.length > 0 ? (
-                    <View className="gap-2">
-                      <Button
-                        label={t(showUnavailable ? 'locations.wizard.hideUnavailable' : 'locations.wizard.showUnavailable', { count: availability.unavailable.length })}
-                        variant="ghost"
-                        size="sm"
-                        onPress={() => setShowUnavailable((value) => !value)}
-                      />
-                      {showUnavailable
-                        ? availability.unavailable.map(({ vehicle: v, reason }) => (
-                            <Card key={v.id} padded={false} className="gap-0.5 px-4 py-3" style={{ opacity: 0.65 }}>
-                              <ThemedText type="smallBold">{`${v.marque} ${v.modele} · ${v.immatriculation}`}</ThemedText>
-                              <ThemedText type="small" themeColor="textSecondary">
-                                {reason.kind === 'booked'
-                                  ? t('locations.wizard.reasons.booked', { date: formatDate(reason.freeFrom) })
-                                  : t(`locations.wizard.reasons.${reason.kind}`)}
-                              </ThemedText>
-                            </Card>
-                          ))
-                        : null}
-                    </View>
-                  ) : null}
-                </>
-              )}
-            </>
-          ) : null}
-
-          {stepKey === 'conducteurs' && customer ? (
-            <RentalDriversEditor
-              customer={customer}
-              value={driversSelection}
-              onChange={setDriversSelection}
-              maxAdditional={policyQuery.data?.maxAdditionalDrivers}
-              disabled={busy}
-            />
-          ) : null}
-
-          {stepKey === 'prix' ? (
-            <>
-              {priceBreakdown ? (
-                <View className="gap-1 rounded-2xl border border-border bg-card p-4">
-                  <View className="flex-row items-center justify-between">
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('locations.priceBreakdown.duree', { count: priceBreakdown.dureeJours })}
-                    </ThemedText>
-                    <ThemedText type="small">{`${priceBreakdown.prixJourApplique.toLocaleString('fr-FR')} MAD/j`}</ThemedText>
-                  </View>
-                  <View className="flex-row items-center justify-between">
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('locations.priceBreakdown.sousTotal')}
-                    </ThemedText>
-                    <ThemedText type="small">{`${priceBreakdown.sousTotal.toLocaleString('fr-FR')} MAD`}</ThemedText>
-                  </View>
-                  <View className="mt-1 flex-row items-center justify-between border-t border-border pt-2">
-                    <ThemedText type="smallBold">{t('locations.priceBreakdown.total')}</ThemedText>
-                    <ThemedText type="smallBold" themeColor="primary">{`${priceBreakdown.total.toLocaleString('fr-FR')} MAD`}</ThemedText>
-                  </View>
-                </View>
-              ) : null}
-              <TextField label={t('locations.fraisSupplementaires')} value={fraisSupplementaires} onChangeText={setFraisSupplementaires} keyboardType="number-pad" error={fieldError('fraisSupplementaires')} />
-              <TextField label={t('locations.remiseMontant')} value={remiseMontant} onChangeText={setRemiseMontant} keyboardType="number-pad" error={fieldError('remiseMontant')} />
-              <TextField label={t('locations.acomptePrevu')} value={acomptePrevu} onChangeText={setAcomptePrevu} keyboardType="number-pad" error={fieldError('acomptePrevu')} />
-              <TextField label={t('locations.cautionBlocked')} value={cautionMontant} onChangeText={setCautionMontant} keyboardType="number-pad" error={fieldError('cautionMontant')} />
-              <TextField label={t('locations.notes')} value={notes} onChangeText={setNotes} multiline numberOfLines={3} className="min-h-20" />
-            </>
-          ) : null}
-
-          {stepKey === 'recap' ? (
-            <>
-              <View className="rounded-2xl border border-border bg-card px-4">
-                {(
-                  [
-                    [t('locations.customer'), customer?.nomComplet ?? '—', 'client'],
-                    [t('locations.drivers.sectionTitle'), driversCount > 0 ? t('locations.wizard.driversCount', { count: driversCount }) : t('locations.wizard.driversNone'), 'conducteurs'],
-                    [t('locations.vehicle'), vehicle ? `${vehicle.marque} ${vehicle.modele} · ${vehicle.immatriculation}` : '—', 'vehicule'],
-                    [t('locations.period'), `${formatDate(startISO)} → ${formatDate(endISO)}`, 'dates'],
-                    ...(lieuDepart.trim() ? [[t('locations.lieuDepart'), lieuDepart.trim(), 'dates']] : []),
-                    ...(lieuRetour.trim() ? [[t('locations.lieuRetour'), lieuRetour.trim(), 'dates']] : []),
-                    [t('locations.acomptePrevu'), money(Number(acomptePrevu || '0')), 'prix'],
-                    [t('locations.cautionBlocked'), money(Number(cautionMontant || '0')), 'prix'],
-                    ...(notes.trim() ? [[t('locations.notes'), notes.trim(), 'prix']] : []),
-                  ] as [string, string, (typeof WIZARD_STEPS)[number]][]
-                ).map(([label, value, target]) => (
-                  <View key={label} className="flex-row items-center justify-between gap-3 border-b border-border py-3 last:border-b-0">
-                    <View className="flex-1">
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {label}
-                      </ThemedText>
-                      <ThemedText type="smallBold">{value}</ThemedText>
-                    </View>
-                    <Pressable onPress={() => editFromRecap(target)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${t('common.edit')} : ${label}`} className="min-h-11 justify-center px-2">
-                      <ThemedText type="smallBold" themeColor="primary">
-                        {t('common.edit')}
-                      </ThemedText>
-                    </Pressable>
-                  </View>
-                ))}
-                <View className="flex-row items-center justify-between py-3">
-                  <ThemedText type="smallBold">{t('locations.priceBreakdown.total')}</ThemedText>
-                  <ThemedText type="subtitle" themeColor="primary">
-                    {priceBreakdown ? money(priceBreakdown.total) : '—'}
-                  </ThemedText>
-                </View>
-              </View>
-              <RentalComplianceWarnings vehicleId={vehicle?.id} start={startISO} end={endISO} />
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('locations.wizard.afterCreate')}
-              </ThemedText>
-              {submitError ? (
-                <ThemedText type="small" style={{ color: Palette.error }}>
-                  {submitError}
-                </ThemedText>
-              ) : null}
-            </>
+    <ThemedView style={{ flex: 1, backgroundColor: Palette.surface }}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+        <BookingHeader step={step} onLeave={() => router.back()} onBack={goBack} onGoTo={goTo} />
+        <View style={{ height: 14 }} />
+        <RecapChips chips={recap} />
+        <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: step === 'confirmer' ? 190 : SCROLL_SPACE, gap: 16 }}>
+          {content}
+          {submitError ? (
+            <HText weight="semibold" size={13} color={Palette.error} accessibilityRole="alert">
+              {submitError}
+            </HText>
           ) : null}
         </ScrollView>
-
-        <View className="gap-2 border-t border-border bg-card px-6 py-3">
-          {isLast ? (
-            <>
-              <Button label={t('locations.form.saveAsConfirmed')} onPress={() => submitFromRecap('confirmee')} disabled={busy} loading={submittingAs === 'confirmee'} />
-              <Button label={t('locations.form.saveAsPending')} variant="secondary" onPress={() => submitFromRecap('en_attente_confirmation')} disabled={busy} loading={submittingAs === 'en_attente_confirmation'} />
-            </>
-          ) : (
-            <Button label={t('locations.wizard.next')} onPress={handleNext} />
-          )}
-          {step > 0 ? <Button label={t('locations.wizard.previous')} variant="ghost" size="sm" onPress={() => goTo(step - 1)} disabled={busy} /> : null}
-        </View>
+        {bar}
+        {step === 'confirmer' ? (
+          <View style={{ position: 'absolute', start: 0, end: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, backgroundColor: 'rgba(246,246,245,0.96)', borderTopWidth: 1, borderTopColor: Palette.border, gap: 4 }}>
+            <Button label={showPrices ? t('locations.booking.confirm.create', { total: money(total) }) : t('locations.booking.confirm.createNoPrice')} icon="checkmark" onPress={() => submit('confirmee')} loading={submitting === 'confirmee'} disabled={submitting !== null || !vehicle || !customer} />
+            <Button label={t('locations.booking.confirm.savePending')} variant="link" onPress={() => submit('en_attente_confirmation')} loading={submitting === 'en_attente_confirmation'} disabled={submitting !== null || !vehicle || !customer} />
+          </View>
+        ) : null}
       </SafeAreaView>
+
+      <Modal visible={leaveOpen} transparent animationType="fade" onRequestClose={() => setLeaveOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: Palette.overlay, justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: Brand.white, borderRadius: 24, padding: 20, gap: 12 }} accessibilityViewIsModal>
+            <HText font="display" weight="bold" size={18} accessibilityRole="header">
+              {t('locations.booking.leave.title')}
+            </HText>
+            <HText size={14} color={Palette.textSecondary}>
+              {t(pendingPossible ? 'locations.booking.leave.body' : 'locations.booking.leave.bodyNoSave')}
+            </HText>
+            {pendingPossible ? <Button label={t('locations.booking.confirm.savePending')} onPress={savePendingFromLeave} /> : null}
+            <Button label={t('locations.booking.leave.continue')} variant="secondary" onPress={() => setLeaveOpen(false)} />
+            <Pressable onPress={abandon} accessibilityRole="button" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <HText weight="bold" size={15} color={Palette.error}>
+                {t('locations.booking.leave.abandon')}
+              </HText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </ThemedView>
   );
 }

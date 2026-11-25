@@ -1,0 +1,169 @@
+import { Ionicons } from '@expo/vector-icons';
+import { getFixedT } from 'i18next';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator, BackHandler, Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Brand, Palette } from '@/constants/theme';
+import { useAgencyDetails, useMyAgency } from '@/features/agency/hooks';
+import { useCustomer } from '@/features/customers/hooks';
+import { HText } from '@/features/dashboard/home-ui';
+import { confirmationMessage, messageLanguage, whatsappLink } from '@/features/rentals/booking/confirmation-message';
+import { plateNumberOf } from '@/features/rentals/booking/format';
+import { useRental } from '@/features/rentals/hooks';
+import { computeJourney, type JourneyStepKey } from '@/features/rentals/journey';
+import { displayName } from '@/features/vehicles/detail/names';
+import { useVehicle } from '@/features/vehicles/hooks';
+import { useLanguage } from '@/i18n/use-language';
+
+/** Réservation créée : le résumé, les étapes qui restent (dans l'ordre réel du parcours guidé), et la confirmation au client. */
+export default function ReservationCreeeScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, language } = useLanguage();
+  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
+  const rentalQuery = useRental(id);
+  const rental = rentalQuery.data ?? null;
+  const vehicleQuery = useVehicle(rental?.vehicleId);
+  const customerQuery = useCustomer(rental?.customerId);
+  const agencyId = useMyAgency().data?.agencyId;
+  const agencyDetails = useAgencyDetails(agencyId);
+
+  // Le retour du téléphone mène à l'accueil : on ne revient jamais dans le formulaire.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.replace('/accueil');
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  if (!rental || !vehicleQuery.data || !customerQuery.data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: Brand.graphite, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={Brand.white} />
+      </View>
+    );
+  }
+
+  const vehicle = vehicleQuery.data;
+  const customer = customerQuery.data;
+  const pending = rental.statut === 'en_attente_confirmation';
+  const journey = computeJourney({ rentalStatus: rental.statut, departureOk: null, departureEnforced: true, contractStatus: null, inspectionDepartDone: false, inspectionRetourDone: false, retourAnalyzed: false, acomptePrevu: rental.acomptePrevu, acomptePaye: rental.acomptePaye, hasDeposit: true, depositOpen: true });
+  // Ce qui est déjà fait à la création (confirmation d'une réservation confirmée, acompte demandé à zéro) n'est pas répété.
+  const steps = journey.steps.filter((step) => !(step.key === 'confirmation' && !pending) && !(step.key === 'payment' && rental.acomptePrevu <= 0));
+  const currentKey: JourneyStepKey = (journey.currentKey ?? steps[0]?.key ?? 'checks') as JourneyStepKey;
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+
+  async function sendConfirmation() {
+    const lang = messageLanguage(customer.languePreferee, language);
+    const message = confirmationMessage({
+      agencyName: agencyDetails.data?.nom ?? '',
+      customerName: customer.nomComplet,
+      numero: rental!.numero,
+      vehicleName: displayName(vehicle),
+      plateNumber: plateNumberOf(vehicle.immatriculation),
+      start: rental!.dateDebutPrevue,
+      end: rental!.dateFinPrevue,
+      place: rental!.lieuDepart,
+      pending,
+      locale: lang === 'ar' ? 'ar-MA' : 'fr-FR',
+      t: getFixedT(lang),
+    });
+    try {
+      if (!customer.telephone) throw new Error('no_phone');
+      await Linking.openURL(whatsappLink(customer.telephone, message));
+    } catch {
+      // Pas de numéro, ou WhatsApp absent : partage natif du même texte.
+      await Share.share({ message }).catch(() => undefined);
+    }
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: Brand.graphite }}>
+      <Stack.Screen options={{ gestureEnabled: false }} />
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, alignItems: 'flex-end' }}>
+          <Pressable onPress={() => router.replace('/accueil')} accessibilityRole="button" accessibilityLabel={t('locations.booking.close')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.surfaceOnDark, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="close" size={20} color={Brand.white} />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 14 }}>
+          <View style={{ alignItems: 'center', gap: 14, paddingHorizontal: 4, paddingTop: 4 }}>
+            <View style={{ width: 96, height: 96, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(76,195,138,0.12)' }} />
+              <View style={{ position: 'absolute', width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(76,195,138,0.22)' }} />
+              <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: pending ? Brand.warningOnDark : Brand.successOnDark, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={pending ? 'time-outline' : 'checkmark'} size={28} color={Brand.graphite} />
+              </View>
+            </View>
+            <HText font="display" weight="bold" size={28} color={Brand.white} style={{ textAlign: 'center' }} accessibilityRole="header">
+              {t(pending ? 'locations.booking.success.titlePending' : 'locations.booking.success.title')}
+            </HText>
+            <HText size={14} color={Brand.mutedOnDark} style={{ textAlign: 'center', lineHeight: 21 }}>
+              {t('locations.booking.success.summary', { vehicle: displayName(vehicle), customer: customer.nomComplet, start: day(rental.dateDebutPrevue), end: day(rental.dateFinPrevue) })}
+            </HText>
+            <View style={{ height: 30, borderRadius: 15, backgroundColor: Brand.surfaceOnDark, borderWidth: 1, borderColor: Brand.strokeOnDark, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <HText weight="bold" size={12} color={Brand.white} track={0.06} style={{ writingDirection: 'ltr' }}>
+                {rental.numero}
+              </HText>
+              <HText size={12} color={Palette.textMuted}>
+                ·
+              </HText>
+              <HText weight="bold" size={12} color={pending ? Brand.warningOnDark : Brand.successOnDark}>
+                {t(pending ? 'locations.status.en_attente_confirmation' : 'locations.status.confirmee')}
+              </HText>
+            </View>
+          </View>
+
+          <View style={{ gap: 10, paddingTop: 12 }}>
+            <HText weight="semibold" size={11} track={0.16} color={Brand.mutedOnDark}>
+              {t('locations.booking.success.next')}
+            </HText>
+            <View style={{ backgroundColor: Brand.surfaceOnDark, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6 }}>
+              {steps.map((step, index) => {
+                const first = step.key === currentKey;
+                return (
+                  <View key={step.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: index < steps.length - 1 ? 1 : 0, borderBottomColor: Brand.borderOnDark }}>
+                    <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: first ? Brand.orange : Brand.borderOnDark, alignItems: 'center', justifyContent: 'center' }}>
+                      <HText weight="bold" size={13} color={first ? Brand.white : Brand.mutedOnDark}>
+                        {String(index + 1)}
+                      </HText>
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <HText weight="semibold" size={14} color={Brand.white}>
+                        {t(`locations.journey.steps.${step.key}.title`)}
+                      </HText>
+                      <HText size={12} color={Brand.mutedOnDark}>
+                        {t(`locations.journey.steps.${step.key}.short`)}
+                      </HText>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
+          <Pressable onPress={() => router.replace(`/locations/${rental.id}`)} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.success.continue')} ${t(`locations.journey.steps.${currentKey}.title`)}`} style={{ minHeight: 54, borderRadius: 27, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
+            <HText weight="bold" size={15} color={Brand.white} numberOfLines={1}>
+              {`${t('locations.booking.success.continue')} · ${t(`locations.journey.steps.${currentKey}.title`)}`}
+            </HText>
+          </Pressable>
+          <Pressable onPress={sendConfirmation} accessibilityRole="button" accessibilityLabel={t('locations.booking.success.send')} style={{ minHeight: 54, borderRadius: 27, borderWidth: 1.5, borderColor: Brand.strokeOnDark, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}>
+            <Ionicons name="logo-whatsapp" size={18} color={Brand.successOnDark} />
+            <HText weight="semibold" size={15} color={Brand.white} numberOfLines={1}>
+              {t('locations.booking.success.send')}
+            </HText>
+          </Pressable>
+          <Pressable onPress={() => router.replace('/accueil')} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <HText weight="semibold" size={14} color={Brand.mutedOnDark}>
+              {t('locations.booking.success.home')}
+            </HText>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
