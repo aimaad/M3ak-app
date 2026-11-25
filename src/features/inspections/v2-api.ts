@@ -74,3 +74,37 @@ export async function analyseInspection(inspectionId: string): Promise<AnalysisO
     return { ok: false, error: 'network' };
   }
 }
+
+export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; decision: 'propose' | 'confirme' | 'ecarte' };
+export type VehicleDamageV2 = { id: string; zone: string; type: string; gravite: string; source: string; attribution: string };
+
+export async function listFindings(inspectionId: string): Promise<FindingV2[]> {
+  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, decision').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, decision: r.decision as FindingV2['decision'] }));
+}
+
+/** L'humain décide : confirmer, ou écarter avec une raison (obligatoire côté serveur). */
+export async function decideFinding(id: string, decision: 'confirme' | 'ecarte', reason?: string): Promise<void> {
+  const { error } = await getSupabase().from('inspection_findings').update({ decision, decision_reason: reason ?? null }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function listVehicleDamages(vehicleId: string): Promise<VehicleDamageV2[]> {
+  const { data, error } = await getSupabase().from('vehicle_damages').select('id, zone, type, gravite, source, attribution').eq('vehicle_id', vehicleId).eq('statut', 'actif');
+  if (error) throw error;
+  return (data ?? []) as VehicleDamageV2[];
+}
+
+export async function validateState(inspectionId: string): Promise<number> {
+  const { data, error } = await getSupabase().rpc('validate_inspection_state', { p_inspection_id: inspectionId });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+export async function getInspectionReadings(inspectionId: string): Promise<{ kilometrage: number | null; fuelEighths: number | null; plateMatch: boolean | null; manual: boolean }> {
+  const { data, error } = await getSupabase().from('inspections').select('kilometrage, fuel_eighths, plate_match, manual').eq('id', inspectionId).single();
+  if (error) throw error;
+  const r = data as Record<string, unknown>;
+  return { kilometrage: (r.kilometrage as number | null) ?? null, fuelEighths: (r.fuel_eighths as number | null) ?? null, plateMatch: (r.plate_match as boolean | null) ?? null, manual: r.manual as boolean };
+}

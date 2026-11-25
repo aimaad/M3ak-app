@@ -65,7 +65,6 @@
           "motionPermission": "BIBIP utilise le mouvement du téléphone pour guider le tour de la voiture et prendre les photos au bon moment."
         }
       ],
-      "expo-crypto",
       "expo-sharing",
       [
         "expo-notifications",
