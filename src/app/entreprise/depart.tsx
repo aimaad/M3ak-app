@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette, Brand } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
-import { DEFAULT_DEPARTURE_POLICY, type DeparturePolicy } from '@/features/rentals/departure-check';
+import { DEFAULT_DEPARTURE_POLICY, type DeparturePolicy, type InspectionMode } from '@/features/rentals/departure-check';
 import { useDeparturePolicy, useSaveDeparturePolicy } from '@/features/rentals/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -112,6 +112,36 @@ export default function PolitiqueDepartScreen() {
                 hint={t('entreprise.departurePolicy.block.hint')}
                 value={policy.blockDeparture}
                 onChange={(next) => update('blockDeparture', next)}
+              />
+            </Card>
+
+            <Card className="gap-3">
+              <ThemedText type="smallBold">{t('entreprise.departurePolicy.inspection.title')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('entreprise.departurePolicy.inspection.help')}
+              </ThemedText>
+              {(['inspectionDepartMode', 'inspectionRetourMode'] as const).map((key) => (
+                <View key={key} className="gap-2">
+                  <ThemedText type="smallBold">{t(`entreprise.departurePolicy.inspection.${key}`)}</ThemedText>
+                  <ChipGroup<InspectionMode>
+                    options={['obligatoire', 'facultative']}
+                    selected={policy[key]}
+                    getLabel={(mode) => t(`entreprise.departurePolicy.inspection.${mode}`)}
+                    onSelect={(mode) => update(key, mode)}
+                  />
+                </View>
+              ))}
+              <ThemedText type="small" themeColor="textSecondary">
+                {policy.inspectionDepartMode === 'obligatoire' ? t('entreprise.departurePolicy.inspection.obligatoireHint') : t('entreprise.departurePolicy.inspection.facultativeHint')}
+              </ThemedText>
+            </Card>
+
+            <Card className="gap-1">
+              <Toggle
+                label={t('entreprise.departurePolicy.employeesCanCollect.label')}
+                hint={t('entreprise.departurePolicy.employeesCanCollect.hint')}
+                value={policy.employeesCanCollect}
+                onChange={(next) => update('employeesCanCollect', next)}
               />
             </Card>
 

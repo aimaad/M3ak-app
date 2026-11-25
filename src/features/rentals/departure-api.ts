@@ -33,6 +33,9 @@ type PolicyRow = {
   require_licence_at_customer?: boolean;
   allow_skip_inspection?: boolean;
   allow_decline_ai?: boolean;
+  inspection_depart_mode?: 'obligatoire' | 'facultative';
+  inspection_retour_mode?: 'obligatoire' | 'facultative';
+  employees_can_collect?: boolean;
 };
 
 export async function getDeparturePolicy(agencyId: string): Promise<DeparturePolicy> {
@@ -57,6 +60,9 @@ export async function getDeparturePolicy(agencyId: string): Promise<DeparturePol
     requireLicenceAtCustomer: row.require_licence_at_customer ?? true,
     allowSkipInspection: row.allow_skip_inspection ?? true,
     allowDeclineAi: row.allow_decline_ai ?? true,
+    inspectionDepartMode: row.inspection_depart_mode ?? 'facultative',
+    inspectionRetourMode: row.inspection_retour_mode ?? 'facultative',
+    employeesCanCollect: row.employees_can_collect ?? true,
   };
 }
 
@@ -75,6 +81,9 @@ export async function saveDeparturePolicy(agencyId: string, policy: DeparturePol
     require_licence_at_customer: policy.requireLicenceAtCustomer,
     allow_skip_inspection: policy.allowSkipInspection,
     allow_decline_ai: policy.allowDeclineAi,
+    inspection_depart_mode: policy.inspectionDepartMode,
+    inspection_retour_mode: policy.inspectionRetourMode,
+    employees_can_collect: policy.employeesCanCollect,
   });
   if (error) throw error;
 }

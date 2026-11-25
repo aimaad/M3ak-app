@@ -253,6 +253,8 @@
       "invalid_email": "Entrez une adresse e-mail valide."
     },
     "departurePolicy": {
+        "inspection": {"title": "Inspection de la voiture", "help": "Au départ et au retour, l'inspection photo prouve l'état de la voiture. « Obligatoire » : impossible de remettre les clés ou de clôturer sans elle, ni dans l'app ni sur le serveur. « Facultative » : on peut la passer en donnant une raison, enregistrée.", "inspectionDepartMode": "Inspection au départ", "inspectionRetourMode": "Inspection au retour", "obligatoire": "Obligatoire", "facultative": "Facultative", "obligatoireHint": "Aucun contournement : les clés ne peuvent pas être remises sans inspection.", "facultativeHint": "Passer l'inspection exige une raison, tracée (qui, quand, pourquoi). Sans inspection au départ, BIBIP ne pourra pas prouver qu'un dommage vient d'un client."},
+        "employeesCanCollect": {"label": "Les employés peuvent encaisser", "hint": "Activé : l'employé voit « À encaisser maintenant » et le montant de la caution. Désactivé : il ne voit aucun montant, et le serveur refuse les paiements qu'il enregistre. Le propriétaire valide toujours les retenues."},
       "open": "Exigences avant départ",
       "title": "Exigences avant départ",
       "subtitle": "Documents à vérifier avant de remettre un véhicule",

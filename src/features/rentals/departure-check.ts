@@ -56,7 +56,14 @@ export type DeparturePolicy = {
   allowSkipInspection: boolean;
   /** Les employés peuvent refuser l'analyse de M3ak (décision du propriétaire). */
   allowDeclineAi: boolean;
+  /** Inspection au départ / au retour : « obligatoire » (aucun contournement, serveur compris) ou « facultative » (raison tracée pour la passer). */
+  inspectionDepartMode: InspectionMode;
+  inspectionRetourMode: InspectionMode;
+  /** Les employés peuvent encaisser (paiements, caution) ; sinon le serveur refuse ce qu'ils enregistrent. */
+  employeesCanCollect: boolean;
 };
+
+export type InspectionMode = 'obligatoire' | 'facultative';
 
 export type DepartureCheck = {
   rentalId: string;
@@ -124,6 +131,10 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
       requireLicenceAtCustomer: policy.require_licence_at_customer === undefined ? true : asBool(policy.require_licence_at_customer),
       allowSkipInspection: policy.allow_skip_inspection === undefined ? true : asBool(policy.allow_skip_inspection),
       allowDeclineAi: policy.allow_decline_ai === undefined ? true : asBool(policy.allow_decline_ai),
+      // Absents de la liste de contrôle serveur : l'écran lit la politique complète (getDeparturePolicy) ; valeurs « d'avant » par défaut.
+      inspectionDepartMode: policy.inspection_depart_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
+      inspectionRetourMode: policy.inspection_retour_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
+      employeesCanCollect: policy.employees_can_collect === undefined ? true : asBool(policy.employees_can_collect),
     },
     parties,
     blockingCount: asNumber(source.blocking_count),
@@ -198,4 +209,8 @@ export const DEFAULT_DEPARTURE_POLICY: DeparturePolicy = {
   requireLicenceAtCustomer: true,
   allowSkipInspection: true,
   allowDeclineAi: true,
+  // Valeurs d'une NOUVELLE agence (alignées sur get_departure_policy) ; les agences existantes gardent leur comportement d'avant.
+  inspectionDepartMode: 'obligatoire',
+  inspectionRetourMode: 'obligatoire',
+  employeesCanCollect: false,
 };
