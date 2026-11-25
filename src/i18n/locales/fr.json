@@ -4532,5 +4532,55 @@
     "errMonths": "Entrez un nombre de mois entre 1 et 120.",
     "saveError": "Impossible d'enregistrer les règles. Réessayez.",
     "open": "Règles d'échéances"
+  },
+  "inspectionTour": {
+    "title": "Tour de la voiture",
+    "modeDepart": "Départ",
+    "modeRetour": "Retour",
+    "modeReference": "État de référence",
+    "facesProgress": "{{done}} faces sur {{total}}",
+    "walkSlowly": "Marchez lentement. BIBIP prend les photos tout seul, rien à toucher.",
+    "faces": {
+      "avant": "l'avant",
+      "avant_droit": "l'avant droit",
+      "droite": "le côté droit",
+      "arriere_droit": "l'arrière droit",
+      "arriere": "l'arrière",
+      "arriere_gauche": "l'arrière gauche",
+      "gauche": "le côté gauche",
+      "avant_gauche": "l'avant gauche"
+    },
+    "guide": {
+      "moveToFace": "Avancez vers {{face}}",
+      "slowDown": "Ralentissez",
+      "tooDark": "Trop sombre : approchez-vous d'une zone éclairée",
+      "holdStill": "Ne bougez plus…",
+      "capturing": "Photo en cours…",
+      "done": "Tour terminé. Passez aux roues et à l'intérieur.",
+      "manual": "Mode manuel : appuyez sur le bouton pour photographier {{face}}"
+    },
+    "reasons": {
+      "no_car": "La voiture n'est pas visible",
+      "blurry": "Photo floue, recommencez",
+      "too_dark": "Trop sombre",
+      "overexposed": "Trop de lumière",
+      "wrong_view": "Mauvaise vue",
+      "hash_mismatch": "Fichier modifié, refusé"
+    },
+    "badges": {
+      "plate": "Plaque reconnue",
+      "sharp": "Photo nette",
+      "cameraOnly": "Caméra BIBIP uniquement",
+      "serverTime": "Heure du serveur",
+      "gps": "Position GPS"
+    },
+    "manualButton": "Photographier",
+    "manualNotice": "L'analyse automatique n'est pas disponible : le tour se fait en mode manuel.",
+    "permission": "BIBIP a besoin de la caméra pour l'inspection.",
+    "grant": "Autoriser la caméra",
+    "next": "Continuer vers l'intérieur",
+    "offlineQueued": "{{count}} photo(s) seront envoyées dès le retour du réseau",
+    "starting": "Préparation…",
+    "errorStart": "Impossible de démarrer l'inspection"
   }
 }

@@ -1,9 +1,10 @@
+import { COMPRESSION, evidencePath, toHex } from '../evidence';
+
 jest.mock('expo-crypto', () => ({}));
 jest.mock('expo-file-system', () => ({ File: class {} }));
 jest.mock('expo-image-manipulator', () => ({}));
 jest.mock('@/lib/supabase', () => ({ getSupabase: jest.fn() }));
 
-import { COMPRESSION, evidencePath, toHex } from '../evidence';
 
 describe('preuves photo', () => {
   it('nomme le fichier d\'après son empreinte, dans le dossier agence/inspection', () => {
