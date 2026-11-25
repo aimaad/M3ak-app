@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle réservation · Voiture</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=Cairo:wght@700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#202527;text-decoration:none}a:hover{color:#CA531D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1010px; background: #F6F6F5; font-family: 'Inter', sans-serif; color: #202527; overflow: hidden">
+
+<div style="padding: 54px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+</a>
+<span style="flex: 1; font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700">Nouvelle réservation</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Dates</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 700; color: #202527">Voiture</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #E2E4E5"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Client</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #E2E4E5"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Confirmer</span></span>
+</div>
+</div>
+
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 14px">
+
+<a href="Main.dc.html" style="align-self: flex-start; height: 36px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E4E5; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 13px; font-weight: 600; box-sizing: border-box">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5E6466" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+Ven. 4 déc. 09:00 → sam. 5 déc. 18:00 · 2 j
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#CA531D" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>
+</a>
+
+<div style="height: 48px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E2E4E5; display: flex; align-items: center; gap: 10px; padding: 0 14px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6466" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<label for="q" style="position: absolute; left: -9999px">Chercher une voiture</label>
+<input id="q" placeholder="Marque, modèle ou plaque" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 15px; color: #202527">
+</div>
+
+<div style="display: flex; gap: 8px; overflow: hidden; margin-right: -20px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.style}}">{{c.label}}</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{cars}}" as="v" hint-placeholder-count="4">
+<button onClick="{{v.pick}}" aria-pressed="{{v.pressed}}" style="{{v.card}}">
+<span style="position: relative; width: 104px; height: 78px; border-radius: 14px; background: #EEF0F0; overflow: hidden; flex-shrink: 0">
+<img src="assets/images/voiture-par-defaut.png" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block">
+<sc-if value="{{v.reco}}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: #FFFFFF; background: rgba(32,37,39,0.86); border-radius: 7px; padding: 3px 6px"><svg width="9" height="9" viewBox="0 0 24 24" fill="#EC7A45" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"></path></svg>Conseillée</span>
+</sc-if>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; text-align: left">
+<span style="font-size: 15px; font-weight: 700">{{v.name}}</span>
+<span style="align-self: flex-start; display: flex; align-items: center; height: 22px; border-radius: 6px; border: 1.5px solid #202527; background: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: 0.03em">
+<span style="padding: 0 6px">{{v.num}}</span><span style="width: 1.5px; align-self: stretch; background: #202527"></span><span style="padding: 0 6px; font-family: 'Cairo', sans-serif; font-size: 12px; line-height: 1">{{v.letter}}</span><span style="width: 1.5px; align-self: stretch; background: #202527"></span><span style="padding: 0 6px">{{v.region}}</span>
+</span>
+<span style="font-size: 12px; color: #5E6466">{{v.specs}}</span>
+</span>
+<sc-if value="{{showPrice}}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0">
+<span style="font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 700">{{v.total}}</span>
+<span style="font-size: 11px; color: #5E6466">{{v.perDay}}</span>
+</span>
+</sc-if>
+<span style="{{v.check}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px dashed #C9CDCE; font-size: 13px; color: #5E6466">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6466" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+<span style="flex: 1">2 voitures déjà louées à ces dates</span>
+<span style="font-weight: 600; color: #CA531D">Voir</span>
+</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px; background: #202527; border-radius: 24px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(32,37,39,0.25)">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-left: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #FFFFFF">{{selName}}</span>
+<span style="font-size: 12px; color: #B4BABC">{{selSub}}</span>
+</span>
+<a href="Client.dc.html" style="height: 48px; border-radius: 24px; background: #CA531D; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 0 18px; display: flex; align-items: center; gap: 6px">Continuer<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","options":["propriétaire","employé"],"default":"propriétaire"},"$preview":{"width":390,"height":1010}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sel: 0, cat: 'Toutes' };
+}
+renderVals() {
+const st = this.state;
+const owner = (this.props.role ?? 'propriétaire') !== 'employé';
+const data = [
+{ name: 'Dacia Sandero', num: '5002', letter: 'د', region: '25', specs: 'Manuelle · Diesel', day: 500, reco: true, cat: 'Économique' },
+{ name: 'Dacia Sandero', num: '68013', letter: 'ب', region: '72', specs: 'Manuelle · Essence', day: 500, cat: 'Économique' },
+{ name: 'Dacia Logan', num: '8921', letter: 'ب', region: '14', specs: 'Manuelle · Diesel', day: 550, cat: 'Berline' },
+{ name: 'Hyundai Tucson', num: '41207', letter: 'أ', region: '6', specs: 'Automatique · Diesel', day: 900, cat: 'SUV' }
+];
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const counts = { 'Toutes': 4, 'Économique': 2, 'Berline': 1, 'SUV': 1 };
+const cats = Object.keys(counts).map((k) => {
+const on = st.cat === k;
+return { label: k + ' · ' + counts[k], pressed: String(on), pick: () => this.setState({ cat: k }),
+style: 'flex-shrink: 0; height: 38px; border-radius: 19px; padding: 0 14px; font-size: 13px; font-weight: 600; ' + (on ? 'background: #202527; color: #FFFFFF; border: 1px solid #202527;' : 'background: #FFFFFF; color: #202527; border: 1px solid #E2E4E5;') };
+});
+const cars = data.map((v, i) => ({ v, i })).filter(({ v }) => st.cat === 'Toutes' || v.cat === st.cat).map(({ v, i }) => {
+const on = st.sel === i;
+return { ...v, total: fmt(v.day * 2) + ' MAD', perDay: fmt(v.day) + ' / jour', pressed: String(on), reco: !!v.reco,
+pick: () => this.setState({ sel: i }),
+card: 'position: relative; width: 100%; border-radius: 20px; background: #FFFFFF; padding: 10px 14px 10px 10px; display: flex; align-items: center; gap: 12px; ' + (on ? 'border: 1.5px solid #CA531D; box-shadow: 0 0 0 4px rgba(202,83,29,0.12);' : 'border: 1px solid #E2E4E5;'),
+check: on ? 'position: absolute; right: -6px; top: -6px; width: 22px; height: 22px; border-radius: 11px; background: #CA531D; border: 2px solid #F6F6F5; display: flex; align-items: center; justify-content: center' : 'display: none' };
+});
+const s = data[st.sel];
+return { cats, cars, showPrice: owner, selName: s.name,
+selSub: owner ? 'Plaque ' + s.num + ' · 2 jours · ' + fmt(s.day * 2) + ' MAD' : 'Plaque ' + s.num + ' · 2 jours' };
+}
+}
+</script>
+</body>
+</html>
+

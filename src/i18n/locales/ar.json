@@ -1125,7 +1125,7 @@
         "other": "أخرى",
         "none": "لا توجد سيارة متاحة في هذه التواريخ.",
         "perDay": "{{amount}} / اليوم",
-        "pick": "اختر سيارة",
+        "pick": "لم يتم اختيار سيارة",
         "pickReason": "اختر سيارة للمتابعة.",
         "plateNumber": "اللوحة {{number}}",
         "recommended": "مقترحة",
@@ -1151,7 +1151,8 @@
         "results": "النتائج",
         "noRecent": "لا يوجد زبناء حديثون. امسح بطاقة وطنية أو أنشئ زبونا.",
         "noResult": "لم يتم العثور على أي زبون.",
-        "pickClient": "اختر زبونا",
+        "pickClient": "اختر زبونا للمتابعة.",
+          "none": "لم يتم اختيار زبون",
         "badges": {
           "licence_expired": "رخصة منتهية",
           "licence_unknown": "رخصة للتحقق",
@@ -1273,7 +1274,7 @@
       "success": {
         "title": "تم إنشاء الحجز",
         "titlePending": "الحجز في الانتظار",
-        "summary": "{{vehicle}} للزبون {{customer}}، من {{start}} إلى {{end}}.",
+        "summary": "{{vehicle}} للزبون {{customer}}، من {{start}} إلى {{end}}",
         "next": "ما بعد ذلك، خطوة بخطوة",
         "continue": "متابعة",
         "send": "إرسال التأكيد للزبون",

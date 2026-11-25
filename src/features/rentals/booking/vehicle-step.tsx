@@ -4,14 +4,13 @@ import { Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
-import { PlateDisplay } from '@/features/vehicles/add/plate-display';
 import { displayName } from '@/features/vehicles/detail/names';
 import { VehicleImage } from '@/features/vehicles/vehicle-image';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
 import type { UnavailableReason } from '../availability';
-import { ChipRow, ChoiceChip, SearchBox } from './ui';
+import { ChipRow, ChoiceChip, CompactPlate, SearchBox } from './ui';
 
 export type VehicleChoice = { vehicle: Vehicle; total: number | null; perDay: number | null };
 
@@ -104,9 +103,7 @@ export function VehicleStep({ free, unavailable, selectedId, recommendedId, reco
                 <HText weight="bold" size={15} numberOfLines={1}>
                   {displayName(vehicle)}
                 </HText>
-                <View style={{ alignSelf: 'flex-start' }}>
-                  <PlateDisplay plate={vehicle.immatriculation} size={12} />
-                </View>
+                <CompactPlate plate={vehicle.immatriculation} />
                 <HText size={12} color={Palette.textSecondary} numberOfLines={1}>
                   {specsOf(vehicle, t)}
                 </HText>

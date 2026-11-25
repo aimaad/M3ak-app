@@ -33,7 +33,7 @@ export function customerBadge(
 
 /** Les `limit` derniers clients ayant loué (locations non annulées), du plus récent au plus ancien, sans doublon. */
 export function recentCustomerIds(rentals: Pick<Rental, 'customerId' | 'statut' | 'createdAt'>[], limit = 5): string[] {
-  const sorted = rentals.filter((rental) => rental.statut !== 'annulee').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const sorted = rentals.filter((rental) => rental.statut !== 'annulee').sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
   const ids: string[] = [];
   for (const rental of sorted) {
     if (!ids.includes(rental.customerId)) ids.push(rental.customerId);

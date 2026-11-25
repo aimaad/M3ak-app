@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { I18nManager, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Brand, homeTextFont, Palette, Shadows } from '@/constants/theme';
+import { Brand, HomeFonts, homeTextFont, Palette, Shadows } from '@/constants/theme';
+import { plateKind, splitPlate } from '@/features/vehicles/add/plate';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -56,7 +57,7 @@ export function BookingHeader({ step, onLeave, onBack, onGoTo }: { step: Booking
 export function RecapChips({ chips }: { chips: { key: string; label: string; onPress: () => void }[] }) {
   if (chips.length === 0) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 2 }} style={{ flexGrow: 0 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingVertical: 2 }} style={{ flexGrow: 0, minHeight: 48 }}>
       {chips.map((chip) => (
         <Pressable key={chip.key} onPress={chip.onPress} accessibilityRole="button" accessibilityLabel={chip.label} style={{ minHeight: 44, justifyContent: 'center' }}>
           <View style={{ height: 36, borderRadius: 18, borderWidth: 1, borderColor: Palette.border, backgroundColor: Brand.white, paddingHorizontal: 12, justifyContent: 'center' }}>
@@ -163,6 +164,38 @@ export function SearchBox({ value, onChangeText, placeholder, active = false, au
         autoCorrect={false}
         style={{ flex: 1, minWidth: 0, fontSize: 15, color: Palette.textPrimary, fontFamily: homeTextFont(language, 'medium'), textAlign: I18nManager.isRTL ? 'right' : 'left', paddingVertical: 0 }}
       />
+    </View>
+  );
+}
+
+/**
+ * Plaque marocaine compacte (22 px) pour les listes et le ticket : toujours « numéro | lettre | région », jamais inversée en arabe
+ * (cadre forcé de gauche à droite). Reprend les règles de découpage de la plaque en grand (`PlateDisplay`), qui n'a pas de petite taille.
+ */
+export function CompactPlate({ plate }: { plate: string }) {
+  const frame = { direction: 'ltr' as const, flexDirection: 'row' as const, alignItems: 'center' as const, alignSelf: 'flex-start' as const, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: Brand.graphite, backgroundColor: Brand.white, overflow: 'hidden' as const };
+  if (plateKind(plate) !== 'moroccan') {
+    return (
+      <View style={frame} accessible accessibilityLabel={plate}>
+        <HText weight="bold" size={12} style={{ paddingHorizontal: 6 }}>
+          {plate || '—'}
+        </HText>
+      </View>
+    );
+  }
+  const parts = splitPlate(plate);
+  const bar = <View style={{ width: 1.5, alignSelf: 'stretch', backgroundColor: Brand.graphite }} />;
+  return (
+    <View style={frame} accessible accessibilityLabel={`${parts.number} ${parts.letter} ${parts.region}`}>
+      <HText weight="bold" size={12} style={{ paddingHorizontal: 6 }}>
+        {parts.number}
+      </HText>
+      {bar}
+      <HText style={{ fontFamily: HomeFonts.arabic.bold, fontSize: 12, lineHeight: 16, paddingHorizontal: 6 }}>{parts.letter}</HText>
+      {bar}
+      <HText weight="bold" size={12} style={{ paddingHorizontal: 6 }}>
+        {parts.region}
+      </HText>
     </View>
   );
 }

@@ -211,6 +211,7 @@ export function ClientStep({ customers, rentals, departureDay, endDay, selectedI
               }}
               accessibilityLabel={t('locations.booking.client.drivesToggle')}
               trackColor={{ true: Brand.orange, false: Palette.surfaceAlt }}
+              thumbColor={Brand.white}
             />
           </View>
           {clientDrives && licence.status === 'expired' ? (

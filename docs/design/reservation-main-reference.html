@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle réservation · Dates</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#202527;text-decoration:none}a:hover{color:#CA531D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1010px; background: #F6F6F5; font-family: 'Inter', sans-serif; color: #202527; overflow: hidden">
+
+<div style="padding: 54px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<button aria-label="Fermer" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+<span style="flex: 1; font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700">Nouvelle réservation</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 700; color: #202527">Dates</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #E2E4E5"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Voiture</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #E2E4E5"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Client</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #E2E4E5"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Confirmer</span></span>
+</div>
+</div>
+
+<div style="padding: 18px 20px 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; gap: 8px; overflow: hidden; margin-right: -20px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+<button onClick="{{q.pick}}" aria-pressed="{{q.pressed}}" style="{{q.style}}">{{q.label}}</button>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative">
+<button style="height: 80px; border-radius: 18px; border: 1.5px solid #CA531D; background: #FFFFFF; box-shadow: 0 0 0 4px rgba(202,83,29,0.12); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 0 14px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #B5481A">DÉPART</span>
+<span style="font-size: 16px; font-weight: 700">{{startDay}}</span>
+<span style="font-size: 13px; color: #5E6466">à 09:00</span>
+</button>
+<button style="height: 80px; border-radius: 18px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 0 14px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #5E6466">RETOUR</span>
+<span style="font-size: 16px; font-weight: 700">{{endDay}}</span>
+<span style="font-size: 13px; color: #5E6466">à 18:00 · {{nights}}</span>
+</button>
+<span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 14px; background: #202527; border: 3px solid #F6F6F5; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 22px; padding: 14px 12px 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px">
+<button aria-label="Mois précédent" style="width: 36px; height: 36px; border-radius: 18px; border: none; background: #F6F6F5; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<span style="font-family: 'Montserrat', sans-serif; font-size: 15px; font-weight: 700">Décembre 2026</span>
+<button aria-label="Mois suivant" style="width: 36px; height: 36px; border-radius: 18px; border: none; background: #F6F6F5; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px">
+<sc-for list="{{weekdays}}" as="w" hint-placeholder-count="7"><span style="height: 24px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #5E6466">{{w}}</span></sc-for>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="35">
+<span style="{{d.cell}}"><button onClick="{{d.pick}}" aria-label="{{d.aria}}" style="{{d.btn}}">{{d.n}}<span style="{{d.dot}}"></span></button></span>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 8px 4px 0; font-size: 11px; color: #5E6466">
+<span style="display: flex; align-items: center; gap: 5px"><span style="width: 5px; height: 5px; border-radius: 3px; background: #E0B000"></span>Peu de voitures libres</span>
+<span style="display: flex; align-items: center; gap: 5px"><span style="width: 5px; height: 5px; border-radius: 3px; background: #C42B4B"></span>Complet</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">Heure de départ</span>
+<div style="display: flex; gap: 8px; overflow: hidden; margin-right: -20px">
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="6">
+<button aria-pressed="{{h.pressed}}" style="{{h.style}}">{{h.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">Remise et retour de la voiture</span>
+<div role="radiogroup" style="height: 48px; border-radius: 14px; background: #E2E4E5; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; box-sizing: border-box">
+<button role="radio" aria-checked="true" style="border: none; border-radius: 11px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.12); font-size: 14px; font-weight: 600; color: #202527">À l'agence</button>
+<button role="radio" aria-checked="false" style="border: none; border-radius: 11px; background: transparent; font-size: 14px; font-weight: 500; color: #5E6466">Livraison</button>
+</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px; background: #202527; border-radius: 24px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(32,37,39,0.25)">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding-left: 6px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #FFFFFF"><span style="width: 8px; height: 8px; border-radius: 4px; background: #4CC38A"></span>6 voitures libres</span>
+<span style="font-size: 12px; color: #B4BABC">{{summary}}</span>
+</span>
+<a href="Voiture.dc.html" style="height: 48px; border-radius: 24px; background: #CA531D; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 0 18px; display: flex; align-items: center; gap: 6px">Voir les voitures<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1010}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { start: 4, end: 5, quick: 'Demain' };
+}
+renderVals() {
+const st = this.state;
+const names = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+const dayName = (n) => names[(n - 1 + 1) % 7];
+const quickDefs = [['Aujourd’hui', 3, 4], ['Demain', 4, 5], ['Ce week-end', 5, 7], ['1 semaine', 4, 11], ['1 mois', 4, 31]];
+const quick = quickDefs.map(([label, s, e]) => {
+const on = st.quick === label;
+return { label, pressed: String(on), pick: () => this.setState({ start: s, end: e, quick: label }),
+style: 'flex-shrink: 0; height: 40px; border-radius: 20px; padding: 0 16px; font-size: 13px; font-weight: 600; ' + (on ? 'background: #202527; color: #FFFFFF; border: 1px solid #202527;' : 'background: #FFFFFF; color: #202527; border: 1px solid #E2E4E5;') };
+});
+const busy = { 12: 'warn', 19: 'full', 24: 'warn', 25: 'full', 31: 'warn' };
+const days = [];
+days.push({ n: '30', other: true });
+for (let n = 1; n <= 31; n++) days.push({ n: String(n) });
+for (let n = 1; n <= 3; n++) days.push({ n: String(n), other: true });
+const out = days.map((d) => {
+const n = Number(d.n);
+const past = false;
+const inRange = !d.other && n >= st.start && n <= st.end;
+const isStart = !d.other && n === st.start;
+const isEnd = !d.other && n === st.end;
+const edge = isStart || isEnd;
+const b = busy[n] && !d.other ? busy[n] : '';
+let cell = 'height: 40px; display: flex; align-items: center; justify-content: center;';
+if (inRange && st.start !== st.end) {
+cell += ' background: #FFF1EA;';
+if (isStart) cell += ' border-radius: 20px 0 0 20px;';
+if (isEnd) cell += ' border-radius: 0 20px 20px 0;';
+}
+const color = d.other || past ? '#B4BABC' : edge ? '#FFFFFF' : '#202527';
+const btn = 'position: relative; width: 38px; height: 38px; border-radius: 19px; border: none; padding: 0; font-size: 14px; font-weight: ' + (edge ? '700' : '500') + '; color: ' + color + '; background: ' + (edge ? '#CA531D' : 'transparent') + ';';
+const dot = b ? 'position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: ' + (b === 'full' ? '#C42B4B' : '#E0B000') + ';' : 'display: none;';
+return { n: d.n, cell, btn, dot, aria: d.n + ' décembre',
+pick: () => { if (d.other || past) return; if (n <= st.start || st.end !== st.start) this.setState({ start: n, end: n, quick: '' }); else this.setState({ end: n, quick: '' }); } };
+});
+const len = st.end - st.start + 1;
+const hours = ['08:00', '09:00', '10:00', '11:00', '14:00', '16:00', '18:00'].map((label) => {
+const on = label === '09:00';
+return { label, pressed: String(on), style: 'flex-shrink: 0; height: 40px; border-radius: 12px; padding: 0 14px; font-size: 14px; font-weight: 600; ' + (on ? 'background: #202527; color: #FFFFFF; border: 1px solid #202527;' : 'background: #FFFFFF; color: #202527; border: 1px solid #E2E4E5;') };
+});
+return {
+quick, days: out, hours,
+weekdays: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+startDay: dayName(st.start) + ' ' + st.start + ' déc.',
+endDay: dayName(st.end) + ' ' + st.end + ' déc.',
+nights: len + (len > 1 ? ' jours' : ' jour'),
+summary: st.start + ' → ' + st.end + ' déc. · ' + len + (len > 1 ? ' jours' : ' jour')
+};
+}
+}
+</script>
+</body>
+</html>
+

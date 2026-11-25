@@ -85,7 +85,7 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
         hideDayNames
         renderHeader={() => <View />}
         enableSwipeMonths={false}
-        theme={{ calendarBackground: Brand.white, 'stylesheet.calendar.header': { header: { height: 0, opacity: 0 } } } as never}
+        theme={{ calendarBackground: Brand.white, 'stylesheet.calendar.header': { header: { height: 0, opacity: 0 } }, 'stylesheet.calendar.main': { week: { marginVertical: 0, marginHorizontal: 0, flexDirection: 'row', justifyContent: 'space-around' }, container: { paddingLeft: 0, paddingRight: 0 }, monthView: { backgroundColor: Brand.white } } } as never}
         style={{ paddingLeft: 0, paddingRight: 0 }}
         dayComponent={({ date }: { date?: DateData }) => {
           if (!date) return <View />;
@@ -96,10 +96,13 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
           const edge = start || end;
           const inRange = !!value.start && !!value.end && day >= value.start && day <= value.end;
           const dot = past ? null : DOT[levels[day] ?? 'ok'];
+          // Coins arrondis aux deux bouts de la plage : en arabe le départ est à droite (rayons physiques, choisis selon le sens).
+          const leftRound = I18nManager.isRTL ? end : start;
+          const rightRound = I18nManager.isRTL ? start : end;
           return (
             <View style={{ width: '100%', height: 40, alignItems: 'center', justifyContent: 'center' }}>
               {inRange && value.start !== value.end ? (
-                <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: RANGE_FILL, borderTopStartRadius: start ? 20 : 0, borderBottomStartRadius: start ? 20 : 0, borderTopEndRadius: end ? 20 : 0, borderBottomEndRadius: end ? 20 : 0 }} />
+                <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: RANGE_FILL, borderTopLeftRadius: leftRound ? 20 : 0, borderBottomLeftRadius: leftRound ? 20 : 0, borderTopRightRadius: rightRound ? 20 : 0, borderBottomRightRadius: rightRound ? 20 : 0 }} />
               ) : null}
               <Pressable
                 onPress={() => pick(day)}

@@ -1105,7 +1105,7 @@
         "other": "Autres",
         "none": "Aucune voiture libre à ces dates.",
         "perDay": "{{amount}} / jour",
-        "pick": "Choisissez une voiture",
+        "pick": "Aucune voiture choisie",
         "pickReason": "Choisissez une voiture pour continuer.",
         "plateNumber": "Plaque {{number}}",
         "recommended": "Conseillée",
@@ -1127,7 +1127,8 @@
         "results": "RÉSULTATS",
         "noRecent": "Aucun client récent. Scannez une CIN ou créez un client.",
         "noResult": "Aucun client trouvé.",
-        "pickClient": "Choisissez un client",
+        "pickClient": "Choisissez un client pour continuer.",
+          "none": "Aucun client choisi",
         "badges": {
           "licence_expired": "Permis expiré",
           "licence_unknown": "Permis à vérifier",
@@ -1225,7 +1226,7 @@
       "success": {
         "title": "Réservation créée",
         "titlePending": "Réservation en attente",
-        "summary": "{{vehicle}} pour {{customer}}, du {{start}} au {{end}}.",
+        "summary": "{{vehicle}} pour {{customer}}, du {{start}} au {{end}}",
         "next": "LA SUITE, ÉTAPE PAR ÉTAPE",
         "continue": "Continuer",
         "send": "Envoyer la confirmation au client",

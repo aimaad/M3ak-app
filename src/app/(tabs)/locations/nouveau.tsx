@@ -150,7 +150,7 @@ export default function NouvelleReservationScreen() {
       if (!known) return;
       knownCustomers.current = null;
       customersQuery.refetch().then((result) => {
-        const created = (result.data ?? []).filter((c) => !known.has(c.id) && !c.archivedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        const created = (result.data ?? []).filter((c) => !known.has(c.id) && !c.archivedAt).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0];
         if (created) update({ customerId: created.id, drivers: { principal: null, additional: [] } });
       });
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -327,7 +327,7 @@ export default function NouvelleReservationScreen() {
   } else if (step === 'client') {
     bar = (
       <BookingBar
-        title={customer?.nomComplet ?? t('locations.booking.client.pickClient')}
+        title={customer?.nomComplet ?? t('locations.booking.client.none')}
         subtitle={customer ? driversLabel : undefined}
         actionLabel={t('locations.booking.continue')}
         onAction={() => goTo('confirmer')}

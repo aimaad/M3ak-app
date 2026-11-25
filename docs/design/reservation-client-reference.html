@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle réservation · Client</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#202527;text-decoration:none}a:hover{color:#CA531D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1010px; background: #F6F6F5; font-family: 'Inter', sans-serif; color: #202527; overflow: hidden">
+
+<div style="padding: 54px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Voiture.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+</a>
+<span style="flex: 1; font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700">Nouvelle réservation</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Dates</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Voiture</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 700; color: #202527">Client</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #E2E4E5"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Confirmer</span></span>
+</div>
+</div>
+
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; gap: 8px; overflow: hidden; margin-right: -20px">
+<a href="Main.dc.html" style="flex-shrink: 0; height: 36px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E4E5; display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 13px; font-weight: 600; box-sizing: border-box">4 → 5 déc. · 2 j</a>
+<a href="Voiture.dc.html" style="flex-shrink: 0; height: 36px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E4E5; display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: 13px; font-weight: 600; box-sizing: border-box">Dacia Sandero · 5002</a>
+</div>
+
+<div style="height: 52px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #CA531D; box-shadow: 0 0 0 4px rgba(202,83,29,0.12); display: flex; align-items: center; gap: 10px; padding: 0 14px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#CA531D" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<label for="c" style="position: absolute; left: -9999px">Chercher un client</label>
+<input id="c" placeholder="Nom, téléphone ou CIN" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 15px; color: #202527">
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<button style="height: 64px; border-radius: 18px; border: none; background: #202527; color: #FFFFFF; display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left">
+<span style="width: 32px; height: 32px; border-radius: 11px; background: #3A2A22; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EC7A45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3"></path><rect x="7" y="9" width="10" height="6" rx="1"></rect></svg>
+</span>
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13px; font-weight: 700">Scanner la CIN</span><span style="font-size: 11px; color: #B4BABC">Lue par l'IA</span></span>
+</button>
+<button style="height: 64px; border-radius: 18px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left">
+<span style="width: 32px; height: 32px; border-radius: 11px; background: #F6F6F5; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4"></circle><path d="M3 20c1-4 4-6 7-6M18 14v6M15 17h6"></path></svg>
+</span>
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13px; font-weight: 700">Nouveau client</span><span style="font-size: 11px; color: #5E6466">Saisie manuelle</span></span>
+</button>
+</div>
+
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: #5E6466; padding-top: 2px">CLIENTS RÉCENTS</span>
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 20px; overflow: hidden">
+<sc-for list="{{clients}}" as="c" hint-placeholder-count="4">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.row}}">
+<span style="{{c.avatar}}">{{c.initials}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left">
+<span style="font-size: 15px; font-weight: 600">{{c.name}}</span>
+<span style="font-size: 12px; color: #5E6466">{{c.sub}}</span>
+</span>
+<span style="{{c.badge}}">{{c.badgeText}}</span>
+<span style="{{c.radio}}"><span style="{{c.radioDot}}"></span></span>
+</button>
+</sc-for>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<span style="display: flex; align-items: center; gap: 12px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Fouad conduit lui-même</span><span style="font-size: 12px; color: #1A7F53">Permis valide jusqu'en 2031</span></span>
+<button role="switch" aria-checked="true" aria-label="Le client conduit" style="width: 52px; height: 32px; border-radius: 16px; border: none; background: #CA531D; padding: 3px; display: flex; justify-content: flex-end"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.25)"></span></button>
+</span>
+<button style="align-self: flex-start; height: 36px; border-radius: 18px; border: 1px solid #E2E4E5; background: #F6F6F5; font-size: 13px; font-weight: 600; padding: 0 14px">+ Ajouter un conducteur</button>
+</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px; background: #202527; border-radius: 24px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(32,37,39,0.25)">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-left: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #FFFFFF">{{selName}}</span>
+<span style="font-size: 12px; color: #B4BABC">Conduit lui-même</span>
+</span>
+<a href="Confirmer.dc.html" style="height: 48px; border-radius: 24px; background: #CA531D; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 0 18px; display: flex; align-items: center; gap: 6px">Continuer<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1010}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { sel: 0 };
+}
+renderVals() {
+const st = this.state;
+const data = [
+{ name: 'Fouad Bouchnef', initials: 'FB', sub: '06 12 34 56 78', badge: '4 locations', tone: 'ok' },
+{ name: 'Salma Idrissi', initials: 'SI', sub: '06 61 22 08 45', badge: 'Fidèle', tone: 'ok' },
+{ name: 'Youssef Amrani', initials: 'YA', sub: '07 70 11 42 90', badge: 'Permis expiré', tone: 'bad' },
+{ name: 'Karim Tazi', initials: 'KT', sub: '06 55 03 17 20', badge: 'Nouveau', tone: 'new' }
+];
+const tones = { ok: 'background: #E8F5EE; color: #1A7F53;', bad: 'background: #FFF5F7; color: #C42B4B;', new: 'background: #F6F6F5; color: #5E6466;' };
+const clients = data.map((c, i) => {
+const on = st.sel === i;
+return { ...c, badgeText: c.badge, pressed: String(on), pick: () => this.setState({ sel: i }),
+row: 'width: 100%; border: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; ' + (on ? 'background: #FFF6F1;' : 'background: #FFFFFF;') + (i < data.length - 1 ? ' border-bottom: 1px solid #EEEFEF;' : ''),
+avatar: 'width: 42px; height: 42px; border-radius: 21px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; ' + (on ? 'background: #CA531D; color: #FFFFFF;' : 'background: #EEF0F0; color: #202527;'),
+badge: 'flex-shrink: 0; font-size: 11px; font-weight: 700; border-radius: 7px; padding: 4px 7px; ' + tones[c.tone],
+radio: 'width: 22px; height: 22px; border-radius: 11px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; ' + (on ? 'border: 2px solid #CA531D;' : 'border: 1.5px solid #C9CDCE;'),
+radioDot: on ? 'width: 10px; height: 10px; border-radius: 5px; background: #CA531D' : 'display: none' };
+});
+return { clients, selName: data[st.sel].name };
+}
+}
+</script>
+</body>
+</html>
+

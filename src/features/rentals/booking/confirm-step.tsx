@@ -10,7 +10,6 @@ import { rentalWarnings } from '@/features/compliance/logic';
 import { useVehicleCompliance } from '@/features/compliance/hooks';
 import { HText } from '@/features/dashboard/home-ui';
 import type { Customer } from '@/features/customers/types';
-import { PlateDisplay } from '@/features/vehicles/add/plate-display';
 import { displayName } from '@/features/vehicles/detail/names';
 import { VehicleImage } from '@/features/vehicles/vehicle-image';
 import type { Vehicle } from '@/features/vehicles/types';
@@ -19,7 +18,7 @@ import { useLanguage } from '@/i18n/use-language';
 import type { PriceBreakdown } from '../pricing';
 import { CAUTION_STEP, DEPOSIT_CHOICES, depositAmount, placeFor, type BookingDraft, type BookingStep, type DepositRatio } from './draft';
 import { PriceSheet } from './price-sheet';
-import { SmallLabel, WhiteCard } from './ui';
+import { CompactPlate, SmallLabel, WhiteCard } from './ui';
 
 type Props = {
   draft: BookingDraft;
@@ -114,9 +113,7 @@ export function ConfirmStep({ draft, update, vehicle, customer, canSeePrices, br
             <HText font="display" weight="bold" size={18} color={Brand.white} numberOfLines={1}>
               {displayName(vehicle)}
             </HText>
-            <View style={{ alignSelf: 'flex-start' }}>
-              <PlateDisplay plate={vehicle.immatriculation} size={12} />
-            </View>
+            <CompactPlate plate={vehicle.immatriculation} />
           </View>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: Brand.borderOnDark, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="pencil" size={14} color={Brand.white} />
@@ -253,24 +250,16 @@ export function ConfirmStep({ draft, update, vehicle, customer, canSeePrices, br
             </View>
           </WhiteCard>
 
-          <View style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <SmallLabel>{t('locations.booking.confirm.deposit')}</SmallLabel>
-              <HText weight="bold" size={13}>
-                {draft.acompteRatio === 0 ? t('locations.booking.confirm.depositNone') : money(deposit)}
-              </HText>
-            </View>
-            <Segmented
-              label={t('locations.booking.confirm.deposit')}
-              value={String(draft.acompteRatio)}
-              options={DEPOSIT_CHOICES.map((ratio) => ({ value: String(ratio), label: depositLabel(ratio) }))}
-              onChange={(value) => update({ acompteRatio: Number(value) as DepositRatio })}
-            />
-          </View>
+          <Segmented
+            label={`${t('locations.booking.confirm.deposit')} · ${draft.acompteRatio === 0 ? t('locations.booking.confirm.depositNone') : money(deposit)}`}
+            value={String(draft.acompteRatio)}
+            options={DEPOSIT_CHOICES.map((ratio) => ({ value: String(ratio), label: depositLabel(ratio) }))}
+            onChange={(value) => update({ acompteRatio: Number(value) as DepositRatio })}
+          />
 
           <View style={{ gap: 8 }}>
             <SmallLabel>{t('locations.booking.confirm.caution')}</SmallLabel>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
               <CautionStepper value={draft.caution} onChange={(caution) => update({ caution })} />
               <View style={{ width: 150 }}>
                 <Segmented
