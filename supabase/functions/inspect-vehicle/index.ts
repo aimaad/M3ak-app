@@ -1,0 +1,150 @@
+// M3ak — analyse complète d'une inspection v2 par Gemini : plaque, kilométrage, carburant, voyants et dommages (avec cadre sur la photo).
+// L'IA PROPOSE, l'humain décide : toutes les détections sont enregistrées avec la décision « proposé ».
+//
+// Modèle FIGÉ : variable d'environnement INSPECT_MODEL (nom exact d'un modèle stable, jamais « latest » ni une préversion). Elle n'a pas
+// de valeur par défaut : le modèle se choisit après `npm run eval:inspection` sur le jeu de référence. Le nom du modèle et la version du
+// prompt sont enregistrés sur chaque inspection. Sans réponse de l'IA : `analysis_failed` et l'app passe en mode manuel.
+
+import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
+import {
+  ANGLE_OF_FACE, ANGLE_OF_INTERIOR, costUsd, FACE_OF_ANGLE, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
+  platesMatch, PROMPT_VERSION, sanitizeInspection, type KnownDamage, WHEELS,
+} from '../_shared/inspection-v2.ts';
+import { agencyGeminiKey, authenticate, downloadBytes, EVIDENCE_BUCKET, isUuid, json, LEGACY_BUCKET, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
+import type { PinnedPart } from '../_shared/gemini-pinned.ts';
+
+type PhotoRow = { id: string; angle: string; kind: string; url: string; sha256: string | null; sharpness: number | null; storage_bucket: string; validation: string };
+const PER_FACE = 2; // les 2 photos les plus nettes de chaque face partent à l'analyse (le reste ne sert qu'à la preuve)
+
+function best(photos: PhotoRow[], count: number): PhotoRow[] {
+  return [...photos].sort((a, b) => (b.sharpness ?? 0) - (a.sharpness ?? 0)).slice(0, count);
+}
+
+Deno.serve(async (request) => {
+  const auth = await authenticate(request);
+  if (auth instanceof Response) return auth;
+  const { supabase, admin } = auth;
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return json({ ok: false, error: 'invalid_request' }, 400);
+  }
+  if (!isUuid(body.inspectionId)) return json({ ok: false, error: 'invalid_request' }, 400);
+  const model = Deno.env.get('INSPECT_MODEL');
+  if (!model) return json({ ok: false, error: 'model_not_configured' });
+
+  const { data: row } = await supabase.from('inspections').select('id, agency_id, rental_id, vehicle_id, type, version, etat').eq('id', body.inspectionId).maybeSingle();
+  if (!row) return json({ ok: false, error: 'not_found' }, 404);
+  if (row.version !== 2 || row.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
+
+  const settings = await agencyGeminiKey(admin, row.agency_id as string);
+  if ('error' in settings) return json({ ok: false, error: settings.error });
+
+  const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', row.vehicle_id).maybeSingle();
+  const { data: allPhotos } = await admin.from('inspection_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation').eq('inspection_id', row.id);
+  const photos = ((allPhotos ?? []) as PhotoRow[]).filter((p) => p.validation !== 'refusee');
+
+  // Tour complet : les 8 faces doivent avoir au moins une photo validée.
+  const missingFaces = FACES.filter((face) => !photos.some((p) => p.angle === ANGLE_OF_FACE[face] && p.validation === 'valide'));
+  if (missingFaces.length > 0) return json({ ok: false, error: 'incomplete_tour', missingFaces });
+
+  // Photos envoyées à l'analyse, étiquetées [P1], [P2]… (seules ces étiquettes sont acceptées dans la réponse).
+  const selected: PhotoRow[] = [
+    ...FACES.flatMap((face) => best(photos.filter((p) => p.angle === ANGLE_OF_FACE[face] && p.validation === 'valide'), PER_FACE)),
+    ...WHEELS.flatMap((wheel) => best(photos.filter((p) => p.angle === wheel), 1)),
+    ...INTERIOR_SHOTS.flatMap((shot) => best(photos.filter((p) => p.angle === ANGLE_OF_INTERIOR[shot] && p.kind === 'interior'), 1)),
+    ...photos.filter((p) => p.kind === 'closeup'),
+  ];
+  const parts: PinnedPart[] = [];
+  const photoByRef = new Map<string, PhotoRow>();
+  let index = 0;
+  for (const photo of selected) {
+    const bytes = await downloadBytes(admin, photo.storage_bucket, photo.url);
+    if (!bytes) continue;
+    index += 1;
+    const ref = `P${index}`;
+    photoByRef.set(ref, photo);
+    parts.push({ text: `[${ref}] ${FACE_OF_ANGLE[photo.angle] ? `face ${FACE_OF_ANGLE[photo.angle]}` : photo.kind === 'closeup' ? 'gros plan' : photo.angle}` });
+    parts.push({ inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } });
+  }
+  if (photoByRef.size === 0) return json({ ok: false, error: 'no_photos' });
+
+  // Au retour : la même location au départ (v2 d'abord, sinon l'ancienne inspection photo la plus récente de la voiture).
+  let comparedWith: string | null = null;
+  if (row.type === 'retour') {
+    const { data: depart } = await admin.from('inspections').select('id, version, etat').eq('rental_id', row.rental_id).eq('type', 'depart').order('date_inspection', { ascending: false }).limit(1).maybeSingle();
+    if (depart) {
+      comparedWith = depart.id as string;
+      const { data: departPhotos } = await admin.from('inspection_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation').eq('inspection_id', depart.id);
+      let d = 0;
+      for (const photo of (departPhotos ?? []) as PhotoRow[]) {
+        if (photo.validation === 'refusee') continue;
+        const bytes = await downloadBytes(admin, photo.storage_bucket || (depart.version === 2 ? EVIDENCE_BUCKET : LEGACY_BUCKET), photo.url);
+        if (!bytes || d >= 14) continue;
+        d += 1;
+        parts.push({ text: `[DÉPART D${d}] ${photo.angle}` });
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } });
+      }
+    }
+  }
+
+  const { data: knownRows } = await admin.from('vehicle_damages').select('id, zone, type, gravite').eq('vehicle_id', row.vehicle_id).eq('statut', 'actif').limit(60);
+  const known = (knownRows ?? []) as KnownDamage[];
+  const mode = row.type === 'reference' ? 'reference' : (row.type as 'depart' | 'retour');
+
+  try {
+    parts.push({ text: 'Voici les photos. Réponds au JSON demandé.' });
+    const { json: raw, usage } = await callPinnedGemini(settings.key, model, inspectPrompt(mode, known), parts, INSPECT_SCHEMA, 60_000);
+    const result = sanitizeInspection(raw, new Set(photoByRef.keys()), new Set(known.map((k) => k.id)));
+    if (!result) throw new Error('invalid_response');
+
+    // Plaque : si elle est lisible et différente de celle de la voiture, on refuse (mauvaise voiture filmée).
+    const plateMatch = result.plateRead ? platesMatch(result.plateRead, vehicle?.immatriculation as string | undefined) : null;
+    if (plateMatch === false) {
+      await admin.from('inspections').update({ plate_read: result.plateRead, plate_match: false, quality: { plate_mismatch: true }, model_name: model, prompt_version: PROMPT_VERSION }).eq('id', row.id);
+      await admin.rpc('audit_inspection', { p_inspection_id: row.id, p_action: 'plate_mismatch', p_details: { read: result.plateRead } });
+      return json({ ok: false, error: 'plate_mismatch', plateRead: result.plateRead });
+    }
+
+    // Relancer remplace les propositions de l'IA ; les décisions humaines ne sont jamais effacées.
+    await admin.from('inspection_findings').delete().eq('inspection_id', row.id).eq('decision', 'propose');
+    const rows = await Promise.all(
+      result.findings.map(async (f) => {
+        const photo = photoByRef.get(f.photoRef)!;
+        const bboxText = f.bbox ? JSON.stringify(f.bbox) : null;
+        return {
+          inspection_id: row.id, agency_id: row.agency_id, zone: f.zone, type: f.type, gravite: f.severity, confidence: f.confidence, to_verify: f.to_verify,
+          photo_id: photo.id, bbox: f.bbox, bbox_sha256: bboxText ? await sha256Hex(new TextEncoder().encode(`${photo.sha256 ?? photo.id}:${bboxText}`)) : null,
+          matches_damage_id: f.matchId, decision: 'propose',
+        };
+      })
+    );
+    if (rows.length > 0) {
+      const { error } = await admin.from('inspection_findings').insert(rows);
+      if (error) throw error;
+    }
+
+    const { data: current } = await admin.from('inspections').select('quality').eq('id', row.id).maybeSingle();
+    await admin.from('inspections').update({
+      etat: 'analysee', analysis_status: 'terminee', analyzed_at: new Date().toISOString(),
+      ...(result.odometer !== null ? { kilometrage: result.odometer } : {}),
+      ...(result.fuelEighths !== null ? { fuel_eighths: result.fuelEighths } : {}),
+      plate_read: result.plateRead, plate_match: plateMatch, warning_lights: result.warningLights,
+      quality: { ...((current?.quality as object) ?? {}), conditions_difficiles: result.difficultConditions, reason: result.qualityReason, compared_with: comparedWith },
+      model_name: model, prompt_version: PROMPT_VERSION, raw_analysis: raw,
+    }).eq('id', row.id);
+
+    return json({
+      ok: true, findings: result.findings.length, newFindings: result.findings.filter((f) => f.isNew).length, toVerify: result.findings.filter((f) => f.to_verify).length,
+      odometer: result.odometer, fuelEighths: result.fuelEighths, difficultConditions: result.difficultConditions, compared: comparedWith !== null,
+      model, promptVersion: PROMPT_VERSION, usage, costUsd: costUsd(model, usage, MODEL_PRICING_USD_PER_M),
+    });
+  } catch (error) {
+    const status = error instanceof PinnedModelError ? error.status : 0;
+    console.error("Échec de l'analyse v2 :", error instanceof Error ? error.message.slice(0, 160) : 'unknown');
+    await admin.from('inspections').update({ analysis_status: 'echec' }).eq('id', row.id);
+    return json({ ok: false, error: status === 429 || status === 503 ? 'ai_busy' : 'analysis_failed' });
+  }
+});
