@@ -90,6 +90,22 @@ select pg_temp.ck('facultative : avec le tableau de bord, le départ est possibl
 select pg_temp.try('facultative : le départ passe côté serveur', $$update rentals set statut = 'en_cours' where id = 'a1000000-0000-0000-0000-000000000001'$$);
 select pg_temp.try('facultative : le retour n''exige rien du serveur (comportement d''avant)', $$update rentals set statut = 'terminee' where id = 'a1000000-0000-0000-0000-000000000002'$$);
 
+-- ----- première inspection d'une voiture (« référence ») faite pendant le départ : elle compte comme l'inspection de départ
+reset role;
+set session_replication_role = replica;
+insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue) values ('a1000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now() + interval '9 days', now() + interval '12 days');
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.try('référence liée à la location : acceptée', $$insert into inspections (id, agency_id, rental_id, vehicle_id, type, version) values ('12000000-0000-0000-0000-000000000007', 'aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000001', 'reference', 2)$$);
+select pg_temp.try('départ ET référence pour la même location : refusé (une seule inspection de départ)', $$insert into inspections (agency_id, rental_id, vehicle_id, type, version) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000001', 'depart', 2)$$, 'inspection_already_exists');
+select pg_temp.ck('la référence en brouillon ne suffit pas', (select public.inspection_gate('a1000000-0000-0000-0000-000000000003', 'depart') = 'inspection_required'));
+update inspections set etat = 'analysee' where id = '12000000-0000-0000-0000-000000000007';
+insert into inspection_v2_photos (inspection_id, agency_id, angle, kind, seq, url, sha256, validation)
+select '12000000-0000-0000-0000-000000000007', 'aaaaaaaa-0000-0000-0000-000000000001', a, 'face', 1, 'x/r' || a || '.jpg', md5('r' || a) || md5(a || 'rr'), 'valide'
+from unnest(array['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche']) a;
+select pg_temp.ck('la référence complète compte comme inspection de départ', (select public.inspection_gate('a1000000-0000-0000-0000-000000000003', 'depart') is null));
+
 -- ----- encaissement par les employés
 select pg_temp.try('employés non autorisés : un paiement enregistré par un employé est refusé', $$insert into payments (agency_id, rental_id, montant, methode, statut) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 100, 'especes', 'paye')$$, 'employee_collect_not_allowed');
 select pg_temp.try('employés non autorisés : modifier le montant de la caution est refusé', $$update deposits set montant_restitue = 2000, statut = 'restituee' where id = 'd0000000-0000-0000-0000-000000000001'$$, 'employee_collect_not_allowed');

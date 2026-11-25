@@ -70,7 +70,10 @@ begin
     if NEW.version = 2 then
       -- Une seule inspection par location et par type (départ ou retour) : l'ancienne app, qui cherche « l'inspection de la location »,
       -- ne doit jamais en trouver deux.
-      if NEW.rental_id is not null and exists (select 1 from public.inspections i where i.rental_id = NEW.rental_id and i.type = NEW.type) then
+      if NEW.rental_id is not null and exists (
+        select 1 from public.inspections i
+         where i.rental_id = NEW.rental_id
+           and (i.type = NEW.type or (i.type::text in ('depart', 'reference') and NEW.type::text in ('depart', 'reference')))) then
         raise exception 'inspection_already_exists';
       end if;
       NEW.etat := coalesce(NEW.etat, 'brouillon');
@@ -212,7 +215,10 @@ begin
   -- Au retour, « facultative » = comportement d'avant : rien n'est exigé par le serveur (l'app demande quand même une raison pour passer).
   if p_type = 'retour' and v_mode = 'facultative' then return null; end if;
 
-  select * into r from public.inspections where rental_id = p_rental_id and type::text = p_type order by created_at desc limit 1;
+  -- Première inspection d'une voiture (« référence ») faite pendant le départ : elle compte comme l'inspection de départ.
+  select * into r from public.inspections
+   where rental_id = p_rental_id and type::text = any (case p_type when 'depart' then array['depart', 'reference'] else array['retour'] end)
+   order by created_at desc limit 1;
   if not found then return 'inspection_required'; end if;
 
   if r.version = 1 then
