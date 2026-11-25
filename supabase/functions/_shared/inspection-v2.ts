@@ -1,0 +1,296 @@
+// M3ak — inspection v2 : vocabulaire, consignes de l'IA, schémas, nettoyage des réponses, notation et coût.
+// Module PUR (aucun import, aucune API propre à Deno ou à Node) : il est utilisé par les fonctions serveur `validate-photo` et
+// `inspect-vehicle`, par l'application (tests) et par `npm run eval:inspection`. Il n'y a donc qu'UNE définition du prompt et des
+// schémas, dont la version est enregistrée sur chaque inspection.
+
+export const PROMPT_VERSION = 'insp-2.0.0';
+
+/** Les 8 faces du tour, dans l'ordre du tour (sens des aiguilles d'une montre, face à l'avant au départ). */
+export const FACES = ['avant', 'avant_droit', 'droite', 'arriere_droit', 'arriere', 'arriere_gauche', 'gauche', 'avant_gauche'] as const;
+export type Face = (typeof FACES)[number];
+/** Angle enregistré en base (type `photo_angle`) pour chaque face. */
+export const ANGLE_OF_FACE: Record<Face, string> = {
+  avant: 'avant', avant_droit: 'avant_droit', droite: 'lateral_droit', arriere_droit: 'arriere_droit',
+  arriere: 'arriere', arriere_gauche: 'arriere_gauche', gauche: 'lateral_gauche', avant_gauche: 'avant_gauche',
+};
+export const FACE_OF_ANGLE: Record<string, Face> = Object.fromEntries(Object.entries(ANGLE_OF_FACE).map(([face, angle]) => [angle, face as Face]));
+export const WHEELS = ['jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit', 'jante_arriere_gauche'] as const;
+export const INTERIOR_SHOTS = ['tableau_de_bord', 'sieges_avant', 'sieges_arriere', 'coffre'] as const;
+export type InteriorShot = (typeof INTERIOR_SHOTS)[number];
+export const ANGLE_OF_INTERIOR: Record<InteriorShot, string> = { tableau_de_bord: 'tableau_de_bord', sieges_avant: 'siege_avant_gauche', sieges_arriere: 'banquette_arriere', coffre: 'coffre_interieur' };
+
+/** Une face est « verte » à partir de ce nombre de photos nettes validées par le serveur. */
+export const PHOTOS_PER_FACE = 3;
+
+export const ZONES = [
+  'pare_choc_avant', 'pare_choc_arriere', 'capot', 'toit', 'coffre', 'aile_avant_gauche', 'aile_avant_droit', 'aile_arriere_gauche', 'aile_arriere_droit',
+  'portiere_avant_gauche', 'portiere_avant_droit', 'portiere_arriere_gauche', 'portiere_arriere_droit', 'pare_brise', 'lunette_arriere', 'vitre',
+  'retroviseur_gauche', 'retroviseur_droit', 'calandre', 'phare_avant', 'feu_arriere', 'bas_de_caisse',
+  'jante_avant_gauche', 'jante_avant_droit', 'jante_arriere_gauche', 'jante_arriere_droit',
+  'tableau_de_bord', 'siege_avant', 'siege_arriere', 'coffre_interieur', 'interieur', 'autre',
+] as const;
+export const TYPES = ['rayure', 'bosse', 'eclat', 'fissure', 'jante_frottee', 'tache', 'brulure', 'piece_manquante'] as const;
+export const SEVERITIES = ['leger', 'modere', 'grave'] as const;
+/** En dessous, la détection est marquée « à vérifier de vos yeux ». */
+export const CONFIDENCE_THRESHOLD = 0.75;
+export const LIGHTING = ['ok', 'sombre', 'surexposee'] as const;
+
+export type Severity = (typeof SEVERITIES)[number];
+export type BBox = { x: number; y: number; w: number; h: number };
+
+// ------------------------------------------------------------------ contrôle d'UNE photo (validate-photo)
+export const VALIDATE_PROMPT = `Tu contrôles UNE photo prise pendant l'inspection d'une voiture de location. Réponds uniquement au JSON demandé.
+- car_visible : true si une voiture (ou la partie demandée de la voiture) est clairement visible.
+- face : la face de la voiture que montre la photo, parmi ${FACES.join(', ')} ; « interieur » pour une photo de l'habitacle ou du coffre ; « roue » pour un gros plan sur une roue ; « autre » sinon ; « inconnue » si tu ne peux pas le dire.
+- sharp : true si la photo est assez nette pour voir une rayure fine ; sharpness : de 0 (très floue) à 1 (très nette).
+- lighting : « ok », « sombre » (trop sombre pour voir les dommages) ou « surexposee » (reflets ou soleil qui cachent la carrosserie).
+- plate : le numéro de la plaque d'immatriculation si elle est lisible, sinon null. N'invente jamais un numéro.
+- dirty : true si la voiture est très sale (boue, poussière épaisse) au point de cacher des rayures.`;
+
+export const VALIDATE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    car_visible: { type: 'BOOLEAN' },
+    face: { type: 'STRING', enum: [...FACES, 'interieur', 'roue', 'autre', 'inconnue'] },
+    sharp: { type: 'BOOLEAN' },
+    sharpness: { type: 'NUMBER' },
+    lighting: { type: 'STRING', enum: [...LIGHTING] },
+    plate: { type: 'STRING', nullable: true },
+    dirty: { type: 'BOOLEAN' },
+  },
+  required: ['car_visible', 'face', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty'],
+} as const;
+
+export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean };
+export type PhotoVerdict = { validation: 'valide' | 'refusee'; reasons: string[]; detectedFace: string | null; plate: string | null; dirty: boolean };
+
+const clamp = (value: unknown, min: number, max: number): number => {
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : min;
+  return Math.min(max, Math.max(min, n));
+};
+
+/** Nettoie la réponse du contrôle d'une photo (valeurs hors liste ignorées). */
+export function sanitizePhotoCheck(raw: unknown): PhotoCheck | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const faces: readonly string[] = [...FACES, 'interieur', 'roue', 'autre', 'inconnue'];
+  if (typeof r.car_visible !== 'boolean' || typeof r.sharp !== 'boolean') return null;
+  return {
+    car_visible: r.car_visible,
+    face: typeof r.face === 'string' && faces.includes(r.face) ? r.face : 'inconnue',
+    sharp: r.sharp,
+    sharpness: clamp(r.sharpness, 0, 1),
+    lighting: typeof r.lighting === 'string' && (LIGHTING as readonly string[]).includes(r.lighting) ? r.lighting : 'ok',
+    plate: typeof r.plate === 'string' && r.plate.trim() ? r.plate.trim().slice(0, 20) : null,
+    dirty: r.dirty === true,
+  };
+}
+
+/**
+ * Décide si la photo est acceptée. La face reconnue par le serveur FAIT FOI (elle corrige la dérive des capteurs du téléphone) :
+ * une photo nette et bien éclairée n'est pas refusée parce que la face attendue était une autre.
+ */
+export function judgePhoto(check: PhotoCheck, kind: 'face' | 'wheel' | 'interior' | 'closeup'): PhotoVerdict {
+  const reasons: string[] = [];
+  if (!check.car_visible) reasons.push('no_car');
+  if (!check.sharp || check.sharpness < 0.35) reasons.push('blurry');
+  if (check.lighting === 'sombre') reasons.push('too_dark');
+  if (check.lighting === 'surexposee') reasons.push('overexposed');
+  if (kind === 'face' && ['interieur', 'roue'].includes(check.face)) reasons.push('wrong_view');
+  const detected = (FACES as readonly string[]).includes(check.face) ? check.face : null;
+  return { validation: reasons.length === 0 ? 'valide' : 'refusee', reasons, detectedFace: detected, plate: check.plate, dirty: check.dirty };
+}
+
+/** Plaque comparée sans espaces, tirets, barres, ni majuscules ; les chiffres et la lettre arabe doivent correspondre. */
+export function normalizePlate(plate: string | null | undefined): string {
+  return (plate ?? '').toLowerCase().replace(/[\s|\-–./‎‏]/g, '');
+}
+export function platesMatch(read: string | null | undefined, expected: string | null | undefined): boolean {
+  const a = normalizePlate(read);
+  const b = normalizePlate(expected);
+  return a.length > 0 && b.length > 0 && a === b;
+}
+
+// ------------------------------------------------------------------ analyse complète (inspect-vehicle)
+export type KnownDamage = { id: string; zone: string; type: string; gravite: string };
+
+export function inspectPrompt(mode: 'reference' | 'depart' | 'retour', known: KnownDamage[]): string {
+  const knownText = known.length
+    ? `Dommages DÉJÀ CONNUS de cette voiture (ne les signale pas comme nouveaux ; mets leur identifiant dans match) :\n${known.map((d) => `- ${d.id} : ${d.type}, ${d.zone}, ${d.gravite}`).join('\n')}`
+    : 'Aucun dommage connu pour cette voiture.';
+  const task =
+    mode === 'retour'
+      ? 'C\'est le RETOUR. Des photos du DÉPART de la même location sont fournies (étiquetées DÉPART). Un dommage est « new » seulement s\'il est visible au retour ET absent au départ.'
+      : 'C\'est un DÉPART (ou une inspection de référence). Liste tous les dommages visibles ; ceux qui ne figurent pas dans la liste des dommages connus sont « new ».';
+  return `Tu es un expert en état des lieux de voitures de location. ${task}
+Règles absolues :
+- Ne signale JAMAIS un reflet, une ombre, de la saleté légère, une trace de pluie ou un défaut de la photo comme un dommage.
+- Sois honnête sur la confiance (0 à 1) : en dessous de 0,75 le dommage sera revu par un humain.
+- Chaque photo est étiquetée [P1], [P2]… : indique dans photo_ref l'étiquette de la photo où le dommage se voit le mieux, et son cadre (bbox) en proportions de l'image (x, y, w, h entre 0 et 1).
+- zone parmi : ${ZONES.join(', ')}. type parmi : ${TYPES.join(', ')}. severity parmi : ${SEVERITIES.join(', ')}.
+- plate_read : la plaque lue sur les photos avant et arrière (null si illisible). N'invente rien.
+- odometer : le kilométrage lu sur la photo du tableau de bord (entier, null si illisible). fuel_eighths : le niveau de carburant en huitièmes (0 à 8, null si illisible). warning_lights : les voyants allumés (liste de mots courts).
+- quality : conditions_difficiles = true si la voiture est très sale, trop sombre ou mal éclairée pour détecter les dommages fins ; reason en une phrase.
+${knownText}
+Réponds uniquement au JSON demandé.`;
+}
+
+export const INSPECT_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    plate_read: { type: 'STRING', nullable: true },
+    odometer: { type: 'INTEGER', nullable: true },
+    fuel_eighths: { type: 'INTEGER', nullable: true },
+    warning_lights: { type: 'ARRAY', items: { type: 'STRING' } },
+    quality: {
+      type: 'OBJECT',
+      properties: { conditions_difficiles: { type: 'BOOLEAN' }, reason: { type: 'STRING', nullable: true } },
+      required: ['conditions_difficiles', 'reason'],
+    },
+    findings: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          zone: { type: 'STRING', enum: [...ZONES] },
+          type: { type: 'STRING', enum: [...TYPES] },
+          severity: { type: 'STRING', enum: [...SEVERITIES] },
+          confidence: { type: 'NUMBER' },
+          photo_ref: { type: 'STRING' },
+          bbox: { type: 'OBJECT', nullable: true, properties: { x: { type: 'NUMBER' }, y: { type: 'NUMBER' }, w: { type: 'NUMBER' }, h: { type: 'NUMBER' } }, required: ['x', 'y', 'w', 'h'] },
+          match: { type: 'STRING' },
+        },
+        required: ['zone', 'type', 'severity', 'confidence', 'photo_ref', 'bbox', 'match'],
+      },
+    },
+  },
+  required: ['plate_read', 'odometer', 'fuel_eighths', 'warning_lights', 'quality', 'findings'],
+} as const;
+
+export type Finding = { zone: string; type: string; severity: Severity; confidence: number; to_verify: boolean; photoRef: string; bbox: BBox | null; matchId: string | null; isNew: boolean };
+export type InspectionResult = {
+  plateRead: string | null; odometer: number | null; fuelEighths: number | null; warningLights: string[];
+  difficultConditions: boolean; qualityReason: string | null; findings: Finding[];
+};
+
+const oneOf = <T extends string>(list: readonly T[], value: unknown): T | null => (typeof value === 'string' && (list as readonly string[]).includes(value) ? (value as T) : null);
+
+function sanitizeBox(raw: unknown): BBox | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const b = raw as Record<string, unknown>;
+  const [x, y, w, h] = [b.x, b.y, b.w, b.h].map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN));
+  if ([x, y, w, h].some(Number.isNaN) || w <= 0 || h <= 0) return null;
+  const cx = Math.min(1, Math.max(0, x));
+  const cy = Math.min(1, Math.max(0, y));
+  return { x: cx, y: cy, w: Math.min(1 - cx, w), h: Math.min(1 - cy, h) };
+}
+
+/**
+ * Nettoie la réponse de l'analyse : valeurs hors liste écartées, photo inconnue écartée, doublons fusionnés, confiance bornée,
+ * « à vérifier » sous le seuil. `photoRefs` = les étiquettes réellement envoyées (P1, P2…), `knownIds` = les dommages connus.
+ */
+export function sanitizeInspection(raw: unknown, photoRefs: ReadonlySet<string>, knownIds: ReadonlySet<string>): InspectionResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.findings)) return null;
+  const quality = (r.quality && typeof r.quality === 'object' ? r.quality : {}) as Record<string, unknown>;
+  const int = (v: unknown, min: number, max: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? Math.round(v) : null);
+  const seen = new Set<string>();
+  const findings: Finding[] = [];
+  for (const item of r.findings) {
+    if (!item || typeof item !== 'object') continue;
+    const f = item as Record<string, unknown>;
+    const zone = oneOf(ZONES, f.zone);
+    const type = oneOf(TYPES, f.type);
+    const severity = oneOf(SEVERITIES, f.severity);
+    const photoRef = typeof f.photo_ref === 'string' ? f.photo_ref.replace(/[\[\]\s]/g, '').toUpperCase() : '';
+    if (!zone || !type || !severity || !photoRefs.has(photoRef)) continue;
+    const matchRaw = typeof f.match === 'string' ? f.match.trim() : 'new';
+    const matchId = knownIds.has(matchRaw) ? matchRaw : null;
+    const key = `${zone}:${type}:${matchId ?? 'new'}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const confidence = clamp(f.confidence, 0, 1);
+    findings.push({ zone, type, severity, confidence, to_verify: confidence < CONFIDENCE_THRESHOLD, photoRef, bbox: sanitizeBox(f.bbox), matchId, isNew: matchId === null });
+  }
+  findings.sort((a, b) => Number(b.isNew) - Number(a.isNew) || b.confidence - a.confidence);
+  return {
+    plateRead: typeof r.plate_read === 'string' && r.plate_read.trim() ? r.plate_read.trim().slice(0, 20) : null,
+    odometer: int(r.odometer, 0, 2_000_000),
+    fuelEighths: int(r.fuel_eighths, 0, 8),
+    warningLights: Array.isArray(r.warning_lights) ? r.warning_lights.filter((w): w is string => typeof w === 'string').map((w) => w.trim().slice(0, 30)).filter(Boolean).slice(0, 12) : [],
+    difficultConditions: quality.conditions_difficiles === true,
+    qualityReason: typeof quality.reason === 'string' && quality.reason.trim() ? quality.reason.trim().slice(0, 200) : null,
+    findings,
+  };
+}
+
+// ------------------------------------------------------------------ notation (anti-régression) et coût
+export type Expected = {
+  plate?: string;
+  depart?: { odometer?: number; fuel_eighths?: number };
+  retour?: { odometer?: number; fuel_eighths?: number };
+  damages: { zone: string; type: string; severity: string; new: boolean }[];
+};
+export type PairScore = {
+  expectedNew: number; proposedNew: number; foundNew: number; falseAlarms: number; severityOk: number;
+  odometerExact: boolean | null; fuelExact: boolean | null;
+};
+
+/** Compare les NOUVEAUX dommages proposés aux nouveaux dommages attendus (zone et type identiques). */
+export function scorePair(expected: Expected, result: InspectionResult, side: 'depart' | 'retour' = 'retour'): PairScore {
+  const wanted = expected.damages.filter((d) => d.new);
+  const proposed = result.findings.filter((f) => f.isNew);
+  const used = new Set<number>();
+  let found = 0;
+  let severityOk = 0;
+  for (const damage of wanted) {
+    const index = proposed.findIndex((f, i) => !used.has(i) && f.zone === damage.zone && f.type === damage.type);
+    if (index >= 0) {
+      used.add(index);
+      found += 1;
+      if (proposed[index].severity === damage.severity) severityOk += 1;
+    }
+  }
+  const reading = expected[side];
+  return {
+    expectedNew: wanted.length, proposedNew: proposed.length, foundNew: found, falseAlarms: proposed.length - used.size, severityOk,
+    odometerExact: reading?.odometer == null ? null : result.odometer === reading.odometer,
+    fuelExact: reading?.fuel_eighths == null ? null : result.fuelEighths === reading.fuel_eighths,
+  };
+}
+
+export type Totals = { recall: number | null; precision: number | null; severity: number | null; odometerExact: number | null; fuelExact: number | null; pairs: number };
+export function aggregateScores(scores: PairScore[]): Totals {
+  const sum = (f: (s: PairScore) => number) => scores.reduce((a, s) => a + f(s), 0);
+  const ratio = (a: number, b: number) => (b === 0 ? null : a / b);
+  const flag = (f: (s: PairScore) => boolean | null) => {
+    const list = scores.map(f).filter((v): v is boolean => v !== null);
+    return ratio(list.filter(Boolean).length, list.length);
+  };
+  return {
+    recall: ratio(sum((s) => s.foundNew), sum((s) => s.expectedNew)),
+    precision: ratio(sum((s) => s.foundNew), sum((s) => s.proposedNew)),
+    severity: ratio(sum((s) => s.severityOk), sum((s) => s.foundNew)),
+    odometerExact: flag((s) => s.odometerExact),
+    fuelExact: flag((s) => s.fuelExact),
+    pairs: scores.length,
+  };
+}
+
+/** Tarifs publics (USD par million de jetons) des modèles stables connus : à VÉRIFIER sur la page de tarifs de Google avant de s'y fier. */
+export const MODEL_PRICING_USD_PER_M: Record<string, { input: number; output: number }> = {
+  'gemini-2.5-flash-lite': { input: 0.1, output: 0.4 },
+  'gemini-2.5-flash': { input: 0.3, output: 2.5 },
+  'gemini-2.5-pro': { input: 1.25, output: 10 },
+};
+export function costUsd(model: string, usage: { inputTokens: number; outputTokens: number }, pricing = MODEL_PRICING_USD_PER_M): number | null {
+  const p = pricing[model];
+  return p ? (usage.inputTokens * p.input + usage.outputTokens * p.output) / 1_000_000 : null;
+}
+
+/** Un modèle est « stable » s'il n'est ni un alias mouvant (latest), ni une préversion, ni expérimental, ni un modèle spécialisé. */
+export function isStableModelName(name: string): boolean {
+  const n = name.replace(/^models\//, '');
+  return /^gemini-\d+(\.\d+)?-(flash-lite|flash|pro)(-\d{3})?$/.test(n) && !/(latest|preview|exp|thinking|tts|image|live|audio)/.test(n);
+}
