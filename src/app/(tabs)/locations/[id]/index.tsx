@@ -1,6 +1,7 @@
 import { useSectionScroll } from '@/features/vehicles/use-section-scroll';
-import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -25,14 +26,13 @@ import { RentalDriversSection } from '@/features/rentals/rental-drivers-section'
 import { OverlapBadge } from '@/features/rentals/overlap-badge';
 import { RentalDossier } from '@/features/rentals/rental-dossier';
 import { RentalJourney } from '@/features/rentals/rental-journey';
-import { RentalStatusBadge } from '@/features/rentals/rental-status-badge';
 import { useVehicle } from '@/features/vehicles/hooks';
+import { toInspectionState } from '@/features/departure/api';
+import { DepartCard, DossierHeader, FiguresRow, PeriodCard, ReturnCard } from '@/features/departure/dossier-ui';
+import { departSteps, moneyVisibility } from '@/features/departure/flow';
+import { useDepartInspection } from '@/features/departure/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
-
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 
 /** La liste de contrôle n'a de sens que tant que le départ n'est pas enregistré. */
 function rentalConfirmedId(rental: { id: string; statut: string } | null | undefined): string | undefined {
@@ -57,6 +57,8 @@ export default function LocationDetailScreen() {
   const agencyQuery = useMyAgency();
   const departureCheck = useDepartureCheck(rentalConfirmedId(rental));
   const policyQuery = useDeparturePolicy(rental?.agencyId);
+  const departInspection = useDepartInspection(rental?.id).data ?? null;
+  const [now] = useState(() => Date.now());
   const cancelRental = useCancelRental();
   const confirmRental = useConfirmRental();
 
@@ -69,6 +71,24 @@ export default function LocationDetailScreen() {
     rental?.statut === 'reservee' ||
     rental?.statut === 'en_cours';
   const soldeRestant = rental ? Math.max(0, (rental.prixTotal ?? 0) - rental.acomptePaye) : 0;
+  const role = agencyQuery.data?.role ?? null;
+  const visibility = moneyVisibility(role, policyQuery.data?.employeesCanCollect ?? false);
+  const inspectionState = toInspectionState(departInspection);
+  const contractSigned = !!contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut);
+  const depart = departSteps({ check: departureCheck.data, inspection: inspectionState, contractSigned, inspectionSigned: inspectionState.kind === 'signed' });
+  const isDepartPhase = rental?.statut === 'confirmee' || rental?.statut === 'reservee';
+  const startedAlready = depart.steps.some((step) => step.status === 'done');
+  function startDepart() {
+    if (!rental) return;
+    const key = depart.currentKey ?? 'signature';
+    router.push({ pathname: key === 'documents' ? '/depart/[id]/documents' : key === 'etat' ? '/depart/[id]/etat' : '/depart/[id]/signature', params: { id: rental.id } });
+  }
+  const skipNote = visibility.figures && departInspection?.skipped && departInspection.skipReasonCode
+    ? t('departure.dossier.skippedBy', { name: departInspection.skippedByName ?? '—', reason: departInspection.skipReasonCode === 'autre' ? (departInspection.skipReasonText ?? '') : t(`departure.etat.reasons.${departInspection.skipReasonCode}`) })
+    : null;
+  const statusLine = visibility.figures
+    ? `${t('departure.dossier.statusConfirmed')} · ${rental && rental.acomptePrevu > 0 ? t('departure.dossier.depositAsked', { amount: rental.acomptePrevu.toLocaleString('fr-FR') }) : t('departure.dossier.noDeposit')}`
+    : t('departure.dossier.statusConfirmed');
 
   async function handleCancel() {
     if (!rental) return;
@@ -127,33 +147,24 @@ export default function LocationDetailScreen() {
             </View>
           ) : null}
 
-          <View className="flex-row items-center justify-between">
-            <RentalStatusBadge status={rental.statut} />
-            <ThemedText type="small" themeColor="textSecondary">
-              {rental.numero}
-            </ThemedText>
-          </View>
+          <DossierHeader rental={rental} vehicle={vehicle} customerName={customer?.nomComplet ?? '—'} />
+          <PeriodCard rental={rental} />
 
-          <Card padded={false} className="px-4">
-            <InfoRow label={t('locations.vehicle')} value={vehicle ? vehicle.immatriculation : '—'} />
-            <InfoRow label={t('locations.customer')} value={customer?.nomComplet ?? '—'} />
-            <InfoRow
-              label={t('locations.period')}
-              value={`${formatDateTime(rental.dateDebutPrevue)} → ${formatDateTime(rental.dateFinPrevue)}`}
-            />
-            {rental.lieuDepart ? <InfoRow label={t('locations.lieuDepart')} value={rental.lieuDepart} /> : null}
-            {rental.lieuRetour ? <InfoRow label={t('locations.lieuRetour')} value={rental.lieuRetour} /> : null}
-            <View className="flex-row items-center justify-between py-3">
-              <ThemedText type="default" themeColor="textSecondary">
-                {t('locations.prixTotal')}
-              </ThemedText>
-              <ThemedText type="smallBold" themeColor="primary">
-                {rental.prixTotal != null ? `${rental.prixTotal.toLocaleString('fr-FR')} MAD` : '—'}
-              </ThemedText>
+          {rental.statut === 'en_attente_confirmation' ? (
+            <View className="gap-3 rounded-3xl border border-border bg-card p-4">
+              <ThemedText type="subtitle">{t('departure.dossier.confirmCard')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{t('departure.dossier.confirmCardNote')}</ThemedText>
+              <Button label={t('locations.confirmAction')} onPress={handleConfirm} loading={confirmRental.isPending} />
             </View>
-            <InfoRow label={t('locations.soldeRestant')} value={`${soldeRestant.toLocaleString('fr-FR')} MAD`} />
-          </Card>
+          ) : null}
 
+          {isDepartPhase ? <DepartCard rental={rental} steps={depart.steps} now={now} statusLine={statusLine} resume={startedAlready} onStart={startDepart} /> : null}
+          {rental.statut === 'en_cours' ? <ReturnCard rental={rental} now={now} onStart={() => router.push({ pathname: '/locations/[id]/inspection-retour', params: { id: rental.id } })} /> : null}
+          {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
+
+          {visibility.figures ? <FiguresRow total={rental.prixTotal ?? 0} toCollect={soldeRestant} deposit={rental.cautionMontant} /> : null}
+
+          {rental.statut === 'en_cours' || rental.statut === 'terminee' ? (
           <RentalJourney
             rental={rental}
             role={agencyQuery.data?.role ?? null}
@@ -166,7 +177,9 @@ export default function LocationDetailScreen() {
             onConfirm={handleConfirm}
             confirming={confirmRental.isPending}
           />
+          ) : null}
 
+          {visibility.figures ? (
           <View className="gap-3">
             <ThemedText type="smallBold">{t('locations.dossier.title')}</ThemedText>
             <RentalDossier
@@ -179,6 +192,7 @@ export default function LocationDetailScreen() {
               payments={payments}
             />
           </View>
+          ) : null}
 
           <View className="gap-3">
             <ThemedText type="smallBold">{t('locations.detailsSection')}</ThemedText>
@@ -200,7 +214,7 @@ export default function LocationDetailScreen() {
               </View>
             ) : null}
 
-            {deposit ? (
+            {deposit && visibility.paymentsAndDeposit ? (
               <CollapsibleSection title={t('locations.cautionSection')}>
                 <Card padded={false} className="px-4">
                   <InfoRow label={t('locations.cautionBlocked')} value={`${deposit.montantBloque.toLocaleString('fr-FR')} MAD`} />
@@ -215,6 +229,7 @@ export default function LocationDetailScreen() {
               </CollapsibleSection>
             ) : null}
 
+            {visibility.paymentsAndDeposit ? (
             <CollapsibleSection title={t('locations.paymentsSection')} badge={payments.length > 0 ? String(payments.length) : undefined}>
               <View className="gap-3">
                 {payments.length === 0 ? (
@@ -234,6 +249,7 @@ export default function LocationDetailScreen() {
                 <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} />
               </View>
             </CollapsibleSection>
+            ) : null}
 
             {rental.notes ? (
               <CollapsibleSection title={t('locations.notes')}>
@@ -242,7 +258,18 @@ export default function LocationDetailScreen() {
             ) : null}
           </View>
 
-          {canCancel ? <Button label={t('locations.cancelAction')} variant="danger" onPress={handleCancel} /> : null}
+          {contract ? (
+            <Pressable onPress={() => router.push(`/contrats/${contract.id}`)} className="flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
+              <ThemedText type="smallBold">{t('departure.dossier.list.documents')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">›</ThemedText>
+            </Pressable>
+          ) : null}
+          {rental.statut === 'en_cours' && contract ? (
+            <Button variant="secondary" label={t('departure.dossier.newLink')} onPress={() => router.push({ pathname: '/depart/[id]/demarree', params: { id: rental.id } })} />
+          ) : null}
+          {canCancel ? (
+            <Pressable onPress={handleCancel} className="items-center py-2"><ThemedText type="smallBold" style={{ color: Palette.error }}>{t('departure.dossier.cancel')}</ThemedText></Pressable>
+          ) : null}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
