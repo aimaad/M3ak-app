@@ -13,9 +13,9 @@ import { ShotSequence } from './shot-sequence';
 import { useEvidenceSync } from './use-evidence-sync';
 import { analyseInspection, saveReadings, setManualMode } from './v2-api';
 
-type Props = { inspectionId: string; agencyId: string; type: string };
+type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string };
 
-export function InteriorScreen({ inspectionId, agencyId, type }: Props) {
+export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props) {
   const { t } = useLanguage();
   const [shooting, setShooting] = useState(true);
   const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
@@ -40,7 +40,7 @@ export function InteriorScreen({ inspectionId, agencyId, type }: Props) {
         const outcome = await analyseInspection(inspectionId);
         if (!outcome.ok) { setFailed(true); setAnalysing(false); return; }
       }
-      router.replace({ pathname: '/inspection/carte', params: { inspectionId, type } });
+      router.replace({ pathname: '/inspection/carte', params: { inspectionId, type, ...(returnTo ? { returnTo } : {}) } });
     } catch {
       setFailed(true);
       setAnalysing(false);

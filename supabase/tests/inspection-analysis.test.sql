@@ -163,6 +163,8 @@ select pg_temp.ck('exigence : le permis par défaut reste exigé à la création
 
 -- Inspection ignorée, analyse déclinée, dommage inscrit au contrat (migration 0050).
 reset role;
+-- Agence « existante » : elle garde le comportement d'avant la migration 0094 (inspection facultative, les employés peuvent encaisser).
+insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect) select id, 'facultative', 'facultative', true from agencies on conflict (agency_id) do update set inspection_depart_mode = 'facultative', inspection_retour_mode = 'facultative', employees_can_collect = true;
 set session_replication_role = replica;
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue)
 values ('a3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now() + interval '40 day', now() + interval '42 day');

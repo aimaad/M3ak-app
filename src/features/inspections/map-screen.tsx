@@ -14,9 +14,9 @@ import { decideFinding, getInspectionReadings, listFindings, listVehicleDamages,
 import { getSupabase } from '@/lib/supabase';
 import { useEvidenceSync } from './use-evidence-sync';
 
-type Props = { inspectionId: string; type: string };
+type Props = { inspectionId: string; type: string; returnTo?: string };
 
-export function MapScreen({ inspectionId, type }: Props) {
+export function MapScreen({ inspectionId, type, returnTo }: Props) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [findings, setFindings] = useState<FindingV2[]>([]);
@@ -67,7 +67,8 @@ export function MapScreen({ inspectionId, type }: Props) {
     setError(false);
     try {
       await validateState(inspectionId);
-      router.dismissAll();
+      if (returnTo) router.replace(returnTo as never);
+      else router.dismissAll();
     } catch {
       setError(true);
       setValidating(false);

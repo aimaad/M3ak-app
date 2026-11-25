@@ -21,9 +21,9 @@ import { correctedYawOffset, emptyProgress, greenFaces, guide, isTourComplete, m
 import { useEvidenceSync } from './use-evidence-sync';
 import { listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
 
-type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type };
+type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; returnTo?: string };
 
-export function TourScreen({ agencyId, vehicleId, rentalId, type }: Props) {
+export function TourScreen({ agencyId, vehicleId, rentalId, type, returnTo }: Props) {
   const { t } = useLanguage();
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
@@ -209,7 +209,7 @@ export function TourScreen({ agencyId, vehicleId, rentalId, type }: Props) {
             <Pressable disabled={busy} onPress={() => void capture(target)} className="rounded-full bg-primary px-8 py-3"><ThemedText type="smallBold" style={{ color: '#fff' }}>{t('inspectionTour.manualButton')}</ThemedText></Pressable>
           ) : null}
           {complete ? (
-            <Pressable onPress={() => router.replace({ pathname: '/inspection/roues', params: { inspectionId: inspection.id, agencyId, vehicleId, type } })} className="rounded-full bg-primary px-8 py-3"><ThemedText type="smallBold" style={{ color: '#fff' }}>{t('inspectionTour.next')}</ThemedText></Pressable>
+            <Pressable onPress={() => router.replace({ pathname: '/inspection/roues', params: { inspectionId: inspection.id, agencyId, vehicleId, type, ...(returnTo ? { returnTo } : {}) } })} className="rounded-full bg-primary px-8 py-3"><ThemedText type="smallBold" style={{ color: '#fff' }}>{t('inspectionTour.next')}</ThemedText></Pressable>
           ) : null}
           <ThemedText type="small" style={{ color: 'rgba(255,255,255,0.75)' }}>{t('inspectionTour.badges.cameraOnly')} · {t('inspectionTour.badges.serverTime')} · {t('inspectionTour.badges.gps')}</ThemedText>
         </View>

@@ -21,6 +21,8 @@ grant execute on function pg_temp.as_user(text), pg_temp.ck(text, boolean, text)
 set session_replication_role = replica;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'own@x.test'), ('00000000-0000-0000-0000-0000000000a3', 'emp@x.test');
 insert into agencies (id, nom, created_by) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Agence A', '00000000-0000-0000-0000-0000000000a1');
+-- Agence « existante » : elle garde le comportement d'avant la migration 0094 (inspection facultative, les employés peuvent encaisser).
+insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect) select id, 'facultative', 'facultative', true from agencies on conflict (agency_id) do update set inspection_depart_mode = 'facultative', inspection_retour_mode = 'facultative', employees_can_collect = true;
 insert into agency_members (agency_id, user_id, role, nom_complet) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'owner', 'Propriétaire'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a3', 'employee', 'Employé');
@@ -44,6 +46,10 @@ insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_
   ('a1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now(), now() + interval '2 days'),
   ('a1000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now(), now() + interval '2 days'),
   ('a1000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'f4000000-0000-0000-0000-000000000004', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now(), now() + interval '2 days');
+-- Ces locations ont une inspection de départ « ignorée » (ancienne app) : ce test ne porte que sur la conformité du véhicule.
+set session_replication_role = replica;
+insert into inspections (agency_id, rental_id, vehicle_id, type, statut, skipped) select agency_id, id, vehicle_id, 'depart', 'terminee', true from rentals r where not exists (select 1 from inspections i where i.rental_id = r.id);
+set session_replication_role = origin;
 set session_replication_role = origin;
 
 -- Un employé remet les véhicules : AUCUN blocage, quel que soit l'état des documents.
@@ -93,6 +99,10 @@ select pg_temp.ck('une notification masquée ne revient pas', (select count(*) f
 -- Une AUTRE location du même véhicule à régulariser : nouvelle trace, nouvelle notification (c'est une nouvelle remise).
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue) values
   ('a1000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now() + interval '10 days', now() + interval '12 days');
+-- Ces locations ont une inspection de départ « ignorée » (ancienne app) : ce test ne porte que sur la conformité du véhicule.
+set session_replication_role = replica;
+insert into inspections (agency_id, rental_id, vehicle_id, type, statut, skipped) select agency_id, id, vehicle_id, 'depart', 'terminee', true from rentals r where not exists (select 1 from inspections i where i.rental_id = r.id);
+set session_replication_role = origin;
 update rentals set statut = 'en_cours' where id = 'a1000000-0000-0000-0000-000000000005';
 select pg_temp.ck('une autre remise du véhicule à régulariser est tracée et notifiée', (select count(*) from notifications where kind = 'noncompliant_handover') = 2 and (select count(*) from agency_audit_log where action = 'rental_started_noncompliant') = 2);
 select pg_temp.ck('le statut opérationnel du véhicule n''est pas touché par la notification', (select statut::text = 'disponible' from vehicles where id = 'f1000000-0000-0000-0000-000000000001'));

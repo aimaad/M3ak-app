@@ -3,6 +3,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { InteriorScreen } from '@/features/inspections/interior-screen';
 
 export default function InspectionInteriorRoute() {
-  const p = useLocalSearchParams<{ inspectionId: string; agencyId: string; type?: string }>();
-  return <InteriorScreen inspectionId={p.inspectionId} agencyId={p.agencyId} type={p.type ?? 'depart'} />;
+  const p = useLocalSearchParams<{ inspectionId: string; agencyId: string; type?: string; returnTo?: string }>();
+  return <InteriorScreen inspectionId={p.inspectionId} agencyId={p.agencyId} type={p.type ?? 'depart'} returnTo={p.returnTo} />;
 }

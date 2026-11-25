@@ -27,6 +27,8 @@ insert into auth.users (id, email) values
 insert into agencies (id, nom, created_by) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Agence A', '00000000-0000-0000-0000-0000000000a1'),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'Agence B', '00000000-0000-0000-0000-0000000000b1');
+-- Agence « existante » : elle garde le comportement d'avant la migration 0094 (inspection facultative, les employés peuvent encaisser).
+insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect) select id, 'facultative', 'facultative', true from agencies on conflict (agency_id) do update set inspection_depart_mode = 'facultative', inspection_retour_mode = 'facultative', employees_can_collect = true;
 insert into agency_members (agency_id, user_id, role, nom_complet) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'owner', 'Owner A'),
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'manager', 'Manager A'),

@@ -14,10 +14,20 @@ const fromRow = (r: Row): InspectionV2 => ({ id: r.id, agencyId: r.agency_id, ve
 /** Reprend le brouillon en cours de cette location/voiture, sinon en crée un (heure et employé fixés par le serveur). */
 export async function startInspectionV2(input: { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; position?: { latitude: number; longitude: number; accuracy: number | null } | null; device?: Record<string, unknown> }): Promise<InspectionV2> {
   const supabase = getSupabase();
-  let query = supabase.from('inspections').select('id, agency_id, vehicle_id, rental_id, type, etat, manual').eq('version', 2).eq('etat', 'brouillon').eq('type', input.type).eq('vehicle_id', input.vehicleId);
-  query = input.rentalId ? query.eq('rental_id', input.rentalId) : query.is('rental_id', null);
+  let query = supabase.from('inspections').select('id, agency_id, vehicle_id, rental_id, type, etat, manual, version, skipped');
+  if (input.rentalId) {
+    // Une seule inspection de départ (ou de référence) par location : on reprend celle qui existe, quel que soit son état.
+    query = query.eq('rental_id', input.rentalId).in('type', input.type === 'retour' ? ['retour'] : ['depart', 'reference']);
+  } else {
+    query = query.eq('version', 2).eq('etat', 'brouillon').eq('type', input.type).eq('vehicle_id', input.vehicleId).is('rental_id', null);
+  }
   const { data: existing } = await query.order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (existing) return fromRow(existing as Row);
+  if (existing) {
+    if ((existing as { version: number }).version !== 2) throw new Error('inspection_exists_v1');
+    // Une inspection « passée » qu'on décide finalement de faire redevient une inspection à faire (la raison reste au journal).
+    if ((existing as { skipped?: boolean }).skipped) await supabase.from('inspections').update({ skipped: false }).eq('id', (existing as Row).id);
+    return fromRow(existing as Row);
+  }
   const { data, error } = await supabase
     .from('inspections')
     .insert({
