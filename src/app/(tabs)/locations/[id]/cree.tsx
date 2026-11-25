@@ -17,6 +17,15 @@ import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
+/**
+ * Retour à l'accueil depuis l'écran de succès. L'onglet « Locations » garde sa pile d'écrans quand on change d'onglet : sans la vider d'abord,
+ * « Réservation créée » réapparaîtrait à chaque retour dans l'onglet Locations.
+ */
+function goHome() {
+  if (router.canDismiss()) router.dismissAll();
+  router.replace('/accueil');
+}
+
 /** Réservation créée : le résumé, les étapes qui restent (dans l'ordre réel du parcours guidé), et la confirmation au client. */
 export default function ReservationCreeeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,7 +41,7 @@ export default function ReservationCreeeScreen() {
   // Le retour du téléphone mène à l'accueil : on ne revient jamais dans le formulaire.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      router.replace('/accueil');
+      goHome();
       return true;
     });
     return () => subscription.remove();
@@ -85,7 +94,7 @@ export default function ReservationCreeeScreen() {
       <Stack.Screen options={{ gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
         <View style={{ paddingHorizontal: 20, paddingTop: 8, alignItems: 'flex-end' }}>
-          <Pressable onPress={() => router.replace('/accueil')} accessibilityRole="button" accessibilityLabel={t('locations.booking.close')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.surfaceOnDark, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel={t('locations.booking.close')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.surfaceOnDark, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="close" size={20} color={Brand.white} />
           </Pressable>
         </View>
@@ -163,7 +172,7 @@ export default function ReservationCreeeScreen() {
               {t('locations.booking.success.send')}
             </HText>
           </Pressable>
-          <Pressable onPress={() => router.replace('/accueil')} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={goHome} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
             <HText weight="semibold" size={14} color={Brand.mutedOnDark}>
               {t('locations.booking.success.home')}
             </HText>
