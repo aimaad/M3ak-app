@@ -78,7 +78,8 @@
     "build:web": "expo export -p web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "eval:inspection": "node --experimental-strip-types --no-warnings scripts/eval-inspection.mjs"
   },
   "private": true,
   "jest": {

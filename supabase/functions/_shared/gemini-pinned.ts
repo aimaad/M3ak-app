@@ -5,8 +5,10 @@
 export type PinnedPart = { text: string } | { inlineData: { mimeType: string; data: string } };
 export type PinnedUsage = { inputTokens: number; outputTokens: number };
 export class PinnedModelError extends Error {
-  constructor(public status: number, message: string) {
+  status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
