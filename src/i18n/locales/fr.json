@@ -1223,7 +1223,17 @@
       "errors": {
         "pricingManagerOnly": "Seul le responsable peut ajouter une remise ou des frais."
       },
-      "success": {
+      "pending": {
+        "stale": "À finaliser : en attente depuis {{hours}} h",
+        "releaseIn": "Annulée automatiquement dans {{hours}} h",
+        "cancel": "Annuler",
+        "cancelTitle": "Annuler cette réservation ?",
+        "cancelBody": "{{vehicle}} sera de nouveau libre pour ces dates.",
+        "cancelConfirm": "Oui, annuler",
+        "keep": "Garder",
+        "cancelError": "Impossible d'annuler pour le moment."
+      },
+    "success": {
         "title": "Réservation créée",
         "titlePending": "Réservation en attente",
         "summary": "{{vehicle}} pour {{customer}},\ndu {{start}} au {{end}}",
@@ -1233,6 +1243,13 @@
         "continue": "Continuer",
         "send": "Envoyer la confirmation au client",
         "home": "Retour à l'accueil",
+      "cancel": "Annuler cette réservation",
+      "leaveTitle": "Garder cette réservation ?",
+      "leaveBody": "Elle bloque la voiture pour ces dates tant qu'elle existe. Une réservation en attente non confirmée est annulée automatiquement après 24 h.",
+      "leaveKeep": "Garder la réservation",
+      "leaveCancel": "Annuler la réservation",
+      "leaveStay": "Rester ici",
+      "cancelFailed": "Impossible d'annuler pour le moment.",
         "steps": {
           "confirmation": {
             "title": "Confirmation",
@@ -2966,6 +2983,10 @@
       "departure_tomorrow": {
         "title": "Départ prévu demain",
         "body": "{{customer}} vient chercher {{vehicle}} ({{plate}}) demain."
+      },
+      "pending_expiring": {
+        "title": "Réservation à finaliser",
+        "body": "La réservation en attente de {{customer}} ({{vehicle}}, {{plate}}) sera annulée automatiquement dans quelques heures. Confirmez-la ou annulez-la."
       },
       "departure_late": {
         "title": "Client en retard au départ",

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { getFixedT } from 'i18next';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, Linking, Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Brand, Palette } from '@/constants/theme';
@@ -11,7 +11,8 @@ import { useCustomer } from '@/features/customers/hooks';
 import { HText } from '@/features/dashboard/home-ui';
 import { confirmationMessage, messageLanguage, whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { plateNumberOf } from '@/features/rentals/booking/format';
-import { useRental } from '@/features/rentals/hooks';
+import { useCancelRental, useRental } from '@/features/rentals/hooks';
+import { Button } from '@/components/form';
 import { computeJourney, type JourneyStepKey } from '@/features/rentals/journey';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicle } from '@/features/vehicles/hooks';
@@ -38,14 +39,39 @@ export default function ReservationCreeeScreen() {
   const agencyId = useMyAgency().data?.agencyId;
   const agencyDetails = useAgencyDetails(agencyId);
 
+  const cancelRental = useCancelRental();
+  const [ask, setAsk] = useState<'leave' | 'cancel' | null>(null);
+  const [cancelError, setCancelError] = useState(false);
+  const pendingStatus = rental?.statut === 'en_attente_confirmation';
+
+  // Quitter l'écran de succès : une réservation « en attente » bloque la voiture, on demande donc si on la garde.
+  function leave() {
+    if (pendingStatus) setAsk('leave');
+    else goHome();
+  }
+
+  async function confirmCancel() {
+    if (!rental) return;
+    setCancelError(false);
+    try {
+      await cancelRental.mutateAsync(rental.id);
+      setAsk(null);
+      goHome();
+    } catch {
+      setCancelError(true);
+      setAsk(null);
+    }
+  }
+
   // Le retour du téléphone mène à l'accueil : on ne revient jamais dans le formulaire.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      goHome();
+      if (pendingStatus) setAsk('leave');
+      else goHome();
       return true;
     });
     return () => subscription.remove();
-  }, []);
+  }, [pendingStatus]);
 
   if (!rental || !vehicleQuery.data || !customerQuery.data) {
     return (
@@ -94,7 +120,7 @@ export default function ReservationCreeeScreen() {
       <Stack.Screen options={{ gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
         <View style={{ paddingHorizontal: 20, paddingTop: 8, alignItems: 'flex-end' }}>
-          <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel={t('locations.booking.close')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.surfaceOnDark, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={t('locations.booking.close')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.surfaceOnDark, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="close" size={20} color={Brand.white} />
           </Pressable>
         </View>
@@ -172,13 +198,39 @@ export default function ReservationCreeeScreen() {
               {t('locations.booking.success.send')}
             </HText>
           </Pressable>
-          <Pressable onPress={goHome} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={leave} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
             <HText weight="semibold" size={14} color={Brand.mutedOnDark}>
               {t('locations.booking.success.home')}
             </HText>
           </Pressable>
+          {cancelError ? (
+            <HText weight="semibold" size={12} color={Brand.errorOnDark} style={{ textAlign: 'center' }} accessibilityRole="alert">
+              {t('locations.booking.success.cancelFailed')}
+            </HText>
+          ) : null}
+          <Pressable onPress={() => setAsk('cancel')} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <HText weight="semibold" size={13} color={Brand.errorOnDark}>
+              {t('locations.booking.success.cancel')}
+            </HText>
+          </Pressable>
         </View>
       </SafeAreaView>
+
+      <Modal visible={ask !== null} transparent animationType="fade" onRequestClose={() => setAsk(null)}>
+        <View style={{ flex: 1, backgroundColor: Palette.overlay, justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: Brand.white, borderRadius: 24, padding: 20, gap: 12 }} accessibilityViewIsModal>
+            <HText font="display" weight="bold" size={18} accessibilityRole="header">
+              {t(ask === 'cancel' ? 'locations.booking.pending.cancelTitle' : 'locations.booking.success.leaveTitle')}
+            </HText>
+            <HText size={14} color={Palette.textSecondary}>
+              {ask === 'cancel' ? t('locations.booking.pending.cancelBody', { vehicle: displayName(vehicle) }) : t('locations.booking.success.leaveBody')}
+            </HText>
+            {ask === 'leave' ? <Button label={t('locations.booking.success.leaveKeep')} onPress={() => { setAsk(null); goHome(); }} /> : null}
+            <Button label={t(ask === 'leave' ? 'locations.booking.success.leaveCancel' : 'locations.booking.pending.cancelConfirm')} variant={ask === 'leave' ? 'secondary' : 'danger'} onPress={confirmCancel} loading={cancelRental.isPending} />
+            <Button label={t(ask === 'leave' ? 'locations.booking.success.leaveStay' : 'locations.booking.pending.keep')} variant="link" onPress={() => setAsk(null)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

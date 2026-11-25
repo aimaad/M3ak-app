@@ -1271,7 +1271,17 @@
       "errors": {
         "pricingManagerOnly": "المسؤول وحده يمكنه إضافة تخفيض أو مصاريف."
       },
-      "success": {
+      "pending": {
+        "stale": "يجب إتمامه: في الانتظار منذ {{hours}} س",
+        "releaseIn": "سيُلغى تلقائيا خلال {{hours}} س",
+        "cancel": "إلغاء",
+        "cancelTitle": "إلغاء هذا الحجز؟",
+        "cancelBody": "ستصبح {{vehicle}} متاحة من جديد في هذه التواريخ.",
+        "cancelConfirm": "نعم، ألغِ",
+        "keep": "إبقاء",
+        "cancelError": "تعذر الإلغاء حاليا."
+      },
+    "success": {
         "title": "تم إنشاء الحجز",
         "titlePending": "الحجز في الانتظار",
         "summary": "{{vehicle}} للزبون {{customer}}،\nمن {{start}} إلى {{end}}",
@@ -1281,6 +1291,13 @@
         "continue": "متابعة",
         "send": "إرسال التأكيد للزبون",
         "home": "العودة للرئيسية",
+      "cancel": "إلغاء هذا الحجز",
+      "leaveTitle": "هل تبقي هذا الحجز؟",
+      "leaveBody": "يحجز السيارة في هذه التواريخ ما دام موجودا. الحجز في الانتظار الذي لم يُؤكد يُلغى تلقائيا بعد 24 ساعة.",
+      "leaveKeep": "إبقاء الحجز",
+      "leaveCancel": "إلغاء الحجز",
+      "leaveStay": "البقاء هنا",
+      "cancelFailed": "تعذر الإلغاء حاليا.",
         "steps": {
           "confirmation": {
             "title": "التأكيد",
@@ -3110,6 +3127,10 @@
       "departure_tomorrow": {
         "title": "تسليم مبرمج غداً",
         "body": "سيأخذ {{customer}} السيارة {{vehicle}} ({{plate}}) غداً."
+      },
+      "pending_expiring": {
+        "title": "حجز يجب إتمامه",
+        "body": "حجز {{customer}} للسيارة {{vehicle}} ({{plate}}) في الانتظار وسيُلغى تلقائيا خلال ساعات. أكّده أو ألغه."
       },
       "departure_late": {
         "title": "الزبون متأخر عن الاستلام",

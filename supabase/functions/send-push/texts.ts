@@ -33,6 +33,10 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     fr: { title: 'Départ prévu demain', body: '{customer} vient chercher {vehicle} ({plate}) demain.' },
     ar: { title: 'تسليم مبرمج غداً', body: 'سيأخذ {customer} السيارة {vehicle} ({plate}) غداً.' },
   },
+  pending_expiring: {
+    fr: { title: 'Réservation à finaliser', body: 'La réservation en attente de {customer} ({vehicle}, {plate}) sera annulée automatiquement dans quelques heures. Confirmez-la ou annulez-la.' },
+    ar: { title: 'حجز يجب إتمامه', body: 'حجز {customer} للسيارة {vehicle} ({plate}) في الانتظار وسيُلغى تلقائيا خلال ساعات. أكّده أو ألغه.' },
+  },
   departure_late: {
     fr: { title: 'Client en retard au départ', body: '{customer} n\'est pas venu chercher {vehicle} ({plate}). Tél : {phone}' },
     ar: { title: 'الزبون متأخر عن الاستلام', body: 'لم يأت {customer} لأخذ {vehicle} ({plate}). الهاتف: {phone}' },

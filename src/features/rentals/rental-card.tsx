@@ -6,6 +6,7 @@ import type { Customer } from '@/features/customers/types';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
+import { PendingNotice } from './booking/pending-notice';
 import { OverlapBadge } from './overlap-badge';
 import { RentalStatusBadge } from './rental-status-badge';
 import type { Rental } from './types';
@@ -47,6 +48,7 @@ export function RentalCard({
         {formatDate(rental.dateDebutPrevue)} → {formatDate(rental.dateFinPrevue)}
       </ThemedText>
       {overlap ? <OverlapBadge /> : null}
+      <PendingNotice rental={rental} vehicleName={vehicle ? `${vehicle.marque} ${vehicle.modele}` : t('locations.unknownVehicle')} />
     </PressableCard>
   );
 }

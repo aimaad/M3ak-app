@@ -221,3 +221,29 @@ describe('message de confirmation', () => {
     expect(messageLanguage(undefined, 'fr')).toBe('fr');
   });
 });
+
+describe('réservations en attente oubliées', () => {
+  const now = new Date('2030-06-15T12:00:00Z');
+  const rental = (statut: string, hoursAgo: number, acomptePaye = 0) => ({ statut, createdAt: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(), acomptePaye }) as never;
+  const { pendingAge } = jest.requireActual('../pending');
+
+  it('ne concerne que les réservations en attente', () => {
+    expect(pendingAge(rental('confirmee', 30), now)).toBeNull();
+    expect(pendingAge(rental('annulee', 30), now)).toBeNull();
+  });
+
+  it("signale « à finaliser » à partir de 2 h et compte les heures avant l'annulation automatique", () => {
+    expect(pendingAge(rental('en_attente_confirmation', 1), now)).toEqual({ hours: 1, stale: false, releaseInHours: 23 });
+    expect(pendingAge(rental('en_attente_confirmation', 5), now)).toEqual({ hours: 5, stale: true, releaseInHours: 19 });
+    expect(pendingAge(rental('en_attente_confirmation', 40), now)?.releaseInHours).toBe(0);
+  });
+
+  it("avec un acompte déjà encaissé, aucune annulation automatique n'est annoncée", () => {
+    expect(pendingAge(rental('en_attente_confirmation', 5, 100), now)).toEqual({ hours: 5, stale: true, releaseInHours: null });
+  });
+
+  it('date de création absente ou invalide : rien à afficher', () => {
+    expect(pendingAge({ statut: 'en_attente_confirmation', createdAt: undefined as never, acomptePaye: 0 }, now)).toBeNull();
+    expect(pendingAge({ statut: 'en_attente_confirmation', createdAt: 'xx', acomptePaye: 0 }, now)).toBeNull();
+  });
+});
