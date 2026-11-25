@@ -53,6 +53,19 @@
           "cameraPermission": "BIBIP a besoin de la caméra pour l'inspection photo des véhicules."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BIBIP enregistre votre position pendant l'inspection pour prouver où le véhicule a été photographié."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "BIBIP utilise le mouvement du téléphone pour guider le tour de la voiture et prendre les photos au bon moment."
+        }
+      ],
+      "expo-crypto",
       "expo-sharing",
       [
         "expo-notifications",

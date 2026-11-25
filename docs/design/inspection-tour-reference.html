@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Inspection · Tour de la voiture, capture automatique</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=Cairo:wght@700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#FFFFFF;text-decoration:none}a:hover{color:#EC7A45}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; background: #000000; font-family: 'Inter', sans-serif; color: #FFFFFF; overflow: hidden">
+
+<img src="assets/images/voiture-par-defaut.png" alt="" style="position: absolute; left: -120px; top: 100px; width: 630px; height: 460px; object-fit: cover">
+<span style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.05) 24%, rgba(0,0,0,0.05) 50%, rgba(0,0,0,0.92) 66%)"></span>
+
+<span style="position: absolute; left: 24px; top: 170px; width: 34px; height: 34px; border-left: 3px solid #4CC38A; border-top: 3px solid #4CC38A; border-radius: 10px 0 0 0"></span>
+<span style="position: absolute; right: 24px; top: 170px; width: 34px; height: 34px; border-right: 3px solid #4CC38A; border-top: 3px solid #4CC38A; border-radius: 0 10px 0 0"></span>
+<span style="position: absolute; left: 24px; top: 420px; width: 34px; height: 34px; border-left: 3px solid #4CC38A; border-bottom: 3px solid #4CC38A; border-radius: 0 0 0 10px"></span>
+<span style="position: absolute; right: 24px; top: 420px; width: 34px; height: 34px; border-right: 3px solid #4CC38A; border-bottom: 3px solid #4CC38A; border-radius: 0 0 10px 0"></span>
+
+<div style="position: absolute; left: 20px; right: 20px; top: 54px; display: flex; align-items: center; gap: 12px">
+<button aria-label="Annuler" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: rgba(32,37,39,0.7); display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Tour de la voiture</span><span style="font-size: 12px; color: #B4BABC">{{modeLabel}} · Dacia Sandero</span></span>
+<button aria-label="Lampe" style="width: 44px; height: 44px; border-radius: 22px; border: none; background: rgba(32,37,39,0.7); display: flex; align-items: center; justify-content: center; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></button>
+</div>
+
+<div style="position: absolute; left: 20px; top: 114px; display: flex; align-items: center; gap: 8px; height: 34px; border-radius: 17px; background: rgba(32,37,39,0.8); padding: 0 12px 0 6px">
+<span style="display: flex; align-items: center; height: 22px; border-radius: 6px; background: #FFFFFF; color: #202527; font-size: 11px; font-weight: 700"><span style="padding: 0 6px">5002</span><span style="width: 1.5px; align-self: stretch; background: #202527"></span><span style="padding: 0 6px; font-family: 'Cairo', sans-serif; line-height: 1">د</span><span style="width: 1.5px; align-self: stretch; background: #202527"></span><span style="padding: 0 6px">25</span></span>
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4CC38A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+<span style="font-size: 12px; font-weight: 600">Plaque reconnue</span>
+</div>
+
+<div style="position: absolute; right: 20px; top: 114px; height: 34px; border-radius: 17px; background: rgba(76,195,138,0.9); color: #0F3D28; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F3D28" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Photo nette</div>
+
+<div style="position: absolute; left: 50%; top: 476px; transform: translateX(-50%); height: 38px; border-radius: 19px; background: rgba(32,37,39,0.85); padding: 0 14px; display: flex; align-items: center; gap: 8px; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EC7A45" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<span style="font-size: 14px; font-weight: 600">Avancez vers l'arrière droit</span>
+</div>
+
+<div style="position: absolute; left: 20px; right: 20px; bottom: 30px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 16px">
+<svg width="132" height="132" viewBox="0 0 160 160" role="img" aria-label="5 faces photographiées sur 8, arrière droit en cours" style="flex-shrink: 0">
+<path d="M57.3 15.9A68 68 0 0 1 102.7 15.9" fill="none" stroke="#4CC38A" stroke-width="9" stroke-linecap="round"></path>
+<path d="M109.3 18.6A68 68 0 0 1 141.4 50.7" fill="none" stroke="#40484B" stroke-width="9" stroke-linecap="round"></path>
+<path d="M144.1 57.3A68 68 0 0 1 144.1 102.7" fill="none" stroke="#40484B" stroke-width="9" stroke-linecap="round"></path>
+<path d="M141.4 109.3A68 68 0 0 1 109.3 141.4" fill="none" stroke="#EC7A45" stroke-width="9" stroke-linecap="round"></path>
+<path d="M102.7 144.1A68 68 0 0 1 57.3 144.1" fill="none" stroke="#4CC38A" stroke-width="9" stroke-linecap="round"></path>
+<path d="M50.7 141.4A68 68 0 0 1 18.6 109.3" fill="none" stroke="#4CC38A" stroke-width="9" stroke-linecap="round"></path>
+<path d="M15.9 102.7A68 68 0 0 1 15.9 57.3" fill="none" stroke="#4CC38A" stroke-width="9" stroke-linecap="round"></path>
+<path d="M18.6 50.7A68 68 0 0 1 50.7 18.6" fill="none" stroke="#4CC38A" stroke-width="9" stroke-linecap="round"></path>
+<rect x="64" y="40" width="32" height="80" rx="14" fill="#2A3033" stroke="#B4BABC" stroke-width="1.5"></rect>
+<rect x="68" y="54" width="24" height="12" rx="3" fill="#40484B"></rect>
+<rect x="68" y="98" width="24" height="9" rx="3" fill="#40484B"></rect>
+<circle cx="128" cy="128" r="9" fill="#FFFFFF" stroke="#EC7A45" stroke-width="4"></circle>
+</svg>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 800">5 faces sur 8</span>
+<span style="font-size: 12px; line-height: 1.4; color: #B4BABC">Marchez lentement. BIBIP prend les photos tout seul, rien à toucher.</span>
+<span style="display: flex; gap: 4px; padding-top: 2px">
+<sc-for list="{{thumbs}}" as="t" hint-placeholder-count="5"><span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; overflow: hidden; border: 1.5px solid #4CC38A; box-sizing: border-box"><img src="assets/images/voiture-par-defaut.png" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></span></sc-for>
+<span style="height: 28px; border-radius: 7px; background: #2A3033; font-size: 11px; font-weight: 700; padding: 0 7px; display: flex; align-items: center">+10</span>
+</span>
+</span>
+</div>
+
+<a href="Interieur.dc.html" style="height: 54px; border-radius: 27px; background: #2A3033; border: 1px solid #40484B; color: #B4BABC; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box">Plus que 3 faces · puis l'intérieur</a>
+<span style="display: flex; justify-content: center; gap: 14px; font-size: 11px; color: #8A9193">
+<span>Caméra BIBIP uniquement</span><span>Heure du serveur</span><span>Position GPS</span>
+</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["Départ","Retour","Première fois"],"default":"Départ"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { modeLabel: this.props.mode ?? 'Départ', thumbs: [1, 2, 3, 4] };
+}
+}
+</script>
+</body>
+</html>
+

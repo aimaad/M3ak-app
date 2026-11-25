@@ -1,0 +1,6 @@
+# Les photos de référence restent sur l'ordinateur (poids, confidentialité des plaques) ; on ne versionne que expected.json et les résultats.
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.webp

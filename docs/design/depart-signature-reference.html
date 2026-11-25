@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Départ · Paiement et signature</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#202527;text-decoration:none}a:hover{color:#CA531D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1100px; background: #F6F6F5; font-family: 'Inter', sans-serif; color: #202527; overflow: hidden">
+
+<div style="padding: 54px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Etat.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700">Départ</span><span style="font-size: 12px; color: #5E6466">Dacia Sandero · Imadeddine Bouchnef</span></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">Documents</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 600; color: #5E6466">État</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: #CA531D"></span><span style="font-size: 11px; font-weight: 700">Signature</span></span>
+</div>
+</div>
+
+<div style="padding: 20px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<span style="font-family: 'Montserrat', sans-serif; font-size: 22px; font-weight: 700">{{title}}</span>
+
+<button style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 20px; padding: 12px 14px; text-align: left">
+<span style="width: 40px; height: 48px; border-radius: 8px; background: #F6F6F5; border: 1px solid #E2E4E5; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 7px; box-sizing: border-box; flex-shrink: 0"><span style="height: 3px; border-radius: 2px; background: #B4BABC"></span><span style="height: 3px; border-radius: 2px; background: #B4BABC; width: 70%"></span><span style="height: 3px; border-radius: 2px; background: #CA531D; width: 50%"></span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Contrat de location</span><span style="font-size: 12px; color: #5E6466">Rempli automatiquement · km et carburant inclus</span></span>
+<span style="font-size: 13px; font-weight: 600; color: #CA531D">Aperçu</span>
+</button>
+
+<sc-if value="{{owner}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 13px; font-weight: 600; color: #5E6466">À encaisser maintenant</span><span style="font-family: 'Montserrat', sans-serif; font-size: 26px; font-weight: 800; color: #CA531D">{{amount}}</span></span>
+<div role="radiogroup" style="height: 44px; border-radius: 13px; background: #E2E4E5; padding: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; box-sizing: border-box">
+<sc-for list="{{pay}}" as="p" hint-placeholder-count="3"><button role="radio" onClick="{{p.pick}}" aria-checked="{{p.pressed}}" style="{{p.style}}">{{p.label}}</button></sc-for>
+</div>
+<span style="display: flex; gap: 8px">
+<sc-for list="{{methods}}" as="m" hint-placeholder-count="4"><button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="{{m.style}}">{{m.label}}</button></sc-for>
+</span>
+<span style="height: 1px; background: #EEEFEF"></span>
+<span style="display: flex; align-items: center; gap: 12px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Caution 2 000 MAD · Carte</span><span style="font-size: 12px; color: #5E6466">Empreinte prise sur le TPE</span></span>
+<button onClick="{{toggleDeposit}}" role="switch" aria-checked="{{depositOn}}" aria-label="Caution reçue" style="{{switchStyle}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.25)"></span></button>
+</span>
+</div>
+</sc-if>
+
+<sc-if value="{{employee}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 12px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Caution reçue</span><span style="font-size: 12px; color: #5E6466">Paiement et montants gérés par le responsable</span></span>
+<button onClick="{{toggleDeposit}}" role="switch" aria-checked="{{depositOn}}" aria-label="Caution reçue" style="{{switchStyle}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.25)"></span></button>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600">Signature du client</span><button style="border: none; background: transparent; font-size: 13px; font-weight: 600; color: #5E6466; padding: 4px">Effacer</button></span>
+<div style="position: relative; height: 150px; border-radius: 20px; background: #FFFFFF; border: 1.5px solid #202527; overflow: hidden">
+<svg width="350" height="150" viewBox="0 0 350 150" role="img" aria-label="Signature du client" style="position: absolute; left: 0; top: 0"><path d="M58 98c14-34 26-52 34-50 10 3-14 58-6 60 9 2 22-44 34-42 9 2-4 34 4 35 8 1 16-24 26-22 7 2 0 20 8 20 12 0 22-30 40-28 12 1 6 18 16 18 14 0 26-20 44-16" fill="none" stroke="#202527" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span style="position: absolute; left: 20px; right: 20px; bottom: 30px; height: 1px; background: #E2E4E5"></span>
+<span style="position: absolute; left: 20px; bottom: 10px; font-size: 11px; color: #5E6466">Lu et approuvé · Imadeddine Bouchnef</span>
+</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 30px; background: rgba(246,246,245,0.96); border-top: 1px solid #E2E4E5">
+<a href="Route.dc.html" style="height: 58px; border-radius: 29px; background: #CA531D; color: #FFFFFF; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 10px 24px rgba(202,83,29,0.3)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l2 2M14 9l2 2"></path></svg>Remettre les clés</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","options":["propriétaire","employé"],"default":"propriétaire"},"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { pay: 0, method: 0, deposit: true };
+}
+renderVals() {
+const st = this.state;
+const owner = (this.props.role ?? 'propriétaire') !== 'employé';
+const seg = (on) => 'border: none; border-radius: 10px; font-size: 13px; ' + (on ? 'background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.12); font-weight: 700; color: #202527;' : 'background: transparent; font-weight: 500; color: #5E6466;');
+const amounts = ['5 000 MAD', '1 500 MAD', '0 MAD'];
+const pay = ['Tout', 'Acompte 30 %', 'Plus tard'].map((label, i) => ({ label, pressed: String(st.pay === i), pick: () => this.setState({ pay: i }), style: seg(st.pay === i) }));
+const methods = ['Espèces', 'Carte', 'Virement', 'Chèque'].map((label, i) => {
+const on = st.method === i;
+return { label, pressed: String(on), pick: () => this.setState({ method: i }),
+style: 'flex: 1; height: 36px; border-radius: 18px; padding: 0 4px; font-size: 12px; font-weight: 600; ' + (on ? 'background: #202527; color: #FFFFFF; border: 1px solid #202527;' : 'background: #FFFFFF; color: #202527; border: 1px solid #E2E4E5;') };
+});
+return {
+owner, employee: !owner,
+title: owner ? 'Paiement et signature' : 'Caution et signature',
+amount: amounts[st.pay], pay, methods,
+depositOn: String(st.deposit),
+toggleDeposit: () => this.setState({ deposit: !st.deposit }),
+switchStyle: 'width: 52px; height: 32px; border-radius: 16px; border: none; padding: 3px; display: flex; flex-shrink: 0; ' + (st.deposit ? 'background: #CA531D; justify-content: flex-end;' : 'background: #C9CDCE; justify-content: flex-start;')
+};
+}
+}
+</script>
+</body>
+</html>
+

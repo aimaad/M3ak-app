@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Inspection · Intérieur et équipements</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#202527;text-decoration:none}a:hover{color:#CA531D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1060px; background: #F6F6F5; font-family: 'Inter', sans-serif; color: #202527; overflow: hidden">
+
+<div style="padding: 54px 20px 0; display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700">Intérieur et équipements</span><span style="font-size: 12px; color: #5E6466">Extérieur terminé · 8 faces · 24 photos</span></span>
+</div>
+
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<sc-for list="{{shots}}" as="s" hint-placeholder-count="4">
+<sc-if value="{{s.done}}" hint-placeholder-val="{{ true }}">
+<span style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; background: #202527">
+<img src="assets/images/voiture-par-defaut.png" alt="{{s.label}}" style="width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.85">
+<span style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(32,37,39,0) 30%, rgba(32,37,39,0.9) 100%)"></span>
+<span style="position: absolute; left: 10px; bottom: 9px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 700; color: #FFFFFF">{{s.label}}</span><span style="font-size: 11px; color: #B4BABC">{{s.sub}}</span></span>
+<span style="position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 11px; background: #1A7F53; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+</span>
+</sc-if>
+<sc-if value="{{s.todo}}" hint-placeholder-val="{{ false }}">
+<button aria-label="{{s.aria}}" style="height: 104px; border-radius: 16px; border: 1.5px dashed #CA531D; background: #FFF6F1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#CA531D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+<span style="font-size: 12px; font-weight: 700; color: #B5481A">{{s.label}}</span>
+<span style="font-size: 11px; color: #5E6466">{{s.sub}}</span>
+</button>
+</sc-if>
+</sc-for>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<span style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-right: 1px solid #EEEFEF"><span style="font-size: 11px; color: #5E6466">Kilométrage</span><span style="font-size: 14px; font-weight: 700">48 230 km</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-right: 1px solid #EEEFEF"><span style="font-size: 11px; color: #5E6466">Carburant</span><span style="font-size: 14px; font-weight: 700">3/4</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; padding: 12px"><span style="font-size: 11px; color: #5E6466">Voyants</span><span style="font-size: 14px; font-weight: 700; color: #1A7F53">Aucun</span></span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600">Équipements</span><span style="font-size: 12px; color: #5E6466">Comme au dernier retour</span></span>
+<span style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{equip}}" as="e" hint-placeholder-count="7"><button onClick="{{e.pick}}" aria-pressed="{{e.pressed}}" style="{{e.style}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{e.icon}}"></path></svg>{{e.label}}</button></sc-for>
+</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 600">Propreté</span>
+<sc-for list="{{clean}}" as="c" hint-placeholder-count="2">
+<span style="display: flex; align-items: center; gap: 10px">
+<span style="width: 74px; font-size: 13px; color: #5E6466">{{c.label}}</span>
+<div role="radiogroup" aria-label="{{c.label}}" style="flex: 1; height: 42px; border-radius: 13px; background: #E2E4E5; padding: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; box-sizing: border-box">
+<sc-for list="{{c.opts}}" as="o" hint-placeholder-count="3"><button role="radio" onClick="{{o.pick}}" aria-checked="{{o.pressed}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+</div>
+</span>
+</sc-for>
+</div>
+
+<span style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 18px; padding: 12px 14px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Odeur de tabac</span><span style="font-size: 12px; color: #5E6466">L'IA ne peut pas la voir</span></span>
+<button onClick="{{toggleSmoke}}" role="switch" aria-checked="{{smokeOn}}" aria-label="Odeur de tabac" style="{{smokeStyle}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.25)"></span></button>
+</span>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px; background: #202527; border-radius: 24px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(32,37,39,0.25)">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-left: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #FFFFFF">Encore 2 photos</span>
+<span style="font-size: 12px; color: #B4BABC">Sièges arrière et coffre</span>
+</span>
+<a href="Carte.dc.html" style="height: 48px; border-radius: 24px; background: #CA531D; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 0 18px; display: flex; align-items: center">Analyser</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { off: { 'Double des clés': true }, ci: 0, ce: 1, smoke: false };
+}
+renderVals() {
+const st = this.state;
+const shots = [['Tableau de bord', 'Contact mis · lu par l’IA', 1], ['Sièges avant', 'Aucune tache', 1], ['Sièges arrière', 'Depuis la portière', 0], ['Coffre', 'Roue de secours visible', 0]].map(([label, sub, done]) => ({
+label, sub, done: !!done, todo: !done, aria: 'Photographier : ' + label.toLowerCase() }));
+const names = ['Roue de secours', 'Cric', 'Triangle', 'Gilet', 'Papiers du véhicule', 'Double des clés', 'Siège bébé'];
+const equip = names.map((label) => {
+const off = !!st.off[label];
+return { label, pressed: String(!off), icon: off ? 'M6 6l12 12M18 6L6 18' : 'M5 12l5 5 9-10',
+pick: () => this.setState({ off: { ...st.off, [label]: !off } }),
+style: 'height: 36px; border-radius: 18px; padding: 0 12px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; ' + (off ? 'background: #FFF5F7; color: #C42B4B; border: 1px solid #F2B8C4;' : 'background: #E8F5EE; color: #1A7F53; border: 1px solid #BFE3CF;') };
+});
+const seg = (on) => 'border: none; border-radius: 10px; font-size: 13px; ' + (on ? 'background: #FFFFFF; box-shadow: 0 1px 3px rgba(32,37,39,0.12); font-weight: 700; color: #202527;' : 'background: transparent; font-weight: 500; color: #5E6466;');
+const mk = (key) => ['Propre', 'Sale', 'Très sale'].map((label, i) => ({ label, pressed: String(st[key] === i), pick: () => this.setState({ [key]: i }), style: seg(st[key] === i) }));
+return {
+shots, equip,
+clean: [{ label: 'Intérieur', opts: mk('ci') }, { label: 'Extérieur', opts: mk('ce') }],
+smokeOn: String(st.smoke),
+toggleSmoke: () => this.setState({ smoke: !st.smoke }),
+smokeStyle: 'width: 52px; height: 32px; border-radius: 16px; border: none; padding: 3px; display: flex; flex-shrink: 0; ' + (st.smoke ? 'background: #CA531D; justify-content: flex-end;' : 'background: #C9CDCE; justify-content: flex-start;')
+};
+}
+}
+</script>
+</body>
+</html>
+

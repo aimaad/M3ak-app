@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Inspection · Carte des dommages au départ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#202527;text-decoration:none}a:hover{color:#CA531D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1060px; background: #F6F6F5; font-family: 'Inter', sans-serif; color: #202527; overflow: hidden">
+
+<div style="padding: 54px 20px 0; display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E4E5; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#202527" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700">{{title}}</span><span style="font-size: 12px; color: #5E6466">Analysé par l'IA en 12 s · Dacia Sandero</span></span>
+</div>
+
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 14px">
+
+<div style="position: relative; height: 300px; background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 24px; overflow: hidden">
+<span style="position: absolute; left: 14px; top: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #5E6466">AVANT</span>
+<span style="position: absolute; left: 14px; bottom: 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #5E6466">ARRIÈRE</span>
+<svg width="140" height="270" viewBox="0 0 140 270" role="img" aria-label="Vue de dessus de la voiture" style="position: absolute; left: 50%; top: 15px; margin-left: -70px">
+<rect x="16" y="22" width="14" height="40" rx="5" fill="#40484B"></rect><rect x="110" y="22" width="14" height="40" rx="5" fill="#40484B"></rect>
+<rect x="16" y="196" width="14" height="40" rx="5" fill="#40484B"></rect><rect x="110" y="196" width="14" height="40" rx="5" fill="#40484B"></rect>
+<rect x="24" y="6" width="92" height="258" rx="34" fill="#EEF0F0" stroke="#9AA0A3" stroke-width="2"></rect>
+<path d="M36 82c10-10 58-10 68 0l-6 34H42z" fill="#C9CED1"></path>
+<rect x="42" y="118" width="56" height="62" rx="8" fill="#E2E4E5"></rect>
+<path d="M42 182h56l4 26c-12 8-52 8-64 0z" fill="#C9CED1"></path>
+<path d="M30 70v120M110 70v120" stroke="#C9CDCE" stroke-width="1.5"></path>
+</svg>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="3">
+<button aria-label="{{p.aria}}" style="{{p.style}}">{{p.n}}</button>
+</sc-for>
+<span style="position: absolute; right: 12px; top: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: #5E6466">
+<span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #5E6466"></span>Déjà connu</span>
+<span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #CA531D"></span>Nouveau</span>
+</span>
+</div>
+
+<sc-if value="{{hasNew}}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFF6F1; border: 1.5px solid #CA531D; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; align-items: flex-start; gap: 10px">
+<span style="width: 26px; height: 26px; border-radius: 13px; background: #CA531D; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">3</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14px; font-weight: 700">{{newTitle}}</span><span style="font-size: 12px; color: #5E6466; line-height: 1.4">{{newSub}}</span></span>
+</span>
+<span style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<button style="height: 42px; border-radius: 21px; border: none; background: #202527; color: #FFFFFF; font-size: 13px; font-weight: 600">Gros plan</button>
+<button style="height: 42px; border-radius: 21px; border: 1px solid #E2E4E5; background: #FFFFFF; font-size: 13px; font-weight: 600">Pas un dommage</button>
+</span>
+</div>
+</sc-if>
+
+<div style="background: #FFFFFF; border: 1px solid #E2E4E5; border-radius: 20px; overflow: hidden">
+<sc-for list="{{known}}" as="k" hint-placeholder-count="2">
+<span style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #EEEFEF">
+<span style="width: 26px; height: 26px; border-radius: 13px; background: #5E6466; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{k.n}}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{k.title}}</span><span style="font-size: 12px; color: #5E6466">{{k.sub}}</span></span>
+<span style="width: 40px; height: 30px; border-radius: 7px; overflow: hidden; background: #202527"><img src="assets/images/voiture-par-defaut.png" alt="" style="width: 100%; height: 100%; object-fit: cover"></span>
+</span>
+</sc-for>
+<span style="display: grid; grid-template-columns: 1fr 1fr">
+<span style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-right: 1px solid #EEEFEF"><span style="font-size: 11px; color: #5E6466">Kilométrage lu</span><span style="font-size: 15px; font-weight: 700">48 230 km</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; padding: 12px 14px"><span style="font-size: 11px; color: #5E6466">Carburant lu</span><span style="font-size: 15px; font-weight: 700">3/4</span></span>
+</span>
+</div>
+
+<span style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5E6466; padding: 0 4px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1A7F53" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+Le client signe cette carte au départ : elle fait foi au retour.
+</span>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px; background: #202527; border-radius: 24px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(32,37,39,0.25)">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-left: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #FFFFFF">{{barTitle}}</span>
+<span style="font-size: 12px; color: #B4BABC">24 photos auto · 4 à l’intérieur</span>
+</span>
+<a href="Retour.dc.html" style="height: 48px; border-radius: 24px; background: #CA531D; color: #FFFFFF; font-size: 14px; font-weight: 700; padding: 0 18px; display: flex; align-items: center">Valider l'état</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["Départ","Première fois"],"default":"Départ"},"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+renderVals() {
+const first = (this.props.mode ?? 'Départ') === 'Première fois';
+const pin = (n, left, top, isNew) => ({ n: String(n), aria: 'Dommage ' + n,
+style: 'position: absolute; left: ' + left + 'px; top: ' + top + 'px; width: 30px; height: 30px; border-radius: 15px; border: 3px solid #FFFFFF; padding: 0; font-size: 12px; font-weight: 700; color: #FFFFFF; box-shadow: 0 2px 6px rgba(32,37,39,0.3); background: ' + (isNew ? '#CA531D' : '#5E6466') + ';' + (isNew ? ' outline: 4px solid rgba(202,83,29,0.25);' : '') });
+const pins = [pin(1, 172, 252, first), pin(2, 238, 52, first), pin(3, 128, 140, true)];
+const known = first ? [
+{ n: '1', title: 'Rayure pare-chocs arrière', sub: 'Détectée · gros plan pris' },
+{ n: '2', title: 'Jante avant droite frottée', sub: 'Détectée · gros plan pris' }
+] : [
+{ n: '1', title: 'Rayure pare-chocs arrière', sub: 'Connue depuis le 12 oct. · signée' },
+{ n: '2', title: 'Jante avant droite frottée', sub: 'Connue depuis le 3 nov. · signée' }
+];
+return {
+pins, known, hasNew: true,
+title: first ? 'État de référence' : 'État au départ',
+newTitle: first ? 'Petite bosse, portière gauche' : 'Nouveau : petite bosse, portière gauche',
+newSub: first ? 'Première inspection de cette voiture : chaque dommage trouvé devient la référence. Prenez un gros plan.' : 'Absente au retour du 20 nov. Elle sera notée « constatée avant ce départ » et ne sera pas facturée à ce client.',
+barTitle: first ? '3 dommages de référence' : '2 connus · 1 nouveau'
+};
+}
+}
+</script>
+</body>
+</html>
+
