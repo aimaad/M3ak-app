@@ -43,20 +43,31 @@ function Dashed() {
   return <View style={{ marginHorizontal: 14, height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: Brand.strokeOnDark }} />;
 }
 
-/** Une seule ligne jaune pour les alertes de la voiture (assurance, visite technique, entretien) : jamais bloquante. */
+/**
+ * Une seule carte jaune pour les alertes de la voiture (assurance, visite technique, vignette) : elle NOMME chaque point à vérifier
+ * et « Voir » ouvre l'onglet Échéances de la voiture, là où on enregistre l'assurance ou la visite. Jamais bloquante.
+ */
 function AlertLine({ vehicleId, startISO, endISO, vehicle }: { vehicleId: string; startISO: string; endISO: string; vehicle: Vehicle }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const compliance = useVehicleCompliance(vehicleId);
   if (!compliance.data) return null;
-  const count = rentalWarnings(compliance.data, vehicle, new Date(startISO), new Date(endISO), new Date()).length;
-  if (count === 0) return null;
+  const warnings = rentalWarnings(compliance.data, vehicle, new Date(startISO), new Date(endISO), new Date());
+  if (warnings.length === 0) return null;
+  const day = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+  const critical = warnings.find((warning) => warning.code === 'expired' && (warning.kind === 'assurance' || warning.kind === 'visite_technique'));
+  const open = () => router.push({ pathname: '/flotte/[id]/modifier', params: critical ? { id: vehicleId, tab: 'echeances', regulariser: critical.kind } : { id: vehicleId, tab: 'echeances' } });
   return (
-    <Pressable onPress={() => router.push({ pathname: '/flotte/[id]', params: { id: vehicleId } })} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.confirm.alerts', { count })} ${t('locations.booking.confirm.alertsOpen')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.warningOnDark, backgroundColor: '#FFF8E1', minHeight: 56 }}>
-      <Ionicons name="warning-outline" size={18} color={Palette.warning} />
-      <View style={{ flex: 1, gap: 2 }}>
+    <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.confirm.alerts', { count: warnings.length })} ${t('locations.booking.confirm.alertsOpen')}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: Brand.warningOnDark, backgroundColor: '#FFF8E1', minHeight: 56 }}>
+      <Ionicons name="warning-outline" size={18} color={Palette.warning} style={{ marginTop: 2 }} />
+      <View style={{ flex: 1, gap: 4 }}>
         <HText weight="semibold" size={13} color={Palette.warning}>
-          {t('locations.booking.confirm.alerts', { count })}
+          {t('locations.booking.confirm.alerts', { count: warnings.length })}
         </HText>
+        {warnings.map((warning) => (
+          <HText key={`${warning.kind}:${warning.code}`} size={12} color={Palette.warning}>
+            {`• ${t(`vehicleDetail.compliance.warnings.${warning.kind}.${warning.code}`, { date: day(warning.due) })}`}
+          </HText>
+        ))}
         <HText size={12} color={Palette.warning}>
           {t('locations.booking.confirm.alertsSub')}
         </HText>
