@@ -1,3 +1,4 @@
+import { EvidenceSyncBootstrap } from '@/features/inspections/evidence-sync-bootstrap';
 import '@/global.css';
 import '@/i18n';
 
@@ -134,6 +135,7 @@ export default function RootLayout() {
                   </DesktopShell>
                 </OpeningGate>
                 <NotificationsBootstrap />
+                <EvidenceSyncBootstrap />
               </UndoProvider>
             </AccessGate>
           </AuthGate>

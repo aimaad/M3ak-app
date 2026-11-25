@@ -38,6 +38,8 @@ export type EvidenceVerdict = {
   reasons: string[];
   detectedFace: Face | null;
   aiAvailable: boolean;
+  /** Vrai si le contrôle n'a pas pu avoir lieu à cause du réseau : à refaire plus tard (≠ IA indisponible, décision définitive). */
+  retry: boolean;
 };
 
 type RegisterInput = { agencyId: string; inspectionId: string; angle: string; kind: EvidenceKind; seq: number; prepared: PreparedEvidence };
@@ -72,11 +74,32 @@ export async function uploadEvidence(input: RegisterInput): Promise<string> {
 export async function validateEvidence(photoId: string): Promise<EvidenceVerdict> {
   try {
     const { data, error } = await getSupabase().functions.invoke('validate-photo', { body: { photoId } });
-    if (error || !data || (data as { ok?: boolean }).ok !== true) return { photoId, validation: 'non_verifiee', reasons: [], detectedFace: null, aiAvailable: false };
+    if (error) return { photoId, validation: 'non_verifiee', reasons: [], detectedFace: null, aiAvailable: false, retry: true };
+    if (!data || (data as { ok?: boolean }).ok !== true) {
+      const code = (data as { error?: string } | null)?.error;
+      return { photoId, validation: 'non_verifiee', reasons: [], detectedFace: null, aiAvailable: false, retry: code === 'ai_busy' || code === 'file_missing' };
+    }
     const d = data as { validation: 'valide' | 'refusee'; reasons: string[]; detectedFace: string | null };
     const detectedFace = d.detectedFace && d.detectedFace in ANGLE_OF_FACE ? (d.detectedFace as Face) : d.detectedFace && FACE_OF_ANGLE[d.detectedFace] ? FACE_OF_ANGLE[d.detectedFace] : null;
-    return { photoId, validation: d.validation, reasons: d.reasons ?? [], detectedFace, aiAvailable: true };
+    return { photoId, validation: d.validation, reasons: d.reasons ?? [], detectedFace, aiAvailable: true, retry: false };
   } catch {
-    return { photoId, validation: 'non_verifiee', reasons: [], detectedFace: null, aiAvailable: false };
+    return { photoId, validation: 'non_verifiee', reasons: [], detectedFace: null, aiAvailable: false, retry: true };
   }
+}
+
+/** Le serveur a-t-il bien reçu CETTE photo : ligne avec la même empreinte, et fichier présent avec la même taille ? */
+export async function confirmEvidence(item: { agencyId: string; inspectionId: string; sha256: string; bytes: number }, photoId: string): Promise<boolean> {
+  const supabase = getSupabase();
+  const { data: row } = await supabase.from('inspection_photos').select('sha256').eq('id', photoId).maybeSingle();
+  if (!row || (row as { sha256: string | null }).sha256 !== item.sha256) return false;
+  const { data: files } = await supabase.storage.from(EVIDENCE_BUCKET).list(`${item.agencyId}/${item.inspectionId}`, { search: `${item.sha256}.jpg`, limit: 5 });
+  const file = (files ?? []).find((f) => f.name === `${item.sha256}.jpg`);
+  const size = (file?.metadata as { size?: number } | null | undefined)?.size;
+  return !!file && (size === undefined || size === item.bytes);
+}
+
+/** Rattache un gros plan à sa détection (le serveur vérifie qu'ils appartiennent à la même inspection). */
+export async function attachCloseup(findingId: string, photoId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('attach_closeup', { p_finding_id: findingId, p_photo_id: photoId });
+  if (error) throw error;
 }

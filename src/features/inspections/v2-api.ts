@@ -1,13 +1,12 @@
 // Inspection v2 : création, lecture et analyse. Les écritures de preuves sont dans `evidence.ts`.
 import { getSupabase } from '@/lib/supabase';
 
-import type { Face } from '../../../supabase/functions/_shared/inspection-v2';
-import { FACE_OF_ANGLE } from '../../../supabase/functions/_shared/inspection-v2';
-import { emptyProgress, type TourProgress } from './tour-guidance';
+import type { PhotoV2 } from './photo-progress';
+
+export type { PhotoV2 } from './photo-progress';
 
 export type InspectionV2Type = 'depart' | 'retour' | 'reference';
 export type InspectionV2 = { id: string; agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; etat: 'brouillon' | 'analysee' | 'signee'; manual: boolean };
-export type PhotoV2 = { id: string; angle: string; kind: string; seq: number; validation: 'non_verifiee' | 'valide' | 'refusee'; detectedFace: string | null; rejectReason: string | null };
 
 type Row = { id: string; agency_id: string; vehicle_id: string; rental_id: string | null; type: InspectionV2Type; etat: InspectionV2['etat']; manual: boolean };
 const fromRow = (r: Row): InspectionV2 => ({ id: r.id, agencyId: r.agency_id, vehicleId: r.vehicle_id, rentalId: r.rental_id, type: r.type, etat: r.etat, manual: r.manual });
@@ -38,19 +37,6 @@ export async function listPhotosV2(inspectionId: string): Promise<PhotoV2[]> {
   return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, angle: r.angle as string, kind: r.kind as string, seq: r.seq as number, validation: r.validation as PhotoV2['validation'], detectedFace: (r.detected_face as string | null) ?? null, rejectReason: (r.reject_reason as string | null) ?? null }));
 }
 
-/** Avancement du tour : nombre de photos validées par face (les photos refusées ne comptent pas). */
-export function progressFromPhotos(photos: PhotoV2[]): TourProgress {
-  const progress = emptyProgress();
-  for (const p of photos) {
-    const face = FACE_OF_ANGLE[p.angle] as Face | undefined;
-    if (face && p.kind === 'face' && p.validation === 'valide') progress[face] += 1;
-  }
-  return progress;
-}
-
-/** Prochain numéro de photo pour un angle (les numéros ne se réutilisent jamais : les refusées restent comme preuve). */
-export const nextSeq = (photos: PhotoV2[], angle: string): number => photos.filter((p) => p.angle === angle).reduce((m, p) => Math.max(m, p.seq), 0) + 1;
-
 export async function setManualMode(inspectionId: string): Promise<void> {
   await getSupabase().from('inspections').update({ manual: true }).eq('id', inspectionId);
 }
@@ -75,13 +61,13 @@ export async function analyseInspection(inspectionId: string): Promise<AnalysisO
   }
 }
 
-export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; decision: 'propose' | 'confirme' | 'ecarte' };
+export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; closeupPhotoId: string | null; decision: 'propose' | 'confirme' | 'ecarte' };
 export type VehicleDamageV2 = { id: string; zone: string; type: string; gravite: string; source: string; attribution: string };
 
 export async function listFindings(inspectionId: string): Promise<FindingV2[]> {
-  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, decision').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
+  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, closeup_photo_id, decision').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, decision: r.decision as FindingV2['decision'] }));
+  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, closeupPhotoId: (r.closeup_photo_id as string | null) ?? null, decision: r.decision as FindingV2['decision'] }));
 }
 
 /** L'humain décide : confirmer, ou écarter avec une raison (obligatoire côté serveur). */
