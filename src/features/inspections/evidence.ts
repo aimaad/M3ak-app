@@ -54,7 +54,7 @@ export async function uploadEvidence(input: RegisterInput): Promise<string> {
   if (uploadError && !/already exists|Duplicate/i.test(uploadError.message)) throw uploadError;
 
   const { data: row, error } = await supabase
-    .from('inspection_photos')
+    .from('inspection_v2_photos')
     .insert({
       inspection_id: inspectionId, agency_id: agencyId, angle, kind, seq, url: path, storage_bucket: EVIDENCE_BUCKET, sha256: prepared.sha256,
       device_time: prepared.deviceTime, width: prepared.width, height: prepared.height, bytes: prepared.bytes,
@@ -63,7 +63,7 @@ export async function uploadEvidence(input: RegisterInput): Promise<string> {
     .single();
   if (error) {
     // Même fichier déjà enregistré (renvoi après coupure réseau) : on retrouve la ligne existante.
-    const { data: existing } = await supabase.from('inspection_photos').select('id').eq('inspection_id', inspectionId).eq('sha256', prepared.sha256).maybeSingle();
+    const { data: existing } = await supabase.from('inspection_v2_photos').select('id').eq('inspection_id', inspectionId).eq('sha256', prepared.sha256).maybeSingle();
     if (existing) return (existing as { id: string }).id;
     throw error;
   }
@@ -90,7 +90,7 @@ export async function validateEvidence(photoId: string): Promise<EvidenceVerdict
 /** Le serveur a-t-il bien reçu CETTE photo : ligne avec la même empreinte, et fichier présent avec la même taille ? */
 export async function confirmEvidence(item: { agencyId: string; inspectionId: string; sha256: string; bytes: number }, photoId: string): Promise<boolean> {
   const supabase = getSupabase();
-  const { data: row } = await supabase.from('inspection_photos').select('sha256').eq('id', photoId).maybeSingle();
+  const { data: row } = await supabase.from('inspection_v2_photos').select('sha256').eq('id', photoId).maybeSingle();
   if (!row || (row as { sha256: string | null }).sha256 !== item.sha256) return false;
   const { data: files } = await supabase.storage.from(EVIDENCE_BUCKET).list(`${item.agencyId}/${item.inspectionId}`, { search: `${item.sha256}.jpg`, limit: 5 });
   const file = (files ?? []).find((f) => f.name === `${item.sha256}.jpg`);

@@ -7,13 +7,14 @@
 
 import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import {
-  ANGLE_OF_FACE, ANGLE_OF_INTERIOR, costUsd, FACE_OF_ANGLE, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
-  platesMatch, PROMPT_VERSION, sanitizeInspection, type KnownDamage, WHEELS,
+  ANGLE_OF_INTERIOR, costUsd, effectiveFace, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
+  photoLabel, platesMatch, PROMPT_VERSION, sanitizeInspection, type Face, type KnownDamage, WHEELS,
 } from '../_shared/inspection-v2.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, EVIDENCE_BUCKET, isUuid, json, LEGACY_BUCKET, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 import type { PinnedPart } from '../_shared/gemini-pinned.ts';
 
-type PhotoRow = { id: string; angle: string; kind: string; url: string; sha256: string | null; sharpness: number | null; storage_bucket: string; validation: string };
+type PhotoRow = { id: string; angle: string; kind: string; url: string; sha256: string | null; sharpness: number | null; storage_bucket: string; validation: string; detected_face: string | null };
+const faceOf = (p: PhotoRow): Face | null => effectiveFace({ angle: p.angle, kind: p.kind, detectedFace: p.detected_face });
 const PER_FACE = 2; // les 2 photos les plus nettes de chaque face partent à l'analyse (le reste ne sert qu'à la preuve)
 
 function best(photos: PhotoRow[], count: number): PhotoRow[] {
@@ -43,22 +44,24 @@ Deno.serve(async (request) => {
   if ('error' in settings) return json({ ok: false, error: settings.error });
 
   const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', row.vehicle_id).maybeSingle();
-  const { data: allPhotos } = await admin.from('inspection_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation').eq('inspection_id', row.id);
+  const { data: allPhotos } = await admin.from('inspection_v2_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation, detected_face').eq('inspection_id', row.id);
   const photos = ((allPhotos ?? []) as PhotoRow[]).filter((p) => p.validation !== 'refusee');
 
   // Tour complet : les 8 faces doivent avoir au moins une photo validée.
-  const missingFaces = FACES.filter((face) => !photos.some((p) => p.angle === ANGLE_OF_FACE[face] && p.validation === 'valide'));
+  // La face RECONNUE par le serveur compte (l'angle visé est gardé pour l'historique).
+  const missingFaces = FACES.filter((face) => !photos.some((p) => faceOf(p) === face && p.validation === 'valide'));
   if (missingFaces.length > 0) return json({ ok: false, error: 'incomplete_tour', missingFaces });
 
   // Photos envoyées à l'analyse, étiquetées [P1], [P2]… (seules ces étiquettes sont acceptées dans la réponse).
   const selected: PhotoRow[] = [
-    ...FACES.flatMap((face) => best(photos.filter((p) => p.angle === ANGLE_OF_FACE[face] && p.validation === 'valide'), PER_FACE)),
+    ...FACES.flatMap((face) => best(photos.filter((p) => faceOf(p) === face && p.validation === 'valide'), PER_FACE)),
     ...WHEELS.flatMap((wheel) => best(photos.filter((p) => p.angle === wheel), 1)),
     ...INTERIOR_SHOTS.flatMap((shot) => best(photos.filter((p) => p.angle === ANGLE_OF_INTERIOR[shot] && p.kind === 'interior'), 1)),
     ...photos.filter((p) => p.kind === 'closeup'),
   ];
   const parts: PinnedPart[] = [];
   const photoByRef = new Map<string, PhotoRow>();
+  const faceByRef = new Map<string, Face | null>();
   let index = 0;
   for (const photo of selected) {
     const bytes = await downloadBytes(admin, photo.storage_bucket, photo.url);
@@ -66,7 +69,8 @@ Deno.serve(async (request) => {
     index += 1;
     const ref = `P${index}`;
     photoByRef.set(ref, photo);
-    parts.push({ text: `[${ref}] ${FACE_OF_ANGLE[photo.angle] ? `face ${FACE_OF_ANGLE[photo.angle]}` : photo.kind === 'closeup' ? 'gros plan' : photo.angle}` });
+    faceByRef.set(ref, faceOf(photo));
+    parts.push({ text: `[${ref}] ${photoLabel({ angle: photo.angle, kind: photo.kind, detectedFace: photo.detected_face })}` });
     parts.push({ inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } });
   }
   if (photoByRef.size === 0) return json({ ok: false, error: 'no_photos' });
@@ -77,14 +81,17 @@ Deno.serve(async (request) => {
     const { data: depart } = await admin.from('inspections').select('id, version, etat').eq('rental_id', row.rental_id).eq('type', 'depart').order('date_inspection', { ascending: false }).limit(1).maybeSingle();
     if (depart) {
       comparedWith = depart.id as string;
-      const { data: departPhotos } = await admin.from('inspection_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation').eq('inspection_id', depart.id);
+      const v2 = depart.version === 2;
+      const { data: departPhotos } = v2
+        ? await admin.from('inspection_v2_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation, detected_face').eq('inspection_id', depart.id)
+        : await admin.from('inspection_photos').select('id, angle, url').eq('inspection_id', depart.id);
       let d = 0;
-      for (const photo of (departPhotos ?? []) as PhotoRow[]) {
-        if (photo.validation === 'refusee') continue;
-        const bytes = await downloadBytes(admin, photo.storage_bucket || (depart.version === 2 ? EVIDENCE_BUCKET : LEGACY_BUCKET), photo.url);
+      for (const raw of (departPhotos ?? []) as Partial<PhotoRow>[]) {
+        if (raw.validation === 'refusee') continue;
+        const bytes = await downloadBytes(admin, v2 ? EVIDENCE_BUCKET : LEGACY_BUCKET, raw.url as string);
         if (!bytes || d >= 14) continue;
         d += 1;
-        parts.push({ text: `[DÉPART D${d}] ${photo.angle}` });
+        parts.push({ text: `[DÉPART D${d}] ${v2 ? photoLabel({ angle: raw.angle as string, kind: raw.kind as string, detectedFace: raw.detected_face ?? null }) : raw.angle}` });
         parts.push({ inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } });
       }
     }
@@ -97,7 +104,7 @@ Deno.serve(async (request) => {
   try {
     parts.push({ text: 'Voici les photos. Réponds au JSON demandé.' });
     const { json: raw, usage } = await callPinnedGemini(settings.key, model, inspectPrompt(mode, known), parts, INSPECT_SCHEMA, 60_000);
-    const result = sanitizeInspection(raw, new Set(photoByRef.keys()), new Set(known.map((k) => k.id)));
+    const result = sanitizeInspection(raw, new Set(photoByRef.keys()), new Set(known.map((k) => k.id)), faceByRef);
     if (!result) throw new Error('invalid_response');
 
     // Plaque : si elle est lisible et différente de celle de la voiture, on refuse (mauvaise voiture filmée).

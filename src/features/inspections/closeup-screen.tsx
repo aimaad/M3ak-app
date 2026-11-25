@@ -25,7 +25,7 @@ export function CloseupScreen({ inspectionId, agencyId, findingId }: { inspectio
       let width = 4;
       let height = 3;
       if (finding.photo_id) {
-        const { data: p } = await supabase.from('inspection_photos').select('url, storage_bucket, width, height').eq('id', finding.photo_id).maybeSingle();
+        const { data: p } = await supabase.from('inspection_v2_photos').select('url, storage_bucket, width, height').eq('id', finding.photo_id).maybeSingle();
         const photo = p as { url: string; storage_bucket: string; width: number | null; height: number | null } | null;
         if (photo) {
           width = photo.width ?? 4;

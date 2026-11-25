@@ -1246,7 +1246,7 @@
         "home": "Retour à l'accueil",
       "cancel": "Annuler cette réservation",
       "leaveTitle": "Garder cette réservation ?",
-      "leaveBody": "Elle bloque la voiture pour ces dates tant qu'elle existe. Une réservation en attente non confirmée est annulée automatiquement après 24 h.",
+      "leaveBody": "Elle bloque la voiture pour ces dates tant qu'elle existe.",
       "leaveKeep": "Garder la réservation",
       "leaveCancel": "Annuler la réservation",
       "leaveStay": "Rester ici",
@@ -4671,5 +4671,31 @@
     "intro": "Gros plan : {{damage}}",
     "hint": "Approchez-vous (environ 30 cm) et centrez le dommage dans le cadre.",
     "where": "Où ?"
+  },
+  "inspectionManual": {
+    "title": "Ajouter un dommage à la main",
+    "hint": "Touchez la zone abîmée sur la voiture (vue de dessus).",
+    "front": "AVANT",
+    "rear": "ARRIÈRE",
+    "otherZones": "Autre zone",
+    "pickZone": "Touchez une zone",
+    "type": "Type de dommage",
+    "gravity": "Gravité",
+    "closeupNote": "Un gros plan est obligatoire : vous le prendrez juste après.",
+    "add": "Ajouter et prendre le gros plan",
+    "adding": "Ajout…",
+    "error": "Impossible d'ajouter ce dommage.",
+    "badge": "Ajouté à la main",
+    "addButton": "Ajouter un dommage à la main",
+    "types": {
+      "rayure": "Rayure",
+      "bosse": "Bosse",
+      "eclat": "Éclat",
+      "fissure": "Fissure",
+      "jante_frottee": "Jante frottée",
+      "tache": "Tache",
+      "brulure": "Brûlure",
+      "piece_manquante": "Pièce manquante"
+    }
   }
 }

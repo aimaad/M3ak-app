@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
 import { useLanguage } from '@/i18n/use-language';
 
 import { decideFinding, getInspectionReadings, listFindings, listVehicleDamages, validateState, type FindingV2, type VehicleDamageV2 } from './v2-api';
@@ -88,7 +88,7 @@ export function MapScreen({ inspectionId, type }: Props) {
         {fresh.map((f) => (
           <View key={f.id} className="gap-2 rounded-2xl border border-border bg-card p-4">
             <ThemedText type="smallBold">{label('inspection.analysis.zonesLabel', f.zone)} — {label('inspection.analysis.types', f.type)} ({t(`inspectionMap.gravite.${f.gravite}`)})</ThemedText>
-            <ThemedText type="small">{t('inspectionMap.confidence', { pct: Math.round(f.confidence * 100) })}{f.toVerify ? ` · ${t('inspectionMap.toVerify')}` : ''}</ThemedText>
+            {f.manual ? <ThemedText type="smallBold" style={{ color: Brand.orange }}>✍ {t('inspectionManual.badge')}</ThemedText> : <ThemedText type="small">{t('inspectionMap.confidence', { pct: Math.round(f.confidence * 100) })}{f.toVerify ? ` · ${t('inspectionMap.toVerify')}` : ''}</ThemedText>}
             {f.decision === 'propose' && dismissing !== f.id ? (
               <View className="flex-row gap-3">
                 <View style={{ flex: 1 }}><Button label={t('inspectionMap.confirm')} onPress={() => void decide(f.id, 'confirme')} /></View>
@@ -109,6 +109,8 @@ export function MapScreen({ inspectionId, type }: Props) {
             {f.decision === 'confirme' && f.closeupPhotoId ? <ThemedText type="small">{t('inspectionMap.closeupDone')}</ThemedText> : null}
           </View>
         ))}
+
+        <Button variant="secondary" icon="add-circle-outline" label={t('inspectionManual.addButton')} onPress={() => router.push({ pathname: '/inspection/dommage-manuel', params: { inspectionId, agencyId } })} />
 
         {known.length ? <ThemedText type="smallBold">{t('inspectionMap.knownTitle', { count: known.length })}</ThemedText> : null}
         {known.map((d) => (

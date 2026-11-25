@@ -46,7 +46,7 @@ update inspection_findings set decision = 'confirme' where id = 'f0000000-0000-0
 select pg_temp.try('écarter sans raison est refusé', $$update inspection_findings set decision = 'ecarte' where id = 'f0000000-0000-0000-0000-000000000002'$$, 'finding_reason_required');
 update inspection_findings set decision = 'ecarte', decision_reason = 'reflet' where id = 'f0000000-0000-0000-0000-000000000002';
 select pg_temp.try('sans gros plan, la validation est refusée', $$select public.validate_inspection_state('12000000-0000-0000-0000-000000000001')$$, 'closeup_required');
-insert into inspection_photos (id, inspection_id, agency_id, angle, url, kind, seq, sha256) values
+insert into inspection_v2_photos (id, inspection_id, agency_id, angle, url, kind, seq, sha256) values
   ('13000000-0000-0000-0000-0000000000c1', '12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'autre', 'a/b/' || repeat('c', 64) || '.jpg', 'closeup', 1, repeat('c', 64)),
   ('13000000-0000-0000-0000-0000000000c2', '12000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'autre', 'a/b/' || repeat('d', 64) || '.jpg', 'closeup', 1, repeat('d', 64)),
   ('13000000-0000-0000-0000-0000000000c3', '12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'a/b/' || repeat('e', 64) || '.jpg', 'face', 1, repeat('e', 64));
@@ -69,14 +69,28 @@ select pg_temp.ck('le gros plan devient la photo du dommage', (select after_phot
 select pg_temp.ck('la décision est liée au dommage créé', (select vehicle_damage_id is not null from inspection_findings where id = 'f0000000-0000-0000-0000-000000000003'));
 select pg_temp.ck('l''action est inscrite au journal', (select count(*) from inspection_audit where action = 'state_validated') = 3);
 
--- compatibilité : l'ancien envoi de photo (upsert) fonctionne toujours sur les anciennes inspections
-reset role;
-insert into inspections (id, agency_id, rental_id, vehicle_id, type) values ('11000000-0000-0000-0000-0000000000f1', 'aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002', 'f1000000-0000-0000-0000-000000000001', 'depart');
-set role authenticated;
+
+-- ----- inspection de RÉFÉRENCE (sans location) et dommages ajoutés à la main
+select pg_temp.try('une inspection de retour sans location est refusée', $$insert into inspections (agency_id, rental_id, vehicle_id, type, version) values ('aaaaaaaa-0000-0000-0000-000000000001', null, 'f1000000-0000-0000-0000-000000000001', 'retour', 2)$$, 'inspections_rental_required');
+select pg_temp.try('une inspection de référence sans location est acceptée', $$insert into inspections (id, agency_id, rental_id, vehicle_id, type, version) values ('12000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', null, 'f1000000-0000-0000-0000-000000000001', 'reference', 2)$$);
+select pg_temp.try('dommage manuel : zone inconnue refusée', $$select public.add_manual_finding('12000000-0000-0000-0000-000000000003', 'moteur', 'rayure', 'leger')$$, 'zone_invalid');
+select pg_temp.try('dommage manuel : type inconnu refusé', $$select public.add_manual_finding('12000000-0000-0000-0000-000000000003', 'capot', 'explosion', 'leger')$$, 'type_invalid');
+select pg_temp.try('dommage manuel : gravité inconnue refusée', $$select public.add_manual_finding('12000000-0000-0000-0000-000000000003', 'capot', 'rayure', 'enorme')$$, 'gravite_invalid');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
+select pg_temp.try('dommage manuel : refusé à quelqu''un d''une autre entreprise', $$select public.add_manual_finding('12000000-0000-0000-0000-000000000003', 'capot', 'rayure', 'leger')$$, 'forbidden');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.try('ancien envoi : 1re photo', $$insert into inspection_photos (inspection_id, agency_id, angle, url) values ('11000000-0000-0000-0000-0000000000f1', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'x/1.jpg') on conflict (inspection_id, angle, seq) do update set url = excluded.url$$);
-select pg_temp.try('ancien envoi : reprise du même angle (remplacement)', $$insert into inspection_photos (inspection_id, agency_id, angle, url) values ('11000000-0000-0000-0000-0000000000f1', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'x/2.jpg') on conflict (inspection_id, angle, seq) do update set url = excluded.url$$);
-select pg_temp.ck('ancien envoi : une seule ligne, la plus récente', (select count(*) = 1 and max(url) = 'x/2.jpg' from inspection_photos where inspection_id = '11000000-0000-0000-0000-0000000000f1'));
+create temp table mf (id uuid);
+grant all on mf to authenticated;
+insert into mf select public.add_manual_finding('12000000-0000-0000-0000-000000000003', 'portiere_avant_gauche', 'bosse', 'modere');
+select pg_temp.ck('dommage manuel : marqué « manuel », confirmé par la personne, sans IA', (select manual and decision = 'confirme' and confidence = 1 and decided_by = '00000000-0000-0000-0000-0000000000a1' and decided_at is not null and photo_id is null from inspection_findings where id = (select id from mf)));
+select pg_temp.ck('dommage manuel : inscrit au journal', (select count(*) = 1 from inspection_audit where action = 'manual_damage_added' and inspection_id = '12000000-0000-0000-0000-000000000003'));
+select pg_temp.try('dommage manuel : le gros plan reste obligatoire', $$select public.validate_inspection_state('12000000-0000-0000-0000-000000000003')$$, 'closeup_required');
+insert into inspection_v2_photos (id, inspection_id, agency_id, angle, url, kind, seq, sha256) values
+  ('13000000-0000-0000-0000-0000000000c4', '12000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'autre', 'a/b/' || repeat('f', 64) || '.jpg', 'closeup', 1, repeat('f', 64));
+select public.attach_closeup((select id from mf), '13000000-0000-0000-0000-0000000000c4');
+select pg_temp.ck('référence : la validation crée le dommage', public.validate_inspection_state('12000000-0000-0000-0000-000000000003') = 1);
+select pg_temp.ck('dommage manuel : source « manuel » dans la carte, rattaché à l''agence, sans location', (select source = 'manuel' and attribution = 'agence' and attributed_rental_id is null and after_photo_id = '13000000-0000-0000-0000-0000000000c4' from vehicle_damages where zone = 'portiere_avant_gauche'));
+select pg_temp.ck('un dommage proposé par l''IA garde la source « inspection »', (select source = 'inspection' from vehicle_damages where zone = 'capot'));
 
 reset role;
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

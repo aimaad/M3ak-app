@@ -233,9 +233,9 @@ describe('réservations en attente oubliées', () => {
   });
 
   it("signale « à finaliser » à partir de 2 h et compte les heures avant l'annulation automatique", () => {
-    expect(pendingAge(rental('en_attente_confirmation', 1), now)).toEqual({ hours: 1, stale: false, releaseInHours: 23 });
-    expect(pendingAge(rental('en_attente_confirmation', 5), now)).toEqual({ hours: 5, stale: true, releaseInHours: 19 });
-    expect(pendingAge(rental('en_attente_confirmation', 40), now)?.releaseInHours).toBe(0);
+    expect(pendingAge(rental('en_attente_confirmation', 1), now)).toEqual({ hours: 1, stale: false, releaseInHours: null });
+    expect(pendingAge(rental('en_attente_confirmation', 5), now)).toEqual({ hours: 5, stale: true, releaseInHours: null });
+    expect(pendingAge(rental('en_attente_confirmation', 40), now)?.releaseInHours).toBeNull(); // annulation automatique désactivée (non validée)
   });
 
   it("avec un acompte déjà encaissé, aucune annulation automatique n'est annoncée", () => {

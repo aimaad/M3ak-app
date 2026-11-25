@@ -1,5 +1,5 @@
 import {
-  aggregateScores, CONFIDENCE_THRESHOLD, costUsd, isStableModelName, judgePhoto, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
+  aggregateScores, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
 } from '../../../../supabase/functions/_shared/inspection-v2';
 
 describe('contrôle d\'une photo', () => {
@@ -115,5 +115,74 @@ describe('notation et coût', () => {
     expect(isStableModelName('gemini-2.5-flash-preview-05-20')).toBe(false);
     expect(isStableModelName('gemini-2.0-flash-exp')).toBe(false);
     expect(isStableModelName('gemini-2.5-flash-image')).toBe(false);
+  });
+});
+
+describe('face reconnue par le serveur', () => {
+  it('la face reconnue prime sur l\'angle visé ; sans face reconnue, on garde l\'angle visé', () => {
+    expect(effectiveFace({ angle: 'avant', kind: 'face', detectedFace: 'avant_droit' })).toBe('avant_droit');
+    expect(effectiveFace({ angle: 'lateral_droit', kind: 'face', detectedFace: null })).toBe('droite');
+    expect(effectiveFace({ angle: 'lateral_gauche', kind: 'face', detectedFace: 'gauche' })).toBe('gauche');
+  });
+
+  it('les roues, l\'intérieur et les gros plans n\'ont pas de face', () => {
+    expect(effectiveFace({ angle: 'jante_avant_droit', kind: 'face', detectedFace: 'avant' })).toBeNull();
+    expect(effectiveFace({ angle: 'tableau_de_bord', kind: 'interior', detectedFace: null })).toBeNull();
+    expect(effectiveFace({ angle: 'autre', kind: 'closeup', detectedFace: 'avant' })).toBeNull();
+  });
+
+  it('l\'étiquette envoyée à l\'IA porte la face reconnue, jamais l\'angle visé s\'il diffère', () => {
+    expect(photoLabel({ angle: 'avant', kind: 'face', detectedFace: 'gauche' })).toBe('face gauche');
+    expect(photoLabel({ angle: 'avant', kind: 'face', detectedFace: null })).toBe('face avant');
+    expect(photoLabel({ angle: 'jante_arriere_gauche', kind: 'face', detectedFace: null })).toBe('roue arriere_gauche');
+    expect(photoLabel({ angle: 'autre', kind: 'closeup', detectedFace: null })).toBe('gros plan');
+  });
+});
+
+describe('une zone n\'est jamais posée sur la mauvaise face', () => {
+  const raw = (zone: string, ref = 'P1') => ({ plate_read: null, odometer: null, fuel_eighths: null, warning_lights: [], quality: { conditions_difficiles: false, reason: null }, findings: [{ zone, type: 'rayure', severity: 'leger', confidence: 0.95, photo_ref: ref, bbox: null, match: 'new' }] });
+
+  it('compatibilité zone / face', () => {
+    expect(zoneCompatible('portiere_avant_gauche', 'gauche')).toBe(true);
+    expect(zoneCompatible('portiere_avant_gauche', 'droite')).toBe(false);
+    expect(zoneCompatible('pare_choc_arriere', 'avant')).toBe(false);
+    expect(zoneCompatible('toit', 'avant')).toBe(true);
+    expect(zoneCompatible('portiere_avant_gauche', null)).toBe(true);
+  });
+
+  it('une détection sur une zone invisible depuis la face de la photo part « à vérifier », même très confiante', () => {
+    const faces = new Map<string, 'droite' | 'gauche' | null>([['P1', 'droite']]);
+    const bad = sanitizeInspection(raw('portiere_avant_gauche'), new Set(['P1']), new Set(), faces)!;
+    expect(bad.findings[0]).toMatchObject({ zone: 'portiere_avant_gauche', zoneMismatch: true, to_verify: true });
+    const good = sanitizeInspection(raw('portiere_avant_droit'), new Set(['P1']), new Set(), faces)!;
+    expect(good.findings[0]).toMatchObject({ zoneMismatch: false, to_verify: false });
+  });
+
+  it('avec la face reconnue (et non l\'angle visé), la même détection est jugée au bon endroit', () => {
+    // photo visée « avant » mais reconnue « gauche » : une portière gauche est cohérente
+    const face = effectiveFace({ angle: 'avant', kind: 'face', detectedFace: 'gauche' });
+    const result = sanitizeInspection(raw('portiere_avant_gauche'), new Set(['P1']), new Set(), new Map([['P1', face]]))!;
+    expect(result.findings[0].zoneMismatch).toBe(false);
+  });
+});
+
+declare const __dirname: string;
+declare function require(name: string): any;
+const nodeRequire = require;
+
+describe('vocabulaire des dommages manuels', () => {
+  it('les zones et types proposés à la main existent dans le vocabulaire partagé', () => {
+    const { MAP_ROWS, OTHER_ZONES, DAMAGE_TYPES } = require('../manual-damage-zones');
+    for (const zone of [...MAP_ROWS.flat(), ...OTHER_ZONES]) expect(ZONES).toContain(zone);
+    for (const type of DAMAGE_TYPES) expect(TYPES).toContain(type);
+  });
+
+  it('la liste de zones et de types de la fonction SQL add_manual_finding est identique au vocabulaire partagé', () => {
+    const fs = nodeRequire('node:fs');
+    const path = nodeRequire('node:path');
+    const sql = fs.readFileSync(path.resolve(__dirname, '../../../../supabase/migrations/0092_closeups_and_manual_damages.sql'), 'utf8');
+    const list = (re: RegExp) => [...(re.exec(sql)?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    expect(list(/p_zone not in \(([^)]*)\)/)).toEqual([...ZONES]);
+    expect(list(/p_type not in \(([^)]*)\)/)).toEqual([...TYPES]);
   });
 });

@@ -199,7 +199,7 @@ export async function uploadInspectionPhoto(
     .from('inspection_photos')
     .upsert(
       { inspection_id: inspectionId, agency_id: agencyId, angle, url: path },
-      { onConflict: 'inspection_id,angle,seq' }
+      { onConflict: 'inspection_id,angle' }
     )
     .select()
     .single();

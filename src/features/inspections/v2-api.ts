@@ -32,7 +32,7 @@ export async function startInspectionV2(input: { agencyId: string; vehicleId: st
 }
 
 export async function listPhotosV2(inspectionId: string): Promise<PhotoV2[]> {
-  const { data, error } = await getSupabase().from('inspection_photos').select('id, angle, kind, seq, validation, detected_face, reject_reason').eq('inspection_id', inspectionId).order('server_time');
+  const { data, error } = await getSupabase().from('inspection_v2_photos').select('id, angle, kind, seq, validation, detected_face, reject_reason').eq('inspection_id', inspectionId).order('server_time');
   if (error) throw error;
   return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, angle: r.angle as string, kind: r.kind as string, seq: r.seq as number, validation: r.validation as PhotoV2['validation'], detectedFace: (r.detected_face as string | null) ?? null, rejectReason: (r.reject_reason as string | null) ?? null }));
 }
@@ -61,13 +61,13 @@ export async function analyseInspection(inspectionId: string): Promise<AnalysisO
   }
 }
 
-export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; closeupPhotoId: string | null; decision: 'propose' | 'confirme' | 'ecarte' };
+export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; closeupPhotoId: string | null; manual: boolean; decision: 'propose' | 'confirme' | 'ecarte' };
 export type VehicleDamageV2 = { id: string; zone: string; type: string; gravite: string; source: string; attribution: string };
 
 export async function listFindings(inspectionId: string): Promise<FindingV2[]> {
-  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, closeup_photo_id, decision').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
+  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, closeup_photo_id, manual, decision').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, closeupPhotoId: (r.closeup_photo_id as string | null) ?? null, decision: r.decision as FindingV2['decision'] }));
+  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, closeupPhotoId: (r.closeup_photo_id as string | null) ?? null, manual: r.manual === true, decision: r.decision as FindingV2['decision'] }));
 }
 
 /** L'humain décide : confirmer, ou écarter avec une raison (obligatoire côté serveur). */
@@ -93,4 +93,11 @@ export async function getInspectionReadings(inspectionId: string): Promise<{ kil
   if (error) throw error;
   const r = data as Record<string, unknown>;
   return { kilometrage: (r.kilometrage as number | null) ?? null, fuelEighths: (r.fuel_eighths as number | null) ?? null, plateMatch: (r.plate_match as boolean | null) ?? null, manual: r.manual as boolean };
+}
+
+/** Ajoute un dommage à la main (zone touchée sur la carte, type, gravité). Marqué « manuel » ; le gros plan reste obligatoire. */
+export async function addManualFinding(inspectionId: string, zone: string, type: string, gravite: 'leger' | 'modere' | 'grave'): Promise<string> {
+  const { data, error } = await getSupabase().rpc('add_manual_finding', { p_inspection_id: inspectionId, p_zone: zone, p_type: type, p_gravite: gravite });
+  if (error) throw error;
+  return data as string;
 }

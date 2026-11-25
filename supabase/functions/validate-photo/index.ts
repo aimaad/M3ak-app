@@ -26,7 +26,7 @@ Deno.serve(async (request) => {
   if (!isUuid(body.photoId)) return json({ ok: false, error: 'invalid_request' }, 400);
 
   // La RLS limite cette lecture aux photos que l'appelant a le droit de voir.
-  const { data: photo } = await supabase.from('inspection_photos').select('id, inspection_id, agency_id, kind, angle, url, sha256, storage_bucket').eq('id', body.photoId).maybeSingle();
+  const { data: photo } = await supabase.from('inspection_v2_photos').select('id, inspection_id, agency_id, kind, angle, url, sha256, storage_bucket').eq('id', body.photoId).maybeSingle();
   if (!photo) return json({ ok: false, error: 'not_found' }, 404);
   const { data: inspection } = await admin.from('inspections').select('version, etat').eq('id', photo.inspection_id).maybeSingle();
   if (!inspection || inspection.version !== 2 || inspection.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
@@ -39,7 +39,7 @@ Deno.serve(async (request) => {
 
   const hash = await sha256Hex(bytes);
   if (photo.sha256 && hash !== photo.sha256) {
-    await admin.from('inspection_photos').update({ validation: 'refusee', reject_reason: 'hash_mismatch' }).eq('id', photo.id);
+    await admin.from('inspection_v2_photos').update({ validation: 'refusee', reject_reason: 'hash_mismatch' }).eq('id', photo.id);
     await admin.rpc('audit_inspection', { p_inspection_id: photo.inspection_id, p_action: 'photo_hash_mismatch', p_details: { photo_id: photo.id } });
     return json({ ok: true, validation: 'refusee', reasons: ['hash_mismatch'], detectedFace: null, plate: null, dirty: false });
   }
@@ -53,7 +53,7 @@ Deno.serve(async (request) => {
     const kind = photo.kind === 'interior' ? 'interior' : photo.kind === 'closeup' ? 'closeup' : String(photo.angle).startsWith('jante_') ? 'wheel' : 'face';
     // Un gros plan ou une photo de roue n'a pas de « face » à reconnaître.
     const verdict = judgePhoto(check, kind);
-    await admin.from('inspection_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, sharpness: check.sharpness }).eq('id', photo.id);
+    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, sharpness: check.sharpness }).eq('id', photo.id);
     return json({ ok: true, ...verdict, model, usage });
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;

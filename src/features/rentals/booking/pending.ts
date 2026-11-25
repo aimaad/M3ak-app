@@ -1,5 +1,7 @@
 import type { Rental } from '../types';
 
+/** FAUX tant que l'annulation automatique n'est pas validée (la tâche planifiée est désactivée par la migration 0093) : aucun texte ne la promet. */
+export const AUTO_RELEASE_ENABLED = false;
 /** Délai (en heures) après lequel une réservation « en attente » sans suite est annulée automatiquement. Doit rester identique à la migration 0088. */
 export const AUTO_RELEASE_HOURS = 24;
 /** Une réservation en attente depuis plus longtemps que ça est signalée comme « à finaliser » dans la liste. */
@@ -16,5 +18,5 @@ export function pendingAge(rental: Pick<Rental, 'statut' | 'createdAt' | 'acompt
   const created = new Date(rental.createdAt).getTime();
   if (!Number.isFinite(created)) return null;
   const hours = Math.max(0, Math.floor((now.getTime() - created) / 3_600_000));
-  return { hours, stale: hours >= STALE_AFTER_HOURS, releaseInHours: rental.acomptePaye > 0 ? null : Math.max(0, AUTO_RELEASE_HOURS - hours) };
+  return { hours, stale: hours >= STALE_AFTER_HOURS, releaseInHours: !AUTO_RELEASE_ENABLED || rental.acomptePaye > 0 ? null : Math.max(0, AUTO_RELEASE_HOURS - hours) };
 }

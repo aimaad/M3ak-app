@@ -22,6 +22,33 @@ export const ANGLE_OF_INTERIOR: Record<InteriorShot, string> = { tableau_de_bord
 /** Une face est « verte » à partir de ce nombre de photos nettes validées par le serveur. */
 export const PHOTOS_PER_FACE = 3;
 
+/** Convertit un nom de face ou un angle en face (null si inconnu). */
+export function asFace(value: string | null | undefined): Face | null {
+  if (!value) return null;
+  if ((FACES as readonly string[]).includes(value)) return value as Face;
+  return FACE_OF_ANGLE[value] ?? null;
+}
+
+export type PhotoFaceInfo = { angle: string; kind: string; detectedFace: string | null };
+/**
+ * Face à laquelle une photo extérieure appartient : celle RECONNUE par le serveur si elle existe, sinon la face visée.
+ * L'angle visé reste enregistré tel quel pour l'historique ; c'est cette face-là qui compte pour le tour et pour l'analyse.
+ * Roues, intérieur et gros plans n'ont pas de face (null).
+ */
+export function effectiveFace(photo: PhotoFaceInfo): Face | null {
+  if (photo.kind !== 'face' || !FACE_OF_ANGLE[photo.angle]) return null;
+  return asFace(photo.detectedFace) ?? FACE_OF_ANGLE[photo.angle];
+}
+
+/** Étiquette de la photo envoyée à l'IA : la face RECONNUE, jamais l'angle visé s'ils diffèrent. */
+export function photoLabel(photo: PhotoFaceInfo): string {
+  const face = effectiveFace(photo);
+  if (face) return `face ${face}`;
+  if (photo.kind === 'closeup') return 'gros plan';
+  if (photo.angle.startsWith('jante_')) return `roue ${photo.angle.replace('jante_', '')}`;
+  return photo.angle;
+}
+
 export const ZONES = [
   'pare_choc_avant', 'pare_choc_arriere', 'capot', 'toit', 'coffre', 'aile_avant_gauche', 'aile_avant_droit', 'aile_arriere_gauche', 'aile_arriere_droit',
   'portiere_avant_gauche', 'portiere_avant_droit', 'portiere_arriere_gauche', 'portiere_arriere_droit', 'pare_brise', 'lunette_arriere', 'vitre',
@@ -29,6 +56,22 @@ export const ZONES = [
   'jante_avant_gauche', 'jante_avant_droit', 'jante_arriere_gauche', 'jante_arriere_droit',
   'tableau_de_bord', 'siege_avant', 'siege_arriere', 'coffre_interieur', 'interieur', 'autre',
 ] as const;
+/** Faces depuis lesquelles une zone de carrosserie est visible (zones sans entrée, ou photos sans face : aucune vérification). */
+const LEFT = { aile_avant_gauche: ['gauche', 'avant_gauche', 'avant'], portiere_avant_gauche: ['gauche', 'avant_gauche', 'arriere_gauche'], portiere_arriere_gauche: ['gauche', 'arriere_gauche', 'avant_gauche'], aile_arriere_gauche: ['gauche', 'arriere_gauche', 'arriere'], retroviseur_gauche: ['gauche', 'avant_gauche', 'arriere_gauche'] } as const;
+const RIGHT = { aile_avant_droit: ['droite', 'avant_droit', 'avant'], portiere_avant_droit: ['droite', 'avant_droit', 'arriere_droit'], portiere_arriere_droit: ['droite', 'arriere_droit', 'avant_droit'], aile_arriere_droit: ['droite', 'arriere_droit', 'arriere'], retroviseur_droit: ['droite', 'avant_droit', 'arriere_droit'] } as const;
+export const ZONE_VISIBLE_FROM: Record<string, readonly string[]> = {
+  ...LEFT, ...RIGHT,
+  pare_choc_avant: ['avant', 'avant_droit', 'avant_gauche'], calandre: ['avant', 'avant_droit', 'avant_gauche'], phare_avant: ['avant', 'avant_droit', 'avant_gauche', 'droite', 'gauche'],
+  capot: ['avant', 'avant_droit', 'avant_gauche', 'droite', 'gauche'], pare_brise: ['avant', 'avant_droit', 'avant_gauche', 'droite', 'gauche'],
+  pare_choc_arriere: ['arriere', 'arriere_droit', 'arriere_gauche'], coffre: ['arriere', 'arriere_droit', 'arriere_gauche', 'droite', 'gauche'],
+  feu_arriere: ['arriere', 'arriere_droit', 'arriere_gauche', 'droite', 'gauche'], lunette_arriere: ['arriere', 'arriere_droit', 'arriere_gauche', 'droite', 'gauche'],
+};
+/** Vrai si la zone peut être vue depuis cette face ; sans règle connue ou sans face, on ne conclut pas (vrai). */
+export function zoneCompatible(zone: string, face: Face | null): boolean {
+  const allowed = ZONE_VISIBLE_FROM[zone];
+  return !allowed || face === null || allowed.includes(face);
+}
+
 export const TYPES = ['rayure', 'bosse', 'eclat', 'fissure', 'jante_frottee', 'tache', 'brulure', 'piece_manquante'] as const;
 export const SEVERITIES = ['leger', 'modere', 'grave'] as const;
 /** En dessous, la détection est marquée « à vérifier de vos yeux ». */
@@ -167,7 +210,7 @@ export const INSPECT_SCHEMA = {
   required: ['plate_read', 'odometer', 'fuel_eighths', 'warning_lights', 'quality', 'findings'],
 } as const;
 
-export type Finding = { zone: string; type: string; severity: Severity; confidence: number; to_verify: boolean; photoRef: string; bbox: BBox | null; matchId: string | null; isNew: boolean };
+export type Finding = { zone: string; type: string; severity: Severity; confidence: number; to_verify: boolean; zoneMismatch: boolean; photoRef: string; bbox: BBox | null; matchId: string | null; isNew: boolean };
 export type InspectionResult = {
   plateRead: string | null; odometer: number | null; fuelEighths: number | null; warningLights: string[];
   difficultConditions: boolean; qualityReason: string | null; findings: Finding[];
@@ -189,7 +232,7 @@ function sanitizeBox(raw: unknown): BBox | null {
  * Nettoie la réponse de l'analyse : valeurs hors liste écartées, photo inconnue écartée, doublons fusionnés, confiance bornée,
  * « à vérifier » sous le seuil. `photoRefs` = les étiquettes réellement envoyées (P1, P2…), `knownIds` = les dommages connus.
  */
-export function sanitizeInspection(raw: unknown, photoRefs: ReadonlySet<string>, knownIds: ReadonlySet<string>): InspectionResult | null {
+export function sanitizeInspection(raw: unknown, photoRefs: ReadonlySet<string>, knownIds: ReadonlySet<string>, photoFaces: ReadonlyMap<string, Face | null> = new Map()): InspectionResult | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.findings)) return null;
@@ -211,7 +254,9 @@ export function sanitizeInspection(raw: unknown, photoRefs: ReadonlySet<string>,
     if (seen.has(key)) continue;
     seen.add(key);
     const confidence = clamp(f.confidence, 0, 1);
-    findings.push({ zone, type, severity, confidence, to_verify: confidence < CONFIDENCE_THRESHOLD, photoRef, bbox: sanitizeBox(f.bbox), matchId, isNew: matchId === null });
+    // Une zone qui ne peut pas être vue depuis la face de la photo citée n'est JAMAIS posée en silence : elle part « à vérifier ».
+    const zoneMismatch = !zoneCompatible(zone, photoFaces.get(photoRef) ?? null);
+    findings.push({ zone, type, severity, confidence, to_verify: confidence < CONFIDENCE_THRESHOLD || zoneMismatch, zoneMismatch, photoRef, bbox: sanitizeBox(f.bbox), matchId, isNew: matchId === null });
   }
   findings.sort((a, b) => Number(b.isNew) - Number(a.isNew) || b.confidence - a.confidence);
   return {

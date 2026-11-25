@@ -1,8 +1,10 @@
 -- M3ak — inspection v2 : le socle (données, preuves infalsifiables, carte des dommages, traçabilité).
 --
--- Les anciennes inspections (version 1) gardent leurs tables, leur bucket et leur comportement : rien n'y change.
+-- Les anciennes inspections (version 1) gardent leurs tables, leur bucket et leur comportement : RIEN n'y change, en particulier la
+-- table `inspection_photos` n'est pas touchée (un téléphone sans la mise à jour continue à travailler normalement).
 -- Les nouvelles (version 2) ajoutent :
---   * plusieurs photos par face (colonne `seq`), avec empreinte SHA-256, heure DU SERVEUR et qualité mesurée ;
+--   * une table SÉPARÉE `inspection_v2_photos` : plusieurs photos par face (colonne `seq`), empreinte SHA-256, heure DU SERVEUR,
+--     qualité mesurée, face reconnue par le serveur (en plus de l'angle visé, gardé pour l'historique) ;
 --   * un bucket « inspection-evidence » en AJOUT SEULEMENT (aucune modification, aucune suppression, pour personne) ;
 --   * la carte des dommages de chaque voiture (`vehicle_damages`) et les détections de l'IA (`inspection_findings`) ;
 --   * un journal qui ne se modifie jamais (`inspection_audit`) ;
@@ -44,28 +46,45 @@ alter table public.agencies
   add column if not exists latitude double precision check (latitude is null or latitude between -90 and 90),
   add column if not exists longitude double precision check (longitude is null or longitude between -180 and 180);
 
--- ------------------------------------------------------------------ photos : plusieurs par face, preuves
-alter table public.inspection_photos drop constraint if exists inspection_photos_inspection_angle_key;
-alter table public.inspection_photos
-  add column if not exists seq smallint not null default 1 check (seq between 1 and 20),
-  add column if not exists kind text not null default 'angle' check (kind in ('angle', 'face', 'interior', 'closeup')),
-  add column if not exists sha256 text check (sha256 is null or sha256 ~ '^[0-9a-f]{64}$'),
-  add column if not exists server_time timestamptz not null default now(),
-  add column if not exists device_time timestamptz,
-  add column if not exists width int,
-  add column if not exists height int,
-  add column if not exists bytes int,
-  add column if not exists sharpness real,
-  add column if not exists validation text not null default 'non_verifiee' check (validation in ('non_verifiee', 'valide', 'refusee')),
-  add column if not exists reject_reason text,
-  add column if not exists detected_face text,
-  add column if not exists storage_bucket text not null default 'inspection-photos';
+-- ------------------------------------------------------------------ photos v2 (table séparée de l'ancienne)
+-- Les inspections de référence n'ont pas de location : on lève l'obligation, uniquement pour ce type (les anciennes lignes gardent la leur).
+alter table public.inspections alter column rental_id drop not null;
+alter table public.inspections drop constraint if exists inspections_rental_required;
+alter table public.inspections add constraint inspections_rental_required check (rental_id is not null or type::text = 'reference');
 
--- Les photos déjà enregistrées gardent leur date d'origine (et non la date de cette migration).
-update public.inspection_photos set server_time = created_at;
-
-create unique index if not exists inspection_photos_angle_seq_key on public.inspection_photos (inspection_id, angle, seq);
-create unique index if not exists inspection_photos_sha256_key on public.inspection_photos (inspection_id, sha256) where sha256 is not null;
+create table if not exists public.inspection_v2_photos (
+  id uuid primary key default gen_random_uuid(),
+  inspection_id uuid not null references public.inspections (id) on delete cascade,
+  agency_id uuid not null references public.agencies (id) on delete cascade,
+  -- Angle VISÉ par l'application (gardé pour l'historique, jamais modifié).
+  angle text not null check (angle in (
+    'avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche',
+    'jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit', 'jante_arriere_gauche',
+    'tableau_de_bord', 'siege_avant_gauche', 'banquette_arriere', 'coffre_interieur', 'autre')),
+  kind text not null check (kind in ('face', 'interior', 'closeup')),
+  seq smallint not null default 1 check (seq between 1 and 20),
+  url text not null,
+  storage_bucket text not null default 'inspection-evidence' check (storage_bucket = 'inspection-evidence'),
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  server_time timestamptz not null default now(),
+  device_time timestamptz,
+  width int,
+  height int,
+  bytes int,
+  sharpness real,
+  validation text not null default 'non_verifiee' check (validation in ('non_verifiee', 'valide', 'refusee')),
+  reject_reason text,
+  -- Face RECONNUE par le serveur (peut différer de l'angle visé) : c'est elle qui compte pour le tour et pour l'analyse.
+  detected_face text check (detected_face is null or detected_face in ('avant', 'avant_droit', 'droite', 'arriere_droit', 'arriere', 'arriere_gauche', 'gauche', 'avant_gauche')),
+  created_at timestamptz not null default now(),
+  unique (inspection_id, angle, seq),
+  unique (inspection_id, sha256)
+);
+create index if not exists inspection_v2_photos_inspection_idx on public.inspection_v2_photos (inspection_id);
+alter table public.inspection_v2_photos enable row level security;
+-- Lecture et ajout pour l'équipe de l'agence ; AUCUNE règle de modification ni de suppression : seul le serveur (rôle service) enregistre la validation.
+create policy "inspection_v2_photos_select" on public.inspection_v2_photos for select using (public.is_agency_member(agency_id));
+create policy "inspection_v2_photos_insert" on public.inspection_v2_photos for insert with check (public.is_agency_member(agency_id));
 
 -- ------------------------------------------------------------------ carte des dommages d'une voiture
 create table if not exists public.vehicle_damages (
@@ -83,8 +102,8 @@ create table if not exists public.vehicle_damages (
   attributed_rental_id uuid references public.rentals (id) on delete set null,
   before_inspection_id uuid references public.inspections (id) on delete set null,
   after_inspection_id uuid references public.inspections (id) on delete set null,
-  before_photo_id uuid references public.inspection_photos (id) on delete set null,
-  after_photo_id uuid references public.inspection_photos (id) on delete set null,
+  before_photo_id uuid references public.inspection_v2_photos (id) on delete set null,
+  after_photo_id uuid references public.inspection_v2_photos (id) on delete set null,
   confirmed_by uuid references auth.users (id),
   confirmed_at timestamptz,
   created_at timestamptz not null default now(),
@@ -106,7 +125,7 @@ create table if not exists public.inspection_findings (
   gravite text not null default 'leger' check (gravite in ('leger', 'modere', 'grave')),
   confidence numeric(4, 3) not null check (confidence between 0 and 1),
   to_verify boolean not null default false,
-  photo_id uuid references public.inspection_photos (id) on delete set null,
+  photo_id uuid references public.inspection_v2_photos (id) on delete set null,
   bbox jsonb,
   bbox_sha256 text,
   matches_damage_id uuid references public.vehicle_damages (id) on delete set null,
@@ -115,6 +134,8 @@ create table if not exists public.inspection_findings (
   decided_at timestamptz,
   decision_reason text,
   vehicle_damage_id uuid references public.vehicle_damages (id) on delete set null,
+  -- Dommage ajouté À LA MAIN par une personne (et non proposé par l'IA) : marqué comme tel, visible comme tel par le propriétaire.
+  manual boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index if not exists inspection_findings_inspection_idx on public.inspection_findings (inspection_id, decision);
@@ -265,7 +286,7 @@ drop trigger if exists trg_inspection_v2_audit on public.inspections;
 create trigger trg_inspection_v2_audit after insert or update on public.inspections for each row execute function public.inspection_v2_audit();
 
 -- ------------------------------------------------------------------ photos v2 : heure serveur, jamais modifiées, jamais supprimées
-create or replace function public.inspection_photo_v2_guard()
+create or replace function public.inspection_v2_photo_guard()
 returns trigger
 language plpgsql
 security definer
@@ -277,33 +298,25 @@ declare
 begin
   if TG_OP = 'INSERT' then
     select version, etat into v_version, v_etat from public.inspections where id = NEW.inspection_id;
-    if v_version = 2 then
-      if v_etat = 'signee' then raise exception 'inspection_signed_immutable'; end if;
-      NEW.server_time := now();
-      if NEW.sha256 is null then raise exception 'photo_sha256_required'; end if;
-    end if;
+    if v_version is distinct from 2 then raise exception 'inspection_not_v2'; end if;
+    if v_etat = 'signee' then raise exception 'inspection_signed_immutable'; end if;
+    NEW.server_time := now();                      -- l'heure vient du serveur, jamais du téléphone
     return NEW;
   end if;
-
-  select version, etat into v_version, v_etat from public.inspections where id = case when TG_OP = 'DELETE' then OLD.inspection_id else NEW.inspection_id end;
-  if v_version is distinct from 2 then
-    return case when TG_OP = 'DELETE' then OLD else NEW end;   -- anciennes inspections : comportement d'avant
-  end if;
-  if TG_OP = 'DELETE' then
-    raise exception 'photo_immutable';
-  end if;
-  -- Seule la validation par le serveur (qualité, face reconnue) peut changer ; le fichier, son empreinte et son heure jamais.
+  if TG_OP = 'DELETE' then raise exception 'photo_immutable'; end if;
+  -- Seule la validation par le serveur (qualité, face reconnue) peut changer ; le fichier, son empreinte, son heure et l'angle visé jamais.
   if NEW.url is distinct from OLD.url or NEW.sha256 is distinct from OLD.sha256 or NEW.server_time is distinct from OLD.server_time
      or NEW.angle is distinct from OLD.angle or NEW.seq is distinct from OLD.seq or NEW.inspection_id is distinct from OLD.inspection_id
-     or NEW.storage_bucket is distinct from OLD.storage_bucket then
+     or NEW.storage_bucket is distinct from OLD.storage_bucket or NEW.kind is distinct from OLD.kind then
     raise exception 'photo_immutable';
   end if;
+  select etat into v_etat from public.inspections where id = NEW.inspection_id;
   if v_etat = 'signee' then raise exception 'inspection_signed_immutable'; end if;
   return NEW;
 end;
 $$;
-drop trigger if exists trg_inspection_photo_v2_guard on public.inspection_photos;
-create trigger trg_inspection_photo_v2_guard before insert or update or delete on public.inspection_photos for each row execute function public.inspection_photo_v2_guard();
+drop trigger if exists trg_inspection_v2_photo_guard on public.inspection_v2_photos;
+create trigger trg_inspection_v2_photo_guard before insert or update or delete on public.inspection_v2_photos for each row execute function public.inspection_v2_photo_guard();
 
 -- ------------------------------------------------------------------ bucket des preuves : AJOUT SEULEMENT
 -- Chemin : {agency_id}/{inspection_id}/{sha256}.jpg (le nom porte l'empreinte). Aucune règle de modification ni de suppression :

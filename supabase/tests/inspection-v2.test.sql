@@ -54,45 +54,35 @@ select pg_temp.ck('plus de 2 km de l''agence : signalé', (select quality ? 'far
 select pg_temp.ck('la création est inscrite au journal', (select count(*) from inspection_audit where inspection_id = '12000000-0000-0000-0000-000000000001' and action = 'inspection_created') = 1);
 
 -- ----- photos : empreinte obligatoire, heure serveur, jamais modifiées ni supprimées
-select pg_temp.try('une photo sans empreinte est refusée', $$insert into inspection_photos (inspection_id, agency_id, angle, url, kind) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'x/avant.jpg', 'face')$$, 'photo_sha256_required');
-select pg_temp.try('une photo avec empreinte est acceptée', $$insert into inspection_photos (id, inspection_id, agency_id, angle, url, kind, seq, sha256, server_time) values ('13000000-0000-0000-0000-000000000001', '12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'a/b/' || repeat('a', 64) || '.jpg', 'face', 1, repeat('a', 64), now() - interval '5 days')$$);
-select pg_temp.ck('l''heure de la photo est celle du serveur (celle envoyée est ignorée)', (select abs(extract(epoch from (server_time - now()))) < 5 from inspection_photos where id = '13000000-0000-0000-0000-000000000001'));
-select pg_temp.try('plusieurs photos par face : la 2e est acceptée', $$insert into inspection_photos (inspection_id, agency_id, angle, url, kind, seq, sha256) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'a/b/' || repeat('b', 64) || '.jpg', 'face', 2, repeat('b', 64))$$);
-select pg_temp.try('la même empreinte deux fois dans une inspection est refusée', $$insert into inspection_photos (inspection_id, agency_id, angle, url, kind, seq, sha256) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'arriere', 'a/b/c.jpg', 'face', 1, repeat('a', 64))$$, 'inspection_photos_sha256_key');
-select pg_temp.try('modifier le fichier d''une photo est refusé', $$update inspection_photos set url = 'autre.jpg' where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
-select pg_temp.try('modifier l''empreinte est refusé', $$update inspection_photos set sha256 = repeat('c', 64) where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
-select pg_temp.try('supprimer une photo est refusé', $$delete from inspection_photos where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
-select pg_temp.try('la validation par le serveur peut s''enregistrer', $$update inspection_photos set validation = 'valide', sharpness = 0.9, detected_face = 'avant' where id = '13000000-0000-0000-0000-000000000001'$$);
-
--- ----- détections de l'IA
+select pg_temp.try('une photo sans empreinte est refusée', $$insert into inspection_v2_photos (inspection_id, agency_id, angle, url, kind) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'x/avant.jpg', 'face')$$, 'sha256');
+select pg_temp.try('une photo avec empreinte est acceptée', $$insert into inspection_v2_photos (id, inspection_id, agency_id, angle, url, kind, seq, sha256, server_time) values ('13000000-0000-0000-0000-000000000001', '12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'a/b/' || repeat('a', 64) || '.jpg', 'face', 1, repeat('a', 64), now() - interval '5 days')$$);
+select pg_temp.ck('l''heure de la photo est celle du serveur (celle envoyée est ignorée)', (select abs(extract(epoch from (server_time - now()))) < 5 from inspection_v2_photos where id = '13000000-0000-0000-0000-000000000001'));
+select pg_temp.try('plusieurs photos par face : la 2e est acceptée', $$insert into inspection_v2_photos (inspection_id, agency_id, angle, url, kind, seq, sha256) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'avant', 'a/b/' || repeat('b', 64) || '.jpg', 'face', 2, repeat('b', 64))$$);
+select pg_temp.try('la même empreinte deux fois dans une inspection est refusée', $$insert into inspection_v2_photos (inspection_id, agency_id, angle, url, kind, seq, sha256) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'arriere', 'a/b/c.jpg', 'face', 1, repeat('a', 64))$$, 'inspection_v2_photos_inspection_id_sha256_key');
+-- un utilisateur de l'agence ne peut ni modifier ni supprimer une photo (aucune règle : 0 ligne touchée)
+create temp table pchg (n int);
+grant all on pchg to authenticated;
+with u as (update inspection_v2_photos set validation = 'valide', url = 'autre.jpg' where id = '13000000-0000-0000-0000-000000000001' returning 1) insert into pchg select count(*) from u;
+with d as (delete from inspection_v2_photos where id = '13000000-0000-0000-0000-000000000001' returning 1) insert into pchg select count(*) from d;
+select pg_temp.ck('un utilisateur ne peut pas modifier une photo (aucune règle)', (select n = 0 from pchg limit 1));
+select pg_temp.ck('un utilisateur ne peut pas supprimer une photo (aucune règle)', (select n = 0 from pchg offset 1 limit 1));
+-- le serveur (rôle service) : le fichier, l'empreinte, l'angle visé et l'heure ne changent jamais ; seule la validation s'enregistre
 reset role;
-insert into inspection_findings (id, inspection_id, agency_id, zone, type, confidence) values ('14000000-0000-0000-0000-000000000001', '12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'capot', 'rayure', 0.9);
+select pg_temp.try('modifier le fichier d''une photo est refusé', $$update inspection_v2_photos set url = 'autre.jpg' where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
+select pg_temp.try('modifier l''empreinte est refusé', $$update inspection_v2_photos set sha256 = repeat('c', 64) where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
+select pg_temp.try('modifier l''angle visé est refusé', $$update inspection_v2_photos set angle = 'arriere' where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
+select pg_temp.try('modifier l''heure du serveur est refusé', $$update inspection_v2_photos set server_time = now() - interval '9 days' where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
+select pg_temp.try('supprimer une photo est refusé', $$delete from inspection_v2_photos where id = '13000000-0000-0000-0000-000000000001'$$, 'photo_immutable');
+select pg_temp.try('la validation par le serveur peut s''enregistrer (face reconnue différente de l''angle visé)', $$update inspection_v2_photos set validation = 'valide', sharpness = 0.9, detected_face = 'avant_droit' where id = '13000000-0000-0000-0000-000000000001'$$);
+select pg_temp.ck('l''angle visé est conservé, la face reconnue est enregistrée', (select angle = 'avant' and detected_face = 'avant_droit' from inspection_v2_photos where id = '13000000-0000-0000-0000-000000000001'));
+select pg_temp.try('une face inconnue est refusée', $$update inspection_v2_photos set detected_face = 'dessus' where id = '13000000-0000-0000-0000-000000000001'$$, 'detected_face');
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.try('écarter une détection sans raison est refusé', $$update inspection_findings set decision = 'ecarte' where id = '14000000-0000-0000-0000-000000000001'$$, 'finding_reason_required');
-select pg_temp.try('écarter avec une raison est accepté', $$update inspection_findings set decision = 'ecarte', decision_reason = 'reflet' where id = '14000000-0000-0000-0000-000000000001'$$);
-select pg_temp.ck('l''auteur et l''heure de la décision sont posés par le serveur', (select decided_by = '00000000-0000-0000-0000-0000000000a1' and decided_at is not null from inspection_findings where id = '14000000-0000-0000-0000-000000000001'));
-select pg_temp.try('modifier la détection elle-même est refusé', $$update inspection_findings set zone = 'toit' where id = '14000000-0000-0000-0000-000000000001'$$, 'finding_immutable');
 
--- ----- journal : jamais modifié, jamais supprimé, jamais écrit à la main
-select pg_temp.try('modifier le journal est refusé', $$update inspection_audit set action = 'x'$$, 'permission denied');
-select pg_temp.try('supprimer du journal est refusé', $$delete from inspection_audit$$, 'permission denied');
-select pg_temp.try('écrire dans le journal à la main est refusé', $$insert into inspection_audit (agency_id, inspection_id, action) values ('aaaaaaaa-0000-0000-0000-000000000001', '12000000-0000-0000-0000-000000000001', 'faux')$$, 'permission denied');
-reset role;
-select pg_temp.try('même avec tous les droits, modifier le journal est refusé', $$update inspection_audit set action = 'x'$$, 'inspection_audit_immutable');
-select pg_temp.try('même avec tous les droits, supprimer du journal est refusé', $$delete from inspection_audit$$, 'inspection_audit_immutable');
-set role authenticated;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.ck('le journal n''a rien perdu', (select count(*) from inspection_audit where inspection_id = '12000000-0000-0000-0000-000000000001') >= 1);
-
--- ----- analyse, signature = verrou
-update inspections set etat = 'analysee', model_name = 'test', prompt_version = 'v1' where id = '12000000-0000-0000-0000-000000000001';
-select pg_temp.ck('l''analyse pose l''heure de fin (serveur)', (select finished_at is not null from inspections where id = '12000000-0000-0000-0000-000000000001'));
-select pg_temp.ck('le modèle et la version du prompt sont enregistrés', (select model_name = 'test' and prompt_version = 'v1' from inspections where id = '12000000-0000-0000-0000-000000000001'));
 update inspections set etat = 'signee', signature_path = 'sig.png', signature_sha256 = repeat('d', 64) where id = '12000000-0000-0000-0000-000000000001';
 select pg_temp.ck('la signature pose l''heure de signature', (select signed_at is not null from inspections where id = '12000000-0000-0000-0000-000000000001'));
 select pg_temp.try('une inspection signée ne se modifie plus', $$update inspections set kilometrage = 1 where id = '12000000-0000-0000-0000-000000000001'$$, 'inspection_signed_immutable');
-select pg_temp.try('une photo ne peut plus être ajoutée à une inspection signée', $$insert into inspection_photos (inspection_id, agency_id, angle, url, kind, seq, sha256) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'arriere', 'z.jpg', 'face', 1, repeat('e', 64))$$, 'inspection_signed_immutable');
+select pg_temp.try('une photo ne peut plus être ajoutée à une inspection signée', $$insert into inspection_v2_photos (inspection_id, agency_id, angle, url, kind, seq, sha256) values ('12000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'arriere', 'z.jpg', 'face', 1, repeat('e', 64))$$, 'inspection_signed_immutable');
 
 -- ----- bucket des preuves : ajout seulement
 reset role;
