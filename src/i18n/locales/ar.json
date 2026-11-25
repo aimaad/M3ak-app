@@ -1274,11 +1274,39 @@
       "success": {
         "title": "تم إنشاء الحجز",
         "titlePending": "الحجز في الانتظار",
-        "summary": "{{vehicle}} للزبون {{customer}}، من {{start}} إلى {{end}}",
+        "summary": "{{vehicle}} للزبون {{customer}}،\nمن {{start}} إلى {{end}}",
+        "number": "رقم {{numero}}",
         "next": "ما بعد ذلك، خطوة بخطوة",
+        "begin": "ابدأ",
         "continue": "متابعة",
         "send": "إرسال التأكيد للزبون",
-        "home": "العودة للرئيسية"
+        "home": "العودة للرئيسية",
+        "steps": {
+          "confirmation": {
+            "title": "التأكيد",
+            "sub": "تأكيد الحجز"
+          },
+          "checks": {
+            "title": "التحققات",
+            "sub": "الرخصة وبطاقة الهوية"
+          },
+          "inspection": {
+            "title": "فحص الخروج",
+            "sub": "يوم {{date}} · صور موجّهة"
+          },
+          "payment": {
+            "title": "التسبيق",
+            "sub": "يُقبض في المحل"
+          },
+          "contract": {
+            "title": "العقد",
+            "sub": "يتعبأ تلقائيا، للتوقيع"
+          },
+          "start": {
+            "title": "الانطلاق",
+            "sub": "تسليم المفاتيح"
+          }
+        }
       },
       "whatsapp": {
         "greeting": "السلام عليكم {{name}}، معك {{agency}}.",

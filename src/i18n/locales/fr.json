@@ -1226,11 +1226,39 @@
       "success": {
         "title": "Réservation créée",
         "titlePending": "Réservation en attente",
-        "summary": "{{vehicle}} pour {{customer}}, du {{start}} au {{end}}",
+        "summary": "{{vehicle}} pour {{customer}},\ndu {{start}} au {{end}}",
+        "number": "N° {{numero}}",
         "next": "LA SUITE, ÉTAPE PAR ÉTAPE",
+        "begin": "Commencer",
         "continue": "Continuer",
         "send": "Envoyer la confirmation au client",
-        "home": "Retour à l'accueil"
+        "home": "Retour à l'accueil",
+        "steps": {
+          "confirmation": {
+            "title": "Confirmation",
+            "sub": "Valider la réservation"
+          },
+          "checks": {
+            "title": "Vérifications",
+            "sub": "Permis et pièce d'identité"
+          },
+          "inspection": {
+            "title": "Inspection de départ",
+            "sub": "Le {{date}} · photos guidées"
+          },
+          "payment": {
+            "title": "Acompte",
+            "sub": "Encaissé au comptoir"
+          },
+          "contract": {
+            "title": "Contrat",
+            "sub": "Rempli automatiquement, à signer"
+          },
+          "start": {
+            "title": "Départ",
+            "sub": "Remise des clés"
+          }
+        }
       },
       "whatsapp": {
         "greeting": "Bonjour {{name}}, ici {{agency}}.",

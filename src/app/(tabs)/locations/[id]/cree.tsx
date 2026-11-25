@@ -54,6 +54,7 @@ export default function ReservationCreeeScreen() {
   const steps = journey.steps.filter((step) => !(step.key === 'confirmation' && !pending) && !(step.key === 'payment' && rental.acomptePrevu <= 0));
   const currentKey: JourneyStepKey = (journey.currentKey ?? steps[0]?.key ?? 'checks') as JourneyStepKey;
   const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayTime = (iso: string) => `${day(iso)} ${new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })}`;
 
   async function sendConfirmation() {
     const lang = messageLanguage(customer.languePreferee, language);
@@ -101,11 +102,11 @@ export default function ReservationCreeeScreen() {
               {t(pending ? 'locations.booking.success.titlePending' : 'locations.booking.success.title')}
             </HText>
             <HText size={14} color={Brand.mutedOnDark} style={{ textAlign: 'center', lineHeight: 21 }}>
-              {t('locations.booking.success.summary', { vehicle: displayName(vehicle), customer: customer.nomComplet, start: day(rental.dateDebutPrevue), end: day(rental.dateFinPrevue) })}
+              {t('locations.booking.success.summary', { vehicle: displayName(vehicle), customer: customer.nomComplet, start: dayTime(rental.dateDebutPrevue), end: dayTime(rental.dateFinPrevue) })}
             </HText>
             <View style={{ height: 30, borderRadius: 15, backgroundColor: Brand.surfaceOnDark, borderWidth: 1, borderColor: Brand.strokeOnDark, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <HText weight="bold" size={12} color={Brand.white} track={0.06} style={{ writingDirection: 'ltr' }}>
-                {rental.numero}
+                {t('locations.booking.success.number', { numero: rental.numero })}
               </HText>
               <HText size={12} color={Palette.textMuted}>
                 ·
@@ -124,7 +125,7 @@ export default function ReservationCreeeScreen() {
               {steps.map((step, index) => {
                 const first = step.key === currentKey;
                 return (
-                  <View key={step.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: index < steps.length - 1 ? 1 : 0, borderBottomColor: Brand.borderOnDark }}>
+                  <View key={step.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: index < steps.length - 1 ? 1 : 0, borderBottomColor: Brand.borderOnDark }}>
                     <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: first ? Brand.orange : Brand.borderOnDark, alignItems: 'center', justifyContent: 'center' }}>
                       <HText weight="bold" size={13} color={first ? Brand.white : Brand.mutedOnDark}>
                         {String(index + 1)}
@@ -132,12 +133,17 @@ export default function ReservationCreeeScreen() {
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                       <HText weight="semibold" size={14} color={Brand.white}>
-                        {t(`locations.journey.steps.${step.key}.title`)}
+                        {t(`locations.booking.success.steps.${step.key}.title`)}
                       </HText>
                       <HText size={12} color={Brand.mutedOnDark}>
-                        {t(`locations.journey.steps.${step.key}.short`)}
+                        {t(`locations.booking.success.steps.${step.key}.sub`, { date: dayTime(rental.dateDebutPrevue) })}
                       </HText>
                     </View>
+                    {first ? (
+                      <HText weight="bold" size={13} color={Brand.orangeLight}>
+                        {t('locations.booking.success.begin')}
+                      </HText>
+                    ) : null}
                   </View>
                 );
               })}
@@ -146,9 +152,9 @@ export default function ReservationCreeeScreen() {
         </ScrollView>
 
         <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
-          <Pressable onPress={() => router.replace(`/locations/${rental.id}`)} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.success.continue')} ${t(`locations.journey.steps.${currentKey}.title`)}`} style={{ minHeight: 54, borderRadius: 27, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
+          <Pressable onPress={() => router.replace(`/locations/${rental.id}`)} accessibilityRole="button" accessibilityLabel={`${t('locations.booking.success.continue')} ${t(`locations.booking.success.steps.${currentKey}.title`)}`} style={{ minHeight: 54, borderRadius: 27, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
             <HText weight="bold" size={15} color={Brand.white} numberOfLines={1}>
-              {`${t('locations.booking.success.continue')} · ${t(`locations.journey.steps.${currentKey}.title`)}`}
+              {`${t('locations.booking.success.continue')} · ${t(`locations.booking.success.steps.${currentKey}.title`)}`}
             </HText>
           </Pressable>
           <Pressable onPress={sendConfirmation} accessibilityRole="button" accessibilityLabel={t('locations.booking.success.send')} style={{ minHeight: 54, borderRadius: 27, borderWidth: 1.5, borderColor: Brand.strokeOnDark, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}>
