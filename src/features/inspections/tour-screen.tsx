@@ -1,5 +1,6 @@
 // Tour de la voiture : prise de vue automatique face par face (gyroscope + contrôle serveur). Aucune photo de la galerie.
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as Location from 'expo-location';
 import { DeviceMotion } from 'expo-sensors';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -47,7 +48,18 @@ export function TourScreen({ agencyId, vehicleId, rentalId, type }: Props) {
     let cancelled = false;
     (async () => {
       try {
-        const created = await startInspectionV2({ agencyId, vehicleId, rentalId, type });
+        // Position GPS (facultative : un refus ou un délai dépassé n'empêche jamais l'inspection).
+        let position: { latitude: number; longitude: number; accuracy: number | null } | null = null;
+        try {
+          const granted = (await Location.requestForegroundPermissionsAsync()).granted;
+          if (granted) {
+            const here = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000))]);
+            if (here) position = { latitude: here.coords.latitude, longitude: here.coords.longitude, accuracy: here.coords.accuracy };
+          }
+        } catch {
+          position = null;
+        }
+        const created = await startInspectionV2({ agencyId, vehicleId, rentalId, type, position });
         const existing = await listPhotosV2(created.id);
         if (cancelled) return;
         setInspection(created);
