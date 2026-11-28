@@ -209,8 +209,8 @@ select pg_temp.ck('tables sans ligne dans le jeu d''essai (lecture / modificatio
 select pg_temp.ck('règles : aucune règle « ouverte » (condition vide ou toujours vraie)', (select count(*) = 0 from pg_policies where schemaname = 'public' and (coalesce(qual, 'true') = 'true' and cmd in ('SELECT', 'UPDATE', 'DELETE', 'ALL') or (cmd in ('INSERT', 'ALL') and coalesce(with_check, 'true') = 'true' and coalesce(qual, 'true') = 'true'))),
   (select string_agg(tablename || '.' || policyname, ', ') from pg_policies where schemaname = 'public' and coalesce(qual, 'true') = 'true' and coalesce(with_check, 'true') = 'true'));
 select pg_temp.ck('règles : chaque règle cite l''appartenance (is_agency_*, can_access_*, agency_role_of), l''identité (auth.uid) ou l''administrateur de la plateforme',
-  (select count(*) = 0 from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') !~ '(is_agency_|can_access_|agency_role_of|auth\.uid|is_platform_admin|chat_is_owner)'),
-  (select string_agg(tablename || '.' || policyname, ', ') from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') !~ '(is_agency_|can_access_|agency_role_of|auth\.uid|is_platform_admin|chat_is_owner)'));
+  (select count(*) = 0 from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') !~ '(is_agency_|can_access_|can_validate_|agency_role_of|auth\.uid|is_platform_admin|chat_is_owner)'),
+  (select string_agg(tablename || '.' || policyname, ', ') from pg_policies where schemaname = 'public' and coalesce(qual, '') || coalesce(with_check, '') !~ '(is_agency_|can_access_|can_validate_|agency_role_of|auth\.uid|is_platform_admin|chat_is_owner)'));
 
 -- ----- l'employé de l'agence A sur les tables RÉSERVÉES au propriétaire/responsable (toutes leurs règles exigent is_agency_manager)
 create temp table manager_tables as

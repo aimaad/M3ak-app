@@ -135,6 +135,44 @@ select pg_temp.ck('le barème « de référence » est lui aussi gardé pour y r
 select pg_temp.ck('tout est tracé dans le journal de l''agence', (select count(*) >= 3 from agency_audit_log where action in ('damage_tariff_changed', 'damage_tariff_from_reference', 'damage_tariff_restored')));
 update damage_tariff set amount = 800 where zone_group = 'portiere' and family = 'rayure' and severity = 'grave';
 
+-- ----- colonnes facultatives « source » et « confiance » (estimation à partir de prix publics en ligne)
+set role service_role;
+select pg_temp.try('import : source inconnue → refusé en entier', $$select public.import_reference_prices('[{"ville":"Casablanca","categorie":"SUV","zone":"jante","type":"jante_frottee","gravite":"moyenne","reparation":"renovation_jante","prix_bas":400,"prix_median":500,"prix_haut":700,"nb_devis":3,"date":"2026-11-05","source":"internet"}]'::jsonb)$$, 'source inconnue');
+select pg_temp.try('import : confiance inconnue → refusé en entier', $$select public.import_reference_prices('[{"ville":"Casablanca","categorie":"SUV","zone":"jante","type":"jante_frottee","gravite":"moyenne","reparation":"renovation_jante","prix_bas":400,"prix_median":500,"prix_haut":700,"nb_devis":3,"date":"2026-11-05","confiance":"peut-etre"}]'::jsonb)$$, 'confiance inconnue');
+select public.import_reference_prices('[
+  {"ville":"Casablanca","categorie":"Économique","zone":"pare_brise","type":"fissure","gravite":"profonde","reparation":"remplacement_piece","prix_bas":1500,"prix_median":2400,"prix_haut":3500,"nb_devis":2,"date":"2026-11-10","source":"recherche_web","confiance":"basse"},
+  {"ville":"Casablanca","categorie":"Économique","zone":"retroviseur","type":"fissure","gravite":"moyenne","reparation":"remplacement_coque","prix_bas":250,"prix_median":400,"prix_haut":600,"nb_devis":5,"date":"2026-11-10","source":"recherche_web","confiance":"moyenne"}
+]'::jsonb);
+reset role;
+select pg_temp.ck('source et confiance enregistrées ; par défaut devis_garages et haute (lignes importées sans ces colonnes)', (select count(*) filter (where source = 'recherche_web' and confidence = 'basse') = 1 and count(*) filter (where source = 'recherche_web' and confidence = 'moyenne') = 1
+  and count(*) filter (where source = 'devis_garages' and confidence = 'haute') = 5 from reference_price_grid));
+set role service_role;
+select public.import_reference_prices('[{"ville":"Casablanca","categorie":"Luxe","zone":"jante","type":"jante_frottee","gravite":"leger","reparation":"renovation_jante","prix_bas":300,"prix_median":400,"prix_haut":600,"nb_devis":3,"date":"2026-11-05"}]'::jsonb, 'reparations_reelles');
+reset role;
+select pg_temp.ck('sans colonne « source », le paramètre de l''appel sert de valeur par défaut (et la confiance est « haute »)', (select source = 'reparations_reelles' and confidence = 'haute' from reference_price_grid where car_category = 'luxe'));
+delete from reference_price_grid where car_category = 'luxe';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.ck('la référence affichée dit la source et la confiance (estimation web, confiance basse) ; rien ne la fait passer pour un devis', (select source = 'recherche_web' and confidence = 'basse' and price_median = 2400 from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001') where zone_group = 'pare_brise' and severity = 'grave'));
+select pg_temp.ck('...et une confiance moyenne s''affiche aussi', (select confidence = 'moyenne' from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001') where zone_group = 'retroviseur' and severity = 'modere'));
+update damage_tariff set amount = 1234 where zone_group = 'pare_brise' and severity = 'grave';
+update damage_tariff set amount = 1234 where zone_group = 'retroviseur' and severity = 'modere';
+insert into applied select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.ck('« Partir du barème de référence » ne reprend PAS la ligne à confiance basse (pare-brise garde 1 234) mais reprend la moyenne (rétroviseur = 400)', (select amount = 1234 from damage_tariff where zone_group = 'pare_brise' and severity = 'grave') and (select amount = 400 from damage_tariff where zone_group = 'retroviseur' and severity = 'modere'));
+reset role;
+set session_replication_role = replica;
+insert into agencies (id, nom, ville, created_by) values ('dddddddd-0000-0000-0000-000000000004', 'Agence D', 'Casablanca', '00000000-0000-0000-0000-0000000000c1');
+insert into agency_members (agency_id, user_id, role, nom_complet) values ('dddddddd-0000-0000-0000-000000000004', '00000000-0000-0000-0000-0000000000c1', 'owner', 'Owner D');
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+select public.ensure_inspection_pricing('dddddddd-0000-0000-0000-000000000004');
+select pg_temp.ck('une nouvelle agence ne démarre pas non plus avec une ligne à confiance basse (pare-brise = valeur par défaut 2 000) mais avec la moyenne (rétroviseur 400)', (select amount = 2000 from damage_tariff where agency_id = 'dddddddd-0000-0000-0000-000000000004' and zone_group = 'pare_brise' and severity = 'grave') and (select amount = 400 from damage_tariff where agency_id = 'dddddddd-0000-0000-0000-000000000004' and zone_group = 'retroviseur' and severity = 'modere'));
+reset role;
+delete from reference_price_grid where confidence = 'basse';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+update damage_tariff set amount = 800 where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001' and zone_group = 'portiere' and family = 'rayure' and severity = 'grave';
 -- ----- une nouvelle agence de Casablanca démarre avec la référence de sa ville
 reset role;
 set session_replication_role = replica;
@@ -145,8 +183,8 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select public.ensure_inspection_pricing('cccccccc-0000-0000-0000-000000000003');
 select pg_temp.ck('nouvelle agence de Casablanca : barème de départ = référence de sa ville (portière rayure grave 1 000), reste par défaut (pare-chocs 800)',
-  (select amount = 1000 from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave')
-  and (select amount = 800 from damage_tariff where zone_group = 'pare_chocs' and family = 'rayure' and severity = 'grave'));
+  (select amount = 1000 from damage_tariff where agency_id = 'cccccccc-0000-0000-0000-000000000003' and zone_group = 'portiere' and family = 'rayure' and severity = 'grave')
+  and (select amount = 800 from damage_tariff where agency_id = 'cccccccc-0000-0000-0000-000000000003' and zone_group = 'pare_chocs' and family = 'rayure' and severity = 'grave'));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.ck('une agence qui a déjà un barème n''est jamais écrasée par la référence au rejeu (agence B : portière rayure grave = 850 nationale à la création)',
   (select amount = 850 from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));

@@ -4,6 +4,12 @@ import { getSupabase } from '@/lib/supabase';
 
 import type { DepartureTariff, Family, ReferenceCell, Severity, TariffRow, ZoneGroup } from './tariff';
 
+/** Réglage « Les employés peuvent valider la retenue » (propriétaire seulement ; le serveur contrôle). */
+export async function setEmployeesCanValidate(agencyId: string, value: boolean): Promise<void> {
+  const { error } = await getSupabase().rpc('set_employees_can_validate_retenue', { p_agency_id: agencyId, p_value: value });
+  if (error) throw error;
+}
+
 export type LateMode = 'hourly' | 'extend' | 'none';
 export type ReturnRules = { lateMode: LateMode; toleranceMinutes: number; feePerHour: number; capToDay: boolean; extensionProrata: boolean };
 
@@ -108,7 +114,7 @@ export async function listReference(agencyId: string): Promise<ReferenceCell[]> 
   if (error) throw error;
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     zone: r.zone_group as ZoneGroup, family: r.family as Family, severity: r.severity as Severity, low: num(r.price_low), median: num(r.price_median), high: num(r.price_high),
-    source: r.source as ReferenceCell['source'], samples: num(r.sample_count), collectedOn: String(r.collected_on), repair: r.repair_type as string, scope: r.scope as ReferenceCell['scope'], stale: r.stale === true, category: r.category_used as string,
+    source: r.source as ReferenceCell['source'], confidence: (r.confidence as ReferenceCell['confidence']) ?? 'haute', samples: num(r.sample_count), collectedOn: String(r.collected_on), repair: r.repair_type as string, scope: r.scope as ReferenceCell['scope'], stale: r.stale === true, category: r.category_used as string,
   }));
 }
 export async function applyReferenceTariff(agencyId: string): Promise<number> {

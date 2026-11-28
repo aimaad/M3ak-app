@@ -36,6 +36,7 @@ type PolicyRow = {
   inspection_depart_mode?: 'obligatoire' | 'facultative';
   inspection_retour_mode?: 'obligatoire' | 'facultative';
   employees_can_collect?: boolean;
+  employees_can_validate_retenue?: boolean;
   payment_at_departure?: 'acompte' | 'total';
 };
 
@@ -64,6 +65,7 @@ export async function getDeparturePolicy(agencyId: string): Promise<DeparturePol
     inspectionDepartMode: row.inspection_depart_mode ?? 'facultative',
     inspectionRetourMode: row.inspection_retour_mode ?? 'facultative',
     employeesCanCollect: row.employees_can_collect ?? true,
+    employeesCanValidateRetenue: row.employees_can_validate_retenue ?? true,
     paymentAtDeparture: row.payment_at_departure ?? 'acompte',
   };
 }

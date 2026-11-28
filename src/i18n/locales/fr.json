@@ -1419,9 +1419,6 @@
       "error": "Impossible de démarrer cette location."
     },
     "retour": {
-    "equipmentSettings": {"title": "Équipements et barème", "subtitle": "Les prix servent à calculer la retenue sur la caution. L'employé ne les voit pas.", "equipmentTitle": "Équipements à contrôler", "price": "Prix (MAD)", "active": "Dans l'inspection", "essentialNote": "Par défaut l'inspection n'affiche que les 8 essentiels.", "add": "Ajouter un équipement", "addName": "Nom", "addPrice": "Prix (MAD)", "addConfirm": "Ajouter", "resetEquipment": "Remettre les valeurs par défaut", "resetConfirmTitle": "Remettre les valeurs par défaut ?", "resetEquipmentBody": "Les prix et les équipements par défaut sont rétablis ; les équipements ajoutés sont désactivés ; les prix de clé par véhicule sont retirés.", "resetDamageBody": "Les prix des dommages reviennent aux valeurs par défaut.", "keyTitle": "Prix de la clé par véhicule", "keyHint": "Facultatif : prioritaire sur le prix de l'agence.", "keyPlaceholder": "Prix de l'agence", "damageTitle": "Barème des dommages", "resetDamage": "Remettre le barème par défaut", "severities": {"leger": "Légère", "modere": "Moyenne", "grave": "Profonde"}, "error": "Impossible d'enregistrer.", "open": "Équipements et barème", "openHint": "Prix des équipements et des dommages", "confirm": "Remettre", "rentTitle": "Accessoires à louer", "rentHint": "Vos clients peuvent louer ces accessoires avec la voiture. Vous fixez le prix par jour ; l'employé ne le voit pas. S'il manque au retour, le prix de remplacement ci-dessus s'applique.", "rentable": "Louable", "perDay": "Prix par jour (MAD)", "stock": "Stock disponible", "stockUnlimited": "Illimité"},
-    "rules": {"title": "Règles de retour", "subtitle": "Que faire quand un client rend la voiture en retard ?", "lateTitle": "Retard", "modes": {"hourly": "Facturer à l'heure", "extend": "Le client doit prolonger", "none": "Ne pas facturer"}, "modeHints": {"hourly": "Après la tolérance, chaque heure commencée est facturée ; au-delà de 24 h, on compte des journées au tarif du véhicule.", "extend": "Pas de prix à l'heure : après la tolérance, le retard est traité comme une prolongation, facturée en jours au tarif du véhicule. Vous recevez une alerte 2 h avant le retour.", "none": "Le retard est seulement noté dans le dossier."}, "tolerance": "Tolérance (minutes)", "perHour": "Prix par heure commencée (MAD)", "cap": "Plafonner au prix d'une journée", "capHint": "Une heure de retard ne coûte jamais plus qu'une journée du véhicule.", "fullDay": "Jour entier dès la première heure", "prorata": "Au prorata du retard", "extensionHint": "Prolongation facturée :", "save": "Enregistrer", "saved": "Réglages enregistrés", "error": "Impossible d'enregistrer.", "extendButton": "Prolonger", "offerTitle": "Proposer une prolongation", "offerWhatsapp": "Bonjour {{customer}}, votre {{vehicle}} doit être rendue dans environ 2 h. Souhaitez-vous prolonger la location ? Répondez-moi ici et je m'en occupe.", "whatsappButton": "WhatsApp", "open": "Règles de retour", "openHint": "Retard : à l'heure, prolongation ou rien"},
-    "report": {"title": "Rapport de retour", "vehicle": "Voiture", "customer": "Client", "rental": "Location", "period": "Période", "damages": "Dommages constatés", "lines": "Retenue sur la caution", "retained": "Retenu", "returned": "À restituer", "due": "Reste à payer", "before": "Départ", "after": "Retour", "signedBy": "Preuves vues par", "noLines": "Aucune retenue", "kmLabel": "Kilométrage", "fuelLabel": "Carburant", "generatedAt": "Généré le", "sealNote": "Les photos portent l'heure du serveur ; l'empreinte de ce rapport est enregistrée par le serveur.", "send": "Envoyer le rapport au client", "sending": "Préparation du rapport…", "error": "Impossible de préparer le rapport. Réessayez.", "whatsapp": "Bonjour {{customer}}, voici le rapport de retour de votre location (photos avant et après, retenue sur la caution). Lien valable 7 jours : {{link}}"},
       "title": "Retour du véhicule",
       "kilometrage": "Kilométrage au retour",
       "carburant": "Carburant au retour (%)",
@@ -3027,6 +3024,14 @@
       "late_extension_failed": {
         "title": "Prolongation non enregistrée",
         "body": "Prolongation non enregistrée pour {{rental}} ({{vehicle}}, {{plate}}) : à faire à la main depuis le dossier."
+      },
+      "settlement_validated": {
+        "title": "Retenue validée par {{name}}",
+        "body": "{{customer}} · {{vehicle}} ({{plate}}) : {{amount}} MAD retenus, {{count}} ligne(s) modifiée(s) (−{{delta}} MAD : {{reason}})."
+      },
+      "settlement_validated_clean": {
+        "title": "Retenue validée par {{name}}",
+        "body": "{{customer}} · {{vehicle}} ({{plate}}) : {{amount}} MAD retenus, aucune modification."
       },
       "late_return_conflict": {
         "title": "Retour en retard : prochaine location touchée",
@@ -4916,7 +4921,11 @@
     }
   },
   "retour": {
+    "reasons": {"geste_commercial": "Geste commercial", "client_fidele": "Client fidèle", "dommage_conteste": "Dommage contesté", "erreur_detection": "Erreur de détection", "autre": "Autre"},
     "title": "Retour",
+    "equipmentSettings": {"title": "Équipements et barème", "subtitle": "Les prix servent à calculer la retenue sur la caution. L'employé ne les voit pas.", "equipmentTitle": "Équipements à contrôler", "price": "Prix (MAD)", "active": "Dans l'inspection", "essentialNote": "Par défaut l'inspection n'affiche que les 8 essentiels.", "add": "Ajouter un équipement", "addName": "Nom", "addPrice": "Prix (MAD)", "addConfirm": "Ajouter", "resetEquipment": "Remettre les valeurs par défaut", "resetConfirmTitle": "Remettre les valeurs par défaut ?", "resetEquipmentBody": "Les prix et les équipements par défaut sont rétablis ; les équipements ajoutés sont désactivés ; les prix de clé par véhicule sont retirés.", "resetDamageBody": "Les prix des dommages reviennent aux valeurs par défaut.", "keyTitle": "Prix de la clé par véhicule", "keyHint": "Facultatif : prioritaire sur le prix de l'agence.", "keyPlaceholder": "Prix de l'agence", "damageTitle": "Barème des dommages", "resetDamage": "Remettre le barème par défaut", "severities": {"leger": "Légère", "modere": "Moyenne", "grave": "Profonde"}, "error": "Impossible d'enregistrer.", "open": "Équipements et barème", "openHint": "Prix des équipements et des dommages", "confirm": "Remettre", "rentTitle": "Accessoires à louer", "rentHint": "Vos clients peuvent louer ces accessoires avec la voiture. Vous fixez le prix par jour ; l'employé ne le voit pas. S'il manque au retour, le prix de remplacement ci-dessus s'applique.", "rentable": "Louable", "perDay": "Prix par jour (MAD)", "stock": "Stock disponible", "stockUnlimited": "Illimité"},
+    "rules": {"employeesValidate": "Les employés peuvent valider la retenue", "employeesValidateHint": "Activé : l'employé voit le détail de la retenue au retour, peut accepter, modifier (avec une raison) ou retirer chaque ligne, puis valide avec la signature du client. Vous êtes prévenu à chaque retenue validée. Désactivé : l'employé fait le constat et vous validez.", "title": "Règles de retour", "subtitle": "Que faire quand un client rend la voiture en retard ?", "lateTitle": "Retard", "modes": {"hourly": "Facturer à l'heure", "extend": "Le client doit prolonger", "none": "Ne pas facturer"}, "modeHints": {"hourly": "Après la tolérance, chaque heure commencée est facturée ; au-delà de 24 h, on compte des journées au tarif du véhicule.", "extend": "Pas de prix à l'heure : après la tolérance, le retard est traité comme une prolongation, facturée en jours au tarif du véhicule. Vous recevez une alerte 2 h avant le retour.", "none": "Le retard est seulement noté dans le dossier."}, "tolerance": "Tolérance (minutes)", "perHour": "Prix par heure commencée (MAD)", "cap": "Plafonner au prix d'une journée", "capHint": "Une heure de retard ne coûte jamais plus qu'une journée du véhicule.", "fullDay": "Jour entier dès la première heure", "prorata": "Au prorata du retard", "extensionHint": "Prolongation facturée :", "save": "Enregistrer", "saved": "Réglages enregistrés", "error": "Impossible d'enregistrer.", "extendButton": "Prolonger", "offerTitle": "Proposer une prolongation", "offerWhatsapp": "Bonjour {{customer}}, votre {{vehicle}} doit être rendue dans environ 2 h. Souhaitez-vous prolonger la location ? Répondez-moi ici et je m'en occupe.", "whatsappButton": "WhatsApp", "open": "Règles de retour", "openHint": "Retard : à l'heure, prolongation ou rien"},
+    "report": {"title": "Rapport de retour", "vehicle": "Voiture", "customer": "Client", "rental": "Location", "period": "Période", "damages": "Dommages constatés", "lines": "Retenue sur la caution", "retained": "Retenu", "returned": "À restituer", "due": "Reste à payer", "before": "Départ", "after": "Retour", "signedBy": "Preuves vues par", "noLines": "Aucune retenue", "kmLabel": "Kilométrage", "fuelLabel": "Carburant", "generatedAt": "Généré le", "sealNote": "Les photos portent l'heure du serveur ; l'empreinte de ce rapport est enregistrée par le serveur.", "send": "Envoyer le rapport au client", "sending": "Préparation du rapport…", "error": "Impossible de préparer le rapport. Réessayez.", "whatsapp": "Bonjour {{customer}}, voici le rapport de retour de votre location (photos avant et après, retenue sur la caution). Lien valable 7 jours : {{link}}"},
     "steps": {
       "etat": "État",
       "retenue": "Retenue",
@@ -4958,6 +4967,19 @@
       "calculate": "Calculer la retenue"
     },
     "retenue": {
+      "accept": "Accepter",
+      "modify": "Modifier",
+      "removeLine": "Retirer",
+      "proof": "Voir la preuve",
+      "proofBefore": "Avant (départ)",
+      "proofAfter": "Après (retour)",
+      "proofNone": "Pas de photo disponible.",
+      "removedLine": "Ligne retirée · {{reason}}",
+      "removeTitle": "Retirer cette ligne",
+      "reasonTitle": "Raison (obligatoire)",
+      "reasonTextRequired": "Précisez la raison (3 caractères au moins)",
+      "reasonTextOptional": "Précision (facultatif)",
+      "maxAmount": "Maximum : {{max}} (montant calculé : le client ne paie jamais plus)",
       "title": "Retenue sur la caution",
       "depositReceived": "Caution reçue",
       "retained": "RETENUE",
@@ -5013,6 +5035,9 @@
       "home": "Voir le dossier"
     },
     "tariff": {
+      "sourceWeb": "Estimation BIBIP (prix publics en ligne, {{month}}), {{place}}",
+      "low": "estimation à vérifier",
+      "lowHint": "Estimation à vérifier : elle n'est pas reprise par « Partir du barème de référence ».",
       "title": "Barème des dommages",
       "hint": "Prix de base pour une voiture au coefficient 1. Le prix retenu = barème × coefficient de la catégorie, arrondi à 50 MAD. Le client signe ce barème avec le contrat.",
       "groups": {"portiere": "Portière ou aile", "pare_chocs": "Pare-chocs", "capot": "Capot ou coffre", "jante": "Jante", "retroviseur": "Rétroviseur", "pare_brise": "Pare-brise", "siege": "Siège et intérieur"},
@@ -5021,7 +5046,7 @@
       "repairs": {"polish": "Polish", "debosselage": "Débosselage sans peinture", "debosselage_peinture": "Débosselage avec peinture", "peinture_element": "Peinture de l'élément", "peinture_pare_chocs": "Peinture du pare-chocs", "remplacement_piece": "Remplacement de la pièce", "remplacement_coque": "Remplacement de la coque", "remplacement_retroviseur": "Rétroviseur complet", "renovation_jante": "Rénovation de la jante", "reparation_impact": "Réparation de l'impact", "nettoyage": "Nettoyage", "reparation_siege": "Réparation du siège"},
       "fromReference": "Partir du barème de référence BIBIP",
       "fromReferenceTitle": "Partir du barème de référence ?",
-      "fromReferenceBody": "Les cases qui ont une référence prendront le prix médian de votre ville (sinon national), arrondi à 50 MAD. Votre barème actuel est gardé : vous pourrez y revenir.",
+      "fromReferenceBody": "Les cases qui ont une référence prendront le prix médian de votre ville (sinon national), arrondi à 50 MAD. Les lignes marquées « à vérifier » ne sont pas reprises : elles gardent votre prix. Votre barème actuel est gardé : vous pourrez y revenir.",
       "fromReferenceConfirm": "Appliquer",
       "noReference": "Aucune référence BIBIP n'est encore disponible pour votre ville.",
       "restore": "Revenir au barème précédent",

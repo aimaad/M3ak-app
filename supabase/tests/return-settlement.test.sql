@@ -57,6 +57,8 @@ select pg_temp.ck('catégories de barème', public.damage_category('portiere_arr
   and public.damage_category('jante_avant_gauche', 'rayure') = 'jante' and public.damage_category('pare_brise', 'fissure') = 'pare_brise'
   and public.damage_category('retroviseur_droit', 'bosse') = 'retroviseur' and public.damage_category('tableau_de_bord', 'tache') = 'interieur');
 
+-- Ce scénario est celui d'avant : l'employé ne valide pas la retenue (réglage désactivé) ; l'employé qui valide est dans retenue-employe.test.sql.
+insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect, employees_can_validate_retenue) values ('aaaaaaaa-0000-0000-0000-000000000001', 'obligatoire', 'obligatoire', false, false);
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('employé : le calcul de la retenue lui est refusé', $$select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001')$$, 'not_allowed');
@@ -78,10 +80,10 @@ select pg_temp.ck('total 2 037,50 : retenu 2 000 (la caution), 37,50 à payer', 
 select pg_temp.ck('rejouer le calcul ne change rien (idempotent)', (select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001') = (select id from sid)));
 
 -- ----- ajustement : raison obligatoire, ancien montant conservé, plafond = caution
-select pg_temp.try('ajuster sans raison est refusé', $$select public.adjust_settlement_line((select id from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)), 1500, '')$$, 'adjust_reason_required');
-select pg_temp.try('ajuster avec une raison', $$select public.adjust_settlement_line((select id from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)), 1500, 'devis du carrossier')$$);
-select pg_temp.ck('l''ancien montant et la raison sont conservés', (select adjusted_from = 800 and amount = 1500 and adjust_reason = 'devis du carrossier' and adjusted_by = '00000000-0000-0000-0000-0000000000a1' from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)));
-select pg_temp.ck('la retenue ne dépasse jamais la caution : le reste est « à payer »', (select total_retained = 2000 and total_returned = 0 and amount_due = 737.5 from deposit_settlements where id = (select id from sid)));
+select pg_temp.try('ajuster sans raison est refusé', $$select public.adjust_settlement_line((select id from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)), 700, '')$$, 'reason_text_required');
+select pg_temp.try('ajuster avec une raison', $$select public.adjust_settlement_line((select id from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)), 700, 'dommage contesté par le client')$$);
+select pg_temp.ck('l''ancien montant et la raison sont conservés', (select adjusted_from = 800 and amount = 700 and adjust_reason = 'dommage contesté par le client' and adjust_reason_code = 'autre' and adjusted_by = '00000000-0000-0000-0000-0000000000a1' from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)));
+select pg_temp.ck('après l''ajustement : retenu 1 937,50, à restituer 62,50, rien à payer', (select total_retained = 1937.5 and total_returned = 62.5 and amount_due = 0 from deposit_settlements where id = (select id from sid)));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('employé : ajuster une ligne est refusé', $$select public.adjust_settlement_line((select id from deposit_settlement_lines limit 1), 1, 'test')$$, 'line_not_found');
 
@@ -99,8 +101,8 @@ select pg_temp.ck('la ligne activée est comptée', (select total_retained = 100
 -- ----- validation
 select pg_temp.try('le client a vu les preuves (signature)', $$select public.sign_settlement((select id from sid), 'a/sig.json', repeat('a', 64))$$);
 select pg_temp.try('valider : la restitution est enregistrée', $$select public.validate_settlement((select id from sid))$$);
-select pg_temp.ck('caution : retenue 2000, restituée 0, statut « retenue »', (select montant_retenu = 2000 and montant_restitue = 0 and statut = 'retenue' from deposits where id = 'd0000000-0000-0000-0000-000000000001'));
-select pg_temp.ck('le reste à payer crée un paiement dû', (select count(*) = 1 and sum(montant) = 737.5 from payments where rental_id = 'a1000000-0000-0000-0000-000000000001' and statut = 'en_attente'));
+select pg_temp.ck('caution : retenue 1 937,50, restituée 62,50, statut « partiellement retenue »', (select montant_retenu = 1937.5 and montant_restitue = 62.5 and statut = 'partiellement_retenue' from deposits where id = 'd0000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('aucun reste à payer : aucun paiement dû créé', (select count(*) = 0 from payments where rental_id = 'a1000000-0000-0000-0000-000000000001' and statut = 'en_attente'));
 select pg_temp.try('une retenue validée ne se modifie plus', $$select public.adjust_settlement_line((select id from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)), 10, 'trop tard')$$, 'settlement_validated');
 select pg_temp.try('et ne se valide pas deux fois', $$select public.validate_settlement((select id from sid))$$, 'settlement_validated');
 select pg_temp.try('recalculer une retenue validée est refusé', $$select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001', true)$$, 'settlement_validated');

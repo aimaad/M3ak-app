@@ -19,7 +19,7 @@ function translateOr(t: Translate, key: string, fallbackKey: string, options?: R
 }
 
 /** Variables des modèles ; une valeur absente s'affiche « — » (i18next la remplacerait sinon par du vide). */
-const VARIABLES = ['cars', 'customer', 'phone', 'vehicle', 'plate', 'amount', 'date', 'end', 'start', 'count', 'name', 'rental', 'contract', 'maintenance', 'km', 'left', 'time', 'issues', 'hours'];
+const VARIABLES = ['reason', 'cars', 'delta', 'customer', 'phone', 'vehicle', 'plate', 'amount', 'date', 'end', 'start', 'count', 'name', 'rental', 'contract', 'maintenance', 'km', 'left', 'time', 'issues', 'hours'];
 
 const DATE_KEYS = ['date', 'end', 'start'];
 
@@ -42,6 +42,10 @@ export function notificationView(item: Pick<AppNotification, 'kind' | 'params'>,
     if (item.params.maintenance === 'autre' && typeof item.params.label === 'string' && item.params.label.trim()) {
       params.maintenance = t('notifications.maintenance.named', { name: item.params.label.trim() });
     }
+  }
+  // Retenue validée : la raison principale arrive sous forme de code (« client_fidele ») : on la traduit.
+  if (typeof item.params?.reason === 'string' && item.params.reason) {
+    params.reason = translateOr(t, `retour.reasons.${item.params.reason}`, 'notifications.fallback.title');
   }
   // Remise d'un véhicule « À régulariser » : « l'assurance, la visite technique » (obligations expirées).
   if (typeof item.params?.kinds === 'string' && item.params.kinds) {

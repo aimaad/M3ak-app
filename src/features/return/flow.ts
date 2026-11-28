@@ -11,15 +11,17 @@ export type ReturnInput = {
   inspection: InspectionState;
   /** Mode « facultative » au retour : l'inspection peut être passée (avec raison). */
   rentalClosed: boolean;
-  /** Retenue validée par le propriétaire (ou rien à retenir : pas de caution). */
+  /** Retenue validée (ou rien à retenir : pas de caution). */
   settlementDone: boolean;
+  /** Réglage de l'agence « Les employés peuvent valider la retenue » (activé par défaut). */
+  employeesCanValidate?: boolean;
 };
 
 export function returnSteps(input: ReturnInput): { steps: { key: ReturnStepKey; status: StepStatus }[]; currentKey: ReturnStepKey | null } {
-  const manager = isManagerRole(input.role);
+  const manager = canValidateRetenue(input.role, input.employeesCanValidate ?? true);
   const drafts: { key: ReturnStepKey; done: boolean }[] = [
     { key: 'etat', done: etatDone(input.inspection) || input.rentalClosed },
-    // Un employé n'a pas d'étape « Retenue » à faire : son constat est envoyé au responsable, qui valide.
+    // Si le réglage de l'agence l'interdit, l'employé n'a pas d'étape « Retenue » : son constat est envoyé au propriétaire, qui valide.
     { key: 'retenue', done: !manager || input.settlementDone || input.rentalClosed },
     { key: 'cloture', done: input.rentalClosed },
   ];
@@ -40,8 +42,17 @@ export function closeBlockReason(input: { inspection: InspectionState; mode: 'ob
   return 'etat';
 }
 
-/** L'employé ne voit AUCUN montant au retour : seulement le constat envoyé au responsable. */
-export const showsAmounts = (role: Role | null | undefined): boolean => isManagerRole(role);
+/**
+ * Qui voit et valide la retenue au retour : le propriétaire et le responsable ; l'employé aussi quand l'agence l'autorise (activé par défaut).
+ * Sinon il ne voit AUCUN montant : seulement le constat envoyé au propriétaire. (Le serveur applique la même règle.)
+ */
+export const canValidateRetenue = (role: Role | null | undefined, employeesCanValidate: boolean): boolean => isManagerRole(role) || (role === 'employee' && employeesCanValidate);
+
+/** Raisons proposées pour modifier ou retirer une ligne (la liste est aussi contrôlée par le serveur). */
+export const ADJUST_REASONS = ['geste_commercial', 'client_fidele', 'dommage_conteste', 'erreur_detection', 'autre'] as const;
+export type AdjustReason = (typeof ADJUST_REASONS)[number];
+/** Texte libre obligatoire seulement pour « autre » (3 caractères au moins). */
+export const reasonIsComplete = (code: AdjustReason | null, text: string): boolean => code !== null && (code !== 'autre' || text.trim().length >= 3);
 
 export type SettlementLineKind = 'dommage' | 'carburant' | 'kilometres' | 'retard' | 'prolongation' | 'equipement' | 'nettoyage' | 'tabac';
 export type Basis = { key: string; params: Record<string, string | number> };

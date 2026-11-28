@@ -7,7 +7,7 @@ import type { SettlementLineKind } from './flow';
 
 export type SettlementLine = {
   id: string; kind: SettlementLineKind; label: string; basis: string | null; findingId: string | null; amount: number;
-  adjustedFrom: number | null; adjustReason: string | null; enabled: boolean; uncertain: boolean; enabledReason: string | null;
+  adjustedFrom: number | null; adjustReason: string | null; adjustReasonCode: string | null; removed: boolean; removedReasonCode: string | null; enabled: boolean; uncertain: boolean; enabledReason: string | null;
 };
 export type Settlement = {
   id: string; depositId: string | null; totalRetained: number; totalReturned: number; amountDue: number; departureMissing: boolean;
@@ -30,7 +30,7 @@ export async function getSettlement(rentalId: string): Promise<Settlement | null
     departureMissing: row.departure_missing === true, validatedAt: (row.validated_at as string | null) ?? null, clientSignedAt: (row.client_signed_at as string | null) ?? null,
     lines: ((lines ?? []) as Record<string, unknown>[]).map((l) => ({
       id: l.id as string, kind: l.kind as SettlementLineKind, label: (l.label as string) ?? '', basis: (l.basis as string | null) ?? null, findingId: (l.finding_id as string | null) ?? null,
-      amount: num(l.amount), adjustedFrom: l.adjusted_from == null ? null : num(l.adjusted_from), adjustReason: (l.adjust_reason as string | null) ?? null,
+      amount: num(l.amount), adjustedFrom: l.adjusted_from == null ? null : num(l.adjusted_from), adjustReason: (l.adjust_reason as string | null) ?? null, adjustReasonCode: (l.adjust_reason_code as string | null) ?? null, removed: l.removed === true, removedReasonCode: (l.removed_reason_code as string | null) ?? null,
       enabled: l.enabled !== false, uncertain: l.uncertain === true, enabledReason: (l.enabled_reason as string | null) ?? null,
     })),
   };
@@ -41,12 +41,10 @@ export async function computeSettlement(rentalId: string, reset = false): Promis
   if (error) throw error;
   return data as string;
 }
-export async function adjustLine(lineId: string, amount: number, reason: string): Promise<void> {
-  const { error } = await getSupabase().rpc('adjust_settlement_line', { p_line_id: lineId, p_amount: amount, p_reason: reason });
-  if (error) throw error;
-}
-export async function setLineEnabled(lineId: string, enabled: boolean, reason: string): Promise<void> {
-  const { error } = await getSupabase().rpc('set_settlement_line_enabled', { p_line_id: lineId, p_enabled: enabled, p_reason: reason });
+/** Une action sur une ligne de la retenue : accepter (rend le montant calculé), modifier (jamais au-dessus), retirer, remettre. Raison obligatoire pour modifier et retirer (contrôlée par le serveur). */
+export type LineAction = { action: 'accept' | 'adjust' | 'remove' | 'restore'; amount?: number; reasonCode?: string | null; reasonText?: string };
+export async function lineAction(lineId: string, input: LineAction): Promise<void> {
+  const { error } = await getSupabase().rpc('settlement_line_action', { p_line_id: lineId, p_action: input.action, p_amount: input.amount ?? null, p_reason_code: input.reasonCode ?? null, p_reason_text: input.reasonText?.trim() || null });
   if (error) throw error;
 }
 export async function signSettlement(settlementId: string, path: string, sha256: string): Promise<void> {

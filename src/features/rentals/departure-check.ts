@@ -61,6 +61,8 @@ export type DeparturePolicy = {
   inspectionRetourMode: InspectionMode;
   /** Les employés peuvent encaisser (paiements, caution) ; sinon le serveur refuse ce qu'ils enregistrent. */
   employeesCanCollect: boolean;
+  /** Les employés valident eux-mêmes la retenue sur la caution au retour (sinon : le constat est envoyé au propriétaire, qui valide). */
+  employeesCanValidateRetenue: boolean;
   /** Ce que l'agence fait encaisser au départ : l'acompte prévu, ou la totalité du solde. */
   paymentAtDeparture: PaymentAtDeparture;
 };
@@ -138,6 +140,7 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
       inspectionDepartMode: policy.inspection_depart_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
       inspectionRetourMode: policy.inspection_retour_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
       employeesCanCollect: policy.employees_can_collect === undefined ? true : asBool(policy.employees_can_collect),
+      employeesCanValidateRetenue: policy.employees_can_validate_retenue === undefined ? true : asBool(policy.employees_can_validate_retenue),
       paymentAtDeparture: policy.payment_at_departure === 'total' ? 'total' : 'acompte',
     },
     parties,
@@ -217,5 +220,6 @@ export const DEFAULT_DEPARTURE_POLICY: DeparturePolicy = {
   inspectionDepartMode: 'obligatoire',
   inspectionRetourMode: 'obligatoire',
   employeesCanCollect: false,
+  employeesCanValidateRetenue: true,
   paymentAtDeparture: 'acompte',
 };

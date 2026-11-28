@@ -1,4 +1,4 @@
-import { closeBlockReason, damageCategory, DEFAULT_EQUIPMENT_KEYS, describeBasis, equipmentName, ESSENTIAL_EQUIPMENT_KEYS, fuelDelta, kmDelta, parseDamageLabel, returnSteps, showsAmounts, summarizeFindings } from '../flow';
+import { closeBlockReason, damageCategory, DEFAULT_EQUIPMENT_KEYS, describeBasis, equipmentName, ESSENTIAL_EQUIPMENT_KEYS, fuelDelta, kmDelta, parseDamageLabel, returnSteps, canValidateRetenue, reasonIsComplete, ADJUST_REASONS, summarizeFindings } from '../flow';
 
 declare const __dirname: string;
 declare function require(name: string): any;
@@ -15,8 +15,14 @@ describe('étapes du retour', () => {
     expect(returnSteps({ ...base, inspection: validated, settlementDone: true, rentalClosed: true }).currentKey).toBeNull();
   });
 
-  it('employé : pas de retenue à faire, son constat est envoyé au responsable', () => {
+  it('employé, réglage activé (par défaut) : il fait aussi la retenue, comme le propriétaire', () => {
     const steps = returnSteps({ role: 'employee', inspection: validated, rentalClosed: false, settlementDone: false });
+    expect(steps.steps.map((s) => s.status)).toEqual(['done', 'current', 'locked']);
+    expect(returnSteps({ role: 'employee', inspection: validated, rentalClosed: false, settlementDone: true }).currentKey).toBe('cloture');
+  });
+
+  it('employé, réglage désactivé : pas de retenue à faire, son constat est envoyé au propriétaire', () => {
+    const steps = returnSteps({ role: 'employee', inspection: validated, rentalClosed: false, settlementDone: false, employeesCanValidate: false });
     expect(steps.steps.map((s) => s.status)).toEqual(['done', 'done', 'current']);
     expect(steps.currentKey).toBe('cloture');
   });
@@ -28,12 +34,23 @@ describe('étapes du retour', () => {
     expect(closeBlockReason({ inspection: { kind: 'draft' }, mode: 'obligatoire' })).toBe('etat');
   });
 
-  it('seuls le propriétaire et le responsable voient des montants', () => {
-    expect(showsAmounts('owner')).toBe(true);
-    expect(showsAmounts('manager')).toBe(true);
-    expect(showsAmounts('employee')).toBe(false);
-    expect(showsAmounts(null)).toBe(false);
+  it('qui voit et valide la retenue : propriétaire et responsable toujours ; l\'employé seulement si l\'agence l\'autorise', () => {
+    expect(canValidateRetenue('owner', false)).toBe(true);
+    expect(canValidateRetenue('manager', false)).toBe(true);
+    expect(canValidateRetenue('employee', true)).toBe(true);
+    expect(canValidateRetenue('employee', false)).toBe(false);
+    expect(canValidateRetenue(null, true)).toBe(false);
   });
+
+  it('raison obligatoire pour modifier ou retirer : une des 5 raisons ; « autre » demande un texte', () => {
+    expect(ADJUST_REASONS).toEqual(['geste_commercial', 'client_fidele', 'dommage_conteste', 'erreur_detection', 'autre']);
+    expect(reasonIsComplete(null, 'texte')).toBe(false);
+    expect(reasonIsComplete('client_fidele', '')).toBe(true);
+    expect(reasonIsComplete('autre', '')).toBe(false);
+    expect(reasonIsComplete('autre', 'ab')).toBe(false);
+    expect(reasonIsComplete('autre', 'client très gentil')).toBe(true);
+  });
+
 });
 
 describe('lecture de la base de calcul écrite par le serveur', () => {

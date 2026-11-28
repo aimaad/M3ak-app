@@ -4,7 +4,8 @@
 //   npm run import:reference-prices -- fichier.csv --check    vérifie seulement (rien n'est envoyé)
 //
 // Clé de service : variables SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY (ou fichier .env.local à la racine, non versionné). Sans elle, la commande refuse.
-// Format : ville,categorie,zone,type,gravite,reparation,prix_bas,prix_median,prix_haut,nb_devis,date
+// Format : ville,categorie,zone,type,gravite,reparation,prix_bas,prix_median,prix_haut,nb_devis,date[,source,confiance]
+//   source (facultative) : devis_garages | reparations_reelles | recherche_web ; confiance (facultative) : haute | moyenne | basse (défauts : devis_garages, haute)
 //   ex. Casablanca,SUV,portiere,rayure,profonde,peinture_element,900,1100,1400,4,2026-12-05
 // Le fichier est refusé EN ENTIER à la moindre erreur ; chaque ligne fautive est listée. La base refait les mêmes contrôles.
 import { existsSync, readFileSync } from 'node:fs';
@@ -39,6 +40,15 @@ if (!result.ok) {
   process.exit(1);
 }
 console.log(`${result.rows.length} ligne(s) valides.`);
+const bySource = {}; const byConfidence = {}; const byCategory = {}; const byCity = {};
+for (const row of result.rows) {
+  bySource[row.source] = (bySource[row.source] ?? 0) + 1; byConfidence[row.confidence] = (byConfidence[row.confidence] ?? 0) + 1;
+  byCategory[row.category] = (byCategory[row.category] ?? 0) + 1; byCity[row.city ?? '(national)'] = (byCity[row.city ?? '(national)'] ?? 0) + 1;
+}
+const show = (o) => Object.entries(o).map(([k, n]) => `${k} : ${n}`).join(' · ');
+console.log(`  sources : ${show(bySource)}\n  confiance : ${show(byConfidence)}\n  catégories : ${show(byCategory)}\n  villes : ${show(byCity)}`);
+if (byConfidence.basse) console.log(`  → ${byConfidence.basse} ligne(s) à confiance BASSE : affichées « estimation à vérifier » et jamais reprises par « Partir du barème de référence ».`);
+
 if (checkOnly) { console.log('Vérification seulement : rien n\'a été envoyé.'); process.exit(0); }
 
 loadEnvFile();

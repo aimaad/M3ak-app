@@ -49,6 +49,14 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     fr: { title: 'Prolongation non enregistrée', body: 'Prolongation non enregistrée pour {rental} ({vehicle}, {plate}) : à faire à la main depuis le dossier.' },
     ar: { title: 'لم يتم تسجيل التمديد', body: 'لم يتم تسجيل التمديد للحجز {rental} ({vehicle}، {plate}): يجب القيام به يدويًا من ملف الكراء.' },
   },
+  settlement_validated: {
+    fr: { title: 'Retenue validée par {name}', body: '{customer} · {vehicle} ({plate}) : {amount} MAD retenus, {count} ligne(s) modifiée(s) (−{delta} MAD : {reason}).' },
+    ar: { title: 'تم تأكيد الخصم من طرف {name}', body: '{customer} · {vehicle} ({plate}): تم خصم {amount} درهم، {count} سطر(أسطر) معدّلة (−{delta} درهم: {reason}).' },
+  },
+  settlement_validated_clean: {
+    fr: { title: 'Retenue validée par {name}', body: '{customer} · {vehicle} ({plate}) : {amount} MAD retenus, aucune modification.' },
+    ar: { title: 'تم تأكيد الخصم من طرف {name}', body: '{customer} · {vehicle} ({plate}): تم خصم {amount} درهم، بدون أي تعديل.' },
+  },
   late_return_conflict: {
     fr: { title: 'Retour en retard : prochaine location touchée', body: '{vehicle} ({plate}) est attendue pour {rental} à {time}, mais elle a été rendue en retard et la location prolongée. Voitures libres : {cars}.' },
     ar: { title: 'إرجاع متأخر: الحجز الموالي متأثر', body: '{vehicle} ({plate}) منتظرة للحجز {rental} على الساعة {time}، لكنها أُرجعت متأخرة وتم تمديد الكراء. السيارات المتاحة: {cars}.' },
@@ -188,6 +196,11 @@ function formatDay(value: unknown, locale: Locale): string {
 }
 
 /** Texte final d'une notification push ; le nom de la filiale n'est ajouté que s'il existe. */
+const REASONS: Record<Locale, Record<string, string>> = {
+  fr: { geste_commercial: 'geste commercial', client_fidele: 'client fidèle', dommage_conteste: 'dommage contesté', erreur_detection: 'erreur de détection', autre: 'autre' },
+  ar: { geste_commercial: 'لفتة تجارية', client_fidele: 'زبون وفي', dommage_conteste: 'ضرر متنازع عليه', erreur_detection: 'خطأ في الرصد', autre: 'أخرى' },
+};
+
 export function renderPush(kind: string, rawParams: PushParams, locale: Locale): Template {
   const template = TEMPLATES[kind]?.[locale] ?? FALLBACK[locale];
   const params: Record<string, string> = {};
@@ -201,6 +214,10 @@ export function renderPush(kind: string, rawParams: PushParams, locale: Locale):
     if (rawParams.maintenance === 'autre' && typeof rawParams.label === 'string' && rawParams.label.trim()) {
       params.maintenance = locale === 'ar' ? `صيانة «${rawParams.label.trim()}»` : `l'entretien « ${rawParams.label.trim()} »`;
     }
+  }
+  // Retenue validée : la raison principale arrive sous forme de code.
+  if (typeof rawParams?.reason === 'string' && rawParams.reason) {
+    params.reason = REASONS[locale][rawParams.reason] ?? rawParams.reason;
   }
   if (typeof rawParams?.kinds === 'string' && rawParams.kinds) {
     params.issues = rawParams.kinds.split(',').map((kind) => MAINTENANCE[locale][kind] ?? MAINTENANCE[locale].autre).join(locale === 'ar' ? '، ' : ', ');

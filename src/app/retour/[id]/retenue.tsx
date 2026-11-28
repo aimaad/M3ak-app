@@ -1,7 +1,7 @@
 import * as Print from 'expo-print';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/form';
@@ -18,11 +18,11 @@ import { uploadFile } from '@/features/storage/api';
 import { listFindings } from '@/features/inspections/v2-api';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeposit } from '@/features/deposits/hooks';
-import { DEFAULT_EQUIPMENT_KEYS, describeBasis, equipmentName, parseDamageLabel, showsAmounts } from '@/features/return/flow';
+import { ADJUST_REASONS, DEFAULT_EQUIPMENT_KEYS, canValidateRetenue, describeBasis, equipmentName, parseDamageLabel, reasonIsComplete, type AdjustReason } from '@/features/return/flow';
 import { useSettlement, useSettlementActions } from '@/features/return/hooks';
 import { ReturnHeader } from '@/features/return/return-header';
-import type { SettlementLine } from '@/features/return/api';
-import { useRental } from '@/features/rentals/hooks';
+import type { BeforeAfter, SettlementLine } from '@/features/return/api';
+import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
 import { saveSettlementSignature } from '@/features/signatures/api';
 import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
 import { SignaturePad } from '@/features/signatures/signature-pad';
@@ -32,13 +32,17 @@ import { useLanguage } from '@/i18n/use-language';
 
 const money = (n: number) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} MAD`;
 
-/** Retour 2/3 : retenue sur la caution, calculée par le serveur. Propriétaire et responsable seulement ; l'employé n'y voit aucun montant. */
+/**
+ * Retour 2/3 : retenue sur la caution, calculée par le serveur. Propriétaire, responsable et — par défaut — l'employé : une ligne par élément avec sa base de calcul et sa preuve ;
+ * pour chaque ligne : Accepter (par défaut), Modifier (jamais au-dessus du calculé) ou Retirer, avec une raison obligatoire ; puis signature du client et validation DÉFINITIVE.
+ */
 export default function ReturnSettlementScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const role = useMyAgency().data?.role ?? null;
-  const manager = showsAmounts(role);
   const { data: rental } = useRental(id);
+  const policy = useDeparturePolicy(rental?.agencyId).data;
+  const manager = canValidateRetenue(role, policy?.employeesCanValidateRetenue ?? true);
   const { data: vehicle } = useVehicle(rental?.vehicleId);
   const { data: customer } = useCustomer(rental?.customerId);
   const deposit = useDeposit(id).data;
@@ -47,10 +51,11 @@ export default function ReturnSettlementScreen() {
   const settlementQuery = useSettlement(id, manager);
   const settlement = settlementQuery.data ?? null;
   const actions = useSettlementActions(id);
-  const [adjusting, setAdjusting] = useState<SettlementLine | null>(null);
-  const [enabling, setEnabling] = useState<SettlementLine | null>(null);
+  const [editing, setEditing] = useState<{ line: SettlementLine; mode: 'adjust' | 'remove' | 'restore' } | null>(null);
   const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
+  const [reasonCode, setReasonCode] = useState<AdjustReason | null>(null);
+  const [reasonText, setReasonText] = useState('');
+  const [proof, setProof] = useState<{ title: string; data: BeforeAfter | null } | null>(null);
   const [paths, setPaths] = useState<string[]>([]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
@@ -71,7 +76,6 @@ export default function ReturnSettlementScreen() {
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
   const locked = !!settlement?.validatedAt;
-  const reasonOk = reason.trim().length >= 3;
   const caution = deposit?.montantBloque ?? rental?.cautionMontant ?? 0;
 
   function lineTitle(line: SettlementLine): string {
@@ -95,18 +99,40 @@ export default function ReturnSettlementScreen() {
     return t(b.key, p);
   }
 
-  async function submitAdjust() {
-    if (!adjusting) return;
-    const value = Number(amount.replace(',', '.'));
-    if (!Number.isFinite(value) || value < 0 || !reasonOk) return;
-    try { await actions.adjust.mutateAsync({ lineId: adjusting.id, amount: value, reason: reason.trim() }); setAdjusting(null); setReason(''); }
+  function open(line: SettlementLine, mode: 'adjust' | 'remove' | 'restore') {
+    setEditing({ line, mode });
+    setAmount(String(line.amount));
+    setReasonCode(null);
+    setReasonText('');
+  }
+  const original = editing ? (editing.line.adjustedFrom ?? editing.line.amount) : 0;
+  const amountValue = Number(amount.replace(',', '.'));
+  const editReady = !editing ? false
+    : editing.mode === 'adjust' ? Number.isFinite(amountValue) && amountValue >= 0 && amountValue <= original && reasonIsComplete(reasonCode, reasonText)
+    : editing.mode === 'remove' ? reasonIsComplete(reasonCode, reasonText)
+    : reasonText.trim().length >= 3 || !editing.line.uncertain || editing.line.removed;
+  async function submitEdit() {
+    if (!editing || !editReady) return;
+    try {
+      await actions.line.mutateAsync({ lineId: editing.line.id, action: editing.mode, amount: editing.mode === 'adjust' ? amountValue : undefined, reasonCode: editing.mode === 'restore' ? null : reasonCode, reasonText });
+      setEditing(null);
+    } catch { Alert.alert(t('common.appName'), t('retour.retenue.error')); }
+  }
+  async function accept(line: SettlementLine) {
+    try { await actions.line.mutateAsync({ lineId: line.id, action: 'accept' }); }
     catch { Alert.alert(t('common.appName'), t('retour.retenue.error')); }
   }
-  async function submitEnable() {
-    if (!enabling || !reasonOk) return;
-    try { await actions.enable.mutateAsync({ lineId: enabling.id, enabled: !enabling.enabled, reason: reason.trim() }); setEnabling(null); setReason(''); }
-    catch { Alert.alert(t('common.appName'), t('retour.retenue.error')); }
+  /** Photos « avant » et « après » de ce dommage (la preuve), avec les heures du serveur. */
+  async function showProof(line: SettlementLine) {
+    setProof({ title: lineTitle(line), data: null });
+    try {
+      const findings = await listFindings(retour?.id as string);
+      const finding = findings.find((f) => f.id === line.findingId);
+      const pair = await loadBeforeAfter(finding?.photoId ?? null, departInspection && !departInspection.skipped ? departInspection.id : null);
+      setProof({ title: lineTitle(line), data: pair });
+    } catch { setProof({ title: lineTitle(line), data: { before: null, after: null } }); }
   }
+  const reasonLabel = (code: string | null) => (code ? t(`retour.reasons.${code}`) : '');
   /** Rapport PDF (photos avant/après, lignes, signature) → stockage → lien de 7 jours scellé par le serveur → WhatsApp. */
   async function sendReport() {
     if (!settlement || !rental || !retour) return;
@@ -153,6 +179,7 @@ export default function ReturnSettlementScreen() {
   }
 
   if (!manager) {
+    // Réglage de l'agence : l'employé fait le constat, le propriétaire valide la retenue.
     return (
       <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right', 'bottom']}>
         <ReturnHeader current="retenue" subtitle={subtitle} />
@@ -189,25 +216,41 @@ export default function ReturnSettlementScreen() {
           </View>
           {settlement.departureMissing ? <View className="rounded-2xl p-3" style={{ backgroundColor: Palette.warningSoft }}><ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.uncertainBanner')}</ThemedText></View> : null}
           {settlement.lines.length === 0 ? <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.empty')}</ThemedText> : null}
-          {settlement.lines.map((line) => (
-            <View key={line.id} className="gap-2 rounded-3xl border border-border bg-card p-4" style={!line.enabled ? { opacity: 0.6 } : undefined}>
-              <View className="flex-row items-start justify-between gap-2">
-                <View className="flex-1 gap-0.5">
-                  <ThemedText type="smallBold">{lineTitle(line)}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">{lineBasis(line)}</ThemedText>
-                  {line.uncertain ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.uncertainLine')}</ThemedText> : null}
-                  {line.adjustedFrom !== null ? <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.adjusted', { from: line.adjustedFrom, to: line.amount, reason: line.adjustReason ?? '' })}</ThemedText> : null}
+          {settlement.lines.map((line) => {
+            const untouched = line.enabled && !line.removed && line.adjustedFrom === null;
+            return (
+              <View key={line.id} className="gap-2 rounded-3xl border border-border bg-card p-4" style={!line.enabled ? { opacity: 0.6 } : undefined}>
+                <View className="flex-row items-start justify-between gap-2">
+                  <View className="flex-1 gap-0.5">
+                    <ThemedText type="smallBold">{lineTitle(line)}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">{lineBasis(line)}</ThemedText>
+                    {line.kind === 'dommage' && line.findingId ? (
+                      <Pressable onPress={() => void showProof(line)} accessibilityRole="button" hitSlop={8}><ThemedText type="small" themeColor="primary">{t('retour.retenue.proof')}</ThemedText></Pressable>
+                    ) : null}
+                    {line.uncertain && !line.enabled && !line.removed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.uncertainLine')}</ThemedText> : null}
+                    {line.removed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.removedLine', { reason: [reasonLabel(line.removedReasonCode), line.enabledReason && line.enabledReason !== line.removedReasonCode ? line.enabledReason : ''].filter(Boolean).join(' · ') })}</ThemedText> : null}
+                    {line.adjustedFrom !== null ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.adjusted', { from: money(line.adjustedFrom), to: money(line.amount), reason: [reasonLabel(line.adjustReasonCode), line.adjustReason && line.adjustReason !== line.adjustReasonCode ? line.adjustReason : ''].filter(Boolean).join(' · ') })}</ThemedText> : null}
+                  </View>
+                  <ThemedText type="smallBold" style={!line.enabled ? { textDecorationLine: 'line-through' } : undefined}>{money(line.amount)}</ThemedText>
                 </View>
-                <ThemedText type="smallBold" style={!line.enabled ? { textDecorationLine: 'line-through' } : undefined}>{money(line.amount)}</ThemedText>
+                {!locked ? (
+                  <View className="flex-row flex-wrap gap-2">
+                    {line.uncertain && !line.enabled && !line.removed ? (
+                      <Pressable onPress={() => open(line, 'restore')} accessibilityRole="button" className="rounded-full border border-border px-3 py-2"><ThemedText type="small" themeColor="primary">{t('retour.retenue.enable')}</ThemedText></Pressable>
+                    ) : (
+                      <>
+                        <Pressable onPress={() => void accept(line)} disabled={untouched} accessibilityRole="button" accessibilityState={{ selected: untouched }} className="rounded-full px-3 py-2" style={{ backgroundColor: untouched ? Palette.successSoft : undefined, borderWidth: untouched ? 0 : 1, borderColor: Palette.border, opacity: untouched ? 1 : 0.9 }}>
+                          <ThemedText type="small" style={{ color: untouched ? Palette.success : Palette.primary }}>{untouched ? `✓ ${t('retour.retenue.accept')}` : t('retour.retenue.accept')}</ThemedText>
+                        </Pressable>
+                        <Pressable onPress={() => open(line, 'adjust')} accessibilityRole="button" className="rounded-full border border-border px-3 py-2"><ThemedText type="small" themeColor="primary">{t('retour.retenue.modify')}</ThemedText></Pressable>
+                        <Pressable onPress={() => open(line, 'remove')} disabled={line.removed} accessibilityRole="button" className="rounded-full border border-border px-3 py-2" style={{ opacity: line.removed ? 0.4 : 1 }}><ThemedText type="small" style={{ color: Palette.error }}>{t('retour.retenue.removeLine')}</ThemedText></Pressable>
+                      </>
+                    )}
+                  </View>
+                ) : null}
               </View>
-              {!locked ? (
-                <View className="flex-row gap-3">
-                  <Pressable onPress={() => { setAdjusting(line); setAmount(String(line.amount)); setReason(''); }}><ThemedText type="small" themeColor="primary">{t('retour.retenue.adjust')}</ThemedText></Pressable>
-                  {line.uncertain ? <Pressable onPress={() => { setEnabling(line); setReason(''); }}><ThemedText type="small" themeColor="primary">{line.enabled ? t('retour.retenue.disable') : t('retour.retenue.enable')}</ThemedText></Pressable> : null}
-                </View>
-              ) : null}
-            </View>
-          ))}
+            );
+          })}
           {settlement.amountDue > 0 ? (
             <View className="gap-1 rounded-3xl border p-4" style={{ borderColor: Palette.error }}>
               <View className="flex-row justify-between"><ThemedText type="smallBold" style={{ color: Palette.error }}>{t('retour.retenue.due')}</ThemedText><ThemedText type="smallBold" style={{ color: Palette.error }}>{money(settlement.amountDue)}</ThemedText></View>
@@ -232,19 +275,59 @@ export default function ReturnSettlementScreen() {
             <Button label={t('retour.etat.continue')} onPress={() => router.push({ pathname: '/retour/[id]/cloture', params: { id } })} />
           </>
         ) : (
-          <Button label={t('retour.retenue.validate', { amount: returned.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) })} loadingLabel={t('retour.retenue.validating')} loading={actions.validate.isPending || actions.sign.isPending} disabled={!settlement} onPress={validate} />
+          <Button label={t('retour.retenue.validate', { amount: returned.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) })} loadingLabel={t('retour.retenue.validating')} loading={actions.validate.isPending || actions.sign.isPending} disabled={!settlement || !(settlement.clientSignedAt || (isSignatureDrawn(paths) && size.width > 0))} onPress={validate} />
         )}
       </View>
 
-      <Modal visible={adjusting !== null || enabling !== null} transparent animationType="slide" onRequestClose={() => { setAdjusting(null); setEnabling(null); }}>
+      <Modal visible={editing !== null} transparent animationType="slide" onRequestClose={() => setEditing(null)}>
         <View className="flex-1 justify-end bg-black/40">
-          <View className="gap-3 rounded-t-3xl bg-background p-5 pb-8">
-            <ThemedText type="subtitle">{adjusting ? t('retour.retenue.adjustTitle') : t('retour.retenue.enableTitle')}</ThemedText>
-            {adjusting ? <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder={t('retour.retenue.amount')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" /> : null}
-            <TextInput value={reason} onChangeText={setReason} placeholder={t('retour.retenue.reasonPlaceholder')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" />
-            <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.reason')}</ThemedText>
-            <Button label={t('retour.retenue.save')} disabled={!reasonOk} onPress={adjusting ? submitAdjust : submitEnable} />
-            <Button variant="secondary" label={t('common.cancel')} onPress={() => { setAdjusting(null); setEnabling(null); }} />
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: '88%' }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }}>
+            <View className="gap-3 rounded-t-3xl bg-background p-5 pb-8">
+              <ThemedText type="subtitle">{editing?.mode === 'adjust' ? t('retour.retenue.adjustTitle') : editing?.mode === 'remove' ? t('retour.retenue.removeTitle') : t('retour.retenue.enableTitle')}</ThemedText>
+              {editing ? <ThemedText type="small" themeColor="textSecondary">{lineTitle(editing.line)}</ThemedText> : null}
+              {editing?.mode === 'adjust' ? (
+                <>
+                  <TextInput value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder={t('retour.retenue.amount')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" />
+                  <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.maxAmount', { max: money(original) })}</ThemedText>
+                </>
+              ) : null}
+              {editing && editing.mode !== 'restore' ? (
+                <View className="gap-2">
+                  <ThemedText type="smallBold">{t('retour.retenue.reasonTitle')}</ThemedText>
+                  {ADJUST_REASONS.map((code) => (
+                    <Pressable key={code} onPress={() => setReasonCode(code)} accessibilityRole="radio" accessibilityState={{ selected: reasonCode === code }} className="flex-row items-center gap-3 rounded-2xl border border-border px-3 py-3" style={reasonCode === code ? { borderColor: Brand.orange } : undefined}>
+                      <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: reasonCode === code ? Brand.orange : Palette.border, backgroundColor: reasonCode === code ? Brand.orange : 'transparent' }} />
+                      <ThemedText type="small">{t(`retour.reasons.${code}`)}</ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+              <TextInput value={reasonText} onChangeText={setReasonText} placeholder={reasonCode === 'autre' || editing?.mode === 'restore' ? t('retour.retenue.reasonTextRequired') : t('retour.retenue.reasonTextOptional')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" />
+              <Button label={t('retour.retenue.save')} disabled={!editReady} loading={actions.line.isPending} onPress={submitEdit} />
+              <Button variant="secondary" label={t('common.cancel')} onPress={() => setEditing(null)} />
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal visible={proof !== null} transparent animationType="fade" onRequestClose={() => setProof(null)}>
+        <View className="flex-1 justify-center bg-black/70 p-5">
+          <View className="gap-3 rounded-3xl bg-background p-4">
+            <ThemedText type="subtitle">{proof?.title}</ThemedText>
+            {proof?.data === null ? <ActivityIndicator color={Palette.primary} /> : (
+              <>
+                {([['before', t('retour.retenue.proofBefore')], ['after', t('retour.retenue.proofAfter')]] as const).map(([key, label]) => {
+                  const shot = proof?.data?.[key] ?? null;
+                  return (
+                    <View key={key} className="gap-1">
+                      <ThemedText type="smallBold">{label}{shot ? ` · ${new Date(shot.at).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</ThemedText>
+                      {shot ? <Image source={{ uri: shot.url }} style={{ width: '100%', height: 190, borderRadius: 16 }} resizeMode="cover" accessibilityLabel={label} /> : <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.proofNone')}</ThemedText>}
+                    </View>
+                  );
+                })}
+              </>
+            )}
+            <Button variant="secondary" label={t('common.close')} onPress={() => setProof(null)} />
           </View>
         </View>
       </Modal>

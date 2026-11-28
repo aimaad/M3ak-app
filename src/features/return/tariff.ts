@@ -31,7 +31,7 @@ export const indexTariff = <T extends { zone: string; family: string; severity: 
 
 export type ReferenceCell = {
   zone: ZoneGroup; family: Family; severity: Severity; low: number; median: number; high: number;
-  source: 'devis_garages' | 'reparations_reelles'; samples: number; collectedOn: string; repair: string; scope: 'ville' | 'national'; stale: boolean; category: string;
+  source: 'devis_garages' | 'reparations_reelles' | 'recherche_web'; confidence: 'haute' | 'moyenne' | 'basse'; samples: number; collectedOn: string; repair: string; scope: 'ville' | 'national'; stale: boolean; category: string;
 };
 
 /** Écart (en %) entre le barème de l'agence et une référence : positif = le barème est AU-DESSUS. Null si la référence est nulle. */

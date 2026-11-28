@@ -33,7 +33,7 @@ import { DepartCard, DossierHeader, FiguresRow, PeriodCard } from '@/features/de
 import { departSteps, moneyVisibility } from '@/features/departure/flow';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
-import { returnSteps } from '@/features/return/flow';
+import { canValidateRetenue, returnSteps } from '@/features/return/flow';
 import { ReturnArea } from '@/features/return/return-area';
 import { useReturnRules } from '@/features/return/settings-hooks';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
@@ -84,9 +84,12 @@ export default function LocationDetailScreen() {
   const inspectionState = toInspectionState(departInspection);
   const contractSigned = !!contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut);
   const depart = departSteps({ check: departureCheck.data, inspection: inspectionState, contractSigned, inspectionSigned: inspectionState.kind === 'signed' });
-  const settlement = useSettlement(rental?.id, visibility.figures && (rental?.statut === 'en_cours' || rental?.statut === 'terminee')).data ?? null;
+  // La retenue est lisible par le propriétaire, le responsable et l'employé quand l'agence l'autorise (réglage activé par défaut).
+  const employeesCanValidate = policyQuery.data?.employeesCanValidateRetenue ?? true;
+  const retenueVisible = canValidateRetenue(role, employeesCanValidate);
+  const settlement = useSettlement(rental?.id, retenueVisible && (rental?.statut === 'en_cours' || rental?.statut === 'terminee')).data ?? null;
   const rules = useReturnRules(visibility.figures && rental?.statut === 'en_cours' ? rental.agencyId : undefined).data;
-  const retour = returnSteps({ role, inspection: toInspectionState(retourInspection), rentalClosed: rental?.statut === 'terminee', settlementDone: !!settlement?.validatedAt || (rental?.cautionMontant ?? 0) <= 0 });
+  const retour = returnSteps({ role, employeesCanValidate, inspection: toInspectionState(retourInspection), rentalClosed: rental?.statut === 'terminee', settlementDone: !!settlement?.validatedAt || (rental?.cautionMontant ?? 0) <= 0 });
   function startReturn() {
     if (!rental) return;
     const key = retour.currentKey ?? 'etat';

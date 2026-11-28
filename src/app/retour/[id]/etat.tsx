@@ -12,7 +12,7 @@ import { canSkipInspection, etatDone, type SkipReason } from '@/features/departu
 import { useDepartInspection, useRetourInspection, useSkipReturnInspection } from '@/features/departure/hooks';
 import { SkipSheet, SkippedDashboard } from '@/features/departure/skip-ui';
 import { useCustomer } from '@/features/customers/hooks';
-import { fuelDelta, kmDelta, showsAmounts } from '@/features/return/flow';
+import { canValidateRetenue, fuelDelta, kmDelta } from '@/features/return/flow';
 import { ReturnHeader } from '@/features/return/return-header';
 import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
@@ -38,7 +38,7 @@ export default function ReturnStateScreen() {
   const retour = retourQuery.data ?? null;
   const state = toInspectionState(retour);
   const done = etatDone(state);
-  const manager = showsAmounts(role);
+  const manager = canValidateRetenue(role, policy?.employeesCanValidateRetenue ?? true);
   const mandatory = (policy?.inspectionRetourMode ?? 'obligatoire') === 'obligatoire';
   const skippable = !!policy && canSkipInspection(policy.inspectionRetourMode, policy.allowSkipInspection, role);
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');

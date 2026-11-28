@@ -225,6 +225,8 @@ insert into risky (name, stmt, admin_only) values
   ('admin_set_ocr_key', $$select public.admin_set_ocr_key('aaaaaaaa-0000-0000-0000-000000000001', 'AQ.fake-key-0123456789abcdef', 'free')$$, true),
   ('admin_set_ocr_key_tier', $$select public.admin_set_ocr_key_tier('aaaaaaaa-0000-0000-0000-000000000001', 'paid')$$, true),
   ('admin_set_ocr_pricing', $$select public.admin_set_ocr_pricing(1, 1, 10)$$, true),
+  ('settlement_line_action', $$select public.settlement_line_action((select id from deposit_settlement_lines limit 1), 'remove', null, 'geste_commercial', null)$$, false),
+  ('set_employees_can_validate_retenue', $$select public.set_employees_can_validate_retenue('aaaaaaaa-0000-0000-0000-000000000001', true)$$, false),
   ('redeem_invite', $$select public.redeem_invite('CODE-INEXISTANT')$$, false);
 create temp table risky_out (name text, who text, verdict text, msg text);
 grant all on risky_out to authenticated, anon;
@@ -264,7 +266,7 @@ begin
     end loop;
   end loop;
 end $$;
-select pg_temp.ck('fonctions à arguments précis : les 30 sont vérifiées', (select count(distinct name) = 30 from risky_out), (select count(distinct name)::text from risky_out));
+select pg_temp.ck('fonctions à arguments précis : les 32 sont vérifiées', (select count(distinct name) = 32 from risky_out), (select count(distinct name)::text from risky_out));
 select pg_temp.ck('fonctions à arguments précis : le propriétaire de A n''est pas refusé pour une raison de droits (l''essai est valable)', (select count(*) = 0 from risky_out where verdict = 'REFUSÉ À TORT'), (select string_agg(name || ' : ' || msg, ' ; ') from risky_out where verdict = 'REFUSÉ À TORT'));
 select pg_temp.ck('fonctions à arguments précis : refusées à un utilisateur d''une autre agence', (select count(*) = 0 from risky_out where who = 'autre agence' and verdict = 'EXÉCUTÉ'), (select string_agg(name, ', ') from risky_out where who = 'autre agence' and verdict = 'EXÉCUTÉ'));
 select pg_temp.ck('fonctions à arguments précis : refusées à un utilisateur sans agence', (select count(*) = 0 from risky_out where who = 'sans agence' and verdict = 'EXÉCUTÉ'), (select string_agg(name, ', ') from risky_out where who = 'sans agence' and verdict = 'EXÉCUTÉ'));

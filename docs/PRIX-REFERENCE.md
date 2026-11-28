@@ -9,7 +9,7 @@ Il est géré **uniquement par BIBIP** : aucune agence ne peut le lire ni le mod
 Le modèle vide est `supabase/reference-prices/modele-prix-reference.csv` : **30 lignes** (15 lignes × 2 catégories : Économique et SUV), la ville est
 préremplie « Casablanca » (laissez-la vide pour un prix **national**). Il reste à remplir `prix_bas`, `prix_median`, `prix_haut`, `nb_devis` et `date`.
 
-Colonnes : `ville,categorie,zone,type,gravite,reparation,prix_bas,prix_median,prix_haut,nb_devis,date`
+Colonnes : `ville,categorie,zone,type,gravite,reparation,prix_bas,prix_median,prix_haut,nb_devis,date` et, **facultatives**, `source` (`devis_garages` par défaut, `reparations_reelles`, `recherche_web`) et `confiance` (`haute` par défaut, `moyenne`, `basse`).
 Exemple : `Casablanca,SUV,portiere,rayure,profonde,peinture_element,900,1100,1400,4,2026-12-05`
 
 | Cas | Zone | Type | Gravité | Réparation |
@@ -46,3 +46,10 @@ npm run import:reference-prices -- fichier.csv             # vérifie puis impor
 * La base refait exactement les mêmes contrôles : même avec un autre outil, un fichier faux ne passe pas.
 * Réimporter un cas déjà présent (même ville, catégorie, zone, type, gravité, réparation) remplace l'ancienne ligne.
 * Une référence de plus de 12 mois est marquée « à actualiser » chez les agences.
+
+## Estimations faites à partir de prix publics en ligne
+
+Un fichier peut porter `source = recherche_web` (estimation à partir de prix publics marocains en ligne) et une `confiance`.
+* Affichage chez l'agence : « Estimation BIBIP (prix publics en ligne, nov. 2026) » — jamais « devis de garages ».
+* `confiance = basse` : marquée « estimation à vérifier », et **jamais reprise** par « Partir du barème de référence BIBIP » (ni au démarrage d'une nouvelle agence) : la case garde le prix de l'agence, la référence reste affichée à côté.
+* `nb_devis` = nombre de prix publics consultés pour la ligne.

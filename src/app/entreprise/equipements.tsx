@@ -68,9 +68,13 @@ export default function EquipmentSettingsScreen() {
   const confirmAction = (title: string, body: string, confirm: string, run: () => Promise<unknown>) =>
     Alert.alert(title, body, [{ text: t('common.cancel'), style: 'cancel' }, { text: confirm, onPress: () => void run().catch(fail) }]);
   const showReference = (ref: ReferenceCell) => {
-    const source = ref.source === 'devis_garages' ? t('retour.tariff.sourceDevis', { count: ref.samples }) : t('retour.tariff.sourceReal', { count: ref.samples });
     const place = ref.scope === 'ville' ? t('retour.tariff.scopeCity') : t('retour.tariff.scopeNational');
-    const lines = [`${t('retour.tariff.refSource', { source, place, month: monthLabel(ref.collectedOn, language) })}`, `${t('retour.tariff.refRepair')} : ${t(`retour.tariff.repairs.${ref.repair}`)}`, `${t('retour.tariff.refMedian', { median: Math.round(ref.median).toLocaleString('fr-FR') })}`];
+    // Une estimation faite à partir de prix publics en ligne n'est JAMAIS présentée comme un devis de garages.
+    const first = ref.source === 'recherche_web'
+      ? t('retour.tariff.sourceWeb', { month: monthLabel(ref.collectedOn, language), place })
+      : t('retour.tariff.refSource', { source: ref.source === 'devis_garages' ? t('retour.tariff.sourceDevis', { count: ref.samples }) : t('retour.tariff.sourceReal', { count: ref.samples }), place, month: monthLabel(ref.collectedOn, language) });
+    const lines = [first, `${t('retour.tariff.refRepair')} : ${t(`retour.tariff.repairs.${ref.repair}`)}`, `${t('retour.tariff.refMedian', { median: Math.round(ref.median).toLocaleString('fr-FR') })}`];
+    if (ref.confidence === 'basse') lines.push(t('retour.tariff.lowHint'));
     if (ref.stale) lines.push(t('retour.tariff.staleHint'));
     Alert.alert(t('retour.tariff.refTitle'), lines.join('\n'));
   };
@@ -142,7 +146,7 @@ export default function EquipmentSettingsScreen() {
 
             <ThemedText type="subtitle" className="pt-4">{t('retour.tariff.title')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{t('retour.tariff.hint')}</ThemedText>
-            {(tariff.reference.data ?? []).length > 0 ? (
+            {(tariff.reference.data ?? []).some((cell) => cell.confidence !== 'basse') ? (
               <Button variant="secondary" icon="sparkles-outline" label={t('retour.tariff.fromReference')} onPress={() => confirmAction(t('retour.tariff.fromReferenceTitle'), t('retour.tariff.fromReferenceBody'), t('retour.tariff.fromReferenceConfirm'), () => tariff.applyReference.mutateAsync())} />
             ) : <ThemedText type="small" themeColor="textSecondary">{t('retour.tariff.noReference')}</ThemedText>}
             {tariff.hasPrevious.data ? <Button variant="link" label={t('retour.tariff.restore')} onPress={() => confirmAction(t('retour.tariff.restoreTitle'), t('retour.tariff.restoreBody'), t('retour.tariff.restoreConfirm'), () => tariff.restore.mutateAsync())} /> : null}
@@ -165,6 +169,7 @@ export default function EquipmentSettingsScreen() {
                       {ref ? (
                         <Pressable onPress={() => showReference(ref)} accessibilityRole="button" accessibilityLabel={t('retour.tariff.refTitle')} style={{ paddingVertical: 4 }}>
                           <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 10, textAlign: 'right' }}>{t('retour.tariff.refRange', { low: Math.round(ref.low).toLocaleString('fr-FR'), high: Math.round(ref.high).toLocaleString('fr-FR') })}</ThemedText>
+                          {ref.confidence === 'basse' ? <ThemedText type="small" style={{ fontSize: 10, textAlign: 'right', color: Palette.warning }}>{t('retour.tariff.low')}</ThemedText> : null}
                           {ref.stale ? <ThemedText type="small" style={{ fontSize: 10, textAlign: 'right', color: Palette.warning }}>{t('retour.tariff.stale')}</ThemedText> : null}
                         </Pressable>
                       ) : null}

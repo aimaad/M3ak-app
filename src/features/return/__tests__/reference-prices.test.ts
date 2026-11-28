@@ -1,4 +1,4 @@
-import { isReplacementRepair, parseCsv, REFERENCE_CASES, REFERENCE_HEADER, templateCsv, toServerRows, validateReferenceCsv } from '../../../../supabase/functions/_shared/reference-prices';
+import { parseCsv, REFERENCE_CASES, REFERENCE_HEADER, templateCsv, toServerRows, validateReferenceCsv } from '../../../../supabase/functions/_shared/reference-prices';
 
 const HEADER = REFERENCE_HEADER.join(',');
 const GOOD = 'Casablanca,SUV,portiere,rayure,profonde,peinture_element,900,1100,1400,4,2026-12-05';
@@ -8,7 +8,7 @@ describe('fichier de prix de référence', () => {
   it('accepte l\'exemple de la mission et normalise le vocabulaire', () => {
     const result = validateReferenceCsv(`${HEADER}\n${GOOD}\n`, TODAY);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.rows[0]).toEqual({ city: 'Casablanca', category: 'suv', zone: 'portiere', type: 'rayure', severity: 'grave', repair: 'peinture_element', low: 900, median: 1100, high: 1400, samples: 4, date: '2026-12-05' });
+    if (result.ok) expect(result.rows[0]).toEqual({ city: 'Casablanca', category: 'suv', zone: 'portiere', type: 'rayure', severity: 'grave', repair: 'peinture_element', low: 900, median: 1100, high: 1400, samples: 4, date: '2026-12-05', source: 'devis_garages', confidence: 'haute' });
   });
 
   it('accepte « Économique », une ville vide (prix national) et le point-virgule', () => {
@@ -56,10 +56,29 @@ describe('fichier de prix de référence', () => {
     if (result.ok) expect(toServerRows(result.rows)[0]).toMatchObject({ ville: 'Casablanca', categorie: 'suv', gravite: 'grave', prix_median: 1100, nb_devis: 4 });
   });
 
-  it('remplacement de pièce = dommage important', () => {
-    expect(isReplacementRepair('remplacement_piece')).toBe(true);
-    expect(isReplacementRepair('remplacement_coque')).toBe(true);
-    expect(isReplacementRepair('peinture_element')).toBe(false);
+});
+
+describe('colonnes facultatives « source » et « confiance »', () => {
+  const HEADER_PLUS = `${HEADER},source,confiance`;
+  it('acceptées, enregistrées ; par défaut devis_garages et haute', () => {
+    const result = validateReferenceCsv(`${HEADER_PLUS}\n${GOOD},recherche_web,basse\nCasablanca,SUV,capot,bosse,moyenne,debosselage_peinture,1100,1300,1700,3,2026-11-05,,\n`, TODAY);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.rows[0]).toMatchObject({ source: 'recherche_web', confidence: 'basse' });
+      expect(result.rows[1]).toMatchObject({ source: 'devis_garages', confidence: 'haute' });
+      expect(toServerRows(result.rows)[0]).toMatchObject({ source: 'recherche_web', confiance: 'basse' });
+    }
+  });
+  it('le fichier à 11 colonnes reste accepté', () => {
+    expect(validateReferenceCsv(`${HEADER}\n${GOOD}\n`, TODAY).ok).toBe(true);
+  });
+  it('une valeur inconnue refuse le fichier entier, avec le numéro de ligne', () => {
+    const result = validateReferenceCsv(`${HEADER_PLUS}\n${GOOD},internet,haute\n${GOOD.replace('SUV', 'Luxe')},recherche_web,peut-etre\n`, TODAY);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join('\n')).toMatch(/ligne 2 : source inconnue « internet ».*[\s\S]*ligne 3 : confiance inconnue « peut-etre »/);
+  });
+  it('un en-tête de colonnes supplémentaires erroné est refusé', () => {
+    expect(validateReferenceCsv(`${HEADER},confiance,source\n${GOOD},haute,devis_garages\n`, TODAY).ok).toBe(false);
   });
 });
 
