@@ -24,7 +24,8 @@ import { useLanguage } from '@/i18n/use-language';
  */
 function goHome() {
   if (router.canDismiss()) router.dismissAll();
-  router.replace('/accueil');
+  // Laisser la pile se vider avant de changer d'onglet : enchaîner les deux dans le même instant pouvait laisser l'écran figé.
+  setTimeout(() => router.replace('/accueil'), 50);
 }
 
 /** Réservation créée : le résumé, les étapes qui restent (dans l'ordre réel du parcours guidé), et la confirmation au client. */

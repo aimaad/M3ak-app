@@ -116,7 +116,12 @@ export default function LocationDetailScreen() {
       {
         text: t('locations.cancelAction'),
         style: 'destructive',
-        onPress: () => cancelRental.mutate(rental.id),
+        onPress: () =>
+          cancelRental.mutate(rental.id, {
+            // Une fois annulée, la réservation n'a plus rien à faire sur cet écran : retour à la liste (jamais une page figée).
+            onSuccess: () => (router.canGoBack() ? router.back() : router.replace('/locations')),
+            onError: () => Alert.alert(t('common.appName'), t('locations.booking.success.cancelFailed')),
+          }),
       },
     ]);
   }
