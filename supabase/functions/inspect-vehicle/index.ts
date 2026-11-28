@@ -10,6 +10,7 @@ import {
   ANGLE_OF_INTERIOR, costUsd, effectiveFace, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
   photoLabel, platesMatch, PROMPT_VERSION, sanitizeInspection, type Face, type KnownDamage, WHEELS,
 } from '../_shared/inspection-v2.ts';
+import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, EVIDENCE_BUCKET, isUuid, json, LEGACY_BUCKET, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 import type { PinnedPart } from '../_shared/gemini-pinned.ts';
 
@@ -40,6 +41,7 @@ Deno.serve(async (request) => {
   if (!row) return json({ ok: false, error: 'not_found' }, 404);
   if (row.version !== 2 || row.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
 
+  if (!(await agencyActive(admin, row.agency_id as string))) return json({ ok: false, error: 'access_expired' });
   const settings = await agencyGeminiKey(admin, row.agency_id as string);
   if ('error' in settings) return json({ ok: false, error: settings.error });
 

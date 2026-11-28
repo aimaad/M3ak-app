@@ -11,6 +11,8 @@
 // (enregistre les sous-titres de la conversation dans l'historique du chat, sans audio).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+
+import { resolveAgency } from '../_shared/membership.ts';
 import { GoogleGenAI, Modality } from 'npm:@google/genai@3.0.0';
 
 import {
@@ -31,7 +33,7 @@ import {
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-agency-id',
 };
 const TOKEN_OPEN_SECONDS = 60; // le jeton doit servir à ouvrir la session dans la minute
 const GRACE_SECONDS = 10;
@@ -95,8 +97,9 @@ Deno.serve(async (request: Request) => {
   if (userError || !userData.user) return json({ ok: false, error: 'not_authenticated' }, 401);
   const userId = userData.user.id;
 
-  const { data: membership } = await supabase.from('agency_members').select('agency_id, role').eq('user_id', userId).limit(1).maybeSingle();
-  if (!membership) return json({ ok: false, error: 'not_authenticated' }, 401);
+  const resolved = await resolveAgency(request, supabase, admin, userId);
+  if ('error' in resolved) return json({ ok: false, error: resolved.error }, resolved.status);
+  const membership = { agency_id: resolved.agencyId, role: resolved.role };
   const agencyId: string = membership.agency_id;
   const role: Role = membership.role === 'owner' || membership.role === 'manager' ? (membership.role as Role) : 'employee';
   const limits = liveLimitsFrom((name) => Deno.env.get(name));

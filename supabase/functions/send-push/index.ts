@@ -8,6 +8,7 @@
 // Secrets à définir : PUSH_WEBHOOK_SECRET (SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis par Supabase).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { timingSafeEqualStrings } from '../_shared/membership-pick.ts';
 import { renderPush, type Locale } from './texts.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -31,7 +32,7 @@ type NotificationRecord = {
 
 Deno.serve(async (request) => {
   const secret = Deno.env.get('PUSH_WEBHOOK_SECRET');
-  if (!secret || request.headers.get('x-webhook-secret') !== secret) return json({ error: 'unauthorized' }, 401);
+  if (!secret || !timingSafeEqualStrings(request.headers.get('x-webhook-secret'), secret)) return json({ error: 'unauthorized' }, 401);
 
   let payload: { record?: NotificationRecord };
   try {

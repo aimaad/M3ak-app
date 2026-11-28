@@ -51,6 +51,8 @@ function failureOf(body: Body): LiveError {
       return new LiveError('not_configured');
     case 'chat_disabled':
       return new LiveError('disabled');
+    case 'access_expired':
+      return new LiveError('access_expired');
     default:
       return new LiveError('unavailable');
   }

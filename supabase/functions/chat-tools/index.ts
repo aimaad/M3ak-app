@@ -8,11 +8,13 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
+import { resolveAgency } from '../_shared/membership.ts';
+
 import { buildCards, LIVE_TOOLS, resultForRole, toRpcCall, type Role } from '../chat-m3ak/logic.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-agency-id',
 };
 const MAX_RESULT_ROWS = 25;
 
@@ -54,8 +56,9 @@ Deno.serve(async (request: Request) => {
   if (userError || !userData.user) return json({ ok: false, error: 'not_authenticated' }, 401);
   const userId = userData.user.id;
 
-  const { data: membership } = await supabase.from('agency_members').select('agency_id, role').eq('user_id', userId).limit(1).maybeSingle();
-  if (!membership) return json({ ok: false, error: 'not_authenticated' }, 401);
+  const resolved = await resolveAgency(request, supabase, admin, userId);
+  if ('error' in resolved) return json({ ok: false, error: resolved.error }, resolved.status);
+  const membership = { agency_id: resolved.agencyId, role: resolved.role };
   // Rôle inconnu = le plus restrictif : jamais de montants pour un non-propriétaire.
   const role: Role = membership.role === 'owner' || membership.role === 'manager' ? (membership.role as Role) : 'employee';
 

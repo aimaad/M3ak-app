@@ -1,7 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { uploadFile, uploadFileWithProgress, type UploadProgress } from '@/features/storage/api';
-import { getCurrentUserId, getSupabase } from '@/lib/supabase';
+import { getCurrentUserId, getSupabase, setCurrentAgencyId } from '@/lib/supabase';
 
 import { parseAgencyAccess, type AgencyAccess } from './access';
 import { logoContentType } from './logo-validation';
@@ -77,6 +77,7 @@ export async function getMyAgencyMembership(): Promise<AgencyMembership | null> 
 
   if (error) throw error;
   if (!data) return null;
+  setCurrentAgencyId(data.agency_id);
 
   const agency = Array.isArray(data.agency) ? data.agency[0] : data.agency;
 

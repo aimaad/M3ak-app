@@ -14,6 +14,7 @@ import {
  * clé n'est pas configurée ou que le propriétaire n'a pas activé la fonction ; aucune clé n'est jamais dans l'app.
  */
 export type InsightsErrorCode =
+  | 'access_expired'
   | 'insights_disabled'
   | 'ocr_not_configured'
   | 'ocr_busy'
@@ -30,6 +31,7 @@ export class InsightsError extends Error {
 }
 
 const KNOWN: InsightsErrorCode[] = [
+  'access_expired',
   'insights_disabled',
   'ocr_not_configured',
   'ocr_busy',
@@ -81,6 +83,8 @@ export async function fetchInsights(
 export function insightsErrorMessageKey(error: unknown): string {
   const code = error instanceof InsightsError ? error.code : 'unavailable';
   switch (code) {
+    case 'access_expired':
+      return 'common.accessExpired';
     case 'ocr_busy':
       return 'accueil.ai.errors.busy';
     case 'ocr_timeout':

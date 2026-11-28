@@ -10,7 +10,7 @@ import { getSupabase } from '@/lib/supabase';
  */
 export type CloudDocumentType = 'permis' | 'carte_grise' | 'assurance' | 'visite_technique';
 
-export type CloudErrorCode = 'ocr_disabled' | 'ocr_not_configured' | 'ocr_failed' | 'ocr_timeout' | 'ocr_busy' | 'unavailable';
+export type CloudErrorCode = 'access_expired' | 'ocr_disabled' | 'ocr_not_configured' | 'ocr_failed' | 'ocr_timeout' | 'ocr_busy' | 'unavailable';
 
 export type CloudScanResult = { ok: true; fields: unknown } | { ok: false; error: CloudErrorCode; detail?: string };
 
@@ -23,7 +23,7 @@ function guessMimeType(uri: string): string {
 }
 
 function asCode(raw: unknown): CloudErrorCode {
-  return raw === 'ocr_disabled' || raw === 'ocr_not_configured' || raw === 'ocr_timeout' || raw === 'ocr_busy' ? raw : 'ocr_failed';
+  return raw === 'access_expired' || raw === 'ocr_disabled' || raw === 'ocr_not_configured' || raw === 'ocr_timeout' || raw === 'ocr_busy' ? raw : 'ocr_failed';
 }
 
 /** Un serveur qui ne connaît pas encore l'envoi de deux photos répond « image invalide » : on le reconnaît pour lire les faces une par une. */

@@ -1,5 +1,6 @@
 {
   "common": {
+    "accessExpired": "L'abonnement de l'agence n'est pas actif : cette fonction est suspendue. Contactez M3ak pour le renouveler.",
     "close": "Fermer",
     "zoomHint": "Touchez pour agrandir",
     "zoomIn": "Agrandir",

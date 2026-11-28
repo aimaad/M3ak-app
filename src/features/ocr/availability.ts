@@ -25,6 +25,8 @@ export function inactiveMessageKey(availability: OcrAvailability): string {
 /** Clé de traduction du message d'erreur d'une lecture (`nothing_read` = l'analyse n'a rien pu lire). */
 export function scanErrorMessageKey(code: string | null): string {
   switch (code) {
+    case 'access_expired':
+      return 'common.accessExpired';
     case 'ocr_disabled':
     case 'ocr_not_configured':
       return 'ocr.errors.inactive';

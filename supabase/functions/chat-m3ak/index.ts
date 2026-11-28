@@ -11,6 +11,8 @@
 // Aucune clé globale, aucun autre fournisseur ; la clé n'est jamais renvoyée ni journalisée.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+
+import { resolveAgency } from '../_shared/membership.ts';
 import { encode as base64Encode } from 'https://deno.land/std@0.168.0/encoding/base64.ts';
 
 import { callGeminiJson, callGeminiSpeech, ProviderHttpError, StageTimeoutError, type Usage } from '../_shared/gemini.ts';
@@ -41,7 +43,7 @@ import {
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-agency-id',
 };
 const MAX_BODY_CHARS = 4_000;
 const MAX_QUESTION_CHARS = 600;
@@ -131,8 +133,9 @@ Deno.serve(async (request: Request) => {
     if (userError || !userData.user) return json({ ok: false, error: 'not_authenticated' }, 401);
     userId = userData.user.id;
 
-    const { data: membership } = await withTimeout('membership', supabase.from('agency_members').select('agency_id, role').eq('user_id', userId).limit(1).maybeSingle());
-    if (!membership) return json({ ok: false, error: 'not_authenticated' }, 401);
+    const resolved = await withTimeout('membership', resolveAgency(request, supabase, admin, userId));
+    if ('error' in resolved) return json({ ok: false, error: resolved.error }, resolved.status);
+    const membership = { agency_id: resolved.agencyId, role: resolved.role };
     agencyId = membership.agency_id;
     // Rôle inconnu = le plus restrictif : jamais de montants pour un non-propriétaire.
     role = membership.role === 'owner' || membership.role === 'manager' ? (membership.role as Role) : 'employee';

@@ -36,19 +36,21 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   const [showError, setShowError] = useState(false);
   const [analysing, setAnalysing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   async function analyse(manual: boolean) {
     const kmValue = Number(km);
     if (!km || Number.isNaN(kmValue)) { setShowError(true); return; }
     setAnalysing(true);
     setFailed(false);
+    setExpired(false);
     try {
       await syncNow();
       await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
-        if (!outcome.ok) { setFailed(true); setAnalysing(false); return; }
+        if (!outcome.ok) { setFailed(true); setExpired(outcome.error === 'access_expired'); setAnalysing(false); return; }
       }
       router.replace({ pathname: '/inspection/carte', params: { inspectionId, type, ...(returnTo ? { returnTo } : {}) } });
     } catch {
@@ -109,7 +111,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
           onChange={setSmoke}
         />
         <ThemedText type="small">{t('inspectionInterior.smokeNote')}</ThemedText>
-        {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionInterior.analyseFailed')}</ThemedText> : null}
+        {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : t('inspectionInterior.analyseFailed')}</ThemedText> : null}
         {pending > 0 ? <ThemedText type="small">{t('inspectionTour.pending', { count: pending })} · {t('inspectionTour.waitUpload')}</ThemedText> : null}
         {blocked > 0 ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionTour.blocked', { count: blocked })}</ThemedText> : null}
         <Button label={t('inspectionInterior.analyse')} loading={analysing} loadingLabel={t('inspectionInterior.analysing')} disabled={pending > 0} onPress={() => void analyse(false)} />

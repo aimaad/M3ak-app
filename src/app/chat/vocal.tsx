@@ -42,6 +42,8 @@ function failureKey(failure: LiveFailure, limitReason: string | null): string {
       return 'chat.live.errors.closed';
     case 'live_limit':
       return limitReason === 'agency_daily' ? 'chat.live.errors.limitAgency' : 'chat.live.errors.limitUser';
+    case 'access_expired':
+      return 'common.accessExpired';
     case 'not_configured':
     case 'disabled':
       return 'chat.errors.inactive';

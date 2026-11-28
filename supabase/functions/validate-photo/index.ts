@@ -8,6 +8,7 @@
 
 import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import { judgePhoto, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
+import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, isUuid, json, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 
 const DEFAULT_VALIDATE_MODEL = 'gemini-2.5-flash-lite';
@@ -31,6 +32,7 @@ Deno.serve(async (request) => {
   const { data: inspection } = await admin.from('inspections').select('version, etat').eq('id', photo.inspection_id).maybeSingle();
   if (!inspection || inspection.version !== 2 || inspection.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
 
+  if (!(await agencyActive(admin, photo.agency_id as string))) return json({ ok: false, error: 'access_expired' });
   const settings = await agencyGeminiKey(admin, photo.agency_id as string);
   if ('error' in settings) return json({ ok: false, error: 'ai_unavailable', detail: settings.error });
 

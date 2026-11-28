@@ -8,6 +8,8 @@
 // L'IA propose, l'employé décide : tous les dommages créés ici ont le statut « proposé ».
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+
+import { agencyActive } from '../_shared/membership.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 
 import { callGeminiJson, ProviderHttpError, StageTimeoutError, type GeminiPart } from '../_shared/gemini.ts';
@@ -225,6 +227,7 @@ Deno.serve(async (request) => {
     );
     if (!membership) return json({ ok: false, error: 'not_authenticated' }, 401);
 
+    if (!(await agencyActive(admin, inspection.agency_id))) return json({ ok: false, error: 'access_expired' });
     const { data: settings } = await withTimeout(
       'settings',
       admin.from('agency_ocr_settings').select('inspection_enabled, gemini_api_key').eq('agency_id', inspection.agency_id).maybeSingle()

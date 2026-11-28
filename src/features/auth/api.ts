@@ -1,5 +1,5 @@
 import { clearDeviceScanCache } from '@/features/ocr/cached-scan';
-import { getSupabase } from '@/lib/supabase';
+import { getSupabase, setCurrentAgencyId } from '@/lib/supabase';
 
 import type { PersonName } from './names';
 
@@ -25,6 +25,7 @@ export async function signUpWithEmail(
 
 export async function signOut(): Promise<void> {
   await clearDeviceScanCache(); // aucune lecture de document ne reste sur l'appareil après la déconnexion
+  setCurrentAgencyId(null);
   const { error } = await getSupabase().auth.signOut();
   if (error) throw error;
 }

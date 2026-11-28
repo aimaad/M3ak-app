@@ -111,3 +111,44 @@ limit 1000;
 * `security-audit` : chaque fonction appelable, depuis une autre agence, un compte sans agence et un anonyme.
 * `table-access` : chaque table (lecture, ajout, modification, suppression), l'usurpation d'agence, l'employé sur les tables réservées.
 * `storage-access` : chaque bucket (lecture, ajout, remplacement, suppression), les fichiers scellés, les chemins lus par le serveur.
+
+## 6. Lignes créées avec une agence différente de celle de leur parent (avant la migration 0104)
+
+Avant 0104, la règle d'ajout de plusieurs tables ne vérifiait que le parent (voiture, location, inspection…), pas l'agence écrite dans la ligne. Cette requête compte, pour CHAQUE clé étrangère
+entre deux tables d'agence (inspections, entretiens, paiements, contrats, cautions, photos, dommages, échéances… et toutes les autres), les lignes dont l'agence n'est pas celle du parent.
+**À lancer AVANT d'appliquer 0104** (après, les nouvelles lignes sont bloquées ; les anciennes restent, elles, visibles ici) :
+
+```sql
+with fks as (
+  select (select relname from pg_class where oid = c.conrelid) as child, a.attname as fk_col,
+         (select relname from pg_class where oid = c.confrelid) as parent, pa.attname as parent_col
+  from pg_constraint c
+  join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+  join pg_attribute pa on pa.attrelid = c.confrelid and pa.attnum = c.confkey[1]
+  where c.contype = 'f' and array_length(c.conkey, 1) = 1 and a.attname <> 'agency_id'
+    and (select relnamespace::regnamespace::text from pg_class where oid = c.conrelid) = 'public'
+    and (select relnamespace::regnamespace::text from pg_class where oid = c.confrelid) = 'public'
+    and exists (select 1 from pg_attribute x where x.attrelid = c.conrelid and x.attname = 'agency_id' and not x.attisdropped)
+    and exists (select 1 from pg_attribute x where x.attrelid = c.confrelid and x.attname = 'agency_id' and not x.attisdropped)
+)
+select child as table_enfant, fk_col as colonne, parent as table_parent,
+       (xpath('/row/n/text()', query_to_xml(format(
+         'select count(*) as n from public.%I t join public.%I p on p.%I = t.%I where t.agency_id is distinct from p.agency_id',
+         child, parent, parent_col, fk_col), false, true, '')))[1]::text::int as lignes_incoherentes
+from fks
+order by lignes_incoherentes desc, child;
+```
+`lignes_incoherentes = 0` partout : rien à craindre. Sinon, voici le détail d'une table (remplacez `inspections` / `vehicle_id` / `vehicles`) : la ligne, l'agence qu'elle porte,
+l'agence de son parent, et la date :
+
+```sql
+select t.id, t.created_at, ta.nom as agence_de_la_ligne, pa.nom as agence_du_parent
+from public.inspections t
+join public.vehicles p on p.id = t.vehicle_id
+join public.agencies ta on ta.id = t.agency_id
+join public.agencies pa on pa.id = p.agency_id
+where t.agency_id is distinct from p.agency_id
+order by t.created_at desc;
+```
+Une ligne portant l'agence A mais rattachée à une voiture, une location ou une inspection de l'agence B est une ligne injectée (ou une erreur de données ancienne) : ne la supprimez pas
+avant de l'avoir regardée, puis recoupez avec `docs/SECURITE-TRACES.md` § 1 et 2 pour retrouver l'auteur.

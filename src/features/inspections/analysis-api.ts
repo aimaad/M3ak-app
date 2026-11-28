@@ -3,6 +3,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/supabase';
 
 export type AnalysisErrorCode =
+  | 'access_expired'
   | 'ocr_disabled'
   | 'ocr_not_configured'
   | 'ocr_busy'
@@ -19,7 +20,7 @@ export class AnalysisError extends Error {
 
 export type AnalysisOutcome = { damages: number; failedZones: string[]; compared: boolean };
 
-const KNOWN: AnalysisErrorCode[] = ['ocr_disabled', 'ocr_not_configured', 'ocr_busy', 'ocr_timeout', 'no_photos', 'analysis_failed'];
+const KNOWN: AnalysisErrorCode[] = ['access_expired', 'ocr_disabled', 'ocr_not_configured', 'ocr_busy', 'ocr_timeout', 'no_photos', 'analysis_failed'];
 const asCode = (raw: unknown): AnalysisErrorCode => (KNOWN.includes(raw as AnalysisErrorCode) ? (raw as AnalysisErrorCode) : 'analysis_failed');
 /** Plus long que la lecture d'un document : plusieurs groupes de photos sont analysés en parallèle. */
 const TIMEOUT_MS = 150_000;
@@ -59,6 +60,8 @@ export async function analyzeInspection(inspectionId: string): Promise<AnalysisO
 export function analysisErrorMessageKey(error: unknown): string {
   const code = error instanceof AnalysisError ? error.code : 'unavailable';
   switch (code) {
+    case 'access_expired':
+      return 'common.accessExpired';
     case 'ocr_disabled':
     case 'ocr_not_configured':
       return 'inspection.analysis.errors.inactive';

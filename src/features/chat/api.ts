@@ -1,10 +1,10 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { getSupabase } from '@/lib/supabase';
+import { agencyHeaders, getSupabase } from '@/lib/supabase';
 
 import type { ChatAnswer, ChatCard, ChatCardItem, ChatConversation, ChatMessage, ChatSource } from './types';
 
-export type ChatErrorCode = 'voice_unintelligible' | 'voice_too_long' | 'voice_failed' | 'chat_disabled' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
+export type ChatErrorCode = 'voice_unintelligible' | 'voice_too_long' | 'voice_failed' | 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
 
 export class ChatError extends Error {
   constructor(public code: ChatErrorCode) {
@@ -12,7 +12,7 @@ export class ChatError extends Error {
   }
 }
 
-const KNOWN: ChatErrorCode[] = ['voice_unintelligible', 'voice_too_long', 'voice_failed', 'chat_disabled', 'ocr_not_configured', 'ocr_busy', 'ocr_quota', 'ocr_timeout', 'chat_limit', 'chat_no_answer'];
+const KNOWN: ChatErrorCode[] = ['voice_unintelligible', 'voice_too_long', 'voice_failed', 'chat_disabled', 'access_expired', 'ocr_not_configured', 'ocr_busy', 'ocr_quota', 'ocr_timeout', 'chat_limit', 'chat_no_answer'];
 const asCode = (raw: unknown): ChatErrorCode => (KNOWN.includes(raw as ChatErrorCode) ? (raw as ChatErrorCode) : 'ocr_failed');
 const TIMEOUT_MS = 115_000;
 
@@ -96,7 +96,7 @@ async function askChatStream(payload: Omit<ChatInput, 'onText'>, onText: (text: 
     const { fetch: streamingFetch } = await import('expo/fetch');
     response = (await streamingFetch(`${url}/functions/v1/chat-m3ak`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: anonKey },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, apikey: anonKey, ...agencyHeaders() },
       body: JSON.stringify({ ...payload, stream: true }),
       signal: controller.signal,
     })) as unknown as Response;
@@ -230,6 +230,8 @@ export function chatErrorMessageKey(error: unknown): string {
       return 'chat.errors.voiceTooLong';
     case 'voice_failed':
       return 'chat.errors.voiceFailed';
+    case 'access_expired':
+      return 'common.accessExpired';
     case 'chat_disabled':
     case 'ocr_not_configured':
       return 'chat.errors.inactive';

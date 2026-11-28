@@ -14,11 +14,13 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
+import { resolveAgency } from '../_shared/membership.ts';
+
 import { callGeminiJson, ProviderHttpError, StageTimeoutError, type Usage } from '../_shared/gemini.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-agency-id',
 };
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png']);
@@ -342,11 +344,9 @@ Deno.serve(async (request: Request) => {
     const { data: userData, error: userError } = await withTimeout('auth', supabase.auth.getUser());
     if (userError || !userData.user) return json({ ok: false, error: 'not_authenticated' }, 401);
 
-    const { data: membership } = await withTimeout(
-      'membership',
-      supabase.from('agency_members').select('agency_id').eq('user_id', userData.user.id).limit(1).maybeSingle()
-    );
-    if (!membership) return json({ ok: false, error: 'not_authenticated' }, 401);
+    const resolved = await withTimeout('membership', resolveAgency(request, supabase, admin, userData.user.id));
+    if ('error' in resolved) return json({ ok: false, error: resolved.error }, resolved.status);
+    const membership = { agency_id: resolved.agencyId };
 
     // La clé de l'entreprise n'est lisible qu'avec le rôle service (la table n'a aucune policy).
     const { data: settings } = await withTimeout(
