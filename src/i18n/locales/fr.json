@@ -2996,6 +2996,10 @@
         "title": "Client en retard au départ",
         "body": "{{customer}} n'est pas venu chercher {{vehicle}} ({{plate}}). Tél : {{phone}}"
       },
+      "settlement_pending": {
+        "title": "Retenue à valider",
+        "body": "{vehicle} ({plate}) est de retour de chez {customer}. Constat envoyé : validez la retenue sur la caution."
+      },
       "noncompliant_handover": {
         "title": "Véhicule à régulariser remis",
         "body": "{{vehicle}} ({{plate}}) a été remis à {{customer}}. À régulariser — expiré : {{issues}}."

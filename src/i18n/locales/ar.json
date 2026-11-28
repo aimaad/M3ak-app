@@ -3140,6 +3140,10 @@
         "title": "الزبون متأخر عن الاستلام",
         "body": "لم يأت {{customer}} لأخذ {{vehicle}} ({{plate}}). الهاتف: {{phone}}"
       },
+      "settlement_pending": {
+        "title": "خصم للتأكيد",
+        "body": "عادت {vehicle} ({plate}) من عند {customer}. تم إرسال المعاينة: أكّد الخصم من الضمان."
+      },
       "noncompliant_handover": {
         "title": "تسليم سيارة غير مطابقة",
         "body": "تم تسليم {{vehicle}} ({{plate}}) إلى {{customer}}: يجب تسوية الوضعية — منتهي الصلاحية: {{issues}}."
