@@ -6,7 +6,7 @@ import type { InspectionState, SkipReason } from './flow';
 export type DepartInspection = {
   id: string;
   version: number;
-  type: 'depart' | 'reference';
+  type: 'depart' | 'reference' | 'retour';
   etat: 'brouillon' | 'analysee' | 'signee' | null;
   statut: string;
   skipped: boolean;
@@ -24,13 +24,17 @@ export type DepartInspection = {
 };
 
 /** L'inspection de départ (ou de référence) de la location, quelle que soit sa version ; null s'il n'y en a pas encore. */
-export async function loadDepartInspection(rentalId: string): Promise<DepartInspection | null> {
+export const loadDepartInspection = (rentalId: string) => loadInspectionOfRental(rentalId, ['depart', 'reference']);
+/** L'inspection de retour de la location ; null s'il n'y en a pas encore. */
+export const loadRetourInspection = (rentalId: string) => loadInspectionOfRental(rentalId, ['retour']);
+
+async function loadInspectionOfRental(rentalId: string, types: string[]): Promise<DepartInspection | null> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('inspections')
     .select('id, version, type, etat, statut, skipped, skip_reason_code, skip_reason_text, skipped_by, skipped_at, kilometrage, fuel_eighths, equipment, cleanliness_interior, cleanliness_exterior, smoke_odor')
     .eq('rental_id', rentalId)
-    .in('type', ['depart', 'reference'])
+    .in('type', types)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -48,7 +52,7 @@ export async function loadDepartInspection(rentalId: string): Promise<DepartInsp
     skippedByName = (member as { nom_complet: string | null } | null)?.nom_complet ?? null;
   }
   return {
-    id: r.id as string, version: r.version as number, type: r.type as 'depart' | 'reference', etat: (r.etat as DepartInspection['etat']) ?? null, statut: r.statut as string,
+    id: r.id as string, version: r.version as number, type: r.type as DepartInspection['type'], etat: (r.etat as DepartInspection['etat']) ?? null, statut: r.statut as string,
     skipped: r.skipped === true, skipReasonCode: (r.skip_reason_code as SkipReason | null) ?? null, skipReasonText: (r.skip_reason_text as string | null) ?? null,
     skippedByName, skippedAt: (r.skipped_at as string | null) ?? null, kilometrage: (r.kilometrage as number | null) ?? null, fuelEighths: (r.fuel_eighths as number | null) ?? null, hasDashboardPhoto,
     equipment: (r.equipment as Record<string, string> | null) ?? null, cleanlinessInterior: (r.cleanliness_interior as string | null) ?? null,
@@ -76,8 +80,8 @@ export async function vehicleInspectionStats(vehicleId: string): Promise<{ inspe
   return { inspectionCount: insp.count ?? 0, damageCount: dmg.count ?? 0 };
 }
 
-export async function skipInspection(rentalId: string, reason: SkipReason, text: string): Promise<string> {
-  const { data, error } = await getSupabase().rpc('skip_inspection', { p_rental_id: rentalId, p_type: 'depart', p_reason_code: reason, p_reason_text: text.trim() || null });
+export async function skipInspection(rentalId: string, reason: SkipReason, text: string, type: 'depart' | 'retour' = 'depart'): Promise<string> {
+  const { data, error } = await getSupabase().rpc('skip_inspection', { p_rental_id: rentalId, p_type: type, p_reason_code: reason, p_reason_text: text.trim() || null });
   if (error) throw error;
   return data as string;
 }

@@ -4878,5 +4878,123 @@
       "newLinkDone": "Lien prêt, valable 7 jours",
       "linkError": "Impossible de créer le lien."
     }
+  },
+  "retour": {
+    "title": "Retour",
+    "steps": {
+      "etat": "État",
+      "retenue": "Retenue",
+      "cloture": "Clôture"
+    },
+    "etat": {
+      "title": "État au retour",
+      "intro": "Refaites le tour de la voiture et l'intérieur : BIBIP les compare à l'inspection de départ de cette location.",
+      "start": "Commencer l'inspection de retour",
+      "resume": "Reprendre l'inspection de retour",
+      "validated": "État validé",
+      "validatedNote": "Le constat est fait.",
+      "mandatory": "L'inspection de retour est obligatoire pour cette agence.",
+      "skipLink": "Passer l'inspection",
+      "sentToManager": "Constat envoyé au responsable",
+      "sentToManagerNote": "Le responsable calcule la retenue sur la caution et la valide.",
+      "continue": "Continuer",
+      "comparedWith": "Comparé au départ du {{date}}",
+      "noDeparture": "Pas d'inspection au départ : attribution incertaine. Les dommages peuvent être confirmés, mais aucune retenue n'est proposée par défaut.",
+      "chips": {
+        "fresh": "{{count}} nouveau(x) dommage(s)",
+        "known": "{{count}} déjà connu(s)",
+        "toVerify": "{{count}} à vérifier"
+      },
+      "before": "DÉPART · {{date}}",
+      "after": "RETOUR · {{date}}",
+      "absentAtDeparture": "Absente au départ, signé par le client",
+      "severity": "Gravité",
+      "severities": {
+        "leger": "Légère",
+        "modere": "Moyenne",
+        "grave": "Profonde"
+      },
+      "km": "Kilométrage",
+      "fuel": "Carburant",
+      "kmIncluded": "+{{delta}} · inclus",
+      "fuelDelta": "{{delta}}/8",
+      "noPhotoBefore": "Pas de photo de départ pour cette face",
+      "calculate": "Calculer la retenue"
+    },
+    "retenue": {
+      "title": "Retenue sur la caution",
+      "depositReceived": "Caution reçue",
+      "retained": "RETENUE",
+      "returned": "À RESTITUER",
+      "due": "Reste à payer",
+      "dueNote": "La retenue ne dépasse jamais la caution : le reste devient un paiement dû.",
+      "adjust": "Ajuster",
+      "adjustTitle": "Ajuster cette ligne",
+      "amount": "Montant (MAD)",
+      "reason": "Raison (obligatoire)",
+      "reasonPlaceholder": "ex. devis du carrossier",
+      "save": "Enregistrer",
+      "adjusted": "Ajusté : {{from}} → {{to}} MAD · {{reason}}",
+      "uncertainBanner": "Pas d'inspection au départ : attribution incertaine. Les lignes de dommage sont désactivées par défaut ; vous pouvez les activer avec une raison.",
+      "uncertainLine": "Attribution incertaine",
+      "enable": "Activer cette ligne",
+      "disable": "Désactiver",
+      "enableTitle": "Pourquoi activer cette ligne ?",
+      "clientSaw": "Le client a vu les preuves",
+      "clientSigned": "Signé par le client",
+      "clear": "Effacer",
+      "sign": "Enregistrer la signature",
+      "validate": "Valider et restituer {{amount}} MAD",
+      "validateAll": "Valider la retenue",
+      "validating": "Validation…",
+      "validated": "Retenue validée",
+      "validatedNote": "Restitué : {{returned}} MAD · Retenu : {{retained}} MAD",
+      "recompute": "Recalculer (efface les ajustements)",
+      "empty": "Aucune ligne : rien à retenir.",
+      "error": "Impossible de continuer. Réessayez.",
+      "kinds": {
+        "dommage": "Dommage",
+        "carburant": "Carburant manquant",
+        "kilometres": "Kilométrage",
+        "retard": "Retard",
+        "equipement": "Équipement manquant",
+        "nettoyage": "Nettoyage",
+        "tabac": "Odeur de tabac"
+      },
+      "waiting": "En attente du constat de retour",
+      "noRetour": "Faites d'abord l'état au retour."
+    },
+    "cloture": {
+      "title": "Clôture du retour",
+      "intro": "La location se termine : le véhicule redevient disponible.",
+      "button": "Clôturer le retour",
+      "working": "Clôture…",
+      "done": "Retour clôturé",
+      "doneNote": "Le véhicule est de retour.",
+      "blocked": "L'état au retour doit être validé d'abord.",
+      "error": "La clôture a échoué. Vérifiez la connexion et réessayez.",
+      "home": "Voir le dossier"
+    },
+    "basis": {
+      "grid": "Barème : {{category}} {{severity}}",
+      "fuel": "{{litres}} L × {{price}} MAD",
+      "late": "{{minutes}} min de retard · tolérance {{tolerance}} min · {{rate}} MAD/h",
+      "equipment": "Présent au départ, absent au retour",
+      "clean": "Intérieur : {{level}}",
+      "tobacco": "Absente au départ"
+    },
+    "categories": {
+      "rayure": "rayure",
+      "bosse": "bosse",
+      "jante": "jante",
+      "pare_brise": "pare-brise",
+      "retroviseur": "rétroviseur",
+      "interieur": "intérieur"
+    },
+    "levels": {
+      "sale": "sale",
+      "tres_sale": "très sale",
+      "propre": "propre"
+    }
   }
 }

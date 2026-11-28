@@ -1,0 +1,98 @@
+// Parcours du retour : État → Retenue → Clôture. Logique PURE : étapes, ce que chaque rôle voit, lecture des lignes de retenue
+// calculées par le serveur (base de calcul), comparaison départ/retour. Aucun montant n'est jamais calculé ici : le serveur fait foi.
+import { isManagerRole, type InspectionState, type Role } from '@/features/departure/flow';
+import { etatDone } from '@/features/departure/flow';
+
+export type ReturnStepKey = 'etat' | 'retenue' | 'cloture';
+export type StepStatus = 'done' | 'current' | 'locked';
+
+export type ReturnInput = {
+  role: Role | null;
+  inspection: InspectionState;
+  /** Mode « facultative » au retour : l'inspection peut être passée (avec raison). */
+  rentalClosed: boolean;
+  /** Retenue validée par le propriétaire (ou rien à retenir : pas de caution). */
+  settlementDone: boolean;
+};
+
+export function returnSteps(input: ReturnInput): { steps: { key: ReturnStepKey; status: StepStatus }[]; currentKey: ReturnStepKey | null } {
+  const manager = isManagerRole(input.role);
+  const drafts: { key: ReturnStepKey; done: boolean }[] = [
+    { key: 'etat', done: etatDone(input.inspection) || input.rentalClosed },
+    // Un employé n'a pas d'étape « Retenue » à faire : son constat est envoyé au responsable, qui valide.
+    { key: 'retenue', done: !manager || input.settlementDone || input.rentalClosed },
+    { key: 'cloture', done: input.rentalClosed },
+  ];
+  let currentKey: ReturnStepKey | null = null;
+  const steps = drafts.map((d) => {
+    if (d.done) return { key: d.key, status: 'done' as const };
+    if (currentKey !== null) return { key: d.key, status: 'locked' as const };
+    currentKey = d.key;
+    return { key: d.key, status: 'current' as const };
+  });
+  return { steps, currentKey };
+}
+
+/** Pourquoi « Clôturer le retour » est grisé (null = possible). Le serveur applique la même règle. */
+export function closeBlockReason(input: { inspection: InspectionState; mode: 'obligatoire' | 'facultative' }): 'etat' | null {
+  if (etatDone(input.inspection)) return null;
+  // Retour « facultatif » : l'app demande une inspection OU une raison tracée pour la passer.
+  return 'etat';
+}
+
+/** L'employé ne voit AUCUN montant au retour : seulement le constat envoyé au responsable. */
+export const showsAmounts = (role: Role | null | undefined): boolean => isManagerRole(role);
+
+export type SettlementLineKind = 'dommage' | 'carburant' | 'kilometres' | 'retard' | 'equipement' | 'nettoyage' | 'tabac';
+export type Basis = { key: string; params: Record<string, string | number> };
+
+/** Lit la base de calcul écrite par le serveur (« grid:rayure:grave », « fuel:12.5:15.00 »…) pour l'afficher traduite. */
+export function describeBasis(basis: string | null | undefined): Basis | null {
+  if (!basis) return null;
+  const [kind, a, b, c] = basis.split(':');
+  switch (kind) {
+    case 'grid': return { key: 'retour.basis.grid', params: { category: a, severity: b } };
+    case 'fuel': return { key: 'retour.basis.fuel', params: { litres: Number(a), price: Number(b) } };
+    case 'late': return { key: 'retour.basis.late', params: { minutes: Number(a), tolerance: Number(b), rate: Number(c) } };
+    case 'equipment': return { key: 'retour.basis.equipment', params: { equipment: a } };
+    case 'clean': return { key: 'retour.basis.clean', params: { level: a } };
+    case 'tobacco': return { key: 'retour.basis.tobacco', params: {} };
+    default: return null;
+  }
+}
+
+/** Pour une ligne de dommage, le serveur écrit « zone:type:gravité » dans le libellé. */
+export function parseDamageLabel(label: string): { zone: string; type: string; gravite: string } | null {
+  const [zone, type, gravite] = label.split(':');
+  return zone && type && gravite ? { zone, type, gravite } : null;
+}
+
+/** Catégorie de barème d'un dommage : copie EXACTE de la fonction SQL `damage_category` (un test compare les deux). */
+export function damageCategory(zone: string, type: string): 'rayure' | 'bosse' | 'jante' | 'pare_brise' | 'retroviseur' | 'interieur' {
+  if (zone.startsWith('jante_') || type === 'jante_frottee') return 'jante';
+  if (['pare_brise', 'lunette_arriere', 'vitre'].includes(zone)) return 'pare_brise';
+  if (zone.startsWith('retroviseur_')) return 'retroviseur';
+  if (['tableau_de_bord', 'siege_avant', 'siege_arriere', 'coffre_interieur', 'interieur'].includes(zone)) return 'interieur';
+  return type === 'bosse' ? 'bosse' : 'rayure';
+}
+
+/** Écart de carburant entre départ et retour, en huitièmes (négatif = en moins), ou null s'il manque un relevé. */
+export const fuelDelta = (departEighths: number | null | undefined, retourEighths: number | null | undefined): number | null =>
+  departEighths == null || retourEighths == null ? null : retourEighths - departEighths;
+
+/** Écart de kilométrage (départ → retour), ou null si un relevé manque ou est incohérent. */
+export const kmDelta = (depart: number | null | undefined, retour: number | null | undefined): number | null =>
+  depart == null || retour == null || retour < depart ? null : retour - depart;
+
+export type CompareFinding = { matchesDamageId: string | null; toVerify: boolean; decision: 'propose' | 'confirme' | 'ecarte' };
+/** Puces de résumé : « 1 nouveau dommage », « 2 déjà connus », « 1 à vérifier ». */
+export function summarizeFindings(findings: CompareFinding[]): { fresh: number; known: number; toVerify: number } {
+  const active = findings.filter((f) => f.decision !== 'ecarte');
+  return {
+    fresh: active.filter((f) => f.matchesDamageId === null).length,
+    known: active.filter((f) => f.matchesDamageId !== null).length,
+    toVerify: active.filter((f) => f.toVerify && f.decision === 'propose').length,
+  };
+}
+
+export const SEVERITIES = ['leger', 'modere', 'grave'] as const;

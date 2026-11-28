@@ -1,9 +1,12 @@
+import * as Crypto from 'expo-crypto';
+
 import { getSignedUrl } from '@/features/storage/api';
 import { getCurrentUserId, getSupabase } from '@/lib/supabase';
 
 import { parseSignature, parseSignatureJson, type HandwrittenSignature } from './signature';
 
 export const SIGNATURES_BUCKET = 'signatures';
+const sha256OfText = (text: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
 
 export const staffSignaturePath = (agencyId: string, userId: string) => `${agencyId}/staff/${userId}.json`;
 export const contractSignaturePath = (agencyId: string, contractId: string, who: 'client' | 'agence') =>
@@ -61,4 +64,13 @@ export async function saveContractSignatures(
     await putSignature(agencyPath, agency, false);
   }
   return { clientPath, agencyPath };
+}
+
+/** « Le client a vu les preuves » : signature déposée une fois (ajout seul), rattachée à la retenue sur la caution. */
+export async function saveSettlementSignature(agencyId: string, rentalId: string, client: HandwrittenSignature): Promise<{ path: string; sha256: string }> {
+  const valid = parseSignature(client);
+  if (!valid) throw new Error('invalid_signature');
+  const path = `${agencyId}/contracts/settlement-${rentalId}/client-${Date.now()}.json`;
+  await putSignature(path, valid, false);
+  return { path, sha256: await sha256OfText(JSON.stringify(valid)) };
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { getDepositReceived, loadDepartInspection, setDepositReceived, setDocumentExpiry, signInspection, skipInspection, vehicleInspectionStats } from './api';
+import { getDepositReceived, loadDepartInspection, loadRetourInspection, setDepositReceived, setDocumentExpiry, signInspection, skipInspection, vehicleInspectionStats } from './api';
 import type { SkipReason } from './flow';
 
 const inspectionKey = (rentalId: string) => ['depart-inspection', rentalId] as const;
@@ -46,5 +46,19 @@ export function useSetDocumentExpiry(rentalId: string) {
   return useMutation({
     mutationFn: (input: { documentId: string; isoDate: string }) => setDocumentExpiry(input.documentId, input.isoDate),
     onSuccess: () => client.invalidateQueries({ queryKey: ['departure-check', rentalId] }),
+  });
+}
+
+const retourKey = (rentalId: string) => ['retour-inspection', rentalId] as const;
+
+export function useRetourInspection(rentalId: string | undefined) {
+  return useQuery({ queryKey: retourKey(rentalId ?? ''), queryFn: () => loadRetourInspection(rentalId as string), enabled: !!rentalId });
+}
+
+export function useSkipReturnInspection(rentalId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { reason: SkipReason; text: string }) => skipInspection(rentalId, input.reason, input.text, 'retour'),
+    onSuccess: () => client.invalidateQueries({ queryKey: retourKey(rentalId) }),
   });
 }

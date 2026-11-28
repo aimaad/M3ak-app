@@ -26,7 +26,6 @@ import { WizardHeader } from '@/features/departure/wizard-header';
 import { useDeposit } from '@/features/deposits/hooks';
 import { useCreatePayment, usePaymentsForRental } from '@/features/payments/hooks';
 import { useDepartureCheck, useDeparturePolicy, useRental, useRentalAdditionalDrivers } from '@/features/rentals/hooks';
-import { contractSignaturePath } from '@/features/signatures/api';
 import { useSignature } from '@/features/signatures/hooks';
 import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
 import { SignaturePad } from '@/features/signatures/signature-pad';
@@ -194,7 +193,8 @@ export default function DepartSignatureScreen() {
       // Le client signe AUSSI la carte des dommages : même signature, empreinte SHA-256 enregistrée par le serveur avec l'heure.
       if (inspection && inspection.version === 2 && !inspection.skipped && inspection.etat === 'analysee') {
         const sha256 = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, JSON.stringify(clientSignature));
-        await signInspection.mutateAsync({ inspectionId: inspection.id, path: contractSignaturePath(agencyId, signed.id, 'client'), sha256 });
+        if (!signed.clientSignaturePath) throw new Error('signature_invalid');
+        await signInspection.mutateAsync({ inspectionId: inspection.id, path: signed.clientSignaturePath, sha256 });
       }
       await recordDeparture.mutateAsync({
         rentalId: rental.id, contractId: signed.id, kmDepart: inspection?.kilometrage ?? vehicle.kilometrage, carburantDepart: eighthsToPercent(inspection?.fuelEighths),
