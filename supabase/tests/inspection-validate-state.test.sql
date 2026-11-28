@@ -55,7 +55,8 @@ select pg_temp.try('une photo qui n''est pas un gros plan est refusée', $$selec
 select pg_temp.try('le gros plan se rattache à sa détection', $$select public.attach_closeup('f0000000-0000-0000-0000-000000000001', '13000000-0000-0000-0000-0000000000c1')$$);
 select pg_temp.ck('le gros plan est lié', (select closeup_photo_id = '13000000-0000-0000-0000-0000000000c1' from inspection_findings where id = 'f0000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('départ : un dommage créé (le rejeté ne l''est pas)', public.validate_inspection_state('12000000-0000-0000-0000-000000000001') = 1);
-select pg_temp.ck('départ : le dommage est attribué à l''agence, sans location', (select attribution = 'agence' and attributed_rental_id is null from vehicle_damages where zone = 'capot'));
+-- Règle d'attribution (migration 0110) : le retour de la location précédente n'a pas été validé → on ne sait pas qui est responsable : « incertaine », location précédente candidate.
+select pg_temp.ck('départ : retour précédent non validé → attribution incertaine (location précédente candidate)', (select attribution = 'incertaine' and attributed_rental_id = 'a1000000-0000-0000-0000-000000000002' from vehicle_damages where zone = 'capot'));
 select pg_temp.ck('départ : la détection écartée ne crée rien', not exists (select 1 from vehicle_damages where zone = 'toit'));
 select pg_temp.ck('l''inspection passe à « analysée »', (select etat = 'analysee' and finished_at is not null from inspections where id = '12000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('rejouer ne crée pas de doublon', public.validate_inspection_state('12000000-0000-0000-0000-000000000001') = 0);
@@ -64,7 +65,8 @@ update inspection_findings set decision = 'confirme' where id = 'f0000000-0000-0
 select pg_temp.try('retour : sans gros plan, refusé', $$select public.validate_inspection_state('12000000-0000-0000-0000-000000000002')$$, 'closeup_required');
 select public.attach_closeup('f0000000-0000-0000-0000-000000000003', '13000000-0000-0000-0000-0000000000c2');
 select pg_temp.ck('retour : un dommage créé', public.validate_inspection_state('12000000-0000-0000-0000-000000000002') = 1);
-select pg_temp.ck('retour : attribué à la location', (select attribution = 'location' and attributed_rental_id = 'a1000000-0000-0000-0000-000000000002' from vehicle_damages where zone = 'pare_choc_arriere'));
+-- Cette location n'a aucune inspection de départ : on ne peut pas dire que le dommage est apparu pendant la location.
+select pg_temp.ck('retour sans inspection de départ : attribution incertaine (location candidate)', (select attribution = 'incertaine' and attributed_rental_id = 'a1000000-0000-0000-0000-000000000002' from vehicle_damages where zone = 'pare_choc_arriere'));
 select pg_temp.ck('le gros plan devient la photo du dommage', (select after_photo_id = '13000000-0000-0000-0000-0000000000c2' from vehicle_damages where zone = 'pare_choc_arriere'));
 select pg_temp.ck('la décision est liée au dommage créé', (select vehicle_damage_id is not null from inspection_findings where id = 'f0000000-0000-0000-0000-000000000003'));
 select pg_temp.ck('l''action est inscrite au journal', (select count(*) from inspection_audit where action = 'state_validated') = 3);
