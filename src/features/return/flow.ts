@@ -96,3 +96,10 @@ export function summarizeFindings(findings: CompareFinding[]): { fresh: number; 
 }
 
 export const SEVERITIES = ['leger', 'modere', 'grave'] as const;
+
+/**
+ * Une location démarrée AVANT la mise à jour (inspection de départ ancienne, ou aucune) garde l'ancien parcours de retour :
+ * l'ancienne inspection, l'analyse existante et la retenue manuelle sur la caution. Le nouveau parcours (comparaison, retenue calculée)
+ * suppose une inspection de départ de la nouvelle version, seule capable de prouver l'état au départ.
+ */
+export const usesNewReturnFlow = (departInspection: { version: number } | null | undefined): boolean => departInspection?.version === 2;

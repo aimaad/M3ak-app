@@ -28,10 +28,11 @@ import { RentalDossier } from '@/features/rentals/rental-dossier';
 import { RentalJourney } from '@/features/rentals/rental-journey';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { toInspectionState } from '@/features/departure/api';
-import { DepartCard, DossierHeader, FiguresRow, PeriodCard, ReturnCard } from '@/features/departure/dossier-ui';
+import { DepartCard, DossierHeader, FiguresRow, PeriodCard } from '@/features/departure/dossier-ui';
 import { departSteps, moneyVisibility } from '@/features/departure/flow';
 import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
 import { returnSteps } from '@/features/return/flow';
+import { ReturnArea } from '@/features/return/return-area';
 import { useSettlement } from '@/features/return/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
@@ -139,6 +140,11 @@ export default function LocationDetailScreen() {
     );
   }
 
+  const journeyProps = {
+    rental, role: agencyQuery.data?.role ?? null, contract, inspectionDepart, inspectionRetour, deposit, departureCheck: departureCheck.data, payments,
+    onConfirm: handleConfirm, confirming: confirmRental.isPending,
+  };
+
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
@@ -169,28 +175,21 @@ export default function LocationDetailScreen() {
           ) : null}
 
           {isDepartPhase ? <DepartCard rental={rental} steps={depart.steps} now={now} statusLine={statusLine} resume={startedAlready} onStart={startDepart} /> : null}
-          {rental.statut === 'en_cours' ? <ReturnCard rental={rental} steps={retour.steps} now={now} resume={retour.steps.some((s) => s.status === 'done')} onStart={startReturn} /> : null}
-          {rental.statut === 'terminee' && visibility.figures && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection ? (
+          
+          {rental.statut === 'terminee' && visibility.figures && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection?.version === 2 ? (
             <Button label={t('retour.retenue.validateAll')} onPress={() => router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } })} />
           ) : null}
           {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
 
           {visibility.figures ? <FiguresRow total={rental.prixTotal ?? 0} toCollect={soldeRestant} deposit={rental.cautionMontant} /> : null}
 
-          {rental.statut === 'terminee' ? (
-          <RentalJourney
+          <ReturnArea
             rental={rental}
-            role={agencyQuery.data?.role ?? null}
-            contract={contract}
-            inspectionDepart={inspectionDepart}
-            inspectionRetour={inspectionRetour}
-            deposit={deposit}
-            departureCheck={departureCheck.data}
-            payments={payments}
-            onConfirm={handleConfirm}
-            confirming={confirmRental.isPending}
+            departInspection={departInspection}
+            card={{ rental, steps: retour.steps, now, resume: retour.steps.some((s) => s.status === 'done'), onStart: startReturn }}
+            journey={journeyProps}
           />
-          ) : null}
+          {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
 
           {visibility.figures ? (
           <View className="gap-3">
