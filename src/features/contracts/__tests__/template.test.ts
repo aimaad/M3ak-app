@@ -1,4 +1,4 @@
-import { buildContractHtml, contractTemplateContext, contractTemplateValues, resolveTemplate } from '../contract-pdf';
+import { buildContractTemplateHtml, contractTemplateContext, contractTemplateValues, resolveTemplate } from '../contract-pdf';
 import { AGENCY_HEADER_LINES, defaultOptions, templateFromOptions } from '../contract-options';
 import { defaultContractTemplate } from '../default-template';
 import { sampleContract } from '../sample-contract';
@@ -83,7 +83,7 @@ describe('champs automatiques', () => {
 
 describe('génération depuis le modèle de l\'agence (sans IA, instantanée)', () => {
   it('remplit le modèle personnalisé avec les données du contrat', () => {
-    const html = buildContractHtml(sampleContract(), agency, {}, custom);
+    const html = buildContractTemplateHtml(sampleContract(), agency, {}, custom);
     expect(html).toContain('CONTRAT DE LOCATION N° CTR-EXEMPLE-0001');
     expect(html).toContain('Nom Client Exemple');
     expect(html).toContain('Agence Atlas');
@@ -94,22 +94,22 @@ describe('génération depuis le modèle de l\'agence (sans IA, instantanée)', 
   });
 
   it('masque une rubrique facultative vide', () => {
-    expect(buildContractHtml(sampleContract(), agency, {}, custom)).not.toContain('>Conducteur<');
+    expect(buildContractTemplateHtml(sampleContract(), agency, {}, custom)).not.toContain('>Conducteur<');
   });
 
   it('échappe toute donnée venant de la base', () => {
-    const html = buildContractHtml({ ...sampleContract(), customerNom: '<img src=x onerror=alert(1)>' }, agency, {}, custom);
+    const html = buildContractTemplateHtml({ ...sampleContract(), customerNom: '<img src=x onerror=alert(1)>' }, agency, {}, custom);
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img');
   });
 
   it('un modèle invalide retombe sur le modèle standard', () => {
-    expect(buildContractHtml(sampleContract(), agency, {}, { n: 'importe quoi' })).toContain('Conditions générales');
+    expect(buildContractTemplateHtml(sampleContract(), agency, {}, { n: 'importe quoi' })).toContain('Conditions générales');
   });
 
   it('un contrat signé garde SON modèle figé, même si l\'agence change le sien', () => {
     const snapshot = { blocks: [{ type: 'paragraph', text: 'VERSION FIGEE' }] };
-    const html = buildContractHtml({ ...sampleContract(), termsSnapshot: snapshot }, agency, {}, custom);
+    const html = buildContractTemplateHtml({ ...sampleContract(), termsSnapshot: snapshot }, agency, {}, custom);
     expect(html).toContain('VERSION FIGEE');
     expect(html).not.toContain('CONTRAT DE LOCATION N°');
   });
@@ -117,7 +117,7 @@ describe('génération depuis le modèle de l\'agence (sans IA, instantanée)', 
   it('place signatures et cachet dans les zones du modèle', () => {
     const sig = { v: 1 as const, width: 300, height: 150, paths: ['M 1 1 L 2 2 L 3 3 L 4 4 L 5 5 L 6 6 L 7 7 L 8 8 L 9 9 L 10 10 L 11 11 L 12 12'] };
     const png = 'data:image/png;base64,iVBORw0KGgo=';
-    const html = buildContractHtml(sampleContract(), agency, { client: sig, agency: sig, stampDataUri: png }, custom);
+    const html = buildContractTemplateHtml(sampleContract(), agency, { client: sig, agency: sig, stampDataUri: png }, custom);
     expect(html.match(/class="sig"/g)).toHaveLength(2);
     expect(html).toContain('class="stamp"');
     expect(html).toContain('Lu et approuvé');
@@ -171,7 +171,7 @@ describe('modèle M3ak standard : carnet de location', () => {
       conducteur2_prenom: 'Karim',
     },
   };
-  const html = buildContractHtml(contract, { nom: 'Atlas Cars', ville: 'Casablanca', telephone: '+212600000000' }, {}, undefined, {
+  const html = buildContractTemplateHtml(contract, { nom: 'Atlas Cars', ville: 'Casablanca', telephone: '+212600000000' }, {}, undefined, {
     payments: [{ montant: 500, methode: 'especes', statut: 'paye' }, { montant: 300, methode: 'carte', statut: 'en_attente' }],
     kmDepart: 42000,
     carburantDepart: 75,
@@ -226,7 +226,7 @@ describe('cadres personnalisés (ajout, suppression, champs)', () => {
   });
 
   it('affiche un champ ajouté par le propriétaire et échappe le texte libre', () => {
-    const html = buildContractHtml(sampleContract(), 'Agence', {}, t);
+    const html = buildContractTemplateHtml(sampleContract(), 'Agence', {}, t);
     expect(html).toContain('Champ ajouté');
     expect(html).toContain('Clause libre &lt;b&gt;x&lt;/b&gt;');
     expect(html).toContain('A: x');
@@ -252,7 +252,7 @@ describe('mise en page : recto et verso sur deux feuilles A4', () => {
   const agency = { nom: 'Location Imad', adresse: '12 rue Hassan II, Casablanca', ville: 'Casablanca', telephone: '+212 6 60 44 10 70' };
 
   it('le formulaire entier est sur la première feuille et les conditions sur la seconde', () => {
-    const html = buildContractHtml(sampleContract(), agency);
+    const html = buildContractTemplateHtml(sampleContract(), agency);
     const [front, back] = html.split('class="sheet last"');
     for (const word of ['Conducteur 1', 'Paiement', 'Kilométrage', 'Franchise sinistre', 'Signature du locataire']) expect(front).toContain(word);
     expect(front).not.toContain('Article 1');
@@ -262,7 +262,7 @@ describe('mise en page : recto et verso sur deux feuilles A4', () => {
   });
 
   it('chaque feuille est ajustée pour remplir une page, sans devenir illisible', () => {
-    const html = buildContractHtml(sampleContract(), agency);
+    const html = buildContractTemplateHtml(sampleContract(), agency);
     const zooms = [...html.matchAll(/zoom:([0-9.]+)/g)].map((m) => Number(m[1]));
     expect(zooms.length).toBeGreaterThan(0);
     for (const zoom of zooms) {
@@ -284,7 +284,7 @@ describe('mise en page : recto et verso sur deux feuilles A4', () => {
   it('un verso très chargé est moins agrandi plutôt que coupé ou reporté', () => {
     const o = defaultOptions();
     const many = { ...o, conditions: [...o.conditions, ...o.conditions] };
-    const html = buildContractHtml(sampleContract(), agency, {}, templateFromOptions(many, ['{{agence_nom}}']));
+    const html = buildContractTemplateHtml(sampleContract(), agency, {}, templateFromOptions(many, ['{{agence_nom}}']));
     expect(html.match(/<section class="sheet/g)).toHaveLength(2);
     const zooms = [...html.matchAll(/zoom:([0-9.]+)/g)].map((m) => Number(m[1]));
     expect(Math.min(...zooms)).toBeLessThan(1.2);
@@ -294,7 +294,7 @@ describe('mise en page : recto et verso sur deux feuilles A4', () => {
 describe('en-tête sans informations manquantes', () => {
   it('une adresse ou un téléphone non renseignés ne laissent pas de ligne en pointillés', () => {
     const t = templateFromOptions(defaultOptions(), AGENCY_HEADER_LINES);
-    const html = buildContractHtml(sampleContract(), { nom: 'Location imad' }, {}, t);
+    const html = buildContractTemplateHtml(sampleContract(), { nom: 'Location imad' }, {}, t);
     const header = html.slice(html.indexOf('class="header"'), html.indexOf('CONTRAT DE LOCATION'));
     expect(header).toContain('Location imad');
     expect(header).not.toContain('…');
@@ -303,12 +303,12 @@ describe('en-tête sans informations manquantes', () => {
 
   it('les informations renseignées s\'affichent dans l\'en-tête', () => {
     const t = templateFromOptions(defaultOptions(), AGENCY_HEADER_LINES);
-    const html = buildContractHtml(sampleContract(), { nom: 'Location imad', adresse: '12 rue Hassan II', ville: 'Casablanca', telephone: '+212600000000' }, {}, t);
+    const html = buildContractTemplateHtml(sampleContract(), { nom: 'Location imad', adresse: '12 rue Hassan II', ville: 'Casablanca', telephone: '+212600000000' }, {}, t);
     const header = html.slice(html.indexOf('class="header"'), html.indexOf('CONTRAT DE LOCATION'));
     expect(header).toContain('12 rue Hassan II, Casablanca');
     expect(header).toContain('Tél : +212600000000');
     // ville seule : affichée sans virgule parasite
-    const cityOnly = buildContractHtml(sampleContract(), { nom: 'Location imad', ville: 'Rabat' }, {}, t);
+    const cityOnly = buildContractTemplateHtml(sampleContract(), { nom: 'Location imad', ville: 'Rabat' }, {}, t);
     expect(cityOnly.slice(cityOnly.indexOf('class="header"'), cityOnly.indexOf('CONTRAT DE LOCATION'))).toContain('Rabat');
   });
 
@@ -316,13 +316,13 @@ describe('en-tête sans informations manquantes', () => {
     expect(PAGE.width).toBe(794);
     expect(PAGE.height).toBe(1123);
     expect(PRINT_SIZE).toEqual({ width: 595, height: 842 });
-    expect(buildContractHtml(sampleContract(), 'Agence')).toContain('size: 794px 1123px');
+    expect(buildContractTemplateHtml(sampleContract(), 'Agence')).toContain('size: 794px 1123px');
   });
 });
 
 describe('pas de page blanche en trop', () => {
   it('chaque feuille est plus courte que la page réelle d\'un téléphone (~1122,7 px), la dernière ne force aucun saut de page', () => {
-    const html = buildContractHtml(sampleContract(), 'Agence');
+    const html = buildContractTemplateHtml(sampleContract(), 'Agence');
     const height = Number(/\.sheet \{[^}]*height: (\d+)px/.exec(html)?.[1]);
     expect(height).toBeGreaterThan(1000);
     expect(height).toBeLessThan(1120);

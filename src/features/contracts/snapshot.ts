@@ -50,12 +50,14 @@ export function buildSnapshotValues(customer: Customer, additionalDrivers: Pick<
  * Relevés et dommages de l'inspection de départ, figés dans le contrat à sa création : kilométrage et carburant lus
  * à l'inspection, dommages que l'employé a choisi d'inscrire, et ce qu'il a écrit à la main.
  */
-export function departureSnapshotValues(input: { km: number | null; carburant: number | null; damages: string[]; written: string }): SnapshotValues {
+export function departureSnapshotValues(input: { km: number | null; carburant: number | null; damages: string[]; written: string; zones?: string[] }): SnapshotValues {
   const damages = [...input.damages, input.written.trim()].filter(Boolean).join('\n');
   const values: SnapshotValues = {
     ...(input.km != null ? { km_depart: String(input.km) } : {}),
     ...(input.carburant != null ? { carburant_depart: `${input.carburant} %` } : {}),
     ...(damages ? { dommages_depart: damages.slice(0, 2000) } : {}),
+    // Zones touchées (codes) : servent à dessiner la carte des dommages de l'annexe « État du véhicule au départ ».
+    ...(input.zones && input.zones.length > 0 ? { dommages_zones_depart: [...new Set(input.zones)].join(',').slice(0, 500) } : {}),
     // Copie du texte écrit à la main, pour le retrouver tel quel quand on corrige le contrat.
     ...(input.written.trim() ? { dommages_ecrits_depart: input.written.trim().slice(0, 2000) } : {}),
   };

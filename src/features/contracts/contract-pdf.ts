@@ -3,6 +3,7 @@ import * as Print from 'expo-print';
 import type { StampConfig } from '@/features/agency/stamp';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
 
+import { appendAnnex, buildDepartureAnnexSheet } from './annex';
 import { defaultContractTemplate } from './default-template';
 import { sampleContract } from './sample-contract';
 import { ensureSignatures, parseTemplate, PLACEHOLDERS, type ContractTemplate, type TemplateContext, type TemplateValues } from './template';
@@ -151,8 +152,8 @@ export function resolveTemplate(contract: Contract, info: ContractAgencyInfo, ag
   return defaultContractTemplate({ caution: money(contract.cautionMontant), city: info.ville ?? '', agencyLines });
 }
 
-/** Remplit le modèle (instantané : aucun appel réseau ni IA). */
-export function buildContractHtml(
+/** Le contrat rempli, SANS l'annexe (le modèle seul). Sert aux tests de mise en page du modèle. */
+export function buildContractTemplateHtml(
   contract: Contract,
   agency: string | ContractAgencyInfo,
   signatures: ContractSignatures = {},
@@ -173,6 +174,22 @@ export function buildContractHtml(
     stampConfig: signatures.stampConfig,
     logoDataUri: signatures.logoDataUri,
   });
+}
+
+/** Remplit le modèle (instantané : aucun appel réseau ni IA) et ajoute l'annexe « État du véhicule au départ » à TOUS les contrats : un seul document, donc une seule empreinte. */
+export function buildContractHtml(
+  contract: Contract,
+  agency: string | ContractAgencyInfo,
+  signatures: ContractSignatures = {},
+  agencyTemplate?: unknown,
+  extras: LiveExtras = {}
+): string {
+  const info: ContractAgencyInfo = typeof agency === 'string' ? { nom: agency } : agency;
+  const values = contractTemplateValues(contract, info, extras);
+  return appendAnnex(buildContractTemplateHtml(contract, agency, signatures, agencyTemplate, extras), buildDepartureAnnexSheet({
+    values, contractNumber: contract.numero, vehicle: `${contract.vehicleMarque} ${contract.vehicleModele} · ${contract.vehicleImmatriculation}`,
+    clientName: contract.customerNom, clientSignature: signatures.client ?? null, clientSignedAtLabel: contract.clientSignedAt ? formatDateTime(contract.clientSignedAt) : null,
+  }));
 }
 
 export async function generateContractPdf(

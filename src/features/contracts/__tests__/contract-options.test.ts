@@ -1,10 +1,10 @@
-import { buildContractHtml } from '../contract-pdf';
+import { buildContractTemplateHtml } from '../contract-pdf';
 import { CLIENT_FIELD_KEYS, defaultOptions, legalLine, parseOptions, SECTION_KEYS, templateFromOptions } from '../contract-options';
 import { sampleContract } from '../sample-contract';
 import { parseTemplate } from '../template';
 
 const LINES = ['{{agence_nom}}'];
-const render = (options = defaultOptions()) => buildContractHtml(sampleContract(), { nom: 'Atlas Cars' }, {}, templateFromOptions(options, LINES));
+const render = (options = defaultOptions()) => buildContractTemplateHtml(sampleContract(), { nom: 'Atlas Cars' }, {}, templateFromOptions(options, LINES));
 
 describe('réglages simples du contrat', () => {
   it('le modèle fabriqué avec les réglages par défaut est valide et complet', () => {
@@ -105,15 +105,15 @@ describe('réglages simples du contrat', () => {
   });
 
   it('n\'affiche plus l\'e-mail de l\'agence sur le contrat', () => {
-    const html = buildContractHtml(sampleContract(), { nom: 'Atlas Cars', email: 'contact@atlas.ma', telephone: '+212600000000' }, {}, templateFromOptions(defaultOptions(), LINES));
+    const html = buildContractTemplateHtml(sampleContract(), { nom: 'Atlas Cars', email: 'contact@atlas.ma', telephone: '+212600000000' }, {}, templateFromOptions(defaultOptions(), LINES));
     expect(html).toContain('+212600000000');
     expect(html).not.toContain('contact@atlas.ma');
-    const standard = buildContractHtml(sampleContract(), { nom: 'Atlas Cars', email: 'contact@atlas.ma' });
+    const standard = buildContractTemplateHtml(sampleContract(), { nom: 'Atlas Cars', email: 'contact@atlas.ma' });
     expect(standard).not.toContain('contact@atlas.ma');
   });
 
   it('le conducteur 2 a un nom ET un prénom, et il n\'y a plus d\'état du véhicule au retour', () => {
-    const html = buildContractHtml({ ...sampleContract(), snapshotValues: { conducteur2_nom: 'Benali', conducteur2_prenom: 'Karim' } }, { nom: 'Atlas Cars' }, {}, templateFromOptions(defaultOptions(), LINES));
+    const html = buildContractTemplateHtml({ ...sampleContract(), snapshotValues: { conducteur2_nom: 'Benali', conducteur2_prenom: 'Karim' } }, { nom: 'Atlas Cars' }, {}, templateFromOptions(defaultOptions(), LINES));
     const box = html.slice(html.indexOf('Conducteur 2'), html.indexOf('Paiement'));
     expect(box).toContain('Nom');
     expect(box).toContain('Prénom');
@@ -124,13 +124,13 @@ describe('réglages simples du contrat', () => {
 
   it('le logo de l\'agence apparaît en haut du contrat (carnet standard et réglages de l\'agence)', () => {
     const png = 'data:image/png;base64,iVBORw0KGgo=';
-    const standard = buildContractHtml(sampleContract(), { nom: 'Atlas Cars' }, { logoDataUri: png });
+    const standard = buildContractTemplateHtml(sampleContract(), { nom: 'Atlas Cars' }, { logoDataUri: png });
     expect(standard).toContain('class="logo"');
     expect(standard).toContain(png);
     expect(standard.indexOf('class="logo"')).toBeLessThan(standard.indexOf('CONTRAT DE LOCATION'));
 
-    const custom = buildContractHtml(sampleContract(), { nom: 'Atlas Cars' }, { logoDataUri: png }, templateFromOptions(defaultOptions(), LINES));
+    const custom = buildContractTemplateHtml(sampleContract(), { nom: 'Atlas Cars' }, { logoDataUri: png }, templateFromOptions(defaultOptions(), LINES));
     expect(custom).toContain('class="logo"');
-    expect(buildContractHtml(sampleContract(), { nom: 'Atlas Cars' })).not.toContain('class="logo"');
+    expect(buildContractTemplateHtml(sampleContract(), { nom: 'Atlas Cars' })).not.toContain('class="logo"');
   });
 });

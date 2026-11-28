@@ -1,4 +1,4 @@
-import { assertContractIsComplete, buildContractHtml } from '../contract-pdf';
+import { assertContractIsComplete, buildContractTemplateHtml } from '../contract-pdf';
 import type { Contract } from '../types';
 import { sampleContract } from '../sample-contract';
 import { Palette } from '@/constants/theme';
@@ -70,9 +70,9 @@ describe('assertContractIsComplete', () => {
   });
 });
 
-describe('buildContractHtml', () => {
+describe('buildContractTemplateHtml', () => {
   it('inclut les informations essentielles du contrat', () => {
-    const html = buildContractHtml(makeContract(), 'Agence Demo');
+    const html = buildContractTemplateHtml(makeContract(), 'Agence Demo');
     expect(html).toContain('Agence Demo');
     expect(html).toContain('CTR-2026-00001');
     expect(html).toContain('Youssef El Amrani');
@@ -82,7 +82,7 @@ describe('buildContractHtml', () => {
   });
 
   it('échappe le HTML pour éviter une injection via les champs texte', () => {
-    const html = buildContractHtml(makeContract({ conditionsParticulieres: '<script>alert(1)</script>' }), 'Agence Demo');
+    const html = buildContractTemplateHtml(makeContract({ conditionsParticulieres: '<script>alert(1)</script>' }), 'Agence Demo');
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;');
   });
@@ -90,7 +90,7 @@ describe('buildContractHtml', () => {
 
 describe('conducteurs et confidentialité du contrat', () => {
   it('liste les conducteurs supplémentaires sur le contrat', () => {
-    const html = buildContractHtml(
+    const html = buildContractTemplateHtml(
       makeContract({ driverNom: 'Sara Alaoui', autresConducteurs: ['Karim Benali', 'Omar <b>Test</b>'] }),
       'Agence Test'
     );
@@ -101,11 +101,11 @@ describe('conducteurs et confidentialité du contrat', () => {
   });
 
   it("n'affiche aucune section conducteurs supplémentaires quand il n'y en a pas", () => {
-    expect(buildContractHtml(makeContract(), 'Agence Test')).not.toContain('Conducteurs supplémentaires');
+    expect(buildContractTemplateHtml(makeContract(), 'Agence Test')).not.toContain('Conducteurs supplémentaires');
   });
 
   it('ne reprend jamais les notes internes (contrat ni fiche client) dans le document remis au client', () => {
-    const html = buildContractHtml(makeContract({ notes: 'NOTE-INTERNE-CONFIDENTIELLE' }), 'Agence Test');
+    const html = buildContractTemplateHtml(makeContract({ notes: 'NOTE-INTERNE-CONFIDENTIELLE' }), 'Agence Test');
     expect(html).not.toContain('NOTE-INTERNE-CONFIDENTIELLE');
   });
 
@@ -124,7 +124,7 @@ describe('contrat complet (conditions, parties, signatures)', () => {
   const agency = { nom: 'Agence Atlas', adresse: '12 rue Hassan II', ville: 'Marrakech', telephone: '+212600000000', email: 'contact@atlas.ma' };
 
   it('contient toutes les conditions générales en français ET en arabe', () => {
-    const html = buildContractHtml(makeContract(), agency);
+    const html = buildContractTemplateHtml(makeContract(), agency);
     expect(html).toContain('Article 1');
     expect(html).toContain('Article 12');
     expect(html).toContain('Caution et prolongation');
@@ -135,20 +135,20 @@ describe('contrat complet (conditions, parties, signatures)', () => {
   });
 
   it('indique le montant de la caution sur le recto et le nom de l\'agence dans les conditions', () => {
-    const html = buildContractHtml(makeContract({ cautionMontant: 2500 }), agency).replace(/\s/g, ' ');
+    const html = buildContractTemplateHtml(makeContract({ cautionMontant: 2500 }), agency).replace(/\s/g, ' ');
     expect(html).toMatch(/Caution :<\/span><span class="fvalue">2.500 MAD/);
     expect(html).toContain('Agence Atlas se réserve le plein droit');
   });
 
   it('affiche les coordonnées de l\'agence (sans e-mail)', () => {
-    const html = buildContractHtml(makeContract(), agency);
+    const html = buildContractTemplateHtml(makeContract(), agency);
     expect(html).toContain('12 rue Hassan II');
     expect(html).toContain('+212600000000');
     expect(html).not.toContain('contact@atlas.ma'); // l'e-mail n'est plus affiché sur le contrat
   });
 
   it('insère les deux signatures manuscrites, le nom du signataire et la date', () => {
-    const html = buildContractHtml(
+    const html = buildContractTemplateHtml(
       makeContract({ signedAt: '2026-03-09T10:00:00.000Z', clientSignedAt: '2026-03-09T10:00:00.000Z' }),
       agency,
       { client: sig, agency: sig, agencySignerName: 'Sara Alaoui' }
@@ -159,12 +159,12 @@ describe('contrat complet (conditions, parties, signatures)', () => {
   });
 
   it('laisse les cadres vides tant que rien n\'est signé', () => {
-    expect(buildContractHtml(makeContract(), agency)).not.toContain('class="sig"');
+    expect(buildContractTemplateHtml(makeContract(), agency)).not.toContain('class="sig"');
   });
 
   it('refuse d\'insérer une signature falsifiée (aucun code ne peut passer)', () => {
     const evil = { ...sig, paths: ['M 1 1"/><script>alert(1)</script>'] };
-    const html = buildContractHtml(makeContract(), agency, { client: evil, agency: evil });
+    const html = buildContractTemplateHtml(makeContract(), agency, { client: evil, agency: evil });
     expect(html).not.toContain('alert(1)');
     // Le seul script du document est le filet de mise en page, constant : aucun contenu venant des données n'y entre.
     expect(html.match(/<script>/g) ?? []).toHaveLength(1);
@@ -172,18 +172,18 @@ describe('contrat complet (conditions, parties, signatures)', () => {
   });
 
   it('reprend l\'état des lieux de départ quand il existe', () => {
-    const html = buildContractHtml(
+    const html = buildContractTemplateHtml(
       makeContract({ etatDepart: 'bon', accessoiresDepart: ['cric', 'extincteur'], observationsDepart: 'Rayure <b>pare-choc</b>' }),
       agency
     );
     expect(html).toContain('État des lieux au départ');
     expect(html).toContain('Cric, Extincteur');
     expect(html).toContain('Rayure &lt;b&gt;pare-choc&lt;/b&gt;');
-    expect(buildContractHtml(makeContract(), agency)).not.toContain('État des lieux au départ');
+    expect(buildContractTemplateHtml(makeContract(), agency)).not.toContain('État des lieux au départ');
   });
 
   it('échappe aussi les champs de l\'agence', () => {
-    const html = buildContractHtml(makeContract(), { nom: 'A<script>x</script>' });
+    const html = buildContractTemplateHtml(makeContract(), { nom: 'A<script>x</script>' });
     expect(html).not.toContain('<script>x');
   });
 });
@@ -192,18 +192,18 @@ describe('cachet de l\'agence', () => {
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
   it('appose le cachet à côté de la signature de l\'agence', () => {
-    const html = buildContractHtml(makeContract(), 'Agence Test', { stampDataUri: png });
+    const html = buildContractTemplateHtml(makeContract(), 'Agence Test', { stampDataUri: png });
     expect(html).toContain('class="stamp"');
     expect(html).toContain(png);
   });
 
   it('ne met aucun cachet quand il n\'y en a pas', () => {
-    expect(buildContractHtml(makeContract(), 'Agence Test')).not.toContain('class="stamp"');
+    expect(buildContractTemplateHtml(makeContract(), 'Agence Test')).not.toContain('class="stamp"');
   });
 
   it('ignore toute valeur qui n\'est pas une image png/jpeg encodée', () => {
     for (const evil of ['javascript:alert(1)', 'data:text/html;base64,PHNjcmlwdD4=', 'data:image/svg+xml;base64,AAAA', `${png}" onerror="x`, 'https://evil.test/x.png']) {
-      expect(buildContractHtml(makeContract(), 'Agence Test', { stampDataUri: evil })).not.toContain('class="stamp"');
+      expect(buildContractTemplateHtml(makeContract(), 'Agence Test', { stampDataUri: evil })).not.toContain('class="stamp"');
     }
   });
 });
@@ -214,7 +214,7 @@ describe('contrat fait après l\'inspection de départ', () => {
 
   it('reprend les dommages choisis, le kilométrage et le carburant relevés à l\'inspection', () => {
     const contract = { ...base, etatDepart: 'bon' as const, snapshotValues: { dommages_depart: 'Capot — Rayure (Léger)\nPetite rayure pare-chocs', km_depart: '45210', carburant_depart: '50 %' } };
-    const html = buildContractHtml(contract, agency);
+    const html = buildContractTemplateHtml(contract, agency);
     expect(html).toContain('Dommages existants');
     expect(html).toContain('Capot — Rayure (Léger)');
     expect(html).toContain('Petite rayure pare-chocs');
@@ -223,13 +223,13 @@ describe('contrat fait après l\'inspection de départ', () => {
   });
 
   it("sans dommage inscrit, la ligne « Dommages existants » n'apparaît pas", () => {
-    const html = buildContractHtml({ ...base, etatDepart: 'bon' as const, snapshotValues: {} }, agency);
+    const html = buildContractTemplateHtml({ ...base, etatDepart: 'bon' as const, snapshotValues: {} }, agency);
     expect(html).not.toContain('Dommages existants');
   });
 
   it('les relevés réels du départ passent avant ceux de l\'inspection', () => {
     const contract = { ...base, snapshotValues: { km_depart: '100' } };
-    expect(buildContractHtml(contract, agency, {}, undefined, { kmDepart: 45300 })).toContain('45300');
+    expect(buildContractTemplateHtml(contract, agency, {}, undefined, { kmDepart: 45300 })).toContain('45300');
   });
 });
 
@@ -247,7 +247,7 @@ describe('jauge de carburant automatique', () => {
   });
   it('apparaît dans le contrat quand le carburant de départ est connu', () => {
     const base = sampleContract();
-    const html = buildContractHtml({ ...base, snapshotValues: { carburant_depart: '75 %' } }, { nom: 'Agence' });
+    const html = buildContractTemplateHtml({ ...base, snapshotValues: { carburant_depart: '75 %' } }, { nom: 'Agence' });
     expect(html).toContain('75 %</text>');
   });
 });

@@ -126,7 +126,7 @@ export default function DepartSignatureScreen() {
     if (rental.driverId) principalName = (await getDriverById(rental.driverId).catch(() => null))?.nomComplet ?? null;
     const snapshotValues = {
       ...buildSnapshotValues(customer, additionalDrivers ?? []),
-      ...departureSnapshotValues({ km, carburant: fuel, damages, written: '' }),
+      ...departureSnapshotValues({ km, carburant: fuel, damages, written: '', zones: lines.map((l) => l.zone) }),
       // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
       ...inspectionStateValues({ equipment: inspection?.equipment, cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
     };
@@ -145,7 +145,7 @@ export default function DepartSignatureScreen() {
     if (contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut)) return contract;
     const same = !!contract && contract.prixTotal === rental.prixTotal && contract.cautionMontant === rental.cautionMontant && contract.dateDebutPrevue === rental.dateDebutPrevue && contract.dateFinPrevue === rental.dateFinPrevue
       && (contract.snapshotValues?.km_depart ?? '') === (snapshotValues.km_depart ?? '') && (contract.snapshotValues?.dommages_depart ?? '') === (snapshotValues.dommages_depart ?? '') && (contract.snapshotValues?.carburant_depart ?? '') === (snapshotValues.carburant_depart ?? '')
-      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '');
+      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.dommages_zones_depart ?? '') === (snapshotValues.dommages_zones_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '');
     if (!contract || !same) {
       contract = contract ? await replaceContract.mutateAsync({ ...payload, oldContractId: contract.id }) : await createContract.mutateAsync(payload);
     }
