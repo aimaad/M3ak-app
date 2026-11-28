@@ -45,6 +45,10 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     fr: { title: 'Retour dans 2 h', body: 'Retour de {vehicle} ({plate}) dans {hours} h : proposer une prolongation à {customer}.' },
     ar: { title: 'الإرجاع بعد ساعتين', body: 'إرجاع {vehicle} ({plate}) بعد {hours} ساعة: اقترح تمديدًا على {customer}.' },
   },
+  late_extension_failed: {
+    fr: { title: 'Prolongation non enregistrée', body: 'Prolongation non enregistrée pour {rental} ({vehicle}, {plate}) : à faire à la main depuis le dossier.' },
+    ar: { title: 'لم يتم تسجيل التمديد', body: 'لم يتم تسجيل التمديد للحجز {rental} ({vehicle}، {plate}): يجب القيام به يدويًا من ملف الكراء.' },
+  },
   late_return_conflict: {
     fr: { title: 'Retour en retard : prochaine location touchée', body: '{vehicle} ({plate}) est attendue pour {rental} à {time}, mais elle a été rendue en retard et la location prolongée. Voitures libres : {cars}.' },
     ar: { title: 'إرجاع متأخر: الحجز الموالي متأثر', body: '{vehicle} ({plate}) منتظرة للحجز {rental} على الساعة {time}، لكنها أُرجعت متأخرة وتم تمديد الكراء. السيارات المتاحة: {cars}.' },

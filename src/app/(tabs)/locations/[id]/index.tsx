@@ -230,7 +230,7 @@ export default function LocationDetailScreen() {
               />
             </CollapsibleSection>
 
-            {canExtend ? (
+            {canExtend || (openExtend && rental.statut === 'terminee' && visibility.figures) ? (
               <View onLayout={onSectionLayout('prolonger')}>
                 <CollapsibleSection title={t('locations.extend.title')} defaultOpen={openExtend}>
                   <ExtendRentalForm rental={rental} />

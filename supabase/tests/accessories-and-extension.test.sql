@@ -134,6 +134,7 @@ alter table rental_extensions add constraint test_break check (minutes_late < 0)
 update rentals set statut = 'terminee', date_retour_reel = now() where id = 'a1000000-0000-0000-0000-000000000005';
 select pg_temp.ck('traitement en erreur : la clôture passe quand même', (select statut = 'terminee' from rentals where id = 'a1000000-0000-0000-0000-000000000005'));
 select pg_temp.ck('traitement en erreur : aucune prolongation à moitié enregistrée', (select count(*) = 0 from rental_extensions where rental_id = 'a1000000-0000-0000-0000-000000000005'));
+select pg_temp.ck('traitement en erreur : le propriétaire est alerté (« à faire à la main »)', (select count(*) = 1 from notifications where kind = 'late_extension_failed' and recipient_id = '00000000-0000-0000-0000-0000000000a1' and link_id = 'a1000000-0000-0000-0000-000000000005' and severity = 'urgent'));
 alter table rental_extensions drop constraint test_break;
 
 -- ----- réservation + accessoires en une seule opération

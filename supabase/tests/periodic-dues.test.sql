@@ -6,6 +6,16 @@ grant usage, select on sequence res_n_seq to authenticated;
 create function pg_temp.ck(label text, cond boolean, detail text default '') returns void
 language plpgsql as $$ begin insert into res(name, ok, detail) values (label, coalesce(cond, false), detail); end $$;
 grant execute on function pg_temp.ck(text, boolean, text) to authenticated;
+create function pg_temp.try(label text, stmt text, expect text default null) returns void language plpgsql as $$
+begin
+  begin
+    execute stmt;
+    insert into res(name, ok, detail) values (label, expect is null, case when expect is null then '' else 'aucune erreur (attendu : ' || expect || ')' end);
+  exception when others then
+    insert into res(name, ok, detail) values (label, expect is not null and sqlerrm like '%' || expect || '%', sqlerrm);
+  end;
+end $$;
+grant execute on function pg_temp.try(text, text, text) to authenticated;
 
 set session_replication_role = replica;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'own@x.test'), ('00000000-0000-0000-0000-0000000000a3', 'emp@x.test');
@@ -53,9 +63,6 @@ update maintenance_items set statut = 'effectuee' where id = '11000000-0000-0000
 select pg_temp.ck('déjà une échéance en attente : pas de doublon', (select count(*) from maintenance_items where type = 'autre' and statut = 'a_venir') = 1);
 
 -- Valeurs absurdes refusées.
-do $$ begin
-  begin update maintenance_items set repeat_km = 0 where id = '11000000-0000-0000-0000-000000000003'; perform pg_temp.ck('repeat_km = 0 refusé', false);
-  exception when check_violation then perform pg_temp.ck('repeat_km = 0 refusé', true); end;
-end $$;
+select pg_temp.try('repeat_km = 0 refusé', $$update maintenance_items set repeat_km = 0 where id = '11000000-0000-0000-0000-000000000003'$$, 'check');
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

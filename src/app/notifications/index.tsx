@@ -123,6 +123,17 @@ export default function NotificationsScreen() {
                       <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>
                         {timeAgo(item.createdAt, now, t)}
                       </ThemedText>
+                      {item.kind === 'late_extension_failed' && item.linkId ? (
+                        <Pressable
+                          onPress={() => router.push({ pathname: '/locations/[id]', params: { id: item.linkId as string, prolonger: '1' } })}
+                          hitSlop={8}
+                          className="flex-row items-center gap-1 rounded-full px-3 py-1"
+                          style={{ backgroundColor: Palette.primary }}
+                        >
+                          <Ionicons name="calendar-outline" size={13} color={Brand.white} />
+                          <ThemedText type="small" style={{ color: Brand.white, fontSize: 12 }}>{t('retour.rules.extendButton')}</ThemedText>
+                        </Pressable>
+                      ) : null}
                       {view.phone && item.kind === 'return_extend_offer' ? (
                         <Pressable
                           onPress={() => Linking.openURL(whatsappLink(view.phone, t('retour.rules.offerWhatsapp', { customer: String(item.params?.customer ?? ''), vehicle: String(item.params?.vehicle ?? '') })))}
