@@ -87,6 +87,10 @@ export default function ReturnSettlementScreen() {
     if (!b) return '';
     const p: Record<string, string | number> = { ...b.params };
     if (b.key === 'retour.basis.grid') { p.category = t(`retour.categories.${b.params.category}`); p.severity = t(`retour.etat.severities.${b.params.severity}`); }
+    if (b.key === 'retour.basis.tariffSigned' || b.key === 'retour.basis.tariffAgency') {
+      p.group = t(`retour.tariff.groups.${b.params.group}`); p.severity = t(`retour.etat.severities.${b.params.severity}`);
+      p.base = Number(b.params.base).toLocaleString('fr-FR'); p.coef = String(b.params.coef).replace('.', ','); p.amount = Number(b.params.amount).toLocaleString('fr-FR');
+    }
     if (b.key === 'retour.basis.clean') p.level = t(`retour.levels.${b.params.level}`);
     return t(b.key, p);
   }

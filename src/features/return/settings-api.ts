@@ -2,6 +2,8 @@
 // (la base le refuse aux employés) ; l'inspection ne reçoit que les NOMS des équipements (`listInspectionEquipment`), jamais un prix.
 import { getSupabase } from '@/lib/supabase';
 
+import type { DepartureTariff, Family, ReferenceCell, Severity, TariffRow, ZoneGroup } from './tariff';
+
 export type LateMode = 'hourly' | 'extend' | 'none';
 export type ReturnRules = { lateMode: LateMode; toleranceMinutes: number; feePerHour: number; capToDay: boolean; extensionProrata: boolean };
 
@@ -72,21 +74,68 @@ export async function setKeyPrice(agencyId: string, vehicleId: string, amount: n
   if (error) throw error;
 }
 
-export type DamagePrice = { category: string; severity: 'leger' | 'modere' | 'grave'; amount: number };
-export async function listDamagePrices(agencyId: string): Promise<DamagePrice[]> {
+/** Barème des dommages par groupe de zones (30 cases) : propriétaire et responsable seulement. */
+export async function listTariff(agencyId: string): Promise<TariffRow[]> {
   const supabase = getSupabase();
   await supabase.rpc('ensure_inspection_pricing', { p_agency_id: agencyId });
-  const { data, error } = await supabase.from('damage_price_grid').select('category, severity, amount').eq('agency_id', agencyId);
+  const { data, error } = await supabase.from('damage_tariff').select('zone_group, family, severity, amount').eq('agency_id', agencyId);
   if (error) throw error;
-  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ category: r.category as string, severity: r.severity as DamagePrice['severity'], amount: num(r.amount) }));
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ zone: r.zone_group as ZoneGroup, family: r.family as Family, severity: r.severity as Severity, amount: num(r.amount) }));
 }
-export async function setDamagePrice(agencyId: string, category: string, severity: string, amount: number): Promise<void> {
-  const { error } = await getSupabase().from('damage_price_grid').update({ amount }).eq('agency_id', agencyId).eq('category', category).eq('severity', severity);
+export async function setTariffPrice(agencyId: string, cell: { zone: string; family: string; severity: string }, amount: number): Promise<void> {
+  const { error } = await getSupabase().from('damage_tariff').update({ amount }).eq('agency_id', agencyId).eq('zone_group', cell.zone).eq('family', cell.family).eq('severity', cell.severity);
   if (error) throw error;
 }
 export async function resetDamagePrices(agencyId: string): Promise<void> {
   const { error } = await getSupabase().rpc('reset_damage_prices', { p_agency_id: agencyId });
   if (error) throw error;
+}
+
+/** Coefficient par catégorie de voiture (prix = barème × coefficient, arrondi à 50). */
+export async function listCoefficients(agencyId: string): Promise<Record<string, number>> {
+  const { data, error } = await getSupabase().from('agency_category_coefficients').select('car_category, coefficient').eq('agency_id', agencyId);
+  if (error) throw error;
+  return Object.fromEntries(((data ?? []) as { car_category: string; coefficient: number }[]).map((r) => [r.car_category, num(r.coefficient)]));
+}
+export async function setCoefficient(agencyId: string, category: string, coefficient: number): Promise<void> {
+  const { error } = await getSupabase().from('agency_category_coefficients').update({ coefficient }).eq('agency_id', agencyId).eq('car_category', category);
+  if (error) throw error;
+}
+
+/** Référence BIBIP de la ville de l'agence (sinon nationale), ramenée au prix de base. Aucune ligne brute : seulement ce qui concerne cette agence. */
+export async function listReference(agencyId: string): Promise<ReferenceCell[]> {
+  const { data, error } = await getSupabase().rpc('reference_tariff_for_agency', { p_agency_id: agencyId });
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    zone: r.zone_group as ZoneGroup, family: r.family as Family, severity: r.severity as Severity, low: num(r.price_low), median: num(r.price_median), high: num(r.price_high),
+    source: r.source as ReferenceCell['source'], samples: num(r.sample_count), collectedOn: String(r.collected_on), repair: r.repair_type as string, scope: r.scope as ReferenceCell['scope'], stale: r.stale === true, category: r.category_used as string,
+  }));
+}
+export async function applyReferenceTariff(agencyId: string): Promise<number> {
+  const { data, error } = await getSupabase().rpc('apply_reference_tariff', { p_agency_id: agencyId });
+  if (error) throw error;
+  return num(data);
+}
+export async function restorePreviousTariff(agencyId: string): Promise<number> {
+  const { data, error } = await getSupabase().rpc('restore_previous_tariff', { p_agency_id: agencyId });
+  if (error) throw error;
+  return num(data);
+}
+export async function hasPreviousTariff(agencyId: string): Promise<boolean> {
+  const { count, error } = await getSupabase().from('damage_tariff_history').select('id', { count: 'exact', head: true }).eq('agency_id', agencyId).is('restored_at', null);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
+/** Barème en vigueur pour une location (figé quand le contrat est scellé) : sert à l'annexe « Tarifs en cas de dommage ». */
+export async function getDepartureTariff(rentalId: string): Promise<DepartureTariff> {
+  const { data, error } = await getSupabase().rpc('get_departure_tariff', { p_rental_id: rentalId });
+  if (error) throw error;
+  const j = data as { category: string | null; coefficient: number; sha256: string; locked: boolean; rows: Record<string, unknown>[] };
+  return {
+    category: j.category ?? null, coefficient: num(j.coefficient), sha256: j.sha256, locked: j.locked === true,
+    rows: (j.rows ?? []).map((r) => ({ zone: r.zone_group as ZoneGroup, family: r.family as Family, severity: r.severity as Severity, base: num(r.base), amount: num(r.amount) })),
+  };
 }
 
 /** Ce que l'inspection contrôle : les NOMS des équipements actifs et essentiels (aucun prix), pour tous les membres. */

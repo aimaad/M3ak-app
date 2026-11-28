@@ -79,6 +79,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "import:reference-prices": "node --experimental-strip-types --no-warnings scripts/import-reference-prices.mjs",
     "eval:inspection": "node --experimental-strip-types --no-warnings scripts/eval-inspection.mjs"
   },
   "private": true,

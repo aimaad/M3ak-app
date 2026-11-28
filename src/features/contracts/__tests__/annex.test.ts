@@ -1,4 +1,5 @@
-import { appendAnnex, buildDepartureAnnexSheet, escapeHtml } from '../annex';
+import { appendAnnex, buildDamageTariffSheet, buildDepartureAnnexSheet, escapeHtml } from '../annex';
+import { serializeDepartureTariff } from '@/features/return/tariff';
 import { buildContractHtml } from '../contract-pdf';
 import { sampleContract } from '../sample-contract';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
@@ -58,5 +59,40 @@ describe('annexe « État du véhicule au départ »', () => {
     const customHtml = buildContractHtml(contract, { nom: 'Agence' }, { client: signature }, custom);
     expect(customHtml).toContain('Contrat sur mesure');
     expect(customHtml).toContain('ANNEXE · État du véhicule au départ');
+  });
+});
+
+describe('annexe « Tarifs en cas de dommage » (barème signé)', () => {
+  const tariff = serializeDepartureTariff({ category: 'suv', coefficient: 1.3, sha256: 'abcdef0123456789', locked: false, rows: [
+    { zone: 'portiere', family: 'rayure', severity: 'leger', base: 300, amount: 400 }, { zone: 'portiere', family: 'rayure', severity: 'grave', base: 800, amount: 1050 },
+    { zone: 'jante', family: 'jante', severity: 'modere', base: 500, amount: 650 },
+  ] });
+  const input = { values: { tarif_dommages_depart: tariff }, contractNumber: 'CT-1', vehicle: 'Dacia Duster · 1-A-1', clientName: 'Imad', clientSignature: signature, clientSignedAtLabel: '1 déc. 09:30' };
+
+  it('affiche les prix finaux du véhicule : catégorie, coefficient, arrondi à 50', () => {
+    const html = buildDamageTariffSheet(input) as string;
+    expect(html).toContain('Tarifs en cas de dommage');
+    expect(html).toContain('catégorie <b>SUV</b>');
+    expect(html).toContain('× 1,3');
+    expect(html).toContain('arrondi à 50 MAD');
+    expect(html).toContain('Portière ou aile — rayure');
+    expect(html).toMatch(/1[\s\u202f\u00a0]050 MAD/);
+    expect(html).toContain('Empreinte du barème : abcdef012345');
+  });
+
+  it('est signé : porte la signature du client et lie le barème à la location (il ne change plus)', () => {
+    const html = buildDamageTariffSheet(input) as string;
+    expect(html).toContain('<svg');
+    expect(html).toContain('ne change plus pour cette location');
+  });
+
+  it('un contrat sans barème signé (ancien) n\'a pas cette annexe', () => {
+    expect(buildDamageTariffSheet({ ...input, values: {} })).toBeNull();
+  });
+
+  it('avec le barème, l\'annexe d\'état n\'est plus le dernier feuillet ; le barème l\'est', () => {
+    const first = buildDepartureAnnexSheet({ ...input, last: false });
+    expect(first).not.toContain('sheet last');
+    expect(buildDamageTariffSheet(input)).toContain('sheet last annex');
   });
 });

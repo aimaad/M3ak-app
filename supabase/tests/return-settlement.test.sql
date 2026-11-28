@@ -67,7 +67,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 create temp table sid (id uuid);
 grant all on sid to authenticated;
 insert into sid select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001');
-select pg_temp.ck('dommage confirmé : barème « rayure grave » = 800', (select amount = 800 and basis = 'grid:rayure:grave' and enabled from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)));
+select pg_temp.ck('dommage confirmé : barème « rayure grave » = 800', (select amount = 800 and basis like 'tariff:%:rayure:grave:800:1:agency' and enabled from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)));
 select pg_temp.ck('une détection écartée ou non décidée ne coûte rien', (select count(*) = 1 from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)));
 select pg_temp.ck('carburant : 2/8 de 50 L = 12,5 L à 15 MAD', (select amount = 187.5 and basis = 'fuel:12.5:15.00' from deposit_settlement_lines where kind = 'carburant' and settlement_id = (select id from sid)));
 select pg_temp.ck('retard : 3 h après la tolérance = 3 × 50', (select amount = 150 from deposit_settlement_lines where kind = 'retard' and settlement_id = (select id from sid)));

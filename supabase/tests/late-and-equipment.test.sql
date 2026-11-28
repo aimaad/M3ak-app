@@ -152,9 +152,9 @@ select pg_temp.ck('changer le prix ensuite ne modifie pas la retenue déjà calc
 select public.reset_agency_equipment('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.ck('défaut rétabli : prix, activation, et l''équipement ajouté est désactivé (pas supprimé)', (select price = 300 and active from agency_equipment where key = 'cric') and (select price = 250 and active from agency_equipment where key = 'extincteur') and (select not active from agency_equipment where key = (select k from newkey)));
 select pg_temp.ck('défaut rétabli : les prix par véhicule sont retirés', (select count(*) = 0 from vehicle_equipment_prices));
-update damage_price_grid set amount = 1 where category = 'rayure';
+update damage_tariff set amount = 1 where family = 'rayure';
 select public.reset_damage_prices('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('barème des dommages : valeurs par défaut rétablies (18 lignes, rayure grave 800)', (select count(*) = 18 and sum(amount) filter (where category = 'rayure' and severity = 'grave') = 800 from damage_price_grid));
+select pg_temp.ck('barème des dommages : valeurs par défaut rétablies (30 cases, rayure grave 800 partout)', (select count(*) = 30 and count(*) filter (where family = 'rayure' and severity = 'grave' and amount = 800) = 3 from damage_tariff));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('employé : remettre le barème par défaut est refusé', $$select public.reset_damage_prices('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
 select pg_temp.try('employé : remettre les équipements par défaut est refusé', $$select public.reset_agency_equipment('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');

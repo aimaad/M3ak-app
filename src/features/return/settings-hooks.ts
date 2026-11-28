@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
-  addEquipment, getReturnRules, listDamagePrices, listEquipment, listInspectionEquipment, listKeyPrices, resetDamagePrices, resetEquipment, saveReturnRules, setDamagePrice, setKeyPrice, updateEquipment,
+  addEquipment, applyReferenceTariff, getReturnRules, hasPreviousTariff, listCoefficients, listEquipment, listInspectionEquipment, listKeyPrices, listReference, listTariff, resetDamagePrices, resetEquipment, restorePreviousTariff, saveReturnRules, setCoefficient, setKeyPrice, setTariffPrice, updateEquipment,
   type ReturnRules,
 } from './settings-api';
 
@@ -26,12 +26,22 @@ export function useEquipmentSettings(agencyId: string | undefined) {
   };
 }
 
-export function useDamagePrices(agencyId: string | undefined) {
+/** Barème des dommages par zone + coefficients + référence BIBIP (propriétaire). */
+export function useTariff(agencyId: string | undefined) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: ['damage-prices', agencyId] });
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: ['damage-tariff', agencyId] }), client.invalidateQueries({ queryKey: ['tariff-coefficients', agencyId] }),
+    client.invalidateQueries({ queryKey: ['tariff-reference', agencyId] }), client.invalidateQueries({ queryKey: ['tariff-previous', agencyId] }),
+  ]);
   return {
-    list: useQuery({ queryKey: ['damage-prices', agencyId], queryFn: () => listDamagePrices(agencyId as string), enabled: !!agencyId }),
-    set: useMutation({ mutationFn: (i: { category: string; severity: string; amount: number }) => setDamagePrice(agencyId as string, i.category, i.severity, i.amount), onSuccess: refresh }),
+    list: useQuery({ queryKey: ['damage-tariff', agencyId], queryFn: () => listTariff(agencyId as string), enabled: !!agencyId }),
+    coefficients: useQuery({ queryKey: ['tariff-coefficients', agencyId], queryFn: () => listCoefficients(agencyId as string), enabled: !!agencyId }),
+    reference: useQuery({ queryKey: ['tariff-reference', agencyId], queryFn: () => listReference(agencyId as string), enabled: !!agencyId }),
+    hasPrevious: useQuery({ queryKey: ['tariff-previous', agencyId], queryFn: () => hasPreviousTariff(agencyId as string), enabled: !!agencyId }),
+    set: useMutation({ mutationFn: (i: { zone: string; family: string; severity: string; amount: number }) => setTariffPrice(agencyId as string, i, i.amount), onSuccess: refresh }),
+    setCoefficient: useMutation({ mutationFn: (i: { category: string; coefficient: number }) => setCoefficient(agencyId as string, i.category, i.coefficient), onSuccess: refresh }),
+    applyReference: useMutation({ mutationFn: () => applyReferenceTariff(agencyId as string), onSuccess: refresh }),
+    restore: useMutation({ mutationFn: () => restorePreviousTariff(agencyId as string), onSuccess: refresh }),
     reset: useMutation({ mutationFn: () => resetDamagePrices(agencyId as string), onSuccess: refresh }),
   };
 }

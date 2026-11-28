@@ -2,6 +2,7 @@
 // Elle fait partie du même document que le contrat : le PDF est un seul fichier, donc scellé avec une seule empreinte SHA-256.
 // Contenu : carte des dommages, équipements présents et manquants, propreté, odeur de tabac, kilométrage, carburant, signature du client.
 import { MAP_ROWS, OTHER_ZONES } from '@/features/inspections/manual-damage-zones';
+import { parseDepartureTariff, TARIFF_CELLS } from '@/features/return/tariff';
 import { signatureToSvg, type HandwrittenSignature } from '@/features/signatures/signature';
 
 const ZONE_FR: Record<string, string> = {
@@ -27,8 +28,8 @@ export type AnnexInput = {
   clientSignedAtLabel: string | null;
 };
 
-/** Feuillet HTML de l'annexe. Tout texte est échappé ; aucune donnée absente n'est inventée (« — »). */
-export function buildDepartureAnnexSheet(input: AnnexInput): string {
+/** Feuillet HTML de l'annexe. Tout texte est échappé ; aucune donnée absente n'est inventée (« — »). `last` : dernier feuillet du document (par défaut oui). */
+export function buildDepartureAnnexSheet(input: AnnexInput & { last?: boolean }): string {
   const e = escapeHtml;
   const v = input.values;
   const damaged = new Set((v.dommages_zones_depart ?? '').split(',').map((z) => z.trim()).filter(Boolean));
@@ -44,7 +45,7 @@ export function buildDepartureAnnexSheet(input: AnnexInput): string {
   const equipItems = equipLines.map((l) => (/MANQUANT$/.test(l) ? `<b style="color:#C0392B">${e(l)}</b>` : e(l)));
   const dash = (value: string | undefined) => (value && value.trim() ? e(value) : '—');
   const signature = input.clientSignature ? signatureToSvg(input.clientSignature, 54) : '';
-  return `<section class="sheet last annex"><div class="fit" style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#202527">
+  return `<section class="sheet${input.last === false ? '' : ' last'} annex"><div class="fit" style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#202527">
 <div style="font-size:16px;font-weight:800">ANNEXE · État du véhicule au départ</div>
 <div style="font-size:12px;direction:rtl;text-align:right;font-weight:700">ملحق: حالة السيارة عند الاستلام</div>
 <div style="margin:4px 0 8px;color:#555">Contrat ${e(input.contractNumber)} · ${e(input.vehicle)} · ${e(input.clientName)}</div>
@@ -60,8 +61,44 @@ ${others.length ? `<div style="margin-top:3px;color:#C0392B">Autres zones : ${e(
 }
 
 /** Ajoute l'annexe après le dernier feuillet du contrat (le feuillet qui était « last » ne l'est plus). */
-export function appendAnnex(contractHtml: string, annexSheet: string): string {
+export function appendAnnex(contractHtml: string, ...annexSheets: string[]): string {
+  const annexSheet = annexSheets.join('');
   const withoutLast = contractHtml.replace(/<section class="sheet last">/g, '<section class="sheet">');
   const at = withoutLast.indexOf('<script>');
   return at >= 0 ? `${withoutLast.slice(0, at)}${annexSheet}${withoutLast.slice(at)}` : withoutLast.replace('</body>', `${annexSheet}</body>`);
+}
+
+const GROUP_FR: Record<string, string> = { portiere: 'Portière ou aile', pare_chocs: 'Pare-chocs', capot: 'Capot ou coffre', jante: 'Jante', retroviseur: 'Rétroviseur', pare_brise: 'Pare-brise', siege: 'Siège et intérieur' };
+const FAMILY_FR: Record<string, string> = { rayure: 'rayure', bosse: 'bosse' };
+const CATEGORY_FR: Record<string, string> = { economique: 'Économique', compacte: 'Compacte', berline: 'Berline', suv: 'SUV', utilitaire: 'Utilitaire', minibus: 'Minibus', luxe: 'Luxe' };
+
+/**
+ * Annexe « Tarifs en cas de dommage » : le barème en vigueur au départ, calculé pour la catégorie de CE véhicule (barème × coefficient, arrondi à 50 MAD),
+ * signé par le client avec le contrat. Le retour utilise ce barème-là, même si le propriétaire l'a modifié depuis. Vide (null) si le contrat n'en porte pas
+ * (contrats d'avant cette annexe).
+ */
+export function buildDamageTariffSheet(input: AnnexInput): string | null {
+  const tariff = parseDepartureTariff(input.values.tarif_dommages_depart);
+  if (!tariff) return null;
+  const e = escapeHtml;
+  const price = (zone: string, family: string, severity: string) => tariff.rows.find((r) => r.zone === zone && r.family === family && r.severity === severity)?.amount;
+  const fmt = (n: number | undefined) => (n == null ? '—' : `${n.toLocaleString('fr-FR')} MAD`);
+  const cellStyle = 'border:1px solid #D5D8D9;padding:5px 7px;font-size:11px';
+  const rows = TARIFF_CELLS.map((c) => {
+    const label = `${GROUP_FR[c.zone] ?? c.zone}${FAMILY_FR[c.family] ? ` — ${FAMILY_FR[c.family]}` : ''}`;
+    return `<tr><td style="${cellStyle}">${e(label)}</td>${['leger', 'modere', 'grave'].map((sev) => `<td style="${cellStyle};text-align:right">${e(fmt(price(c.zone, c.family, sev)))}</td>`).join('')}</tr>`;
+  }).join('');
+  const category = tariff.category ? (CATEGORY_FR[tariff.category] ?? tariff.category) : 'non renseignée';
+  const coef = String(tariff.coefficient).replace('.', ',');
+  const signature = input.clientSignature ? signatureToSvg(input.clientSignature, 54) : '';
+  return `<section class="sheet last annex"><div class="fit" style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#202527">
+<div style="font-size:16px;font-weight:800">ANNEXE · Tarifs en cas de dommage</div>
+<div style="font-size:12px;direction:rtl;text-align:right;font-weight:700">ملحق: تعريفة الأضرار</div>
+<div style="margin:4px 0 8px;color:#555">Contrat ${e(input.contractNumber)} · ${e(input.vehicle)} · ${e(input.clientName)}</div>
+<div>En cas de NOUVEAU dommage constaté au retour (absent de l'état des lieux de départ), la retenue sur la caution suit le barème ci-dessous : prix par dommage, selon la zone et la gravité.
+Prix calculés pour ce véhicule (catégorie <b>${e(category)}</b>, coefficient <b>× ${e(coef)}</b>, arrondi à 50 MAD).</div>
+<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr style="background:#F3F4F4;font-weight:700"><td style="${cellStyle}">Zone</td><td style="${cellStyle};text-align:right">Légère</td><td style="${cellStyle};text-align:right">Moyenne</td><td style="${cellStyle};text-align:right">Profonde</td></tr>${rows}</table>
+<div style="margin-top:8px;color:#555">Ce barème est celui en vigueur à la date du départ. Il est signé avec le contrat et ne change plus pour cette location, même si le Loueur modifie ses tarifs ensuite.${tariff.hash ? ` Empreinte du barème : ${e(tariff.hash)}.` : ''}</div>
+<div style="margin-top:14px;border-top:1px solid #C9CDCE;padding-top:8px"><b>Signature du client</b> — lu et approuvé · ${e(input.clientName)}${input.clientSignedAtLabel ? ` · ${e(input.clientSignedAtLabel)}` : ''}<div style="min-height:58px">${signature}</div></div>
+</div></section>`;
 }

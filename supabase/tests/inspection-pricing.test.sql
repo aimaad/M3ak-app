@@ -23,19 +23,19 @@ set session_replication_role = origin;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('le propriétaire crée les valeurs de départ', $$select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001')$$);
-select pg_temp.ck('18 prix de dommages, 13 équipements, 1 réglage', (select count(*) from damage_price_grid) = 18 and (select count(*) from equipment_prices) = 13 and (select count(*) from agency_inspection_settings) = 1);
-select pg_temp.ck('barème de départ : rayure profonde 800, bosse légère 500', (select amount from damage_price_grid where category = 'rayure' and severity = 'grave') = 800 and (select amount from damage_price_grid where category = 'bosse' and severity = 'leger') = 500);
+select pg_temp.ck('barème par zone (30 cases), 7 coefficients, 13 équipements, 1 réglage', (select count(*) from damage_tariff) = 30 and (select count(*) from agency_category_coefficients) = 7 and (select count(*) from equipment_prices) = 13 and (select count(*) from agency_inspection_settings) = 1);
+select pg_temp.ck('barème de départ : rayure profonde 800 (portière, pare-chocs, capot), bosse légère 500, jante moyenne 500', (select count(*) from damage_tariff where family = 'rayure' and severity = 'grave' and amount = 800) = 3 and (select count(*) from damage_tariff where family = 'bosse' and severity = 'leger' and amount = 500) = 3 and (select amount from damage_tariff where family = 'jante' and severity = 'modere') = 500);
 select pg_temp.ck('réglages de départ : 15 MAD le litre, 1 h de tolérance, 50 L', (select fuel_price_per_litre = 15 and late_tolerance_minutes = 60 and default_tank_litres = 50 from agency_inspection_settings));
-update damage_price_grid set amount = 999 where category = 'rayure' and severity = 'grave';
+update damage_tariff set amount = 999 where zone_group = 'portiere' and family = 'rayure' and severity = 'grave';
 select pg_temp.try('rejouer ne remplace pas une valeur modifiée', $$select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001')$$);
-select pg_temp.ck('la valeur modifiée est conservée', (select amount from damage_price_grid where category = 'rayure' and severity = 'grave') = 999);
+select pg_temp.ck('la valeur modifiée est conservée', (select amount from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave') = 999);
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
-select pg_temp.ck('un employé ne voit aucun prix du barème', (select count(*) from damage_price_grid) = 0 and (select count(*) from equipment_prices) = 0 and (select count(*) from agency_inspection_settings) = 0);
+select pg_temp.ck('un employé ne voit aucun prix du barème', (select count(*) from damage_tariff) = 0 and (select count(*) from agency_category_coefficients) = 0 and (select count(*) from equipment_prices) = 0 and (select count(*) from agency_inspection_settings) = 0);
 select pg_temp.try('un employé ne peut pas créer le barème', $$select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
-select pg_temp.try('un employé ne peut pas modifier un prix', $$update damage_price_grid set amount = 1$$);
+select pg_temp.try('un employé ne peut pas modifier un prix', $$update damage_tariff set amount = 1$$);
 select pg_temp.ck('...et la modification n''a rien changé', (select 1) = 1);
 
 reset role;
-select pg_temp.ck('un employé n''a modifié aucun prix', (select count(*) from damage_price_grid where amount = 1) = 0);
+select pg_temp.ck('un employé n''a modifié aucun prix', (select count(*) from damage_tariff where amount = 1) = 0);
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

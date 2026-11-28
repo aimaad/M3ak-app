@@ -62,6 +62,11 @@ export function describeBasis(basis: string | null | undefined): Basis | null {
     }
     // Prolongation : « extend:jours:prix_du_jour:prorata(0/1):minutes »
     case 'extend': return { key: parts[3] === '1' ? 'retour.basis.extendProrata' : 'retour.basis.extend', params: { days: Number(a), daily: Number(b), minutes: Number(parts[4]) } };
+    // Barème par zone : « tariff:groupe:famille:gravité:barème:coefficient:origine » (origine : signed = barème signé au départ, agency = barème actuel)
+    case 'tariff': {
+      const base = Number(parts[4]); const coef = Number(parts[5]);
+      return { key: parts[6] === 'signed' ? 'retour.basis.tariffSigned' : 'retour.basis.tariffAgency', params: { group: a, family: b, severity: c, base, coef, amount: Math.round((base * coef) / 50) * 50 } };
+    }
     case 'equipment': return { key: 'retour.basis.equipment', params: { equipment: a } };
     case 'clean': return { key: 'retour.basis.clean', params: { level: a } };
     case 'tobacco': return { key: 'retour.basis.tobacco', params: {} };

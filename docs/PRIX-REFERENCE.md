@@ -1,0 +1,46 @@
+# Barème de référence BIBIP : comment le remplir et l'importer
+
+Le barème de référence donne aux agences des prix de départ issus de **vrais devis de garages**, par ville et par catégorie de voiture.
+Il est géré **uniquement par BIBIP** : aucune agence ne peut le lire ni le modifier. Chaque agence ne reçoit que SA ligne de référence
+(celle de sa ville, sinon la nationale), à côté de son propre barème.
+
+## Le fichier
+
+Le modèle vide est `supabase/reference-prices/modele-prix-reference.csv` : **26 lignes** (13 cas × 2 catégories : Économique et SUV), la ville est
+préremplie « Casablanca » (laissez-la vide pour un prix **national**). Il reste à remplir `prix_bas`, `prix_median`, `prix_haut`, `nb_devis` et `date`.
+
+Colonnes : `ville,categorie,zone,type,gravite,reparation,prix_bas,prix_median,prix_haut,nb_devis,date`
+Exemple : `Casablanca,SUV,portiere,rayure,profonde,peinture_element,900,1100,1400,4,2026-12-05`
+
+| Cas | Zone | Type | Gravité | Réparation |
+|---|---|---|---|---|
+| 1. Rayure légère sur une portière | portiere | rayure | legere | polish |
+| 2. Rayure profonde sur une portière | portiere | rayure | profonde | peinture_element |
+| 3. Rayure sur un pare-chocs | pare_chocs | rayure | moyenne | peinture_pare_chocs |
+| 4. Petite bosse sans peinture | portiere | bosse | legere | debosselage |
+| 5. Bosse avec peinture (portière ou aile) | portiere | bosse | moyenne | debosselage_peinture |
+| 6. Pare-chocs à remplacer | pare_chocs | fissure | profonde | remplacement_piece |
+| 7. Jante frottée | jante | jante_frottee | moyenne | renovation_jante |
+| 8a. Rétroviseur cassé : coque | retroviseur | fissure | moyenne | remplacement_coque |
+| 8b. Rétroviseur cassé : complet | retroviseur | fissure | profonde | remplacement_retroviseur |
+| 9a. Pare-brise : impact réparé | pare_brise | eclat | legere | reparation_impact |
+| 9b. Pare-brise : remplacé | pare_brise | fissure | profonde | remplacement_piece |
+| 10a. Siège : tache | siege | tache | legere | nettoyage |
+| 10b. Siège : brûlure | siege | brulure | moyenne | reparation_siege |
+
+Valeurs acceptées : catégories `economique, compacte, berline, suv, utilitaire, minibus, luxe` · zones `portiere, pare_chocs, capot, jante, retroviseur, pare_brise, siege`
+· gravités `legere, moyenne, profonde`. Les prix sont en MAD, `prix_bas ≤ prix_median ≤ prix_haut`, `date` au format AAAA-MM-JJ (jamais dans le futur).
+Les valeurs pour lesquelles le prix dépend de la catégorie (les autres catégories) se déduisent des coefficients de l'agence.
+
+## L'import
+
+```
+npm run import:reference-prices -- fichier.csv --check     # vérifie seulement
+npm run import:reference-prices -- fichier.csv             # vérifie puis importe
+```
+
+* La clé de service est lue dans `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` (variables d'environnement ou fichier `.env.local`, jamais versionné). Elle n'existe **jamais dans l'app**.
+* Chaque ligne est validée. À la moindre erreur, le fichier est **refusé en entier** et les lignes fautives sont listées (numéro de ligne du fichier).
+* La base refait exactement les mêmes contrôles : même avec un autre outil, un fichier faux ne passe pas.
+* Réimporter un cas déjà présent (même ville, catégorie, zone, type, gravité, réparation) remplace l'ancienne ligne.
+* Une référence de plus de 12 mois est marquée « à actualiser » chez les agences.

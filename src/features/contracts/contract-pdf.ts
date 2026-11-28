@@ -3,7 +3,7 @@ import * as Print from 'expo-print';
 import type { StampConfig } from '@/features/agency/stamp';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
 
-import { appendAnnex, buildDepartureAnnexSheet } from './annex';
+import { appendAnnex, buildDamageTariffSheet, buildDepartureAnnexSheet } from './annex';
 import { defaultContractTemplate } from './default-template';
 import { sampleContract } from './sample-contract';
 import { ensureSignatures, parseTemplate, PLACEHOLDERS, type ContractTemplate, type TemplateContext, type TemplateValues } from './template';
@@ -186,10 +186,13 @@ export function buildContractHtml(
 ): string {
   const info: ContractAgencyInfo = typeof agency === 'string' ? { nom: agency } : agency;
   const values = contractTemplateValues(contract, info, extras);
-  return appendAnnex(buildContractTemplateHtml(contract, agency, signatures, agencyTemplate, extras), buildDepartureAnnexSheet({
+  const annexInput = {
     values, contractNumber: contract.numero, vehicle: `${contract.vehicleMarque} ${contract.vehicleModele} · ${contract.vehicleImmatriculation}`,
     clientName: contract.customerNom, clientSignature: signatures.client ?? null, clientSignedAtLabel: contract.clientSignedAt ? formatDateTime(contract.clientSignedAt) : null,
-  }));
+  };
+  // Deuxième annexe « Tarifs en cas de dommage » quand le contrat porte le barème signé (les contrats d'avant n'en ont pas).
+  const tariffSheet = buildDamageTariffSheet(annexInput);
+  return appendAnnex(buildContractTemplateHtml(contract, agency, signatures, agencyTemplate, extras), buildDepartureAnnexSheet({ ...annexInput, last: !tariffSheet }), ...(tariffSheet ? [tariffSheet] : []));
 }
 
 export async function generateContractPdf(

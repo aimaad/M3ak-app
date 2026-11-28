@@ -61,7 +61,7 @@ export const PLACEHOLDERS = [
   'conducteur2_prenom', 'conducteur2_nom', 'conducteur2_permis', 'conducteur2_cin',
   'prix_jour', 'nombre_jours', 'avance', 'reste', 'mode_paiement',
   'km_depart', 'km_retour', 'carburant_depart', 'dommages_depart',
-  'equipements_depart', 'proprete_depart', 'odeur_tabac_depart', 'dommages_zones_depart',
+  'equipements_depart', 'proprete_depart', 'odeur_tabac_depart', 'dommages_zones_depart', 'tarif_dommages_depart',
 ] as const;
 export type Placeholder = (typeof PLACEHOLDERS)[number];
 const PLACEHOLDER_SET = new Set<string>(PLACEHOLDERS);

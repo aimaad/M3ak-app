@@ -21,6 +21,8 @@ import { getDriverById } from '@/features/rentals/drivers-api';
 import { listDamageMapLines, toInspectionState } from '@/features/departure/api';
 import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues, toLegacyAccessories } from '@/features/departure/contract';
 import { equipmentName } from '@/features/return/flow';
+import { getDepartureTariff } from '@/features/return/settings-api';
+import { serializeDepartureTariff } from '@/features/return/tariff';
 import { useInspectionEquipment } from '@/features/return/settings-hooks';
 import { amountToCollect, defaultPayChoice, employeeCollectAmount, keysBlockReason, moneyVisibility, type PayChoice } from '@/features/departure/flow';
 import { useDepartInspection, useDepositReceived, useSetDepositReceived, useSignInspection } from '@/features/departure/hooks';
@@ -125,10 +127,13 @@ export default function DepartSignatureScreen() {
     const damages = damageTexts(lines, damageLabel);
     const km = inspection?.kilometrage ?? null;
     const fuel = eighthsToPercent(inspection?.fuelEighths);
+    // Barème des dommages en vigueur, calculé et figé par le serveur : il est imprimé dans l'annexe « Tarifs en cas de dommage » et signé avec le contrat.
+    const tariff = await getDepartureTariff(rental.id).catch(() => null);
     let principalName: string | null = null;
     if (rental.driverId) principalName = (await getDriverById(rental.driverId).catch(() => null))?.nomComplet ?? null;
     const snapshotValues = {
       ...buildSnapshotValues(customer, additionalDrivers ?? []),
+      ...(tariff ? { tarif_dommages_depart: serializeDepartureTariff(tariff) } : {}),
       ...departureSnapshotValues({ km, carburant: fuel, damages, written: '', zones: lines.map((l) => l.zone) }),
       // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
       ...inspectionStateValues({ equipment: inspection?.equipment, labels: Object.fromEntries(equipmentList.map((item) => [item.key, equipmentName(item, t) + (item.quantity > 1 ? ` × ${item.quantity}` : '')])), cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
@@ -148,7 +153,7 @@ export default function DepartSignatureScreen() {
     if (contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut)) return contract;
     const same = !!contract && contract.prixTotal === rental.prixTotal && contract.cautionMontant === rental.cautionMontant && contract.dateDebutPrevue === rental.dateDebutPrevue && contract.dateFinPrevue === rental.dateFinPrevue
       && (contract.snapshotValues?.km_depart ?? '') === (snapshotValues.km_depart ?? '') && (contract.snapshotValues?.dommages_depart ?? '') === (snapshotValues.dommages_depart ?? '') && (contract.snapshotValues?.carburant_depart ?? '') === (snapshotValues.carburant_depart ?? '')
-      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.dommages_zones_depart ?? '') === (snapshotValues.dommages_zones_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '');
+      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.dommages_zones_depart ?? '') === (snapshotValues.dommages_zones_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '') && (contract.snapshotValues?.tarif_dommages_depart ?? '') === (snapshotValues.tarif_dommages_depart ?? '');
     if (!contract || !same) {
       contract = contract ? await replaceContract.mutateAsync({ ...payload, oldContractId: contract.id }) : await createContract.mutateAsync(payload);
     }
