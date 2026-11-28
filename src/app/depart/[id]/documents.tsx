@@ -7,7 +7,10 @@ import { Button, DateField } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
+import { CustomerDocumentsSection } from '@/features/customers/customer-documents-section';
+import type { DocumentOwner } from '@/features/customers/documents-api';
 import { useCustomer } from '@/features/customers/hooks';
+import { getDriverById } from '@/features/rentals/drivers-api';
 import { documentExpiryStatus } from '@/features/customers/documents';
 import { documentsDone } from '@/features/departure/flow';
 import { useSetDocumentExpiry } from '@/features/departure/hooks';
@@ -34,6 +37,7 @@ export default function DepartDocumentsScreen() {
   const setExpiry = useSetDocumentExpiry(id);
   const [dateFor, setDateFor] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
+  const [scanOwner, setScanOwner] = useState<DocumentOwner | null>(null);
 
   const check = checkQuery.data;
   const done = documentsDone(check);
@@ -44,6 +48,18 @@ export default function DepartDocumentsScreen() {
   async function toggleOriginals() {
     if (!check || state === 'confirmed' || !canConfirm) return;
     try { await confirm.mutateAsync(); } catch { Alert.alert(t('common.appName'), t('departure.documents.confirmError')); }
+  }
+
+  /** « Scanner le permis » : la fiche de documents s'ouvre ICI, dans une feuille ; à la fermeture la vérification est relue (l'employé ne quitte jamais le départ). */
+  async function openScan(party: DepartureParty) {
+    if (party.kind === 'client') { setScanOwner({ kind: 'customer', id: party.key }); return; }
+    const driver = await getDriverById(party.key).catch(() => null);
+    setScanOwner(driver?.linkedCustomerId ? { kind: 'customer', id: driver.linkedCustomerId } : { kind: 'driver', id: party.key });
+  }
+
+  async function closeScan() {
+    setScanOwner(null);
+    await checkQuery.refetch();
   }
 
   async function saveDate() {
@@ -79,7 +95,7 @@ export default function DepartDocumentsScreen() {
               </ThemedText>
               {unknown ? (
                 <View className="flex-row gap-3">
-                  <Pressable onPress={() => rental && router.push(`/clients/${rental.customerId}`)} className="rounded-full border border-border px-3 py-2"><ThemedText type="small">{t('departure.documents.scan')}</ThemedText></Pressable>
+                  <Pressable onPress={() => void openScan(party)} className="rounded-full border border-border px-3 py-2"><ThemedText type="small">{t('departure.documents.scan')}</ThemedText></Pressable>
                   <Pressable onPress={() => { setDateFor(doc.id); setDate(null); }} className="rounded-full border border-border px-3 py-2"><ThemedText type="small">{t('departure.documents.enterDate')}</ThemedText></Pressable>
                 </View>
               ) : null}
@@ -114,6 +130,17 @@ export default function DepartDocumentsScreen() {
       <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-background px-4 pb-6 pt-3">
         <Button label={t('departure.documents.continue')} disabled={!done} onPress={() => router.push({ pathname: '/depart/[id]/etat', params: { id } })} />
       </View>
+      <Modal visible={scanOwner !== null} animationType="slide" onRequestClose={closeScan}>
+        <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right', 'bottom']}>
+          <View className="flex-row items-center justify-between px-5 py-3">
+            <ThemedText type="subtitle">{t('departure.documents.scan')}</ThemedText>
+            <Pressable onPress={closeScan} className="rounded-full border border-border px-4 py-2"><ThemedText type="smallBold">{t('departure.documents.backToDeparture')}</ThemedText></Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+            {scanOwner && rental ? <CustomerDocumentsSection agencyId={rental.agencyId} owner={scanOwner} canDelete={false} /> : null}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
       <Modal visible={dateFor !== null} transparent animationType="slide" onRequestClose={() => setDateFor(null)}>
         <View className="flex-1 justify-end bg-black/40">
           <View className="gap-4 rounded-t-3xl bg-background p-5 pb-8">

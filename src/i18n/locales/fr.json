@@ -4708,6 +4708,7 @@
       "signature": "Signature"
     },
     "documents": {
+      "backToDeparture": "Revenir au départ",
       "title": "Vérifiez les originaux",
       "drivesHimself": "Conduit lui-même",
       "driver": "Conducteur",

@@ -4852,6 +4852,7 @@
       "signature": "التوقيع"
     },
     "documents": {
+      "backToDeparture": "العودة إلى الاستلام",
       "title": "تحقق من الوثائق الأصلية",
       "drivesHimself": "يقود بنفسه",
       "driver": "سائق",
