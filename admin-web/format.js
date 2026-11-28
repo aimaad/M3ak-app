@@ -82,6 +82,9 @@ export function adminErrorMessage(error) {
   if (message.includes('invalid_name')) return "Nom de l'agence invalide (2 à 120 caractères).";
   if (message.includes('invalid_days')) return 'Nombre de jours invalide (entre 1 et 3650).';
   if (message.includes('owner_exists')) return 'Cette agence a déjà un propriétaire.';
+  if (message.includes('model_below_thresholds')) return 'Ce modèle a été évalué sous les seuils (rappel 90 %, kilométrage exact 95 %) : il ne peut pas servir à l’analyse d’inspection.';
+  if (message.includes('model_not_evaluated')) return 'Ce modèle n’a jamais été évalué : cochez la confirmation pour l’utiliser quand même.';
+  if (message.includes('invalid_model')) return 'Nom de modèle invalide : un nom exact et stable, par exemple gemini-2.5-flash (jamais « latest » ni préversion).';
   if (message.includes('not_allowed')) return 'Accès réservé aux administrateurs BIBIP.';
   if (message.includes('Invalid login')) return 'E-mail ou mot de passe incorrect.';
   if (/network|fetch|internet/i.test(message)) return 'Connexion impossible. Vérifiez votre connexion internet, puis réessayez.';
@@ -116,4 +119,27 @@ export function accessStatus(agency, now = new Date()) {
   const days = Math.ceil((end.getTime() - now.getTime()) / 86400000);
   if (days <= 0) return { kind: 'off', label: 'Essai terminé' };
   return { kind: days <= 2 ? 'warn' : 'ok', label: `Essai : ${days} j restant${days > 1 ? 's' : ''}` };
+}
+
+// ---------- Modèles IA de l'inspection ----------
+/** Nom exact d'un modèle stable (même règle que la base) : jamais « latest », préversion ni expérimental. */
+export function isStableModel(name) {
+  const value = String(name ?? '').trim();
+  return /^gemini-\d+(\.\d+)?-(flash-lite|flash|pro)(-\d{3})?$/.test(value);
+}
+
+export const MODEL_STATUS_LABEL = { passed: 'Seuils atteints', failed: 'Sous les seuils', unevaluated: 'Non évalué' };
+
+const percent = (value) => (value === null || value === undefined ? '—' : `${Math.round(Number(value) * 1000) / 10} %`);
+
+/** Résultat d'évaluation affiché à côté d'un modèle : rappel, précision, gravité, kilométrage, carburant, temps, coût. */
+export function evaluationLabel(model) {
+  if (!model || model.status === 'unevaluated' || !model.evaluated_at) return 'Jamais évalué';
+  const cost = model.avg_cost_usd === null || model.avg_cost_usd === undefined ? 'coût inconnu' : `${Number(model.avg_cost_usd).toFixed(4)} USD / analyse`;
+  return `Rappel ${percent(model.recall)} · précision ${percent(model.precision)} · gravité ${percent(model.severity)} · km exact ${percent(model.odometer_exact)} · carburant ${percent(model.fuel_exact)} · ${cost}`;
+}
+
+/** Modèles que la console PROPOSE pour l'analyse d'inspection : uniquement ceux qui ont passé les seuils (les autres se voient mais ne se choisissent pas). */
+export function inspectionChoices(models) {
+  return [...(models ?? [])].filter((m) => m.status === 'passed').sort((a, b) => String(a.model).localeCompare(String(b.model)));
 }

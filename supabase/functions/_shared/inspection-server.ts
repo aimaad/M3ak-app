@@ -35,12 +35,12 @@ export async function authenticate(request: Request): Promise<Authed | Response>
   return { supabase, admin, userId: data.user.id };
 }
 
-/** Clé Gemini de l'entreprise, si le propriétaire a activé l'analyse des inspections. */
-export async function agencyGeminiKey(admin: Admin, agencyId: string): Promise<{ key: string } | { error: 'ocr_not_configured' | 'ocr_disabled' }> {
-  const { data } = await admin.from('agency_ocr_settings').select('inspection_enabled, gemini_api_key').eq('agency_id', agencyId).maybeSingle();
+/** Clé Gemini de l'entreprise (si le propriétaire a activé l'analyse des inspections) et les modèles réglés pour elle dans la console d'administration. */
+export async function agencyGeminiKey(admin: Admin, agencyId: string): Promise<{ key: string; photoCheckModel: string | null; inspectionModel: string | null } | { error: 'ocr_not_configured' | 'ocr_disabled' }> {
+  const { data } = await admin.from('agency_ocr_settings').select('inspection_enabled, gemini_api_key, photo_check_model, inspection_model').eq('agency_id', agencyId).maybeSingle();
   if (!data?.gemini_api_key) return { error: 'ocr_not_configured' };
   if (!data.inspection_enabled) return { error: 'ocr_disabled' };
-  return { key: data.gemini_api_key as string };
+  return { key: data.gemini_api_key as string, photoCheckModel: (data.photo_check_model as string | null) ?? null, inspectionModel: (data.inspection_model as string | null) ?? null };
 }
 
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {

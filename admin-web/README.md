@@ -3,6 +3,7 @@
 Page web **réservée à l'administrateur de la plateforme** (vous, l'opérateur M3AK). Elle permet de :
 - voir **toutes les entreprises** créées (nom, ville, date de création, nombre de membres) ;
 - **configurer, modifier ou retirer la clé d'API Gemini** de chaque entreprise (écriture seule : la clé ne peut plus être relue) ;
+- régler pour chaque entreprise les **modèles IA de l'inspection** (contrôle des photos, analyse complète) ; l'analyse n'accepte que les modèles qui ont passé les seuils de `npm run eval:inspection -- --save-to-db` (migration `0111`) ;
 - voir pour chaque entreprise l'**utilisation de l'IA** : documents lus, échecs, **rapports IA** de l'accueil (recommandations), tokens, dernière analyse sur le mois, 30 jours ou depuis le début ;
 - voir le **coût estimé** en USD et en MAD, à partir du tarif Google que vous saisissez.
 

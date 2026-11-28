@@ -3,6 +3,8 @@
 //   npm run eval:inspection -- --list-models                 liste les modèles STABLES disponibles pour votre clé
 //   npm run eval:inspection -- --models gemini-2.5-flash,gemini-2.5-pro
 //   npm run eval:inspection -- --models <modèle> --update-baseline   (seulement si les seuils sont atteints)
+//   npm run eval:inspection -- --models <modèle> --save-to-db        enregistre le résultat en base (la console d'administration l'affiche à côté du modèle)
+//        variables : SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY (clé de service, jamais dans le code ni dans l'app). Jamais avec la fausse IA.
 //
 // Clé : variable d'environnement GEMINI_API_KEY (ou fichier .env.local à la racine, non versionné). Jamais dans le code.
 // Jeu de référence : supabase/tests/inspection-golden/P01…P15 (voir CONSIGNES.md). Sans clé : INSPECTION_EVAL_FAKE=1 fait tourner
@@ -139,7 +141,7 @@ for (const model of models) {
   }
   const totals = aggregateScores(scores);
   const n = Math.max(1, scores.length);
-  const summary = { model, promptVersion: PROMPT_VERSION, date: new Date().toISOString(), fake: FAKE, totals, avgSeconds: totalMs / n / 1000, avgInputTokens: tokensIn / n, avgOutputTokens: tokensOut / n, avgCostUsd: costKnown ? totalCost / n : null, rows };
+  const summary = { model, pairs: pairs.length, promptVersion: PROMPT_VERSION, date: new Date().toISOString(), fake: FAKE, totals, avgSeconds: totalMs / n / 1000, avgInputTokens: tokensIn / n, avgOutputTokens: tokensOut / n, avgCostUsd: costKnown ? totalCost / n : null, rows };
   summaries.push(summary);
   console.log(`\nRappel ${pct(totals.recall)} · Précision ${pct(totals.precision)} · Gravité juste ${pct(totals.severity)} · Km exact ${pct(totals.odometerExact)} · Carburant exact ${pct(totals.fuelExact)}`);
   console.log(`Temps moyen ${summary.avgSeconds.toFixed(1)} s · jetons ${Math.round(summary.avgInputTokens)} entrée / ${Math.round(summary.avgOutputTokens)} sortie · coût moyen d'une analyse ${summary.avgCostUsd === null ? 'inconnu (modèle sans tarif connu)' : `${summary.avgCostUsd.toFixed(4)} USD`}`);
@@ -150,6 +152,21 @@ for (const model of models) {
   if (baseline && !FAKE) for (const key of ['recall', 'precision', 'odometerExact', 'fuelExact']) if (totals[key] !== null && baseline[key] != null && totals[key] < baseline[key] - 0.02) problems.push(`RÉGRESSION ${key} : ${pct(totals[key])} < référence ${pct(baseline[key])}`);
   if (problems.length) { failed = true; console.log('REFUSÉ :\n  - ' + problems.join('\n  - ')); } else console.log('Seuils atteints.');
   if (flag('update-baseline') && !problems.length && !FAKE) writeFileSync(baselineFile, JSON.stringify({ model, promptVersion: PROMPT_VERSION, date: summary.date, ...totals }, null, 2) + '\n');
+}
+
+if (flag('save-to-db')) {
+  const url = process.env.SUPABASE_URL; const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (FAKE) { console.error('--save-to-db est refusé avec la fausse IA (INSPECTION_EVAL_FAKE=1) : ces résultats ne mesurent rien.'); process.exit(2); }
+  if (!url || !serviceKey) { console.error('--save-to-db : SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont nécessaires.'); process.exit(2); }
+  for (const s of summaries) {
+    const t = s.totals;
+    const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/record_ai_evaluation`, {
+      method: 'POST', headers: { 'content-type': 'application/json', apikey: serviceKey, authorization: `Bearer ${serviceKey}` },
+      body: JSON.stringify({ p_model: s.model, p_prompt_version: s.promptVersion, p_pairs: s.pairs, p_recall: t.recall, p_precision: t.precision, p_severity: t.severity, p_odometer_exact: t.odometerExact, p_fuel_exact: t.fuelExact, p_avg_seconds: s.avgSeconds, p_avg_cost_usd: s.avgCostUsd }),
+    });
+    console.log(response.ok ? `Résultat de ${s.model} enregistré en base.` : `Échec de l'enregistrement de ${s.model} : HTTP ${response.status} ${(await response.text()).slice(0, 160)}`);
+    if (!response.ok) failed = true;
+  }
 }
 
 mkdirSync(join(GOLDEN, 'results'), { recursive: true });

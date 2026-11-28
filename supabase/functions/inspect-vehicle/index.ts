@@ -1,10 +1,11 @@
 // M3ak — analyse complète d'une inspection v2 par Gemini : plaque, kilométrage, carburant, voyants et dommages (avec cadre sur la photo).
 // L'IA PROPOSE, l'humain décide : toutes les détections sont enregistrées avec la décision « proposé ».
 //
-// Modèle FIGÉ : variable d'environnement INSPECT_MODEL (nom exact d'un modèle stable, jamais « latest » ni une préversion). Elle n'a pas
-// de valeur par défaut : le modèle se choisit après `npm run eval:inspection` sur le jeu de référence. Le nom du modèle et la version du
-// prompt sont enregistrés sur chaque inspection. Sans réponse de l'IA : `analysis_failed` et l'app passe en mode manuel.
+// Modèle FIGÉ (nom exact d'un modèle stable, jamais « latest » ni une préversion) : celui réglé pour l'entreprise dans la console d'administration
+// (inspection_model, choisi parmi les modèles évalués avec `npm run eval:inspection`) ; sinon secret INSPECT_MODEL ; sinon `gemini-2.5-flash`.
+// Le nom du modèle réellement utilisé et la version du prompt sont enregistrés sur chaque inspection. Sans réponse de l'IA : `analysis_failed` et l'app passe en mode manuel.
 
+import { FALLBACK_INSPECTION_MODEL, pickModel } from '../_shared/ai-models.ts';
 import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import {
   ANGLE_OF_INTERIOR, costUsd, effectiveFace, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
@@ -34,9 +35,6 @@ Deno.serve(async (request) => {
     return json({ ok: false, error: 'invalid_request' }, 400);
   }
   if (!isUuid(body.inspectionId)) return json({ ok: false, error: 'invalid_request' }, 400);
-  const model = Deno.env.get('INSPECT_MODEL');
-  if (!model) return json({ ok: false, error: 'model_not_configured' });
-
   const { data: row } = await supabase.from('inspections').select('id, agency_id, rental_id, vehicle_id, type, version, etat').eq('id', body.inspectionId).maybeSingle();
   if (!row) return json({ ok: false, error: 'not_found' }, 404);
   if (row.version !== 2 || row.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
@@ -44,6 +42,7 @@ Deno.serve(async (request) => {
   if (!(await agencyActive(admin, row.agency_id as string))) return json({ ok: false, error: 'access_expired' });
   const settings = await agencyGeminiKey(admin, row.agency_id as string);
   if ('error' in settings) return json({ ok: false, error: settings.error });
+  const { model } = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
 
   const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', row.vehicle_id).maybeSingle();
   const { data: allPhotos } = await admin.from('inspection_v2_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation, detected_face').eq('inspection_id', row.id);

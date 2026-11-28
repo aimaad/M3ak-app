@@ -2,16 +2,15 @@
 // Une face ne devient « verte » dans l'app qu'après cette validation. Le serveur vérifie aussi que le fichier reçu a bien l'empreinte
 // SHA-256 annoncée par le téléphone : sinon la photo est refusée (fichier modifié ou corrompu).
 //
-// Modèle : variable d'environnement VALIDATE_MODEL (par défaut `gemini-2.5-flash-lite`, le plus rapide et le moins cher des modèles
-// stables qui suffit à ce contrôle simple). Si l'IA n'est pas disponible, la fonction répond `ai_unavailable` et l'app continue avec
+// Modèle : celui réglé pour l'entreprise dans la console d'administration (photo_check_model) ; sinon secret VALIDATE_MODEL ; sinon `gemini-2.5-flash-lite`
+// (le plus rapide et le moins cher des modèles stables, qui suffit à ce contrôle simple). Si l'IA n'est pas disponible, la fonction répond `ai_unavailable` et l'app continue avec
 // le gyroscope seul (mode manuel) : un départ n'est jamais bloqué à cause de l'IA.
 
 import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import { judgePhoto, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
+import { FALLBACK_PHOTO_CHECK_MODEL, pickModel } from '../_shared/ai-models.ts';
 import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, isUuid, json, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
-
-const DEFAULT_VALIDATE_MODEL = 'gemini-2.5-flash-lite';
 
 Deno.serve(async (request) => {
   const auth = await authenticate(request);
@@ -46,7 +45,7 @@ Deno.serve(async (request) => {
     return json({ ok: true, validation: 'refusee', reasons: ['hash_mismatch'], detectedFace: null, plate: null, dirty: false });
   }
 
-  const model = Deno.env.get('VALIDATE_MODEL') ?? DEFAULT_VALIDATE_MODEL;
+  const { model } = pickModel(settings.photoCheckModel, Deno.env.get('VALIDATE_MODEL'), FALLBACK_PHOTO_CHECK_MODEL);
   const hint = photo.kind === 'interior' ? 'Photo de l\'intérieur ou du coffre.' : photo.kind === 'closeup' ? 'Gros plan d\'un dommage.' : String(photo.angle).startsWith('jante_') ? 'Photo basse d\'une roue.' : 'Photo d\'une face extérieure de la voiture.';
   try {
     const { json: raw, usage } = await callPinnedGemini(settings.key, model, VALIDATE_PROMPT, [{ text: hint }, { inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } }], VALIDATE_SCHEMA, 15_000);

@@ -1,7 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js';
-import { accessStatus, adminErrorMessage, costLabel, formatDate, formatInt, formatMad, formatUsd, isValidCode, isValidEmail, normalizeCode, parseDecimal, periodRange, summarize, validateKey, validateNewPassword } from './format.js';
+import { accessStatus, adminErrorMessage, costLabel, formatDate, formatInt, formatMad, formatUsd, inspectionChoices, evaluationLabel, isStableModel, isValidCode, isValidEmail, MODEL_STATUS_LABEL, normalizeCode, parseDecimal, periodRange, summarize, validateKey, validateNewPassword } from './format.js';
 
 // Session conservée seulement pour l'onglet (sessionStorage) : fermer l'onglet déconnecte.
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -233,7 +233,8 @@ function renderDashboard(flash) {
         'td',
         { class: 'actions' },
         h('button', { class: 'btn small', type: 'button', onclick: () => openKeyDialog(a) }, a.key_set ? 'Modifier' : 'Configurer'),
-        a.key_set ? h('button', { class: 'btn small danger', type: 'button', onclick: () => removeKey(a) }, 'Retirer') : null
+        a.key_set ? h('button', { class: 'btn small danger', type: 'button', onclick: () => removeKey(a) }, 'Retirer') : null,
+        h('button', { class: 'btn small', type: 'button', onclick: () => openModelsDialog(a) }, 'Modèles IA')
       )
     )
   );
@@ -511,6 +512,78 @@ async function removeKey(agency) {
   await loadOverview();
   renderDashboard(`Clé retirée pour ${agency.nom}.`);
 }
+
+// ---------- Modèles IA de l'inspection ----------
+const modelsDialog = document.getElementById('models-dialog');
+const modelsForm = document.getElementById('models-form');
+const modelsError = document.getElementById('models-error');
+
+async function openModelsDialog(agency) {
+  modelsError.hidden = true;
+  const [{ data: models, error }, { data: settings }] = await Promise.all([supabase.rpc('admin_list_ai_models'), supabase.rpc('admin_agency_ai_models')]);
+  if (error) {
+    window.alert(adminErrorMessage(error));
+    return;
+  }
+  state.editing = agency;
+  const current = (settings ?? []).find((s) => s.agency_id === agency.agency_id) ?? {};
+  document.getElementById('models-agency').textContent = agency.nom;
+  document.getElementById('models-photo').value = current.photo_check_model ?? '';
+  document.getElementById('models-other').value = '';
+  document.getElementById('models-confirm').checked = false;
+  const datalist = document.getElementById('models-known');
+  datalist.replaceChildren(...(models ?? []).map((m) => h('option', { value: m.model })));
+  const select = document.getElementById('models-inspection');
+  const choices = inspectionChoices(models);
+  const keep = current.inspection_model && !choices.some((m) => m.model === current.inspection_model);
+  select.replaceChildren(
+    h('option', { value: '' }, 'Valeur de secours (modèle par défaut)'),
+    ...(keep ? [h('option', { value: current.inspection_model }, `${current.inspection_model} — actuel (${MODEL_STATUS_LABEL[current.inspection_model_status] ?? 'non évalué'})`)] : []),
+    ...choices.map((m) => h('option', { value: m.model }, `${m.model} — ${evaluationLabel(m)}`))
+  );
+  select.value = current.inspection_model ?? '';
+  document.getElementById('models-table').replaceChildren(
+    h('table', { class: 'data' },
+      h('thead', {}, h('tr', {}, ...['Modèle', 'Statut', 'Résultats (dernière évaluation)', 'Date', 'Prompt'].map((c) => h('th', {}, c)))),
+      h('tbody', {}, ...(models ?? []).map((m) => h('tr', {},
+        h('td', {}, m.model),
+        h('td', {}, MODEL_STATUS_LABEL[m.status] ?? 'Non évalué'),
+        h('td', {}, evaluationLabel(m)),
+        h('td', {}, formatDate(m.evaluated_at)),
+        h('td', {}, m.prompt_version ?? '—')
+      )))
+    )
+  );
+  modelsDialog.showModal();
+}
+
+document.getElementById('models-cancel').addEventListener('click', () => { state.editing = null; modelsDialog.close(); });
+
+modelsForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const agency = state.editing;
+  if (!agency) return;
+  const photo = document.getElementById('models-photo').value.trim();
+  const other = document.getElementById('models-other').value.trim();
+  const chosen = other || document.getElementById('models-inspection').value;
+  modelsError.hidden = true;
+  const fail = (text) => { modelsError.textContent = text; modelsError.hidden = false; };
+  if (photo && !isStableModel(photo)) return fail(adminErrorMessage({ message: 'invalid_model' }));
+  if (chosen && !isStableModel(chosen)) return fail(adminErrorMessage({ message: 'invalid_model' }));
+  const save = document.getElementById('models-save');
+  save.disabled = true;
+  const { error } = await supabase.rpc('admin_set_ai_models', {
+    p_agency_id: agency.agency_id,
+    p_photo_model: photo || null,
+    p_inspection_model: chosen || null,
+    p_confirm_unevaluated: document.getElementById('models-confirm').checked,
+  });
+  save.disabled = false;
+  if (error) return fail(adminErrorMessage(error));
+  state.editing = null;
+  modelsDialog.close();
+  renderDashboard(`Modèles IA enregistrés pour ${agency.nom}.`);
+});
 
 // ---------- Démarrage ----------
 async function start() {

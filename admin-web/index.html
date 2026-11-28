@@ -43,6 +43,31 @@
     </form>
   </dialog>
 
+  <dialog id="models-dialog">
+    <form id="models-form" autocomplete="off">
+      <h2>Modèles IA de l'inspection</h2>
+      <p class="muted" id="models-agency"></p>
+      <label>Contrôle des photos pendant le tour
+        <input id="models-photo" list="models-known" placeholder="Valeur de secours (gemini-2.5-flash-lite)" autocapitalize="off" spellcheck="false" />
+      </label>
+      <datalist id="models-known"></datalist>
+      <label>Analyse complète de l'inspection (modèles qui ont passé les seuils)
+        <select id="models-inspection"></select>
+      </label>
+      <label>… ou un autre modèle, jamais évalué
+        <input id="models-other" placeholder="ex. gemini-3-flash" autocapitalize="off" spellcheck="false" />
+      </label>
+      <label class="radio"><input type="checkbox" id="models-confirm" /> Je confirme utiliser un modèle <strong>non évalué</strong> pour l'analyse d'inspection.</label>
+      <p class="hint">Seuils : rappel ≥ 90 % et kilométrage exact ≥ 95 % sur le jeu de référence (<code>npm run eval:inspection -- --save-to-db</code>). Le modèle réellement utilisé est enregistré sur chaque inspection.</p>
+      <div id="models-table"></div>
+      <p id="models-error" class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="models-cancel" class="btn ghost">Annuler</button>
+        <button type="submit" id="models-save" class="btn">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
