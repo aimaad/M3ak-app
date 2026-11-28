@@ -28,6 +28,8 @@ type Props = {
   today: Date;
   /** Aucune voiture libre à ces dates : la date libre la plus proche, à toucher pour la choisir. */
   suggestion: { label: string; onPick: () => void } | null;
+  /** Voiture déjà choisie (venue de sa fiche ou du chat) : ses jours pris sont barrés dans le calendrier. */
+  taken?: { vehicle: string; days: ReadonlySet<string> } | null;
 };
 
 const locale = (language: string) => (language === 'ar' ? 'ar-MA' : 'fr-FR');
@@ -52,7 +54,7 @@ function DayCard({ kind, day, time, active, extra, onPress }: { kind: 'start' | 
 }
 
 /** Étape 1 : raccourcis, départ / retour, calendrier avec disponibilités, heures, remise et retour (agence ou livraison). */
-export function DatesStep({ draft, update, levels, month, onMonthChange, canSeePrices, deliveryFee, onDeliveryFee, durationLabel, today, suggestion }: Props) {
+export function DatesStep({ draft, update, levels, month, onMonthChange, canSeePrices, deliveryFee, onDeliveryFee, durationLabel, today, suggestion, taken = null }: Props) {
   const { t } = useLanguage();
   const [focus, setFocus] = useState<'start' | 'end'>(draft.start && !draft.end ? 'end' : 'start');
   const [otherStart, setOtherStart] = useState(!DEPARTURE_HOURS.includes(draft.heureDepart));
@@ -98,6 +100,8 @@ export function DatesStep({ draft, update, levels, month, onMonthChange, canSeeP
         levels={levels}
         month={month}
         onMonthChange={onMonthChange}
+        takenDays={taken?.days}
+        takenLabel={taken?.vehicle ?? null}
         onChange={(range) => {
           update({ start: range.start, end: range.end, quick: null });
           setFocus(range.start && !range.end ? 'end' : 'start');

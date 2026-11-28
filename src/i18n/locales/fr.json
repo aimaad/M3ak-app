@@ -1121,7 +1121,8 @@
         "nextMonth": "Mois suivant",
         "few": "Peu de voitures libres",
         "full": "Complet",
-      "dragHint": "Astuce : touchez un jour, ou glissez le doigt pour choisir plusieurs jours d'un coup."
+      "dragHint": "Astuce : touchez un jour, ou glissez le doigt pour choisir plusieurs jours d'un coup.",
+      "taken": "Jours barrés : {{vehicle}} est déjà prise"
       },
       "quick": {
         "today": "Aujourd'hui",
@@ -1170,7 +1171,17 @@
         "unavailable_other": "{{count}} voitures déjà louées à ces dates",
         "see": "Voir",
         "hide": "Masquer",
-        "pickedUnavailable": "{{vehicle}} n'est plus libre à ces dates : choisissez une autre voiture."
+        "pickedUnavailable": "{{vehicle}} n'est plus libre à ces dates : choisissez une autre voiture.",
+        "bookedUntil": "Louée jusqu'au {{date}}",
+        "lateReturn": "En retard : retour attendu (prévu le {{date}})",
+        "shift": "Décaler mes dates",
+        "shifting": "Recherche du prochain créneau…",
+        "shiftNone": "Aucun créneau libre trouvé pour cette voiture.",
+        "shiftError": "Impossible de chercher un créneau. Réessayez.",
+        "shifted": "Dates décalées : {{range}}. La voiture est libre sur ce créneau.",
+        "toReassign": "Réservation à réaffecter",
+        "reassignProposals": "Voitures libres pour elle : {{list}}",
+        "reassignNone": "Aucune voiture libre pour cette réservation."
       },
       "client": {
         "search": "Nom, téléphone ou CIN",
@@ -3814,6 +3825,7 @@
     },
     "archivedBadge": "Archivé",
     "archivedBanner": "Ce véhicule est archivé : il n'apparaît plus dans la flotte.",
+    "bookThis": "Réserver cette voiture",
     "restore": "Restaurer",
     "figures": {
       "revenue": "Revenus · 30 jours",

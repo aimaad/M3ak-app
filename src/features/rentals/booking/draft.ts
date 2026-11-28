@@ -41,12 +41,14 @@ export type BookingDraft = {
   notes: string;
 };
 
-export function initialDraft(prefill: { date?: string | null } = {}, today: Date = new Date()): BookingDraft {
+export function initialDraft(prefill: { date?: string | null; endDate?: string | null } = {}, today: Date = new Date()): BookingDraft {
   const prefilled = !!prefill.date && /^\d{4}-\d{2}-\d{2}$/.test(prefill.date);
   const base = quickRange('tomorrow', today);
+  // « endDate » (venu du chat ou de la fiche véhicule) : période déjà choisie, jamais avant le départ.
+  const prefilledEnd = prefilled && !!prefill.endDate && /^\d{4}-\d{2}-\d{2}$/.test(prefill.endDate) && prefill.endDate >= (prefill.date as string) ? prefill.endDate : null;
   return {
     start: prefilled ? (prefill.date as string) : base.start,
-    end: prefilled ? null : base.end,
+    end: prefilled ? prefilledEnd : base.end,
     quick: prefilled ? null : 'tomorrow',
     heureDepart: DEFAULT_DEPARTURE_HOUR,
     heureRetour: DEFAULT_RETURN_HOUR,

@@ -26,6 +26,10 @@ type Props = {
   /** Premier jour du mois affiché (AAAA-MM-01) : le parent calcule les disponibilités de ce mois. */
   month: string;
   onMonthChange: (month: string) => void;
+  /** Jours où la voiture déjà choisie est prise : grisés et barrés (ils restent touchables : un retour le matin permet un départ l'après-midi). */
+  takenDays?: ReadonlySet<string>;
+  /** Nom de la voiture, pour la légende sous le calendrier. */
+  takenLabel?: string | null;
 };
 
 function shiftMonth(month: string, delta: number): string {
@@ -34,7 +38,7 @@ function shiftMonth(month: string, delta: number): string {
 }
 
 /** Choix d'une période : départ puis retour. Jours passés non sélectionnables ; un retour avant le départ recommence la sélection. */
-export function BookingCalendar({ value, onChange, levels, month, onMonthChange }: Props) {
+export function BookingCalendar({ value, onChange, levels, month, onMonthChange, takenDays, takenLabel }: Props) {
   const { language, t } = useLanguage();
   setCalendarLocale(language);
   const lang = language === 'ar' ? 'ar' : 'fr';
@@ -136,7 +140,8 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
           const end = value.end === day;
           const edge = start || end;
           const inRange = !!value.start && !!value.end && day >= value.start && day <= value.end;
-          const dot = past ? null : DOT[levels[day] ?? 'ok'];
+          const taken = !past && !!takenDays?.has(day);
+          const dot = past || taken ? null : DOT[levels[day] ?? 'ok'];
           // Coins arrondis aux deux bouts de la plage : en arabe le départ est à droite (rayons physiques, choisis selon le sens).
           const leftRound = I18nManager.isRTL ? end : start;
           const rightRound = I18nManager.isRTL ? start : end;
@@ -149,11 +154,11 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
                 onPress={() => pick(day)}
                 disabled={past}
                 accessibilityRole="button"
-                accessibilityLabel={`${date.day} ${LocaleConfig.locales[lang].monthNames[date.month - 1]}`}
+                accessibilityLabel={`${date.day} ${LocaleConfig.locales[lang].monthNames[date.month - 1]}${taken && takenLabel ? ` — ${t('locations.booking.calendar.taken', { vehicle: takenLabel })}` : ''}`}
                 accessibilityState={{ disabled: past, selected: edge }}
                 style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: edge ? Brand.orange : 'transparent' }}
               >
-                <HText weight={edge ? 'bold' : 'medium'} size={14} color={edge ? Brand.white : past ? Palette.textMuted : Palette.textPrimary}>
+                <HText weight={edge ? 'bold' : 'medium'} size={14} color={edge ? Brand.white : past || taken ? Palette.textMuted : Palette.textPrimary} style={taken && !edge ? { textDecorationLine: 'line-through' } : undefined}>
                   {String(date.day)}
                 </HText>
                 {dot ? <View style={{ position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, backgroundColor: edge ? Brand.white : dot }} /> : null}
@@ -166,6 +171,11 @@ export function BookingCalendar({ value, onChange, levels, month, onMonthChange 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 4, paddingTop: 8, flexWrap: 'wrap' }}>
         <Legend color={DOT.few as string} label={t('locations.booking.calendar.few')} />
         <Legend color={DOT.full as string} label={t('locations.booking.calendar.full')} />
+        {takenDays && takenDays.size > 0 && takenLabel ? (
+          <HText size={11} color={Palette.textSecondary} style={{ textDecorationLine: 'line-through' }}>
+            {t('locations.booking.calendar.taken', { vehicle: takenLabel })}
+          </HText>
+        ) : null}
       </View>
       <HText size={11} color={Palette.textSecondary} style={{ paddingHorizontal: 4, paddingTop: 6 }}>
         {t('locations.booking.calendar.dragHint')}

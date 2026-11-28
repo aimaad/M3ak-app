@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
@@ -23,6 +23,11 @@ type Props = {
   onSelect: (vehicle: Vehicle) => void;
   money: (value: number) => string;
   formatDay: (iso: string) => string;
+  /** Voitures libres proposées pour les réservations « à réaffecter » qui bloquent une voiture (clé : identifiant de la voiture bloquée). */
+  reassign?: Record<string, string[]>;
+  /** « Décaler mes dates » : cherche le prochain créneau libre de même durée (accessoires choisis compris). */
+  onShift?: (vehicle: Vehicle) => void;
+  shiftingId?: string | null;
   /** La voiture choisie avant un changement de dates n'est plus libre. */
   pickedBecameUnavailable: string | null;
 };
@@ -45,7 +50,7 @@ function Badge({ reason, scope }: { reason: string; scope: string }) {
 }
 
 /** Étape 2 : voitures libres (photo, plaque, prix de la période), recherche, catégories, voiture conseillée, voitures déjà louées. */
-export function VehicleStep({ free, unavailable, selectedId, recommendedId, recommendationScope, onSelect, money, formatDay, pickedBecameUnavailable }: Props) {
+export function VehicleStep({ free, unavailable, selectedId, recommendedId, recommendationScope, onSelect, money, formatDay, pickedBecameUnavailable, reassign = {}, onShift, shiftingId = null }: Props) {
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('all');
@@ -148,8 +153,26 @@ export function VehicleStep({ free, unavailable, selectedId, recommendedId, reco
                     {displayName(vehicle)}
                   </HText>
                   <HText size={12} color={Palette.textSecondary}>
-                    {reason.kind === 'booked' ? t('locations.wizard.reasons.booked', { date: formatDay(reason.freeFrom) }) : t(`locations.wizard.reasons.${reason.kind}`)}
+                    {reason.kind === 'booked' ? t('locations.booking.vehicle.bookedUntil', { date: formatDay(reason.freeFrom) }) : reason.kind === 'late' ? t('locations.booking.vehicle.lateReturn', { date: formatDay(reason.expectedSince) }) : t(`locations.wizard.reasons.${reason.kind}`)}
                   </HText>
+                  {reason.kind === 'booked' && reason.toReassign ? (
+                    <View style={{ gap: 2, paddingTop: 2 }}>
+                      <HText weight="semibold" size={12} color={Brand.orangeUrgentText}>
+                        {t('locations.booking.vehicle.toReassign')}
+                      </HText>
+                      <HText size={12} color={Palette.textSecondary}>
+                        {(reassign[vehicle.id] ?? []).length > 0 ? t('locations.booking.vehicle.reassignProposals', { list: (reassign[vehicle.id] ?? []).join(', ') }) : t('locations.booking.vehicle.reassignNone')}
+                      </HText>
+                    </View>
+                  ) : null}
+                  {onShift && (reason.kind === 'booked' || reason.kind === 'late') ? (
+                    <Pressable onPress={() => onShift(vehicle)} disabled={shiftingId !== null} accessibilityRole="button" accessibilityState={{ busy: shiftingId === vehicle.id }} style={{ minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+                      {shiftingId === vehicle.id ? <ActivityIndicator size="small" color={Brand.orangeUrgentText} /> : <Ionicons name="calendar-outline" size={16} color={Brand.orangeUrgentText} />}
+                      <HText weight="bold" size={13} color={Brand.orangeUrgentText}>
+                        {shiftingId === vehicle.id ? t('locations.booking.vehicle.shifting') : t('locations.booking.vehicle.shift')}
+                      </HText>
+                    </Pressable>
+                  ) : null}
                 </View>
               ))
             : null}

@@ -278,6 +278,7 @@ export default function VehicleDetailScreen() {
 
           <View className="gap-6 px-6 pb-10 pt-6">
             {/* Bien visible, en haut de la fiche : on modifie tout (fiche technique, documents, échéances) depuis cet écran. */}
+            {!vehicle.archivedAt ? <Button icon="calendar-outline" label={t('vehicleDetail.bookThis')} onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id } })} /> : null}
             <Button variant="secondary" icon="create-outline" label={t('vehicleDetail.specs.editButton')} onPress={goEdit} accessibilityLabel={t('vehicleDetail.specs.editButton')} />
             <RegularizeBanner
               issues={regularizationIssues(complianceQuery.data ?? [], vehicle, now)}

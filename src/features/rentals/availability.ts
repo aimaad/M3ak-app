@@ -8,6 +8,8 @@ export type RentalForAvailability = {
   dateDebutPrevue: string;
   dateFinPrevue: string;
   statut: RentalStatus;
+  /** Réservation à réaffecter (la voiture prévue n'est pas rentrée à temps) : migration 0100. */
+  reassignReason?: 'late_return' | null;
 };
 
 function isBlocking(statut: RentalStatus): boolean {
@@ -75,10 +77,14 @@ export type VehicleForAvailability = {
 export type RentalWithVehicle = RentalForAvailability & { vehicleId: string };
 
 export type UnavailableReason =
-  | { kind: 'booked'; freeFrom: string }
+  | { kind: 'booked'; freeFrom: string; /** Une des réservations qui bloquent est « à réaffecter ». */ toReassign?: true }
+  | { kind: 'late'; expectedSince: string }
   | { kind: 'maintenance' }
   | { kind: 'indisponible' }
   | { kind: 'archived' };
+
+/** Un retour en retard bloque les périodes qui commencent dans les 24 heures. */
+export const LATE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type VehicleAvailability<V extends VehicleForAvailability> = {
   available: V[];
@@ -93,7 +99,8 @@ export type VehicleAvailability<V extends VehicleForAvailability> = {
 export function vehicleAvailability<V extends VehicleForAvailability>(
   vehicles: V[],
   rentals: RentalWithVehicle[],
-  range: DateRange
+  range: DateRange,
+  now: Date = new Date()
 ): VehicleAvailability<V> {
   const available: V[] = [];
   const unavailable: VehicleAvailability<V>['unavailable'] = [];
@@ -115,7 +122,16 @@ export function vehicleAvailability<V extends VehicleForAvailability>(
     );
     if (conflicts.length > 0) {
       const freeFrom = conflicts.reduce((latest, rental) => (new Date(rental.dateFinPrevue).getTime() > new Date(latest).getTime() ? rental.dateFinPrevue : latest), conflicts[0].dateFinPrevue);
-      unavailable.push({ vehicle, reason: { kind: 'booked', freeFrom } });
+      unavailable.push({ vehicle, reason: conflicts.some((rental) => rental.reassignReason) ? { kind: 'booked', freeFrom, toReassign: true } : { kind: 'booked', freeFrom } });
+      continue;
+    }
+    // Retour en retard : la voiture n'est pas rentrée alors que son retour prévu est passé. Elle bloque les périodes qui commencent dans les 24 prochaines heures
+    // (même règle que la base : migration 0109).
+    const late = rentals.find(
+      (rental) => rental.vehicleId === vehicle.id && rental.statut === 'en_cours' && new Date(rental.dateFinPrevue).getTime() < now.getTime() && new Date(range.start).getTime() < now.getTime() + LATE_WINDOW_MS
+    );
+    if (late) {
+      unavailable.push({ vehicle, reason: { kind: 'late', expectedSince: late.dateFinPrevue } });
     } else {
       available.push(vehicle);
     }
@@ -148,4 +164,24 @@ export function overlappingRentalIds(rentals: RentalWithVehicle[]): Set<string> 
     }
   }
   return overlapping;
+}
+
+/**
+ * Réservations « à réaffecter » qui bloquent des voitures pour la période, avec les voitures libres que l'on peut leur proposer à la place
+ * (même période, sans compter la réservation elle-même ni sa voiture actuelle). Clé : identifiant de la voiture bloquée.
+ */
+export function reassignProposals<V extends VehicleForAvailability>(
+  vehicles: V[],
+  rentals: RentalWithVehicle[],
+  range: DateRange,
+  now: Date = new Date()
+): Map<string, { rentalId: string; proposals: V[] }[]> {
+  const result = new Map<string, { rentalId: string; proposals: V[] }[]>();
+  for (const rental of rentals) {
+    if (!rental.reassignReason || !isBlocking(rental.statut) || !rangesOverlap({ start: rental.dateDebutPrevue, end: rental.dateFinPrevue }, range)) continue;
+    const others = rentals.filter((other) => other.id !== rental.id);
+    const proposals = vehicleAvailability(vehicles.filter((vehicle) => vehicle.id !== rental.vehicleId), others, { start: rental.dateDebutPrevue, end: rental.dateFinPrevue }, now).available;
+    result.set(rental.vehicleId, [...(result.get(rental.vehicleId) ?? []), { rentalId: rental.id, proposals }]);
+  }
+  return result;
 }

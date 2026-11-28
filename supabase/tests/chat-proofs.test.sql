@@ -132,5 +132,12 @@ select pg_temp.ck('outil du chat : aucun montant dans la disponibilité', (selec
 select pg_temp.try('période incohérente refusée', $$select public.vehicle_availability_info('f1000000-0000-0000-0000-000000000001', now(), now() - interval '1 day')$$, 'invalid_period');
 select pg_temp.ck('anonyme : pas d''accès', (select not has_function_privilege('anon', 'public.chat_tool_damage_history(text,text,uuid)', 'execute') and not has_function_privilege('anon', 'public.vehicle_availability_info(uuid,timestamptz,timestamptz,jsonb,uuid)', 'execute') and not has_function_privilege('anon', 'public.chat_tool_vehicle_availability(text,timestamptz,timestamptz,text,uuid)', 'execute')));
 
+-- ===== 6. Réservation « à réaffecter » : signalée dans la disponibilité
+reset role;
+update rentals set reassign_reason = 'late_return', reassign_since = now() where id = 'a1000000-0000-0000-0000-000000000010';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.ck('réservation à réaffecter : signalée (to_reassign) dans ce qui bloque la voiture', (select (public.vehicle_availability_info('f1000000-0000-0000-0000-000000000001', date_trunc('day', now()) + interval '12 days', date_trunc('day', now()) + interval '14 days') -> 'blockers' -> 0 ->> 'to_reassign')::boolean));
+
 reset role;
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

@@ -12,13 +12,14 @@ import { useCustomers, useOwnerDocuments } from '@/features/customers/hooks';
 import type { Customer } from '@/features/customers/types';
 import { HText } from '@/features/dashboard/home-ui';
 import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
-import { vehicleAvailability } from '@/features/rentals/availability';
+import { bookedDates, reassignProposals, vehicleAvailability } from '@/features/rentals/availability';
 import { ClientStep } from '@/features/rentals/booking/client-step';
 import { accessoriesTotal, useRentableAccessories, withQuantity } from '@/features/rentals/accessories';
 import { outOfStockKey } from '@/features/rentals/api';
 import { equipmentName } from '@/features/return/flow';
 import { ConfirmStep } from '@/features/rentals/booking/confirm-step';
 import { DatesStep } from '@/features/rentals/booking/dates-step';
+import { fetchVehicleSlot, slotToDraft } from '@/features/rentals/booking/next-slot';
 import { addDays, dayAvailability, localDay } from '@/features/rentals/booking/day-availability';
 import {
   BOOKING_STEPS,
@@ -64,9 +65,9 @@ export default function NouvelleReservationScreen() {
   const saveDrivers = useSaveRentalDrivers();
 
   // Venu des Disponibilités de l'accueil : ?vehicleId=…&date=AAAA-MM-JJ ouvre l'étape 1 avec la date, et la voiture est déjà choisie à l'étape 2.
-  const params = useLocalSearchParams<{ vehicleId?: string; date?: string }>();
+  const params = useLocalSearchParams<{ vehicleId?: string; date?: string; endDate?: string }>();
   const [today] = useState(() => new Date());
-  const [draft, setDraft] = useState<BookingDraft>(() => ({ ...initialDraft({ date: params.date }, today), vehicleId: params.vehicleId ?? null }));
+  const [draft, setDraft] = useState<BookingDraft>(() => ({ ...initialDraft({ date: params.date, endDate: params.endDate }, today), vehicleId: params.vehicleId ?? null }));
   const update = useCallback((patch: Partial<BookingDraft>) => setDraft((current) => ({ ...current, ...patch })), []);
   const [step, setStep] = useState<BookingStep>('dates');
   const [month, setMonth] = useState(() => `${(draft.start ?? localDay(today)).slice(0, 7)}-01`);
@@ -108,6 +109,44 @@ export default function NouvelleReservationScreen() {
     const window = dayAvailability(vehicles, rentals, from, addDays(from, 60));
     return Object.entries(window).find(([, info]) => info.free > 0)?.[0] ?? null;
   }, [ready, freeCount, draft.start, vehicles, rentals]);
+
+  // Voiture déjà choisie (fiche véhicule, chat, accueil) : ses jours pris sont barrés dans le calendrier.
+  const pickedVehicle = draft.vehicleId ? (vehicles.find((v) => v.id === draft.vehicleId && !v.archivedAt) ?? null) : null;
+  const taken = useMemo(() => {
+    if (!pickedVehicle || !ready) return null;
+    const days = new Set(bookedDates(rentals.filter((rental) => rental.vehicleId === pickedVehicle.id)));
+    return days.size > 0 ? { vehicle: displayName(pickedVehicle), days } : null;
+  }, [pickedVehicle, ready, rentals]);
+
+  // Réservations « à réaffecter » qui bloquent une voiture : les voitures libres proposées à leur place.
+  const reassign = useMemo(() => {
+    if (!startISO || !endISO || !ready) return {};
+    const map = reassignProposals(vehicles, rentals, { start: startISO, end: endISO });
+    return Object.fromEntries([...map.entries()].map(([vehicleId, entries]) => [vehicleId, [...new Set(entries.flatMap((entry) => entry.proposals.map((proposal) => displayName(proposal))))]]));
+  }, [startISO, endISO, ready, vehicles, rentals]);
+
+  // « Décaler mes dates » : prochain créneau libre de la même durée, accessoires choisis compris (calculé par la base).
+  const [shiftingId, setShiftingId] = useState<string | null>(null);
+  async function shiftDates(target: Vehicle) {
+    if (!startISO || !endISO) return;
+    setShiftingId(target.id);
+    try {
+      const info = await fetchVehicleSlot(target.id, startISO, endISO, draft.accessories);
+      if (!info.nextSlot) {
+        Alert.alert(t('common.appName'), t('locations.booking.vehicle.shiftNone'));
+        return;
+      }
+      const next = slotToDraft(info.nextSlot);
+      update({ ...next, quick: null, vehicleId: target.id });
+      setVehicleTouched(true);
+      setMonth(`${next.start.slice(0, 7)}-01`);
+      Alert.alert(t('common.appName'), t('locations.booking.vehicle.shifted', { range: rangeLabel(next.start, next.end, locale) }));
+    } catch {
+      Alert.alert(t('common.appName'), t('locations.booking.vehicle.shiftError'));
+    } finally {
+      setShiftingId(null);
+    }
+  }
 
   const durationDays = startISO && endISO ? computeDurationDays(startISO, endISO) : 0;
   const durationLabel = durationDays > 0 ? t('locations.booking.days', { count: durationDays }) : null;
@@ -377,6 +416,7 @@ export default function NouvelleReservationScreen() {
         }}
         durationLabel={durationLabel}
         today={today}
+        taken={taken}
         suggestion={nextFree ? { label: new Date(`${nextFree}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }), onPick: () => { update({ start: nextFree, end: addDays(nextFree, 1), quick: null }); setMonth(`${nextFree.slice(0, 7)}-01`); } } : null}
       />
     ) : step === 'voiture' ? (
@@ -390,6 +430,9 @@ export default function NouvelleReservationScreen() {
         money={money}
         formatDay={(iso) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
         pickedBecameUnavailable={lostVehicle ? displayName(lostVehicle) : null}
+        reassign={reassign}
+        onShift={(target) => void shiftDates(target)}
+        shiftingId={shiftingId}
       />
     ) : step === 'client' ? (
       <ClientStep
