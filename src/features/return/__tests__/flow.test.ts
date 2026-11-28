@@ -1,4 +1,8 @@
-import { closeBlockReason, damageCategory, describeBasis, fuelDelta, kmDelta, parseDamageLabel, returnSteps, showsAmounts, summarizeFindings } from '../flow';
+import { closeBlockReason, damageCategory, DEFAULT_EQUIPMENT_KEYS, describeBasis, equipmentName, ESSENTIAL_EQUIPMENT_KEYS, fuelDelta, kmDelta, parseDamageLabel, returnSteps, showsAmounts, summarizeFindings } from '../flow';
+
+declare const __dirname: string;
+declare function require(name: string): any;
+const nodeRequire = require;
 
 const validated = { kind: 'validated' } as const;
 
@@ -36,7 +40,10 @@ describe('lecture de la base de calcul écrite par le serveur', () => {
   it('barème, carburant, retard, équipement, nettoyage, tabac', () => {
     expect(describeBasis('grid:rayure:grave')).toEqual({ key: 'retour.basis.grid', params: { category: 'rayure', severity: 'grave' } });
     expect(describeBasis('fuel:12.5:15.00')).toEqual({ key: 'retour.basis.fuel', params: { litres: 12.5, price: 15 } });
-    expect(describeBasis('late:180:60:50')).toEqual({ key: 'retour.basis.late', params: { minutes: 180, tolerance: 60, rate: 50 } });
+    expect(describeBasis('late:hourly:190:60:50.00:1:0:4:300.00')).toEqual({ key: 'retour.basis.late', params: { minutes: 190, tolerance: 60, rate: 50, capped: 1, days: 0, hours: 4, daily: 300 } });
+    expect(describeBasis('late:hourly:3000:60:50.00:1:2:2:300.00')?.key).toBe('retour.basis.lateDays');
+    expect(describeBasis('extend:1:300.00:0:90')).toEqual({ key: 'retour.basis.extend', params: { days: 1, daily: 300, minutes: 90 } });
+    expect(describeBasis('extend:0.06:300.00:1:90')?.key).toBe('retour.basis.extendProrata');
     expect(describeBasis('equipment:cric')).toEqual({ key: 'retour.basis.equipment', params: { equipment: 'cric' } });
     expect(describeBasis('clean:tres_sale')).toEqual({ key: 'retour.basis.clean', params: { level: 'tres_sale' } });
     expect(describeBasis('tobacco')).toEqual({ key: 'retour.basis.tobacco', params: {} });
@@ -78,4 +85,27 @@ describe('comparaison départ / retour', () => {
       { matchesDamageId: null, toVerify: true, decision: 'ecarte' },
     ])).toEqual({ fresh: 2, known: 2, toVerify: 1 });
   });
+});
+
+describe('équipements', () => {
+  it('nom : le texte du propriétaire, sinon la traduction, sinon la clé', () => {
+    const t = (key: string) => (key === 'equipment.cric' ? 'Cric' : key);
+    expect(equipmentName({ key: 'cric', label: null }, t)).toBe('Cric');
+    expect(equipmentName({ key: 'perso_ab12cd34', label: 'Porte-vélo' }, t)).toBe('Porte-vélo');
+    expect(equipmentName({ key: 'inconnu', label: null }, t)).toBe('inconnu');
+  });
+  it('les 8 essentiels sont des équipements par défaut ; la liste est la même que celle du serveur', () => {
+    expect(ESSENTIAL_EQUIPMENT_KEYS).toHaveLength(8);
+    for (const key of ESSENTIAL_EQUIPMENT_KEYS) expect(DEFAULT_EQUIPMENT_KEYS).toContain(key);
+    expect(DEFAULT_EQUIPMENT_KEYS).toHaveLength(18);
+  });
+  it('la liste par défaut du serveur (migration 0098) est identique à celle de l\'application', () => {
+    const fs = nodeRequire('node:fs');
+    const path = nodeRequire('node:path');
+    const sql: string = fs.readFileSync(path.resolve(__dirname, '../../../../supabase/migrations/0098_late_rules_and_equipment.sql'), 'utf8');
+    const block = sql.slice(sql.indexOf('create or replace function public.default_equipment'), sql.indexOf('-- Crée la liste par défaut'));
+    const rows = [...block.matchAll(/\('([a-z_]+)', '[a-z_]+', (\d+), (true|false), \d+\)/g)];
+    expect(rows.map((m) => m[1])).toEqual([...DEFAULT_EQUIPMENT_KEYS]);
+    expect(rows.filter((m) => m[3] === 'true').map((m) => m[1]).sort()).toEqual([...ESSENTIAL_EQUIPMENT_KEYS].sort());
+    expect(Object.fromEntries(rows.map((m) => [m[1], Number(m[2])]))).toMatchObject({ triangle: 100, gilet: 50, extincteur: 250, trousse_secours: 120, roue_secours: 1200, cric: 300, cle_demonte_roue: 120, kit_anticrevaison: 200, cle_telecommande: 1200, carte_grise: 500, attestation_assurance: 200, tapis_sol: 250, cache_bagages: 500, enjoliveur: 150, siege_bebe: 1200, rehausseur: 350, gps: 1200, chargeur_cable: 80 });  });
 });

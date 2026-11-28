@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useMemo } from 'react';
 import { ActivityIndicator, Alert, FlatList, Linking, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -122,6 +123,17 @@ export default function NotificationsScreen() {
                       <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>
                         {timeAgo(item.createdAt, now, t)}
                       </ThemedText>
+                      {view.phone && item.kind === 'return_extend_offer' ? (
+                        <Pressable
+                          onPress={() => Linking.openURL(whatsappLink(view.phone, t('retour.rules.offerWhatsapp', { customer: String(item.params?.customer ?? ''), vehicle: String(item.params?.vehicle ?? '') })))}
+                          hitSlop={8}
+                          className="flex-row items-center gap-1 rounded-full px-3 py-1"
+                          style={{ backgroundColor: Palette.success }}
+                        >
+                          <Ionicons name="logo-whatsapp" size={13} color={Brand.white} />
+                          <ThemedText type="small" style={{ color: Brand.white, fontSize: 12 }}>{t('retour.rules.whatsappButton')}</ThemedText>
+                        </Pressable>
+                      ) : null}
                       {view.phone ? (
                         <Pressable
                           onPress={() => Linking.openURL(`tel:${view.phone}`)}

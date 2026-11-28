@@ -18,7 +18,7 @@ import { uploadFile } from '@/features/storage/api';
 import { listFindings } from '@/features/inspections/v2-api';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeposit } from '@/features/deposits/hooks';
-import { describeBasis, parseDamageLabel, showsAmounts } from '@/features/return/flow';
+import { DEFAULT_EQUIPMENT_KEYS, describeBasis, equipmentName, parseDamageLabel, showsAmounts } from '@/features/return/flow';
 import { useSettlement, useSettlementActions } from '@/features/return/hooks';
 import { ReturnHeader } from '@/features/return/return-header';
 import type { SettlementLine } from '@/features/return/api';
@@ -79,7 +79,7 @@ export default function ReturnSettlementScreen() {
       const parsed = parseDamageLabel(line.label);
       return parsed ? `${t(`inspection.analysis.zonesLabel.${parsed.zone}`)} — ${t(`inspectionManual.types.${parsed.type}`)}` : t('retour.retenue.kinds.dommage');
     }
-    if (line.kind === 'equipement') return `${t('retour.retenue.kinds.equipement')} : ${t(`contract.accessory.${line.label}`)}`;
+    if (line.kind === 'equipement') return `${t('retour.retenue.kinds.equipement')} : ${equipmentName({ key: line.label, label: (DEFAULT_EQUIPMENT_KEYS as readonly string[]).includes(line.label) ? null : line.label }, t)}`;
     return t(`retour.retenue.kinds.${line.kind}`);
   }
   function lineBasis(line: SettlementLine): string {

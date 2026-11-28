@@ -446,6 +446,13 @@ function EntrepriseForm({
         />
       ) : null}
 
+      {isOwner ? (
+        <>
+          <Button label={t('retour.rules.open')} variant="secondary" icon="time-outline" onPress={() => router.push('/entreprise/retour')} />
+          <Button label={t('retour.equipmentSettings.open')} variant="secondary" icon="pricetags-outline" onPress={() => router.push('/entreprise/equipements')} />
+        </>
+      ) : null}
+
       {!isOwner ? (
         <ThemedText type="small" themeColor="textSecondary" className="text-center">
           {t('entreprise.readOnlyHint')}

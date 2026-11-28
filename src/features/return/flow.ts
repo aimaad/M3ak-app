@@ -43,17 +43,25 @@ export function closeBlockReason(input: { inspection: InspectionState; mode: 'ob
 /** L'employé ne voit AUCUN montant au retour : seulement le constat envoyé au responsable. */
 export const showsAmounts = (role: Role | null | undefined): boolean => isManagerRole(role);
 
-export type SettlementLineKind = 'dommage' | 'carburant' | 'kilometres' | 'retard' | 'equipement' | 'nettoyage' | 'tabac';
+export type SettlementLineKind = 'dommage' | 'carburant' | 'kilometres' | 'retard' | 'prolongation' | 'equipement' | 'nettoyage' | 'tabac';
 export type Basis = { key: string; params: Record<string, string | number> };
 
 /** Lit la base de calcul écrite par le serveur (« grid:rayure:grave », « fuel:12.5:15.00 »…) pour l'afficher traduite. */
 export function describeBasis(basis: string | null | undefined): Basis | null {
   if (!basis) return null;
-  const [kind, a, b, c] = basis.split(':');
+  const parts = basis.split(':');
+  const [kind, a, b, c] = parts;
   switch (kind) {
     case 'grid': return { key: 'retour.basis.grid', params: { category: a, severity: b } };
     case 'fuel': return { key: 'retour.basis.fuel', params: { litres: Number(a), price: Number(b) } };
-    case 'late': return { key: 'retour.basis.late', params: { minutes: Number(a), tolerance: Number(b), rate: Number(c) } };
+    // Retard à l'heure : « late:hourly:minutes:tolérance:tarif:plafond(0/1):jours:heures:prix_du_jour »
+    case 'late': {
+      if (a !== 'hourly') return null;
+      const days = Number(parts[6]);
+      return { key: days > 0 ? 'retour.basis.lateDays' : 'retour.basis.late', params: { minutes: Number(b), tolerance: Number(c), rate: Number(parts[4]), capped: Number(parts[5]), days, hours: Number(parts[7]), daily: Number(parts[8]) } };
+    }
+    // Prolongation : « extend:jours:prix_du_jour:prorata(0/1):minutes »
+    case 'extend': return { key: parts[3] === '1' ? 'retour.basis.extendProrata' : 'retour.basis.extend', params: { days: Number(a), daily: Number(b), minutes: Number(parts[4]) } };
     case 'equipment': return { key: 'retour.basis.equipment', params: { equipment: a } };
     case 'clean': return { key: 'retour.basis.clean', params: { level: a } };
     case 'tobacco': return { key: 'retour.basis.tobacco', params: {} };
@@ -103,3 +111,17 @@ export const SEVERITIES = ['leger', 'modere', 'grave'] as const;
  * suppose une inspection de départ de la nouvelle version, seule capable de prouver l'état au départ.
  */
 export const usesNewReturnFlow = (departInspection: { version: number } | null | undefined): boolean => departInspection?.version === 2;
+
+/** Nom affiché d'un équipement : le texte du propriétaire pour un équipement ajouté, sinon le nom traduit de l'équipement par défaut. */
+export function equipmentName(item: { key: string; label: string | null }, t: (key: string) => string): string {
+  if (item.label) return item.label;
+  const translated = t(`equipment.${item.key}`);
+  return translated === `equipment.${item.key}` ? item.key : translated;
+}
+
+/** Les équipements par défaut (clés) : le serveur a la même liste (`default_equipment`). */
+export const DEFAULT_EQUIPMENT_KEYS = [
+  'triangle', 'gilet', 'extincteur', 'trousse_secours', 'roue_secours', 'cric', 'cle_demonte_roue', 'kit_anticrevaison', 'cle_telecommande', 'carte_grise',
+  'attestation_assurance', 'tapis_sol', 'cache_bagages', 'enjoliveur', 'siege_bebe', 'rehausseur', 'gps', 'chargeur_cable',
+] as const;
+export const ESSENTIAL_EQUIPMENT_KEYS = ['triangle', 'gilet', 'extincteur', 'roue_secours', 'cric', 'cle_demonte_roue', 'cle_telecommande', 'carte_grise'] as const;

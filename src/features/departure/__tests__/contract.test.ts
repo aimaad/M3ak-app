@@ -1,4 +1,4 @@
-import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues } from '../contract';
+import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues, toLegacyAccessories } from '../contract';
 
 describe('contrat de départ automatique', () => {
   it('convertit le carburant en huitièmes en pourcentage', () => {
@@ -34,8 +34,19 @@ describe('constats de l\'inspection dans le contrat', () => {
   it('n\'écrit rien quand rien n\'a été constaté (inspection passée)', () => {
     expect(inspectionStateValues({ equipment: null, cleanlinessInterior: null, cleanlinessExterior: null, smokeOdor: null })).toEqual({});
   });
-  it('ignore les valeurs inconnues et garde « non » pour le tabac', () => {
-    const v = inspectionStateValues({ equipment: { cric: 'cassé', inconnu: 'present' }, cleanlinessInterior: 'bizarre', cleanlinessExterior: undefined, smokeOdor: false });
+  it('ignore les statuts invalides et garde « non » pour le tabac', () => {
+    const v = inspectionStateValues({ equipment: { cric: 'cassé' }, cleanlinessInterior: 'bizarre', cleanlinessExterior: undefined, smokeOdor: false });
     expect(v).toEqual({ odeur_tabac_depart: 'Non' });
+  });
+});
+
+describe('équipements gérés par l\'agence dans le contrat', () => {
+  it('utilise les noms de la liste de l\'agence, y compris un équipement ajouté par le propriétaire', () => {
+    const v = inspectionStateValues({ equipment: { cle_telecommande: 'present', perso_ab12cd34: 'missing' }, labels: { cle_telecommande: 'Double de la clé', perso_ab12cd34: 'Porte-vélo' }, cleanlinessInterior: null, cleanlinessExterior: null, smokeOdor: null });
+    expect(v.equipements_depart).toBe('Double de la clé : présent\nPorte-vélo : MANQUANT');
+  });
+  it('anciens accessoires du contrat : seulement ce qui est présent et connu', () => {
+    expect(toLegacyAccessories({ triangle: 'present', gilet: 'present', cric: 'missing', carte_grise: 'present', perso_x: 'present' }).sort()).toEqual(['carte_grise_vehicule', 'triangle_gilet']);
+    expect(toLegacyAccessories(null)).toEqual([]);
   });
 });

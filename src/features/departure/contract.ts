@@ -1,5 +1,5 @@
 // Contrat de départ rempli automatiquement à partir de l'inspection (kilométrage, carburant, carte des dommages).
-import type { VehicleCondition } from '@/features/contracts/types';
+import type { AccessoryKey, VehicleCondition } from '@/features/contracts/types';
 
 import type { DamageLine } from './api';
 
@@ -29,15 +29,19 @@ const CLEAN_LABEL: Record<string, string> = { propre: 'propre', sale: 'sale', tr
 /** Ce que l'inspection a constaté, écrit pour le contrat (signé par le client) : équipements présents et manquants, propreté, odeur de tabac. */
 export function inspectionStateValues(input: {
   equipment: Record<string, string> | null | undefined;
+  /** Noms des équipements de l'agence (liste gérée par le propriétaire) ; à défaut, les noms par défaut. */
+  labels?: Record<string, string>;
   cleanlinessInterior: string | null | undefined;
   cleanlinessExterior: string | null | undefined;
   smokeOdor: boolean | null | undefined;
 }): Record<string, string> {
   const values: Record<string, string> = {};
   const equipment = input.equipment ?? {};
-  const lines = Object.keys(EQUIPMENT_LABELS)
+  const known = new Set([...Object.keys(input.labels ?? {}), ...Object.keys(EQUIPMENT_LABELS)]);
+  const keys = [...Object.keys(equipment).filter((k) => known.has(k)), ...Object.keys(equipment).filter((k) => !known.has(k))];
+  const lines = [...new Set(keys)]
     .filter((key) => equipment[key] === 'present' || equipment[key] === 'missing')
-    .map((key) => `${EQUIPMENT_LABELS[key]} : ${equipment[key] === 'present' ? 'présent' : 'MANQUANT'}`);
+    .map((key) => `${input.labels?.[key] ?? EQUIPMENT_LABELS[key] ?? key} : ${equipment[key] === 'present' ? 'présent' : 'MANQUANT'}`);
   if (lines.length > 0) values.equipements_depart = lines.join('\n');
   const clean = [
     input.cleanlinessInterior && CLEAN_LABEL[input.cleanlinessInterior] ? `Intérieur ${CLEAN_LABEL[input.cleanlinessInterior]}` : null,
@@ -46,4 +50,15 @@ export function inspectionStateValues(input: {
   if (clean.length > 0) values.proprete_depart = clean.join(' · ');
   if (input.smokeOdor === true || input.smokeOdor === false) values.odeur_tabac_depart = input.smokeOdor ? 'Oui' : 'Non';
   return values;
+}
+
+const LEGACY_ACCESSORY: Record<string, AccessoryKey> = {
+  roue_secours: 'roue_secours', triangle: 'triangle_gilet', gilet: 'triangle_gilet', cric: 'cric', extincteur: 'extincteur', carte_grise: 'carte_grise_vehicule',
+  attestation_assurance: 'assurance_vehicule', gps: 'autoradio_gps', chargeur_cable: 'chargeur',
+};
+/** Équipements présents → anciens « accessoires » du contrat (les contrats et les anciens écrans connaissent encore cette liste fermée). */
+export function toLegacyAccessories(equipment: Record<string, string> | null | undefined): AccessoryKey[] {
+  const out = new Set<AccessoryKey>();
+  for (const [key, status] of Object.entries(equipment ?? {})) if (status === 'present' && LEGACY_ACCESSORY[key]) out.add(LEGACY_ACCESSORY[key]);
+  return [...out];
 }

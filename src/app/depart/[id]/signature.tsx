@@ -19,7 +19,9 @@ import type { Contract } from '@/features/contracts/types';
 import { useCustomer } from '@/features/customers/hooks';
 import { getDriverById } from '@/features/rentals/drivers-api';
 import { listDamageMapLines, toInspectionState } from '@/features/departure/api';
-import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues } from '@/features/departure/contract';
+import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues, toLegacyAccessories } from '@/features/departure/contract';
+import { equipmentName } from '@/features/return/flow';
+import { useInspectionEquipment } from '@/features/return/settings-hooks';
 import { amountToCollect, defaultPayChoice, employeeCollectAmount, keysBlockReason, moneyVisibility, type PayChoice } from '@/features/departure/flow';
 import { useDepartInspection, useDepositReceived, useSetDepositReceived, useSignInspection } from '@/features/departure/hooks';
 import { WizardHeader } from '@/features/departure/wizard-header';
@@ -86,6 +88,7 @@ export default function DepartSignatureScreen() {
 
   const handlePad = useCallback((next: string[], nextSize: { width: number; height: number }) => { setPaths(next); setSize(nextSize); }, []);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
+  const equipmentList = useInspectionEquipment(agencyId).data ?? [];
   const damagesQuery = useQuery({
     queryKey: ['depart-damage-lines', inspection?.id, rental?.vehicleId],
     queryFn: () => listDamageMapLines(inspection?.id as string, rental?.vehicleId as string),
@@ -128,7 +131,7 @@ export default function DepartSignatureScreen() {
       ...buildSnapshotValues(customer, additionalDrivers ?? []),
       ...departureSnapshotValues({ km, carburant: fuel, damages, written: '', zones: lines.map((l) => l.zone) }),
       // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
-      ...inspectionStateValues({ equipment: inspection?.equipment, cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
+      ...inspectionStateValues({ equipment: inspection?.equipment, labels: Object.fromEntries(equipmentList.map((item) => [item.key, equipmentName(item, t)])), cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
     };
     const payload = {
       agencyId,
@@ -138,7 +141,7 @@ export default function DepartSignatureScreen() {
         autresConducteurs: (additionalDrivers ?? []).map((d) => d.nomComplet), vehicleImmatriculation: vehicle.immatriculation, vehicleMarque: vehicle.marque, vehicleModele: vehicle.modele,
         dateDebutPrevue: rental.dateDebutPrevue, dateFinPrevue: rental.dateFinPrevue, prixTotal: rental.prixTotal, cautionMontant: rental.cautionMontant,
         snapshotValues,
-        departure: { etatDepart: conditionFromDamages(lines), accessoiresDepart: [], observationsDepart: null },
+        departure: { etatDepart: conditionFromDamages(lines), accessoiresDepart: toLegacyAccessories(inspection?.equipment), observationsDepart: null },
       },
     };
     let contract = (await getContractForRental(rental.id)) ?? null;
@@ -198,7 +201,7 @@ export default function DepartSignatureScreen() {
       }
       await recordDeparture.mutateAsync({
         rentalId: rental.id, contractId: signed.id, kmDepart: inspection?.kilometrage ?? vehicle.kilometrage, carburantDepart: eighthsToPercent(inspection?.fuelEighths),
-        input: { etatDepart: conditionFromDamages(damagesQuery.data ?? []), accessoiresDepart: [], observationsDepart: null },
+        input: { etatDepart: conditionFromDamages(damagesQuery.data ?? []), accessoiresDepart: toLegacyAccessories(inspection?.equipment), observationsDepart: null },
       });
       router.replace({ pathname: '/depart/[id]/demarree', params: { id } });
     } catch (e) {

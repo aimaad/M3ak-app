@@ -1,6 +1,6 @@
 import { useSectionScroll } from '@/features/vehicles/use-section-scroll';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,9 +30,12 @@ import { useVehicle } from '@/features/vehicles/hooks';
 import { toInspectionState } from '@/features/departure/api';
 import { DepartCard, DossierHeader, FiguresRow, PeriodCard } from '@/features/departure/dossier-ui';
 import { departSteps, moneyVisibility } from '@/features/departure/flow';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
 import { returnSteps } from '@/features/return/flow';
 import { ReturnArea } from '@/features/return/return-area';
+import { useReturnRules } from '@/features/return/settings-hooks';
+import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useSettlement } from '@/features/return/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
@@ -81,6 +84,7 @@ export default function LocationDetailScreen() {
   const contractSigned = !!contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut);
   const depart = departSteps({ check: departureCheck.data, inspection: inspectionState, contractSigned, inspectionSigned: inspectionState.kind === 'signed' });
   const settlement = useSettlement(rental?.id, visibility.figures && (rental?.statut === 'en_cours' || rental?.statut === 'terminee')).data ?? null;
+  const rules = useReturnRules(visibility.figures && rental?.statut === 'en_cours' ? rental.agencyId : undefined).data;
   const retour = returnSteps({ role, inspection: toInspectionState(retourInspection), rentalClosed: rental?.statut === 'terminee', settlementDone: !!settlement?.validatedAt || (rental?.cautionMontant ?? 0) <= 0 });
   function startReturn() {
     if (!rental) return;
@@ -178,6 +182,9 @@ export default function LocationDetailScreen() {
           
           {rental.statut === 'terminee' && visibility.figures && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection?.version === 2 ? (
             <Button label={t('retour.retenue.validateAll')} onPress={() => router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } })} />
+          ) : null}
+          {rental.statut === 'en_cours' && visibility.figures && rules?.lateMode === 'extend' ? (
+            <Button variant="secondary" icon="logo-whatsapp" label={t('retour.rules.offerTitle')} onPress={() => void Linking.openURL(whatsappLink(customer?.telephone, t('retour.rules.offerWhatsapp', { customer: customer?.nomComplet ?? '', vehicle: vehicle ? displayName(vehicle) : '' })))} />
           ) : null}
           {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
 

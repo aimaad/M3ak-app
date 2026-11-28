@@ -9,10 +9,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Palette } from '@/constants/theme';
 import { computeRetardMinutes } from '@/features/contracts/fees';
 import { useContractForRental, useRecordReturn } from '@/features/contracts/hooks';
-import { ACCESSORY_KEYS, type AccessoryKey } from '@/features/contracts/types';
 import { useCustomer } from '@/features/customers/hooks';
 import { toInspectionState } from '@/features/departure/api';
-import { conditionFromDamages, eighthsToPercent } from '@/features/departure/contract';
+import { conditionFromDamages, eighthsToPercent, toLegacyAccessories } from '@/features/departure/contract';
 import { useRetourInspection } from '@/features/departure/hooks';
 import { listFindings } from '@/features/inspections/v2-api';
 import { closeBlockReason } from '@/features/return/flow';
@@ -50,7 +49,7 @@ export default function ReturnCloseScreen() {
     setError(false);
     try {
       const confirmed = (findingsQuery.data ?? []).filter((f) => f.decision === 'confirme');
-      const present = ACCESSORY_KEYS.filter((key: AccessoryKey) => (retour?.equipment ?? {})[key] === 'present');
+      const present = toLegacyAccessories(retour?.equipment);
       await recordReturn.mutateAsync({
         rentalId: rental.id, contractId: contract.id,
         kmRetour: retour?.kilometrage ?? rental.kmDepart ?? vehicle.kilometrage,

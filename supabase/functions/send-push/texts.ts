@@ -41,6 +41,10 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     fr: { title: 'Client en retard au départ', body: '{customer} n\'est pas venu chercher {vehicle} ({plate}). Tél : {phone}' },
     ar: { title: 'الزبون متأخر عن الاستلام', body: 'لم يأت {customer} لأخذ {vehicle} ({plate}). الهاتف: {phone}' },
   },
+  return_extend_offer: {
+    fr: { title: 'Retour dans 2 h', body: 'Retour de {vehicle} ({plate}) dans {hours} h : proposer une prolongation à {customer}.' },
+    ar: { title: 'الإرجاع بعد ساعتين', body: 'إرجاع {vehicle} ({plate}) بعد {hours} ساعة: اقترح تمديدًا على {customer}.' },
+  },
   settlement_pending: {
     fr: { title: 'Retenue à valider', body: '{vehicle} ({plate}) est de retour de chez {customer}. Constat envoyé : validez la retenue sur la caution.' },
     ar: { title: 'خصم للتأكيد', body: 'عادت {vehicle} ({plate}) من عند {customer}. تم إرسال المعاينة: أكّد الخصم من الضمان.' },

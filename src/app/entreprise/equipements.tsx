@@ -1,0 +1,143 @@
+import { Redirect } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Modal, ScrollView, Switch, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/form';
+import { ScreenHeader } from '@/components/screen-header';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Brand, Palette } from '@/constants/theme';
+import { useMyAgency } from '@/features/agency/hooks';
+import { equipmentName } from '@/features/return/flow';
+import type { EquipmentCategory, EquipmentItem } from '@/features/return/settings-api';
+import { useDamagePrices, useEquipmentSettings } from '@/features/return/settings-hooks';
+import { useVehicles } from '@/features/vehicles/hooks';
+import { displayName } from '@/features/vehicles/detail/names';
+import { useLanguage } from '@/i18n/use-language';
+
+const CATEGORIES: EquipmentCategory[] = ['securite', 'roue_outillage', 'cles_papiers', 'interieur', 'accessoires_loues', 'autre'];
+const DAMAGE_CATEGORIES = ['rayure', 'bosse', 'jante', 'pare_brise', 'retroviseur', 'interieur'];
+const SEVERITIES = ['leger', 'modere', 'grave'] as const;
+
+/** Champ de prix : se range dès que la saisie est terminée. */
+function PriceInput({ value, placeholder, onCommit }: { value: number | null; placeholder?: string; onCommit: (amount: number | null) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <TextInput
+      value={text ?? (value === null ? '' : String(value))}
+      onChangeText={(v) => setText(v.replace(/[^\d.,]/g, ''))}
+      onEndEditing={() => {
+        const raw = (text ?? '').trim();
+        setText(null);
+        if (raw === '') { if (value !== null) onCommit(null); return; }
+        const n = Number(raw.replace(',', '.'));
+        if (Number.isFinite(n) && n >= 0 && n !== value) onCommit(n);
+      }}
+      keyboardType="decimal-pad"
+      placeholder={placeholder}
+      placeholderTextColor={Palette.textSecondary}
+      className="min-w-[84px] rounded-xl border border-border px-3 py-2 text-right"
+      style={{ color: Palette.textPrimary }}
+    />
+  );
+}
+
+/** Réglages › Équipements et barème (propriétaire) : liste des équipements, prix, prix de la clé par véhicule, barème des dommages. */
+export default function EquipmentSettingsScreen() {
+  const { t } = useLanguage();
+  const agency = useMyAgency();
+  const agencyId = agency.data?.agencyId;
+  const eq = useEquipmentSettings(agencyId);
+  const damages = useDamagePrices(agencyId);
+  const vehicles = useVehicles().data ?? [];
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+
+  if (agency.data && agency.data.role !== 'owner') return <Redirect href="/entreprise" />;
+  const fail = () => Alert.alert(t('common.appName'), t('retour.equipmentSettings.error'));
+  const items = eq.list.data ?? [];
+
+  async function addItem() {
+    const n = Number(price.replace(',', '.'));
+    if (name.trim().length < 2 || !Number.isFinite(n) || n < 0) return;
+    try { await eq.add.mutateAsync({ label: name.trim(), price: n }); setAdding(false); setName(''); setPrice(''); } catch { fail(); }
+  }
+  const confirmReset = (body: string, run: () => Promise<unknown>) =>
+    Alert.alert(t('retour.equipmentSettings.resetConfirmTitle'), body, [{ text: t('common.cancel'), style: 'cancel' }, { text: t('retour.equipmentSettings.confirm'), style: 'destructive', onPress: () => void run().catch(fail) }]);
+
+  const row = (item: EquipmentItem) => (
+    <View key={item.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3" style={!item.active ? { opacity: 0.55 } : undefined}>
+      <View className="flex-1">
+        <ThemedText type="smallBold">{equipmentName(item, t)}</ThemedText>
+        {item.essential ? null : <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>{t('retour.equipmentSettings.active')}</ThemedText>}
+      </View>
+      <PriceInput value={item.price} onCommit={(amount) => eq.update.mutate({ id: item.id, price: amount ?? 0 }, { onError: fail })} />
+      <Switch value={item.active} onValueChange={(active) => eq.update.mutate({ id: item.id, active }, { onError: fail })} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={`${equipmentName(item, t)} — ${t('retour.equipmentSettings.active')}`} />
+    </View>
+  );
+
+  return (
+    <ThemedView className="flex-1">
+      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
+        <ScreenHeader title={t('retour.equipmentSettings.title')} subtitle={t('retour.equipmentSettings.subtitle')} showBack />
+        {eq.list.isLoading ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View> : (
+          <ScrollView contentContainerClassName="gap-3 px-6 pb-12" keyboardShouldPersistTaps="handled">
+            <ThemedText type="subtitle">{t('retour.equipmentSettings.equipmentTitle')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.essentialNote')} · {t('retour.equipmentSettings.price')}</ThemedText>
+            {CATEGORIES.map((category) => {
+              const group = items.filter((i) => i.category === category);
+              return group.length === 0 ? null : (
+                <View key={category} className="gap-2">
+                  <ThemedText type="smallBold" themeColor="textSecondary">{t(`equipmentCategories.${category}`)}</ThemedText>
+                  {group.map(row)}
+                </View>
+              );
+            })}
+            <Button variant="secondary" icon="add-circle-outline" label={t('retour.equipmentSettings.add')} onPress={() => setAdding(true)} />
+            <Button variant="link" label={t('retour.equipmentSettings.resetEquipment')} onPress={() => confirmReset(t('retour.equipmentSettings.resetEquipmentBody'), () => eq.reset.mutateAsync())} />
+
+            <ThemedText type="subtitle" className="pt-4">{t('retour.equipmentSettings.keyTitle')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.keyHint')}</ThemedText>
+            {vehicles.map((vehicle) => (
+              <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                <View className="flex-1"><ThemedText type="smallBold">{displayName(vehicle)}</ThemedText><ThemedText type="small" themeColor="textSecondary">{vehicle.immatriculation}</ThemedText></View>
+                <PriceInput value={eq.keyPrices.data?.[vehicle.id] ?? null} placeholder={t('retour.equipmentSettings.keyPlaceholder')} onCommit={(amount) => eq.setKeyPrice.mutate({ vehicleId: vehicle.id, amount }, { onError: fail })} />
+              </View>
+            ))}
+
+            <ThemedText type="subtitle" className="pt-4">{t('retour.equipmentSettings.damageTitle')}</ThemedText>
+            <View className="flex-row gap-2 px-1">
+              <View style={{ flex: 1 }} />
+              {SEVERITIES.map((s) => <ThemedText key={s} type="small" themeColor="textSecondary" style={{ width: 86, textAlign: 'right' }}>{t(`retour.equipmentSettings.severities.${s}`)}</ThemedText>)}
+            </View>
+            {DAMAGE_CATEGORIES.map((category) => (
+              <View key={category} className="flex-row items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
+                <ThemedText type="smallBold" style={{ flex: 1 }}>{t(`retour.categories.${category}`)}</ThemedText>
+                {SEVERITIES.map((severity) => (
+                  <View key={severity} style={{ width: 86 }}>
+                    <PriceInput value={damages.list.data?.find((d) => d.category === category && d.severity === severity)?.amount ?? null} onCommit={(amount) => amount !== null && damages.set.mutate({ category, severity, amount }, { onError: fail })} />
+                  </View>
+                ))}
+              </View>
+            ))}
+            <Button variant="link" label={t('retour.equipmentSettings.resetDamage')} onPress={() => confirmReset(t('retour.equipmentSettings.resetDamageBody'), () => damages.reset.mutateAsync())} />
+          </ScrollView>
+        )}
+      </SafeAreaView>
+
+      <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
+        <View className="flex-1 justify-end bg-black/40">
+          <View className="gap-3 rounded-t-3xl bg-background p-5 pb-8">
+            <ThemedText type="subtitle">{t('retour.equipmentSettings.add')}</ThemedText>
+            <TextInput value={name} onChangeText={setName} placeholder={t('retour.equipmentSettings.addName')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" />
+            <TextInput value={price} onChangeText={(v) => setPrice(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder={t('retour.equipmentSettings.addPrice')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" />
+            <Button label={t('retour.equipmentSettings.addConfirm')} disabled={name.trim().length < 2 || price === ''} loading={eq.add.isPending} onPress={addItem} />
+            <Button variant="secondary" label={t('common.cancel')} onPress={() => setAdding(false)} />
+          </View>
+        </View>
+      </Modal>
+    </ThemedView>
+  );
+}

@@ -1,0 +1,97 @@
+// Réglages du propriétaire : règles de retard, équipements et prix, barème des dommages. Tout est réservé au propriétaire et au responsable
+// (la base le refuse aux employés) ; l'inspection ne reçoit que les NOMS des équipements (`listInspectionEquipment`), jamais un prix.
+import { getSupabase } from '@/lib/supabase';
+
+export type LateMode = 'hourly' | 'extend' | 'none';
+export type ReturnRules = { lateMode: LateMode; toleranceMinutes: number; feePerHour: number; capToDay: boolean; extensionProrata: boolean };
+
+export const DEFAULT_RETURN_RULES: ReturnRules = { lateMode: 'hourly', toleranceMinutes: 60, feePerHour: 50, capToDay: true, extensionProrata: false };
+
+const num = (v: unknown) => Number(v ?? 0);
+
+export async function getReturnRules(agencyId: string): Promise<ReturnRules> {
+  const supabase = getSupabase();
+  await supabase.rpc('ensure_inspection_pricing', { p_agency_id: agencyId });
+  const { data, error } = await supabase.from('agency_inspection_settings').select('late_mode, late_tolerance_minutes, late_fee_per_hour, late_cap_to_day, late_extension_prorata').eq('agency_id', agencyId).maybeSingle();
+  if (error) throw error;
+  if (!data) return DEFAULT_RETURN_RULES;
+  const r = data as Record<string, unknown>;
+  return { lateMode: (r.late_mode as LateMode) ?? 'hourly', toleranceMinutes: num(r.late_tolerance_minutes), feePerHour: num(r.late_fee_per_hour), capToDay: r.late_cap_to_day !== false, extensionProrata: r.late_extension_prorata === true };
+}
+
+export async function saveReturnRules(agencyId: string, rules: ReturnRules): Promise<void> {
+  const { error } = await getSupabase().from('agency_inspection_settings').update({
+    late_mode: rules.lateMode, late_tolerance_minutes: Math.max(0, Math.round(rules.toleranceMinutes)), late_fee_per_hour: Math.max(0, rules.feePerHour),
+    late_cap_to_day: rules.capToDay, late_extension_prorata: rules.extensionProrata, updated_at: new Date().toISOString(),
+  }).eq('agency_id', agencyId);
+  if (error) throw error;
+}
+
+export type EquipmentCategory = 'securite' | 'roue_outillage' | 'cles_papiers' | 'interieur' | 'accessoires_loues' | 'autre';
+export type EquipmentItem = { id: string; key: string; label: string | null; category: EquipmentCategory; price: number; active: boolean; essential: boolean; isDefault: boolean; sort: number };
+
+export async function listEquipment(agencyId: string): Promise<EquipmentItem[]> {
+  const supabase = getSupabase();
+  await supabase.rpc('ensure_agency_equipment', { p_agency_id: agencyId });
+  const { data, error } = await supabase.from('agency_equipment').select('*').eq('agency_id', agencyId).order('sort').order('key');
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: r.id as string, key: r.key as string, label: (r.label as string | null) ?? null, category: r.category as EquipmentCategory, price: num(r.price),
+    active: r.active !== false, essential: r.essential === true, isDefault: r.is_default === true, sort: num(r.sort),
+  }));
+}
+export async function updateEquipment(id: string, patch: { price?: number; active?: boolean }): Promise<void> {
+  const { error } = await getSupabase().from('agency_equipment').update(patch).eq('id', id);
+  if (error) throw error;
+}
+export async function addEquipment(agencyId: string, label: string, price: number): Promise<string> {
+  const { data, error } = await getSupabase().rpc('add_agency_equipment', { p_agency_id: agencyId, p_label: label, p_price: price });
+  if (error) throw error;
+  return data as string;
+}
+export async function resetEquipment(agencyId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('reset_agency_equipment', { p_agency_id: agencyId });
+  if (error) throw error;
+}
+
+/** Prix de la clé propre à un véhicule (prioritaire sur celui de l'agence). */
+export async function listKeyPrices(agencyId: string): Promise<Record<string, number>> {
+  const { data, error } = await getSupabase().from('vehicle_equipment_prices').select('vehicle_id, amount').eq('agency_id', agencyId).eq('equipment_key', 'cle_telecommande');
+  if (error) throw error;
+  return Object.fromEntries(((data ?? []) as { vehicle_id: string; amount: number }[]).map((r) => [r.vehicle_id, num(r.amount)]));
+}
+export async function setKeyPrice(agencyId: string, vehicleId: string, amount: number | null): Promise<void> {
+  const supabase = getSupabase();
+  if (amount === null) {
+    const { error } = await supabase.from('vehicle_equipment_prices').delete().eq('vehicle_id', vehicleId).eq('equipment_key', 'cle_telecommande');
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase.from('vehicle_equipment_prices').upsert({ vehicle_id: vehicleId, agency_id: agencyId, equipment_key: 'cle_telecommande', amount }, { onConflict: 'vehicle_id,equipment_key' });
+  if (error) throw error;
+}
+
+export type DamagePrice = { category: string; severity: 'leger' | 'modere' | 'grave'; amount: number };
+export async function listDamagePrices(agencyId: string): Promise<DamagePrice[]> {
+  const supabase = getSupabase();
+  await supabase.rpc('ensure_inspection_pricing', { p_agency_id: agencyId });
+  const { data, error } = await supabase.from('damage_price_grid').select('category, severity, amount').eq('agency_id', agencyId);
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ category: r.category as string, severity: r.severity as DamagePrice['severity'], amount: num(r.amount) }));
+}
+export async function setDamagePrice(agencyId: string, category: string, severity: string, amount: number): Promise<void> {
+  const { error } = await getSupabase().from('damage_price_grid').update({ amount }).eq('agency_id', agencyId).eq('category', category).eq('severity', severity);
+  if (error) throw error;
+}
+export async function resetDamagePrices(agencyId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('reset_damage_prices', { p_agency_id: agencyId });
+  if (error) throw error;
+}
+
+/** Ce que l'inspection contrôle : les NOMS des équipements actifs et essentiels (aucun prix), pour tous les membres. */
+export type InspectionEquipment = { key: string; label: string | null; category: EquipmentCategory };
+export async function listInspectionEquipment(agencyId: string): Promise<InspectionEquipment[]> {
+  const { data, error } = await getSupabase().rpc('list_inspection_equipment', { p_agency_id: agencyId });
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ key: r.key as string, label: (r.label as string | null) ?? null, category: r.category as EquipmentCategory }));
+}

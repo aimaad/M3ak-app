@@ -6,7 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FormField, Segmented } from '@/components/form';
 import { Brand } from '@/constants/theme';
-import { ACCESSORY_KEYS } from '@/features/contracts/types';
+import { equipmentName } from '@/features/return/flow';
+import { useInspectionEquipment } from '@/features/return/settings-hooks';
 import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -21,6 +22,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   const { t } = useLanguage();
   const [shooting, setShooting] = useState(true);
   const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
+  // Les équipements à contrôler viennent de la liste de l'agence (noms seulement, jamais de prix) : par défaut les 8 essentiels.
+  const equipmentList = useInspectionEquipment(agencyId).data ?? [];
   const [km, setKm] = useState('');
   const [fuel, setFuel] = useState<string | null>(null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
@@ -39,7 +42,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
     setFailed(false);
     try {
       await syncNow();
-      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(ACCESSORY_KEYS.map((key) => [key, missing.includes(key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
+      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
@@ -91,10 +94,10 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
         />
         <ThemedText type="smallBold">{t('inspectionInterior.equipment')}</ThemedText>
         <ThemedText type="small">{t('inspectionInterior.equipmentHint')}</ThemedText>
-        {ACCESSORY_KEYS.map((key) => (
-          <View key={key} className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
-            <ThemedText type="small" style={{ flex: 1 }}>{t(`contract.accessory.${key}`)}</ThemedText>
-            <Switch value={!missing.includes(key)} onValueChange={(present) => setMissing((prev) => (present ? prev.filter((k) => k !== key) : [...prev, key]))} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={t(`contract.accessory.${key}`)} />
+        {equipmentList.map((item) => (
+          <View key={item.key} className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
+            <ThemedText type="small" style={{ flex: 1 }}>{equipmentName(item, t)}</ThemedText>
+            <Switch value={!missing.includes(item.key)} onValueChange={(present) => setMissing((prev) => (present ? prev.filter((k) => k !== item.key) : [...prev, item.key]))} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={equipmentName(item, t)} />
           </View>
         ))}
         <Segmented

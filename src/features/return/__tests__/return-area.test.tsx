@@ -3,8 +3,10 @@ import { render, screen } from '@testing-library/react-native';
 import { usesNewReturnFlow } from '../flow';
 import { ReturnArea } from '../return-area';
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 jest.mock('@/features/rentals/rental-journey', () => ({ RentalJourney: () => { const { Text: T } = require('react-native'); return <T>ANCIEN_PARCOURS_DE_RETOUR</T>; } }));
 jest.mock('@/features/departure/dossier-ui', () => ({ ReturnCard: () => { const { Text: T } = require('react-native'); return <T>NOUVEAU_PARCOURS_DE_RETOUR</T>; } }));
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 const rental = (statut: string) => ({ id: 'r1', statut }) as never;
 const props = { journey: {} as never, card: {} as never };
