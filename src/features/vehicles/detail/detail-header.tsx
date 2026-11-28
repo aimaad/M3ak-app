@@ -82,9 +82,10 @@ export function DetailHeader({
 
         <Pressable
           onPress={onPhotos}
+          hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={photosA11y}
-          style={{ position: 'absolute', end: 20, top: 290 + insets.top * 0, height: 44, borderRadius: 22, borderWidth: 1, borderColor: Brand.strokeOnDark, backgroundColor: withAlpha(Brand.graphite, 0.8), paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}
+          style={{ position: 'absolute', zIndex: 20, elevation: 20, end: 20, top: 290 + insets.top * 0, height: 44, borderRadius: 22, borderWidth: 1, borderColor: Brand.strokeOnDark, backgroundColor: withAlpha(Brand.graphite, 0.8), paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}
         >
           <Ionicons name="camera-outline" size={14} color={Brand.white} />
           <HText weight="semibold" size={12} color={Brand.white}>

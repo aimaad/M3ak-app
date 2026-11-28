@@ -3678,7 +3678,7 @@
     "back": "Retour à Ma flotte",
     "share": "Partager la fiche",
     "more": "Plus d'actions : modifier, archiver",
-    "photosButton": "Photos",
+    "photosButton": "Gérer les photos",
     "photosA11yNone": "Gérer les photos, aucune photo",
     "photosA11yOne": "Gérer les photos, 1 photo",
     "photosA11yMany": "Gérer les photos, {{count}} photos",
