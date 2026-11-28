@@ -1,6 +1,7 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { removePushToken } from './api';
@@ -42,8 +43,8 @@ export async function getPushToken(): Promise<string | null> {
     if (!isPushSupported()) return null;
 
     if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', { name: 'BIBIP', importance: Notifications.AndroidImportance.DEFAULT });
-      await Notifications.setNotificationChannelAsync('urgent', { name: 'BIBIP urgent', importance: Notifications.AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync('default', { name: 'BIBIP', importance: AndroidImportance.DEFAULT });
+      await Notifications.setNotificationChannelAsync('urgent', { name: 'BIBIP urgent', importance: AndroidImportance.HIGH });
     }
 
     const existing = await Notifications.getPermissionsAsync();

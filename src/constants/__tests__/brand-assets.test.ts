@@ -1,7 +1,6 @@
 // Même convention que les autres garde-fous statiques du projet (pas de types Node dans l'app).
 declare const __dirname: string;
 declare function require(name: string): any;
-declare const Buffer: any;
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');

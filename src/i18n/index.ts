@@ -20,6 +20,7 @@ function detectInitialLanguage(): SupportedLanguage {
     : 'fr';
 }
 
+// eslint-disable-next-line import/no-named-as-default-member -- API officielle d'i18next (`i18n.use(...)`)
 i18n.use(initReactI18next).init({
   resources: {
     fr: { translation: fr },
