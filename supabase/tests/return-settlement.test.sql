@@ -105,6 +105,21 @@ select pg_temp.try('une retenue validée ne se modifie plus', $$select public.ad
 select pg_temp.try('et ne se valide pas deux fois', $$select public.validate_settlement((select id from sid))$$, 'settlement_validated');
 select pg_temp.try('recalculer une retenue validée est refusé', $$select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001', true)$$, 'settlement_validated');
 
+-- ----- rapport de retour : chemin enregistré, scellé une fois, jamais modifié (même après validation)
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.try('rapport : l''employé ne peut pas enregistrer le chemin', $$select public.set_settlement_report((select id from sid), 'aaaaaaaa-0000-0000-0000-000000000001/settlements/r.pdf')$$, 'not_allowed');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.try('rapport : un chemin d''une autre agence est refusé', $$select public.set_settlement_report((select id from sid), 'bbbbbbbb-0000-0000-0000-000000000002/r.pdf')$$, 'report_path_invalid');
+select pg_temp.try('rapport : le responsable enregistre le chemin (même après la validation de la retenue)', $$select public.set_settlement_report((select id from sid), 'aaaaaaaa-0000-0000-0000-000000000001/settlements/r.pdf')$$);
+reset role;
+update deposit_settlements set report_sha256 = repeat('b', 64) where id = (select id from sid);
+select pg_temp.ck('rapport : le serveur scelle l''empreinte et pose la date', (select report_sha256 = repeat('b', 64) and report_sealed_at is not null from deposit_settlements where id = (select id from sid)));
+select pg_temp.try('rapport : l''empreinte scellée ne change plus', $$update deposit_settlements set report_sha256 = repeat('c', 64) where id = (select id from sid)$$, 'report_seal_immutable');
+select pg_temp.try('rapport : le chemin scellé ne change plus', $$update deposit_settlements set report_path = 'autre.pdf' where id = (select id from sid)$$, 'report_seal_immutable');
+select pg_temp.try('retenue validée : les montants ne changent toujours pas', $$update deposit_settlements set total_retained = 1 where id = (select id from sid)$$, 'settlement_validated');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+
 -- ----- constat d'un employé : le propriétaire est prévenu, sans montant
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 update inspections set etat = 'analysee' where id = '12000000-0000-0000-0000-000000000004';

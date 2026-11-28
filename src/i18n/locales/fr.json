@@ -1399,6 +1399,7 @@
       "error": "Impossible de démarrer cette location."
     },
     "retour": {
+    "report": {"title": "Rapport de retour", "vehicle": "Voiture", "customer": "Client", "rental": "Location", "period": "Période", "damages": "Dommages constatés", "lines": "Retenue sur la caution", "retained": "Retenu", "returned": "À restituer", "due": "Reste à payer", "before": "Départ", "after": "Retour", "signedBy": "Preuves vues par", "noLines": "Aucune retenue", "kmLabel": "Kilométrage", "fuelLabel": "Carburant", "generatedAt": "Généré le", "sealNote": "Les photos portent l'heure du serveur ; l'empreinte de ce rapport est enregistrée par le serveur.", "send": "Envoyer le rapport au client", "sending": "Préparation du rapport…", "error": "Impossible de préparer le rapport. Réessayez.", "whatsapp": "Bonjour {{customer}}, voici le rapport de retour de votre location (photos avant et après, retenue sur la caution). Lien valable 7 jours : {{link}}"},
       "title": "Retour du véhicule",
       "kilometrage": "Kilométrage au retour",
       "carburant": "Carburant au retour (%)",

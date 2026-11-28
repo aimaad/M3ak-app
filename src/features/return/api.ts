@@ -83,3 +83,17 @@ export async function loadBeforeAfter(afterPhotoId: string | null, departInspect
   }
   return { before, after: afterUrl ? { url: afterUrl, at: after.server_time } : null };
 }
+
+export async function setSettlementReport(settlementId: string, path: string): Promise<void> {
+  const { error } = await getSupabase().rpc('set_settlement_report', { p_settlement_id: settlementId, p_path: path });
+  if (error) throw error;
+}
+
+export type ReportLink = { url: string; sha256: string; expiresAt: string };
+/** Lien signé de 7 jours vers le rapport ; la première fois, le serveur scelle le PDF avec son SHA-256. */
+export async function createReportLink(settlementId: string): Promise<ReportLink> {
+  const { data, error } = await getSupabase().functions.invoke('settlement-report-link', { body: { settlementId } });
+  const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string } | null;
+  if (error || !d || d.ok !== true || !d.url) throw new Error(d?.error ?? 'link_failed');
+  return { url: d.url, sha256: d.sha256 as string, expiresAt: d.expiresAt as string };
+}

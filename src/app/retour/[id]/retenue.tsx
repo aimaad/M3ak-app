@@ -1,6 +1,7 @@
+import * as Print from 'expo-print';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/form';
@@ -9,7 +10,12 @@ import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
 import { toInspectionState } from '@/features/departure/api';
 import { etatDone } from '@/features/departure/flow';
-import { useRetourInspection } from '@/features/departure/hooks';
+import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
+import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
+import { createReportLink, loadBeforeAfter, setSettlementReport } from '@/features/return/api';
+import { buildReportHtml } from '@/features/return/report';
+import { uploadFile } from '@/features/storage/api';
+import { listFindings } from '@/features/inspections/v2-api';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeposit } from '@/features/deposits/hooks';
 import { describeBasis, parseDamageLabel, showsAmounts } from '@/features/return/flow';
@@ -49,6 +55,9 @@ export default function ReturnSettlementScreen() {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
   const asked = useRef(false);
+  const departInspection = useDepartInspection(id).data ?? null;
+  const agencyQuery = useMyAgency();
+  const [sending, setSending] = useState(false);
 
   // Le calcul est fait par le serveur dès que l'état au retour est validé (une seule fois).
   useEffect(() => {
@@ -94,6 +103,40 @@ export default function ReturnSettlementScreen() {
     try { await actions.enable.mutateAsync({ lineId: enabling.id, enabled: !enabling.enabled, reason: reason.trim() }); setEnabling(null); setReason(''); }
     catch { Alert.alert(t('common.appName'), t('retour.retenue.error')); }
   }
+  /** Rapport PDF (photos avant/après, lignes, signature) → stockage → lien de 7 jours scellé par le serveur → WhatsApp. */
+  async function sendReport() {
+    if (!settlement || !rental || !retour) return;
+    setSending(true);
+    try {
+      const findings = await listFindings(retour.id);
+      const damages = await Promise.all(settlement.lines.filter((l) => l.kind === 'dommage' && l.enabled).map(async (l) => {
+        const finding = findings.find((f) => f.id === l.findingId);
+        const pair = await loadBeforeAfter(finding?.photoId ?? null, departInspection && !departInspection.skipped ? departInspection.id : null).catch(() => ({ before: null, after: null }));
+        const fmt = (iso: string | undefined) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : null);
+        return { title: lineTitle(l), severity: t(`retour.etat.severities.${finding?.gravite ?? 'leger'}`), beforeUrl: pair.before?.url ?? null, beforeAt: fmt(pair.before?.at), afterUrl: pair.after?.url ?? null, afterAt: fmt(pair.after?.at) };
+      }));
+      const labels = Object.fromEntries(['title', 'vehicle', 'customer', 'rental', 'period', 'damages', 'lines', 'retained', 'returned', 'due', 'before', 'after', 'signedBy', 'noLines', 'kmLabel', 'fuelLabel', 'generatedAt', 'sealNote'].map((k) => [k, t(`retour.report.${k}`)])) as Parameters<typeof buildReportHtml>[0]['labels'];
+      const html = buildReportHtml({
+        rtl: false, agencyName: agencyQuery.data?.agencyName ?? '', vehicle: vehicle ? displayName(vehicle) : '', plate: vehicle?.immatriculation ?? '', customer: customer?.nomComplet ?? '', rentalNumber: rental.numero,
+        period: `${new Date(rental.dateDebutPrevue).toLocaleDateString('fr-FR')} → ${new Date(rental.dateFinPrevue).toLocaleDateString('fr-FR')}`,
+        damages, lines: settlement.lines.map((l) => ({ title: lineTitle(l), basis: lineBasis(l), amount: money(l.amount), enabled: l.enabled })),
+        retained: money(settlement.totalRetained), returned: money(settlement.totalReturned), due: settlement.amountDue > 0 ? money(settlement.amountDue) : null,
+        km: `${departInspection?.kilometrage ?? rental.kmDepart ?? '—'} → ${retour.kilometrage ?? '—'}`, fuel: `${departInspection?.fuelEighths ?? '—'}/8 → ${retour.fuelEighths ?? '—'}/8`,
+        clientSigned: settlement.clientSignedAt ? new Date(settlement.clientSignedAt).toLocaleString('fr-FR') : null, generatedAt: new Date().toLocaleString('fr-FR'), labels,
+      });
+      const { uri } = await Print.printToFileAsync({ html, base64: false });
+      const path = `${rental.agencyId}/settlements/${rental.id}/rapport-${Date.now()}.pdf`;
+      await uploadFile('contract-pdfs', path, uri, 'application/pdf');
+      await setSettlementReport(settlement.id, path);
+      const link = await createReportLink(settlement.id);
+      await Linking.openURL(whatsappLink(customer?.telephone, t('retour.report.whatsapp', { customer: customer?.nomComplet ?? '', link: link.url })));
+    } catch {
+      Alert.alert(t('common.appName'), t('retour.report.error'));
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function validate() {
     if (!settlement || !rental) return;
     try {
@@ -178,6 +221,7 @@ export default function ReturnSettlementScreen() {
         </ScrollView>
       )}
       <View className="absolute bottom-0 left-0 right-0 gap-2 border-t border-border bg-background px-4 pb-6 pt-3">
+        {settlement ? <Button variant="secondary" icon="logo-whatsapp" label={t('retour.report.send')} loadingLabel={t('retour.report.sending')} loading={sending} onPress={sendReport} /> : null}
         {locked ? (
           <>
             <ThemedText type="small" className="text-center" style={{ color: Palette.success }}>✓ {t('retour.retenue.validated')} · {t('retour.retenue.validatedNote', { returned: money(returned), retained: money(retained) })}</ThemedText>

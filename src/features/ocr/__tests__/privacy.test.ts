@@ -68,7 +68,7 @@ describe("confidentialité de l'OCR", () => {
 
   it("les fonctions serveur n'utilisent que la clé de l'entreprise : pas de clé globale, pas d'autre fournisseur", () => {
     const functionsDir = path.resolve(SRC, '../supabase/functions');
-    expect(fs.readdirSync(functionsDir).sort()).toEqual(['_shared', 'analyze-inspection', 'chat-live-token', 'chat-m3ak', 'chat-tools', 'contract-link', 'generate-insights', 'inspect-vehicle', 'scan-document', 'send-invite', 'send-push', 'validate-photo']);
+    expect(fs.readdirSync(functionsDir).sort()).toEqual(['_shared', 'analyze-inspection', 'chat-live-token', 'chat-m3ak', 'chat-tools', 'contract-link', 'generate-insights', 'inspect-vehicle', 'scan-document', 'send-invite', 'send-push', 'settlement-report-link', 'validate-photo']);
     const read = (file: string) => fs.readFileSync(path.join(functionsDir, file), 'utf8');
 
     const scan = read('scan-document/index.ts');
