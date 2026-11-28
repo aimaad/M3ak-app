@@ -34,7 +34,7 @@ Deno.serve(async (request) => {
   const settings = await agencyGeminiKey(admin, photo.agency_id as string);
   if ('error' in settings) return json({ ok: false, error: 'ai_unavailable', detail: settings.error });
 
-  const bytes = await downloadBytes(admin, photo.storage_bucket as string, photo.url as string);
+  const bytes = await downloadBytes(admin, photo.storage_bucket as string, photo.url as string, photo.agency_id as string);
   if (!bytes) return json({ ok: false, error: 'file_missing' });
 
   const hash = await sha256Hex(bytes);

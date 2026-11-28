@@ -6,7 +6,7 @@
 // * Le lien est un lien signé du stockage, limité à 7 jours ; en générer un nouveau ne change rien au fichier ni à l'empreinte.
 // * Aucun montant n'est ajouté ni retiré ici : le PDF est le contrat du client.
 
-import { authenticate, json, sha256Hex } from '../_shared/inspection-server.ts';
+import { authenticate, json, pathUnder, sha256Hex } from '../_shared/inspection-server.ts';
 
 const BUCKET = 'contract-pdfs';
 const SEVEN_DAYS = 7 * 24 * 60 * 60;
@@ -32,6 +32,8 @@ Deno.serve(async (request) => {
   const sealedPath = (contract.pdf_sealed_path as string | null) ?? null;
   const path = sealedPath ?? (contract.pdf_path as string | null);
   if (!path) return json({ ok: false, error: 'pdf_missing' }, 409);
+  // Le fichier lu avec le rôle service doit être DANS le dossier de ce contrat (<agence>/<contrat>/) : jamais le fichier d'une autre agence.
+  if (!pathUnder(path, contract.agency_id as string, contract.id as string)) return json({ ok: false, error: 'pdf_missing' }, 409);
 
   const { data: file, error: downloadError } = await admin.storage.from(BUCKET).download(path);
   if (downloadError || !file) return json({ ok: false, error: 'pdf_missing' }, 409);

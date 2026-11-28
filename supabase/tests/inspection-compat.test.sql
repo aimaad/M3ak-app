@@ -30,7 +30,7 @@ set session_replication_role = origin;
 -- ----- la table des anciennes photos n'a pas bougé (même colonnes, même contrainte d'unicité)
 select pg_temp.ck('inspection_photos : mêmes colonnes qu''avant', (select array_agg(column_name::text order by column_name) = array['agency_id', 'angle', 'created_at', 'id', 'inspection_id', 'url'] from information_schema.columns where table_schema = 'public' and table_name = 'inspection_photos'));
 select pg_temp.ck('inspection_photos : la contrainte d''unicité (inspection, angle) est toujours là', exists (select 1 from pg_constraint where conrelid = 'public.inspection_photos'::regclass and contype = 'u' and conkey = (select array_agg(attnum order by attnum) from pg_attribute where attrelid = 'public.inspection_photos'::regclass and attname in ('inspection_id', 'angle'))));
-select pg_temp.ck('inspection_photos : aucun déclencheur ajouté', (select count(*) from pg_trigger where tgrelid = 'public.inspection_photos'::regclass and not tgisinternal) = 0);
+select pg_temp.ck('inspection_photos : aucun déclencheur de comportement ajouté (seul le contrôle « même agence que l''inspection » de la migration 0104 y est)', (select count(*) from pg_trigger where tgrelid = 'public.inspection_photos'::regclass and not tgisinternal and tgname not like 'zzz\_agency\_match\_%') = 0);
 
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');

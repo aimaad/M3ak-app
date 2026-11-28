@@ -173,7 +173,9 @@ function dedupe(damages: Damage[]): Damage[] {
   return kept;
 }
 
-async function downloadBase64(admin: ReturnType<typeof createClient>, path: string): Promise<string | null> {
+async function downloadBase64(admin: ReturnType<typeof createClient>, agencyId: string, path: string): Promise<string | null> {
+  // Fichier lu avec le rôle service : uniquement dans le dossier de l'agence de l'inspection (jamais le chemin d'une autre agence).
+  if (!path.startsWith(`${agencyId}/`) || path.includes('..')) return null;
   const { data, error } = await admin.storage.from(PHOTOS_BUCKET).download(path);
   if (error || !data) return null;
   const bytes = new Uint8Array(await data.arrayBuffer());
@@ -275,10 +277,10 @@ Deno.serve(async (request) => {
         const parts: GeminiPart[] = [];
         const included = new Set<string>();
         for (const angle of angles) {
-          const current = await downloadBase64(admin, photoByAngle.get(angle)!.url);
+          const current = await downloadBase64(admin, inspection.agency_id, photoByAngle.get(angle)!.url);
           if (!current) continue;
           const departUrl = departPhotos.get(angle);
-          const depart = departUrl ? await downloadBase64(admin, departUrl) : null;
+          const depart = departUrl ? await downloadBase64(admin, inspection.agency_id, departUrl) : null;
           const label = ANGLE_LABELS[angle] ?? angle;
           if (depart) {
             parts.push({ text: `ANGLE « ${angle} » (${label}) — photo du DÉPART :` });

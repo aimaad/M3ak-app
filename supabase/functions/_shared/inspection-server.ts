@@ -3,6 +3,7 @@
 // stockée ou journalisée par la fonction, lecture des preuves avec le rôle service seulement après contrôle des droits de l'appelant (RLS).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { pathUnder } from './storage-paths.ts';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 
 export const CORS_HEADERS = {
@@ -47,12 +48,17 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function downloadBytes(admin: Admin, bucket: string, path: string): Promise<Uint8Array | null> {
+const READABLE_BUCKETS = new Set([EVIDENCE_BUCKET, LEGACY_BUCKET]);
+
+/** Lit une photo de preuve avec le rôle service : seulement un bucket d'inspection ET un fichier du dossier de l'agence (sinon `null`, comme un fichier absent). */
+export async function downloadBytes(admin: Admin, bucket: string, path: string, agencyId: string): Promise<Uint8Array | null> {
+  if (!READABLE_BUCKETS.has(bucket) || !pathUnder(path, agencyId)) return null;
   const { data, error } = await admin.storage.from(bucket).download(path);
   if (error || !data) return null;
   const bytes = new Uint8Array(await data.arrayBuffer());
   return bytes.byteLength > MAX_PHOTO_BYTES ? null : bytes;
 }
 
+export { pathUnder };
 export const toBase64 = (bytes: Uint8Array): string => encodeBase64(bytes);
 export const isUuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);

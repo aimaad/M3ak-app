@@ -39,11 +39,19 @@ Deno.serve(async (request) => {
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
-  const record = payload.record;
-  if (!record?.id || !record.recipient_id) return json({ error: 'bad_request' }, 400);
-  if (record.pushed_at || record.dismissed_at) return json({ skipped: 'already_handled' });
+  if (typeof payload.record?.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.record.id)) return json({ error: 'bad_request' }, 400);
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // Le destinataire, le texte et le lien viennent de la BASE (jamais du corps de la requête) : même avec le secret du webhook, on ne peut pas faire envoyer
+  // un texte ou viser un destinataire de son choix ; seul l'identifiant d'une notification qui existe est pris en compte.
+  const { data: stored } = await supabase
+    .from('notifications')
+    .select('id, recipient_id, agency_id, kind, severity, params, link_type, link_id, pushed_at, dismissed_at')
+    .eq('id', payload.record.id)
+    .maybeSingle();
+  if (!stored) return json({ error: 'not_found' }, 404);
+  const record = stored as NotificationRecord;
+  if (record.pushed_at || record.dismissed_at) return json({ skipped: 'already_handled' });
 
   const { data: prefs } = await supabase
     .from('notification_preferences')

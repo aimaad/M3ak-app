@@ -105,7 +105,7 @@ select pg_temp.try('contrat : la signature du client ne peut plus être remplac�
 select pg_temp.try('contrat : la date de signature ne peut plus être modifiée',
   $$update contracts set client_signed_at = now() + interval '1 day' where id = 'c0000000-0000-0000-0000-0000000000c1'$$, 'contract_signature_locked');
 select pg_temp.try('contrat : un contrat signé reste modifiable ailleurs (pdf)',
-  $$update contracts set pdf_path = 'x.pdf' where id = 'c0000000-0000-0000-0000-0000000000c1'$$);
+  $$update contracts set pdf_path = 'aaaaaaaa-0000-0000-0000-000000000001/c0000000-0000-0000-0000-0000000000c1/x.pdf' where id = 'c0000000-0000-0000-0000-0000000000c1'$$);
 
 select pg_temp.try('contrat signé : le prix ne peut plus être modifié', $$update contracts set prix_total = 1 where id = 'c0000000-0000-0000-0000-0000000000c1'$$, 'contract_signed_fields_locked');
 select pg_temp.try('contrat signé : le client ne peut plus être modifié', $$update contracts set customer_nom = 'Autre' where id = 'c0000000-0000-0000-0000-0000000000c1'$$, 'contract_signed_fields_locked');

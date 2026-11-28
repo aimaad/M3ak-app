@@ -2,7 +2,7 @@
 // Réservé au propriétaire et au responsable (la retenue n'est lisible que par eux : la lecture se fait sous RLS avec leur session).
 // La première fois, le serveur lit le PDF, calcule son SHA-256 et le scelle ; ensuite il vérifie que le fichier scellé n'a pas changé.
 
-import { authenticate, json, sha256Hex } from '../_shared/inspection-server.ts';
+import { authenticate, json, pathUnder, sha256Hex } from '../_shared/inspection-server.ts';
 
 const BUCKET = 'contract-pdfs';
 const SEVEN_DAYS = 7 * 24 * 60 * 60;
@@ -21,10 +21,12 @@ Deno.serve(async (request) => {
   }
   if (typeof body.settlementId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.settlementId)) return json({ ok: false, error: 'invalid_request' }, 400);
 
-  const { data: settlement } = await supabase.from('deposit_settlements').select('id, report_path, report_sha256').eq('id', body.settlementId).maybeSingle();
+  const { data: settlement } = await supabase.from('deposit_settlements').select('id, agency_id, report_path, report_sha256').eq('id', body.settlementId).maybeSingle();
   if (!settlement) return json({ ok: false, error: 'not_found' }, 404);
   const path = settlement.report_path as string | null;
   if (!path) return json({ ok: false, error: 'report_missing' }, 409);
+  // Fichier lu avec le rôle service : uniquement dans le dossier de l'agence de cette retenue.
+  if (!pathUnder(path, settlement.agency_id as string)) return json({ ok: false, error: 'report_missing' }, 409);
 
   const { data: file, error: downloadError } = await admin.storage.from(BUCKET).download(path);
   if (downloadError || !file) return json({ ok: false, error: 'report_missing' }, 409);

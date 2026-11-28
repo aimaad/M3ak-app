@@ -104,3 +104,10 @@ limit 1000;
 
 **Appels directs à la base** (journal « Postgres ») : il ne garde par défaut que les erreurs et les requêtes lentes. Pour garder désormais la trace de chaque appel de fonction, activez l'extension
 `pgaudit` (Database → Extensions) puis `alter role authenticator set pgaudit.log = 'function';` : les appels futurs apparaîtront dans `postgres_logs` avec l'utilisateur et le texte de l'appel.
+
+## 5. Contrôles automatiques permanents (à lancer avant chaque mise en production)
+
+`./supabase/tests/run-local.sh` (base PostgreSQL locale) rejoue toutes les migrations puis tous les tests, dont trois audits qui parcourent le CATALOGUE : une nouvelle fonction, table ou bucket est donc testé(e) sans rien ajouter.
+* `security-audit` : chaque fonction appelable, depuis une autre agence, un compte sans agence et un anonyme.
+* `table-access` : chaque table (lecture, ajout, modification, suppression), l'usurpation d'agence, l'employé sur les tables réservées.
+* `storage-access` : chaque bucket (lecture, ajout, remplacement, suppression), les fichiers scellés, les chemins lus par le serveur.

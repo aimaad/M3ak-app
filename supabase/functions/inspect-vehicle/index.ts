@@ -64,7 +64,7 @@ Deno.serve(async (request) => {
   const faceByRef = new Map<string, Face | null>();
   let index = 0;
   for (const photo of selected) {
-    const bytes = await downloadBytes(admin, photo.storage_bucket, photo.url);
+    const bytes = await downloadBytes(admin, photo.storage_bucket, photo.url, row.agency_id as string);
     if (!bytes) continue;
     index += 1;
     const ref = `P${index}`;
@@ -88,7 +88,7 @@ Deno.serve(async (request) => {
       let d = 0;
       for (const raw of (departPhotos ?? []) as Partial<PhotoRow>[]) {
         if (raw.validation === 'refusee') continue;
-        const bytes = await downloadBytes(admin, v2 ? EVIDENCE_BUCKET : LEGACY_BUCKET, raw.url as string);
+        const bytes = await downloadBytes(admin, v2 ? EVIDENCE_BUCKET : LEGACY_BUCKET, raw.url as string, row.agency_id as string);
         if (!bytes || d >= 14) continue;
         d += 1;
         parts.push({ text: `[DÉPART D${d}] ${v2 ? photoLabel({ angle: raw.angle as string, kind: raw.kind as string, detectedFace: raw.detected_face ?? null }) : raw.angle}` });
