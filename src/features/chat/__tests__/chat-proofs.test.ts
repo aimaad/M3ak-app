@@ -1,4 +1,4 @@
-import { buildCards, liveToolDeclarations, redactMoneyText, resultForRole, systemPrompt, toRpcCall, type ProofItem } from '../../../../supabase/functions/chat-m3ak/logic';
+import { buildCards, redactMoneyText, resultForRole, systemPrompt, toRpcCall, type ProofItem } from '../../../../supabase/functions/chat-m3ak/logic';
 
 const D1 = 'd1000000-0000-4000-8000-000000000001';
 const D2 = 'd1000000-0000-4000-8000-000000000002';
@@ -32,14 +32,12 @@ describe('outils de preuve : demandes de l’IA validées', () => {
     expect(toRpcCall('vehicle_availability', { from: '2030-06-10' })).toBeNull();
     expect(toRpcCall('vehicle_availability', { vehicle: 'X', from: 'pas une date', to: 3 })).toEqual({ fn: 'chat_tool_vehicle_availability', params: { p_vehicle: 'X', p_from: null, p_to: null, p_accessory: null } });
   });
-  it('la consigne interdit de deviner et les outils sont déclarés pour la voix', () => {
+  it('la consigne interdit de deviner', () => {
     const prompt = systemPrompt(new Date('2026-11-28T10:00:00Z'), 'fr', 'employee');
     expect(prompt).toContain('damage_history');
     expect(prompt).toContain('vehicle_availability');
     expect(prompt).toContain('attribution incertaine');
     expect(prompt).toContain('before_missing');
-    const live = liveToolDeclarations('app', 'employee')[0].functionDeclarations.map((d: { name: string }) => d.name);
-    expect(live).toEqual(expect.arrayContaining(['damage_history', 'vehicle_availability']));
   });
 });
 

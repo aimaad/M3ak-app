@@ -16,7 +16,6 @@ import { useVoicePlayback } from '@/features/chat/use-voice-playback';
 import { makeTitle } from '@/features/chat/titles';
 import type { ChatCard, ChatCardItem, ChatMessage } from '@/features/chat/types';
 import { newId } from '@/features/chat/uuid';
-import { VOICE_ENABLED } from '@/features/chat/voice-flag';
 import { ArrowIcon, HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -318,22 +317,16 @@ function Conversation({ id, question }: { id: string; question?: string }) {
                 style={{ fontSize: 15, color: Palette.textPrimary, fontFamily: fieldFont, paddingVertical: 0 }}
               />
             </View>
-            {VOICE_ENABLED && !canSend ? (
-              <Pressable onPress={() => router.push(conversationId ? { pathname: '/chat/vocal', params: { conversation: conversationId } } : '/chat/vocal')} accessibilityRole="button" accessibilityLabel={t('chat.convo.mic')} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="mic-outline" size={21} color={Brand.white} />
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={() => send(text)}
-                disabled={!canSend}
-                accessibilityRole="button"
-                accessibilityLabel={t('chat.convo.send')}
-                accessibilityState={{ disabled: !canSend }}
-                style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: canSend ? Brand.orange : Palette.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <ArrowIcon color={canSend ? Brand.white : Palette.textMuted} size={20} />
-              </Pressable>
-            )}
+            <Pressable
+              onPress={() => send(text)}
+              disabled={!canSend}
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.convo.send')}
+              accessibilityState={{ disabled: !canSend }}
+              style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: canSend ? Brand.orange : Palette.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <ArrowIcon color={canSend ? Brand.white : Palette.textMuted} size={20} />
+            </Pressable>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>

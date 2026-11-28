@@ -15,7 +15,6 @@ import { groupConversations, matchesSearch } from '@/features/chat/history';
 import { useConversations, useConversationSearch, useDeleteConversation, useRenameConversation } from '@/features/chat/hooks';
 import { RenameDialog } from '@/features/chat/rename-dialog';
 import type { ChatConversation } from '@/features/chat/types';
-import { VOICE_ENABLED } from '@/features/chat/voice-flag';
 import { headerFirstName } from '@/features/dashboard/header-format';
 import { ArrowIcon, HText, MicroLabel, Skeleton } from '@/features/dashboard/home-ui';
 import { useOcrSettings } from '@/features/ocr/hooks';
@@ -165,15 +164,9 @@ export default function ChatHistoryScreen() {
                     accessibilityLabel={t('chat.history.askPlaceholder')}
                     style={{ flex: 1, minWidth: 0, height: 44, color: Brand.white, fontSize: 14, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, paddingVertical: 0 }}
                   />
-                  {VOICE_ENABLED && !question.trim() ? (
-                    <Pressable onPress={() => router.push('/chat/vocal')} accessibilityRole="button" accessibilityLabel={t('chat.history.askMic')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name="mic-outline" size={20} color={Brand.white} />
-                    </Pressable>
-                  ) : (
-                    <Pressable onPress={() => startChat(question)} accessibilityRole="button" accessibilityLabel={t('chat.history.askSend')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
-                      <ArrowIcon color={Brand.white} size={18} />
-                    </Pressable>
-                  )}
+                  <Pressable onPress={() => startChat(question)} accessibilityRole="button" accessibilityLabel={t('chat.history.askSend')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
+                    <ArrowIcon color={Brand.white} size={18} />
+                  </Pressable>
                 </View>
                 <HText size={12} color={Brand.mutedOnDark}>
                   {t('chat.history.hint')}
