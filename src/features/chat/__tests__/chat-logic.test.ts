@@ -1,4 +1,4 @@
-import { cleanDate, cleanSpeechText, cleanText, parseModelStep, partialAnswer, pcmToWav, pickSources, seenRentals, streamableText, systemPrompt, toRpcCall } from '../../../../supabase/functions/chat-m3ak/logic';
+import { cleanDate, cleanText, parseModelStep, partialAnswer, pickSources, seenRentals, streamableText, systemPrompt, toRpcCall } from '../../../../supabase/functions/chat-m3ak/logic';
 
 const ID1 = '11111111-1111-4111-8111-111111111111';
 const ID2 = '22222222-2222-4222-8222-222222222222';
@@ -116,24 +116,5 @@ describe('flux de la réponse', () => {
     expect(streamableText('Bonjour. Le loyer est de 1200', 'employee')).toBe('Bonjour.');
     expect(streamableText('Total 1200 MAD. Autre phrase', 'manager')).toBe('Total — (réservé au propriétaire).');
     expect(streamableText('Prix 12.5', 'employee')).toBe('');
-  });
-});
-
-describe('voix', () => {
-  it('nettoie le texte lu à voix haute', () => {
-    expect(cleanSpeechText('**Bonjour** https://x.y\n- item')).toBe('Bonjour item');
-    expect(cleanSpeechText(42)).toBe('');
-    expect(cleanSpeechText('a'.repeat(2000)).length).toBe(700);
-  });
-  it('enveloppe le son brut dans un fichier WAV 24 kHz mono 16 bits', () => {
-    const wav = pcmToWav(new Uint8Array([1, 2, 3, 4]));
-    const view = new DataView(wav.buffer);
-    expect(String.fromCharCode(...wav.slice(0, 4))).toBe('RIFF');
-    expect(String.fromCharCode(...wav.slice(8, 12))).toBe('WAVE');
-    expect(wav.length).toBe(48);
-    expect(view.getUint32(24, true)).toBe(24000);
-    expect(view.getUint16(22, true)).toBe(1);
-    expect(view.getUint32(40, true)).toBe(4);
-    expect([...wav.slice(44)]).toEqual([1, 2, 3, 4]);
   });
 });

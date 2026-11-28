@@ -13,33 +13,22 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 import { resolveAgency } from '../_shared/membership.ts';
-import { encode as base64Encode } from 'https://deno.land/std@0.168.0/encoding/base64.ts';
 
-import { callGeminiJson, callGeminiSpeech, ProviderHttpError, StageTimeoutError, type Usage } from '../_shared/gemini.ts';
+import { callGeminiJson, ProviderHttpError, StageTimeoutError, type Usage } from '../_shared/gemini.ts';
 import {
-  audioMimeFor,
   buildCards,
-  cleanSpeechText,
-  cleanTranscript,
-  MAX_AUDIO_BYTES,
-  MAX_AUDIO_MS,
   MAX_TOOL_STEPS,
   parseModelStep,
   partialAnswer,
-  pcmToWav,
   pickSources,
   redactMoneyText,
   resultForRole,
   seenRentals,
-  speechPrompt,
   streamableText,
   systemPrompt,
   scopeToAgency,
   toRpcCall,
-  transcriptionPrompt,
-  validateAudioPath,
   type Role,
-  type VoiceHint,
 } from './logic.ts';
 
 const CORS_HEADERS = {
@@ -168,54 +157,6 @@ Deno.serve(async (request: Request) => {
   }
   await cleanupAudio(admin);
 
-  // Action « transcribe » : transcrit un message vocal (stocké dans le bucket privé) avec la clé Gemini de l'entreprise.
-  if (body.action === 'transcribe') {
-    const path = validateAudioPath(userId, body.audioPath);
-    if (!path) return json({ ok: false, error: 'invalid_request' }, 400);
-    const hint: VoiceHint = body.hint === 'fr' || body.hint === 'darija' ? body.hint : 'auto';
-    try {
-      const file = await withTimeout('audio', admin.storage.from('chat-audio').download(path), 20_000);
-      if (file.error || !file.data) {
-        console.error('Échec de la transcription : audio introuvable dans le stockage', file.error?.message?.slice(0, 160) ?? 'sans données');
-        return json({ ok: false, error: 'voice_failed', detail: 'audio_download' });
-      }
-      const bytes = new Uint8Array(await file.data.arrayBuffer());
-      if (bytes.length === 0) return json({ ok: false, error: 'voice_unintelligible' });
-      if (bytes.length > MAX_AUDIO_BYTES) return json({ ok: false, error: 'voice_too_long' });
-      const result = await callGeminiJson(apiKey, transcriptionPrompt(hint), [{ inlineData: { mimeType: audioMimeFor(path), data: base64Encode(bytes) } }, { text: 'Transcris cet enregistrement.' }], { perCallTimeoutMs: 30_000 });
-      await recordUsage(admin, agencyId, true, undefined, result.model, result.usage);
-      const transcript = cleanTranscript(result.json);
-      if (!transcript) return json({ ok: false, error: 'voice_unintelligible' });
-      return json({ ok: true, transcript });
-    } catch (error) {
-      if (error instanceof StageTimeoutError) return json({ ok: false, error: 'ocr_timeout', detail: `stage:${error.stage}` });
-      const detail = error instanceof ProviderHttpError ? `provider_${error.status}: ${error.message}` : error instanceof Error ? error.message : 'unknown';
-      console.error('Échec de la transcription :', detail.slice(0, 160));
-      await recordUsage(admin, agencyId, false, error instanceof ProviderHttpError ? `provider_${error.status}` : 'ocr_failed');
-      return json({ ok: false, error: error instanceof ProviderHttpError && error.status === 429 ? 'ocr_quota' : error instanceof ProviderHttpError && error.status === 503 ? 'ocr_busy' : 'voice_failed' });
-    }
-  }
-
-  // Action « speak » : lit un texte à voix haute avec une voix naturelle (Gemini, clé de l'entreprise). Rend un fichier WAV en base64.
-  if (body.action === 'speak') {
-    const text = cleanSpeechText(body.text);
-    if (!text) return json({ ok: false, error: 'invalid_request' }, 400);
-    try {
-      const speech = await callGeminiSpeech(apiKey, speechPrompt(text));
-      await recordUsage(admin, agencyId, true, undefined, speech.model, speech.usage);
-      return json({ ok: true, audio: base64Encode(pcmToWav(speech.pcm, speech.sampleRate)), mime: 'audio/wav' });
-    } catch (error) {
-      const detail = error instanceof ProviderHttpError ? `provider_${error.status}: ${error.message}` : error instanceof Error ? error.message : 'unknown';
-      console.error('Échec de la synthèse vocale :', detail.slice(0, 160));
-      await recordUsage(admin, agencyId, false, error instanceof ProviderHttpError ? `provider_${error.status}` : 'ocr_failed');
-      return json({ ok: false, error: error instanceof ProviderHttpError && error.status === 429 ? 'ocr_quota' : error instanceof ProviderHttpError && error.status === 503 ? 'ocr_busy' : 'voice_failed' });
-    }
-  }
-
-  // Question posée à la voix : le texte est la transcription ; l'audio (déjà transcrit) est rattaché au message.
-  const voice = body.voice === true;
-  const audioPath = voice ? validateAudioPath(userId, body.audioPath) : null;
-  const audioMs = audioPath && typeof body.audioMs === 'number' && Number.isFinite(body.audioMs) ? Math.min(Math.max(Math.round(body.audioMs), 0), MAX_AUDIO_MS) : null;
   const question = typeof body.message === 'string' ? body.message.replace(/\u0000/g, '').trim().slice(0, MAX_QUESTION_CHARS) : '';
   if (!question) return json({ ok: false, error: 'invalid_request' }, 400);
   const language = body.language === 'ar' ? 'ar' : 'fr';
@@ -254,7 +195,7 @@ Deno.serve(async (request: Request) => {
   const answerQuestion = async (onText?: (text: string) => void): Promise<Record<string, unknown>> => {
   const started = Date.now();
   console.log('chat: question reçue', { langue: language, conversation: newConversation ? 'nouvelle' : 'existante' });
-  const prompt = systemPrompt(new Date(), language, role, voice);
+  const prompt = systemPrompt(new Date(), language, role);
   const results: unknown[] = [];
   const executed: { tool: string; data: unknown }[] = [];
   let showHint: string | undefined;
@@ -348,9 +289,7 @@ Deno.serve(async (request: Request) => {
   try {
     if (newConversation) {
       const base = { id: newConversation.id, agency_id: agencyId, user_id: userId, title: newConversation.title };
-      let { error: createError } = await withTimeout('save', supabase.from('chat_conversations').insert(voice ? { ...base, via_voice: true } : base));
-      // Colonne « via_voice » pas encore installée (migration 0063) : on crée sans.
-      if (createError && (createError.code === '42703' || createError.code === 'PGRST204')) ({ error: createError } = await withTimeout('save', supabase.from('chat_conversations').insert(base)));
+      const { error: createError } = await withTimeout('save', supabase.from('chat_conversations').insert(base));
       if (createError) {
         console.error('chat: conversation non enregistrée', createError.code, createError.message);
         return { ok: false, error: 'chat_save_failed' };
@@ -358,19 +297,17 @@ Deno.serve(async (request: Request) => {
     }
     // Les deux lignes ont les mêmes colonnes (« sources » est obligatoire en base). `cards` existe depuis la migration 0062 :
     // si elle n'est pas encore appliquée, on enregistre sans (la réponse reste affichée avec ses cartes).
-    const rows = (withCards: boolean, withVoice: boolean) => [
+    const rows = (withCards: boolean) => [
       {
         conversation_id: conversationId, agency_id: agencyId, user_id: userId, role: 'user', content: question, sources: [],
         ...(withCards ? { cards: [] } : {}),
-        ...(withVoice && audioPath ? { audio_path: audioPath, audio_ms: audioMs, via_voice: true } : {}),
       },
       { conversation_id: conversationId, agency_id: agencyId, user_id: userId, role: 'assistant', content: answer, sources, ...(withCards ? { cards } : {}) },
     ];
-    // Colonnes ajoutées par les migrations 0062 (cartes) et 0063 (vocal) : si l'une manque encore, on enregistre sans.
+    // Colonne ajoutée par la migration 0062 (cartes) : si elle manque encore, on enregistre sans.
     const missing = (code?: string) => code === '42703' || code === 'PGRST204';
-    let saved = await withTimeout('save', supabase.from('chat_convo_messages').insert(rows(true, true)));
-    if (missing(saved.error?.code)) saved = await withTimeout('save', supabase.from('chat_convo_messages').insert(rows(true, false)));
-    if (missing(saved.error?.code)) saved = await withTimeout('save', supabase.from('chat_convo_messages').insert(rows(false, false)));
+    let saved = await withTimeout('save', supabase.from('chat_convo_messages').insert(rows(true)));
+    if (missing(saved.error?.code)) saved = await withTimeout('save', supabase.from('chat_convo_messages').insert(rows(false)));
     if (saved.error) console.error('chat: historique non enregistré', saved.error.code, saved.error.message);
     await withTimeout('save', supabase.from('chat_conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversationId));
   } catch (error) {

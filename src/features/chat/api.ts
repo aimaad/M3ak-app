@@ -4,7 +4,7 @@ import { agencyHeaders, getSupabase } from '@/lib/supabase';
 
 import type { AvailabilityBlocker, AvailabilityItem, ChatAnswer, ChatCard, ChatCardItem, ChatConversation, ChatMessage, ChatSource, ProofFact, ProofFactKey, ProofItem, ProofRetenueLine, ProofSide } from './types';
 
-export type ChatErrorCode = 'voice_unintelligible' | 'voice_too_long' | 'voice_failed' | 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
+export type ChatErrorCode = 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
 
 export class ChatError extends Error {
   constructor(public code: ChatErrorCode) {
@@ -12,7 +12,7 @@ export class ChatError extends Error {
   }
 }
 
-const KNOWN: ChatErrorCode[] = ['voice_unintelligible', 'voice_too_long', 'voice_failed', 'chat_disabled', 'access_expired', 'ocr_not_configured', 'ocr_busy', 'ocr_quota', 'ocr_timeout', 'chat_limit', 'chat_no_answer'];
+const KNOWN: ChatErrorCode[] = ['chat_disabled', 'access_expired', 'ocr_not_configured', 'ocr_busy', 'ocr_quota', 'ocr_timeout', 'chat_limit', 'chat_no_answer'];
 const asCode = (raw: unknown): ChatErrorCode => (KNOWN.includes(raw as ChatErrorCode) ? (raw as ChatErrorCode) : 'ocr_failed');
 const TIMEOUT_MS = 115_000;
 
@@ -127,10 +127,6 @@ type ChatInput = {
   /** Conversation neuve : identifiant créé par l'app (le même à chaque nouvel essai : jamais de doublon) et titre court. */
   newConversationId?: string;
   title?: string;
-  /** Question posée à la voix : `message` est la transcription ; l'audio (déjà envoyé et transcrit) est rattaché au message. */
-  voice?: boolean;
-  audioPath?: string;
-  audioMs?: number;
   /** Réponse en direct : reçoit le texte déjà écrit (cumulé) au fil de l'eau. Le texte final fait foi (même valeur que `answer`). */
   onText?: (text: string) => void;
 };
@@ -245,57 +241,10 @@ export async function askChat(input: ChatInput): Promise<ChatAnswer> {
   return answerFromBody(data as AnswerBody);
 }
 
-/** Lit un texte à voix haute avec une voix naturelle (côté serveur, clé IA de l'entreprise). Rend un fichier WAV en base64. */
-export async function synthesizeSpeech(text: string): Promise<string> {
-  let outcome: Awaited<ReturnType<ReturnType<typeof getSupabase>['functions']['invoke']>> | 'timeout';
-  try {
-    const timeout = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 40_000));
-    outcome = await Promise.race([getSupabase().functions.invoke('chat-m3ak', { body: { action: 'speak', text } }), timeout]);
-  } catch {
-    throw new ChatError('unavailable');
-  }
-  if (outcome === 'timeout') throw new ChatError('ocr_timeout');
-  const { data, error } = outcome;
-  if (error) throw new ChatError('unavailable');
-  const body = data as { ok?: boolean; error?: unknown; audio?: unknown } | null;
-  if (body?.ok && typeof body.audio === 'string' && body.audio) return body.audio;
-  throw new ChatError(asCode(body?.error));
-}
-
-/** Transcrit un message vocal déjà envoyé dans le stockage privé (côté serveur, avec la clé IA de l'entreprise). */
-export async function transcribeAudio(input: { audioPath: string; hint: 'auto' | 'darija' | 'fr' }): Promise<string> {
-  let outcome: Awaited<ReturnType<ReturnType<typeof getSupabase>['functions']['invoke']>> | 'timeout';
-  try {
-    const timeout = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 60_000));
-    outcome = await Promise.race([getSupabase().functions.invoke('chat-m3ak', { body: { action: 'transcribe', ...input } }), timeout]);
-  } catch {
-    throw new ChatError('unavailable');
-  }
-  if (outcome === 'timeout') throw new ChatError('ocr_timeout');
-  const { data, error } = outcome;
-  if (error) {
-    if (error instanceof FunctionsHttpError) {
-      if (error.context.status === 404) throw new ChatError('unavailable');
-      const parsed = (await error.context.json().catch(() => null)) as { error?: unknown } | null;
-      throw new ChatError(asCode(parsed?.error));
-    }
-    throw new ChatError('unavailable');
-  }
-  const body = data as { ok?: boolean; error?: unknown; transcript?: unknown } | null;
-  if (body?.ok && typeof body.transcript === 'string' && body.transcript.trim()) return body.transcript.trim();
-  throw new ChatError(asCode(body?.error));
-}
-
 /** Clé de traduction du message d'erreur, jamais un code ou un texte technique. */
 export function chatErrorMessageKey(error: unknown): string {
   const code = error instanceof ChatError ? error.code : 'unavailable';
   switch (code) {
-    case 'voice_unintelligible':
-      return 'chat.errors.voiceUnintelligible';
-    case 'voice_too_long':
-      return 'chat.errors.voiceTooLong';
-    case 'voice_failed':
-      return 'chat.errors.voiceFailed';
     case 'access_expired':
       return 'common.accessExpired';
     case 'chat_disabled':
@@ -399,16 +348,6 @@ export async function listMessages(conversationId: string): Promise<ChatMessage[
 }
 
 export const CHAT_AUDIO_BUCKET = 'chat-audio';
-export const MAX_AUDIO_UPLOAD_BYTES = 5 * 1024 * 1024;
-
-/** Envoie l'enregistrement dans le stockage privé (dossier de l'utilisateur). Le serveur le transcrit ensuite. */
-export async function uploadVoiceMessage(localUri: string, path: string, contentType: string): Promise<void> {
-  const response = await fetch(localUri);
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_AUDIO_UPLOAD_BYTES) throw new ChatError('voice_too_long');
-  const { error } = await getSupabase().storage.from(CHAT_AUDIO_BUCKET).upload(path, bytes, { contentType, upsert: false });
-  if (error) throw error;
-}
 
 /** Supprime la conversation ET les fichiers audio de ses messages vocaux (le serveur reprend ceux qui auraient échappé). */
 export async function deleteConversation(id: string): Promise<void> {

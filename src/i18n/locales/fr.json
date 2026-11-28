@@ -3269,10 +3269,7 @@
       "noAnswer": "Je n'ai pas réussi à répondre. Reformulez votre question.",
       "unavailable": "Le Chat BIBIP n'est pas disponible pour le moment (vérifiez votre connexion).",
       "failed": "Impossible de répondre pour le moment. Réessayez.",
-      "quota": "Le quota de la clé IA de votre entreprise est atteint. Contactez BIBIP : la clé doit passer sur une offre avec facturation, ou attendre la réinitialisation du quota.",
-      "voiceUnintelligible": "Je n'ai rien compris : parlez un peu plus près et réessayez.",
-      "voiceTooLong": "Le message vocal est trop long (2 minutes au maximum).",
-      "voiceFailed": "Impossible de traiter le message vocal pour le moment. Réessayez."
+      "quota": "Le quota de la clé IA de votre entreprise est atteint. Contactez BIBIP : la clé doit passer sur une offre avec facturation, ou attendre la réinitialisation du quota."
     },
     "online": "Répond à partir de vos données",
     "welcomeTitle": "Bonjour, je suis BIBIP",
@@ -3322,9 +3319,6 @@
       "yesterday": "Hier",
       "placeholder": "Écrire à BIBIP…",
       "send": "Envoyer",
-      "listen": "Écouter",
-      "stopListening": "Arrêter la lecture",
-      "listenA11y": "Écouter la réponse",
       "copy": "Copier la réponse",
       "copied": "Réponse copiée",
       "book": "Réserver",
