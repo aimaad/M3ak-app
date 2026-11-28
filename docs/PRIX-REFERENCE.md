@@ -53,3 +53,10 @@ Un fichier peut porter `source = recherche_web` (estimation à partir de prix pu
 * Affichage chez l'agence : « Estimation BIBIP (prix publics en ligne, nov. 2026) » — jamais « devis de garages ».
 * `confiance = basse` : marquée « estimation à vérifier », et **jamais reprise** par « Partir du barème de référence BIBIP » (ni au démarrage d'une nouvelle agence) : la case garde le prix de l'agence, la référence reste affichée à côté.
 * `nb_devis` = nombre de prix publics consultés pour la ligne.
+
+## Fichier fourni : `supabase/reference/prix-reference-estimation-web.csv`
+
+* **Origine des prix** : estimation faite à partir de **prix publics marocains trouvés en ligne** (recherche de novembre 2026), et NON de devis de garages. Chaque ligne porte `source = recherche_web` et une `confiance` (haute, moyenne ou basse) selon le nombre et la cohérence des prix trouvés ; `nb_devis` = nombre de prix publics consultés.
+* **Contenu** : 30 lignes, Casablanca, catégories Économique (15) et SUV (15), date de collecte 2026-11-28. Les 10 lignes à confiance basse ne sont jamais reprises par « Partir du barème de référence BIBIP ».
+* **Version** : fourchette du rétroviseur complet corrigée (Économique 350 – 600 – 1 200, SUV 450 – 900 – 1 500). Ce fichier remplace toute version précédente.
+* **Import** : à faire par BIBIP avec la clé de service (`npm run import:reference-prices -- supabase/reference/prix-reference-estimation-web.csv`, d'abord avec `--check`). Rien n'est importé automatiquement. Réimporter le fichier met les lignes à jour, sans doublon.
