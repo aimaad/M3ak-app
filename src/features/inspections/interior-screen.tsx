@@ -1,4 +1,5 @@
 // Intérieur et équipements : 4 photos guidées (tableau de bord, sièges avant/arrière, coffre) + relevés, puis analyse.
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
@@ -14,7 +15,7 @@ import { useLanguage } from '@/i18n/use-language';
 import { ANGLE_OF_INTERIOR, INTERIOR_SHOTS } from '../../../supabase/functions/_shared/inspection-v2';
 import { ShotSequence } from './shot-sequence';
 import { useEvidenceSync } from './use-evidence-sync';
-import { analyseInspection, saveReadings, setManualMode } from './v2-api';
+import { analyseInspection, inspectionRentalId, saveReadings, setManualMode } from './v2-api';
 
 type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string };
 
@@ -23,7 +24,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   const [shooting, setShooting] = useState(true);
   const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
   // Les équipements à contrôler viennent de la liste de l'agence (noms seulement, jamais de prix) : par défaut les 8 essentiels.
-  const equipmentList = useInspectionEquipment(agencyId).data ?? [];
+  const rentalQuery = useQuery({ queryKey: ['inspection-rental', inspectionId], queryFn: () => inspectionRentalId(inspectionId) });
+  const equipmentList = useInspectionEquipment(agencyId, rentalQuery.data).data ?? [];
   const [km, setKm] = useState('');
   const [fuel, setFuel] = useState<string | null>(null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
@@ -96,7 +98,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
         <ThemedText type="small">{t('inspectionInterior.equipmentHint')}</ThemedText>
         {equipmentList.map((item) => (
           <View key={item.key} className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
-            <ThemedText type="small" style={{ flex: 1 }}>{equipmentName(item, t)}</ThemedText>
+            <ThemedText type="small" style={{ flex: 1 }}>{equipmentName(item, t)}{item.quantity > 1 ? ` × ${item.quantity}` : ''}</ThemedText>
             <Switch value={!missing.includes(item.key)} onValueChange={(present) => setMissing((prev) => (present ? prev.filter((k) => k !== item.key) : [...prev, item.key]))} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={equipmentName(item, t)} />
           </View>
         ))}

@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, BackHandler, Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/form';
@@ -14,6 +14,7 @@ import { HText } from '@/features/dashboard/home-ui';
 import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { vehicleAvailability } from '@/features/rentals/availability';
 import { ClientStep } from '@/features/rentals/booking/client-step';
+import { accessoriesTotal, setRentalAccessories, useRentableAccessories } from '@/features/rentals/accessories';
 import { ConfirmStep } from '@/features/rentals/booking/confirm-step';
 import { DatesStep } from '@/features/rentals/booking/dates-step';
 import { addDays, dayAvailability, localDay } from '@/features/rentals/booking/day-availability';
@@ -162,7 +163,11 @@ export default function NouvelleReservationScreen() {
     if (!vehicle || !startISO || !endISO) return null;
     return computeRentalPrice(startISO, endISO, { prixJour: vehicle.prixJour, prixSemaine: vehicle.prixSemaine, prixMois: vehicle.prixMois }, showPrices ? (draft.frais?.montant ?? 0) : 0, showPrices ? (draft.remise?.montant ?? 0) : 0);
   }, [vehicle, startISO, endISO, draft.frais, draft.remise, showPrices]);
-  const total = breakdown?.total ?? 0;
+  // Accessoires loués : le propriétaire voit le prix ; l'employé choisit sans en voir un seul (le serveur calcule et fige le prix).
+  const accessoryQuery = useRentableAccessories(agencyQuery.data?.agencyId, startISO, endISO);
+  const accessoryItems = useMemo(() => accessoryQuery.data ?? [], [accessoryQuery.data]);
+  const accessoriesSum = showPrices ? accessoriesTotal(accessoryItems, draft.accessories, breakdown?.dureeJours ?? 0) : 0;
+  const total = (breakdown?.total ?? 0) + accessoriesSum;
 
   // ---- Navigation entre étapes
   const stepIndex = BOOKING_STEPS.indexOf(step);
@@ -240,6 +245,15 @@ export default function NouvelleReservationScreen() {
           statutInitial,
         },
       });
+      // Les accessoires aussi : seules les quantités partent, le serveur calcule le prix et vérifie le stock.
+      const chosen = accessoryItems.filter((item) => (draft.accessories[item.key] ?? 0) > 0);
+      if (chosen.length > 0) {
+        try {
+          await setRentalAccessories(rental.id, Object.fromEntries(chosen.map((item) => [item.key, draft.accessories[item.key]])));
+        } catch {
+          Alert.alert(t('common.appName'), t('locations.booking.accessories.createError'));
+        }
+      }
       // Les conducteurs sont enregistrés juste après la réservation, d'un seul bloc.
       if (draft.drivers.principal || draft.drivers.additional.length > 0) {
         try {
@@ -386,7 +400,7 @@ export default function NouvelleReservationScreen() {
         onCompleteCustomer={() => customer && router.push(`/clients/${customer.id}/modifier`)}
       />
     ) : vehicle && customer && breakdown && startISO && endISO ? (
-      <ConfirmStep draft={draft} update={update} vehicle={vehicle} customer={customer} canSeePrices={showPrices} breakdown={breakdown} total={total} startISO={startISO} endISO={endISO} money={money} clientRentals={clientRentals} driversLabel={driversLabel} durationLabel={durationLabel ?? ''} onGoTo={goTo} />
+      <ConfirmStep draft={draft} update={update} vehicle={vehicle} customer={customer} canSeePrices={showPrices} breakdown={breakdown} total={total} startISO={startISO} endISO={endISO} money={money} clientRentals={clientRentals} driversLabel={driversLabel} durationLabel={durationLabel ?? ''} accessoryItems={accessoryItems} accessoriesTotal={accessoriesSum} onGoTo={goTo} />
     ) : null;
 
   return (

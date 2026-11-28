@@ -36,7 +36,7 @@ begin
   set session_replication_role = replica;
   insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour) values (v, 'aaaaaaaa-0000-0000-0000-000000000001', n || '-A-1', 'Dacia', 'Logan', 300);
   insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue)
-    values (r, 'aaaaaaaa-0000-0000-0000-000000000001', v, 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '10 days', now() - make_interval(mins => late));
+    values (r, 'aaaaaaaa-0000-0000-0000-000000000001', v, 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - make_interval(mins => late) - interval '5 days', now() - make_interval(mins => late));
   insert into deposits (rental_id, agency_id, montant_bloque) values (r, 'aaaaaaaa-0000-0000-0000-000000000001', 5000);
   set session_replication_role = origin;
   insert into inspections (id, agency_id, rental_id, vehicle_id, type, version, equipment) values (d, 'aaaaaaaa-0000-0000-0000-000000000001', r, v, 'depart', 2, dep_eq);
@@ -113,8 +113,8 @@ select pg_temp.ck('rien si le retour est dans plus de 2 h', (select count(*) = 1
 -- ----- équipements : l'employé voit les noms, jamais les prix
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
-select pg_temp.ck('employé : la liste d''inspection contient les 8 essentiels', (select count(*) = 8 and array_agg(key order by key) = array['carte_grise', 'cle_demonte_roue', 'cle_telecommande', 'cric', 'extincteur', 'gilet', 'roue_secours', 'triangle'] from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001')));
-select pg_temp.ck('employé : la fonction ne renvoie AUCUN prix (colonnes : key, label, category, sort)', pg_get_function_result('public.list_inspection_equipment(uuid)'::regprocedure) = 'TABLE(key text, label text, category text, sort integer)');
+select pg_temp.ck('employé : la liste d''inspection contient les 8 essentiels', (select count(*) = 8 and array_agg(key order by key) = array['carte_grise', 'cle_demonte_roue', 'cle_telecommande', 'cric', 'extincteur', 'gilet', 'roue_secours', 'triangle'] from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001', null)));
+select pg_temp.ck('employé : la fonction ne renvoie AUCUN prix (colonnes : key, label, category, sort, quantity)', pg_get_function_result('public.list_inspection_equipment(uuid, uuid)'::regprocedure) = 'TABLE(key text, label text, category text, sort integer, quantity integer)');
 select pg_temp.ck('employé : aucun accès à la table des prix', (select count(*) = 0 from agency_equipment));
 select pg_temp.try('employé : modifier un prix est refusé', $$update agency_equipment set price = 1 where key = 'cric'$$);
 
@@ -128,9 +128,9 @@ create temp table newkey (k text);
 grant all on newkey to authenticated;
 insert into newkey select public.add_agency_equipment('aaaaaaaa-0000-0000-0000-000000000001', 'Porte-vélo', 400);
 select pg_temp.try('un nom trop court est refusé', $$select public.add_agency_equipment('aaaaaaaa-0000-0000-0000-000000000001', 'x', 10)$$, 'label_required');
-select pg_temp.ck('l''équipement ajouté apparaît dans l''inspection (nom, sans prix)', (select count(*) = 1 from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001') where label = 'Porte-vélo'));
+select pg_temp.ck('l''équipement ajouté apparaît dans l''inspection (nom, sans prix)', (select count(*) = 1 from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001', null) where label = 'Porte-vélo'));
 select pg_temp.try('désactiver un équipement', $$update agency_equipment set active = false where key = 'extincteur'$$);
-select pg_temp.ck('l''équipement désactivé disparaît de l''inspection', (select count(*) = 0 from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001') where key = 'extincteur'));
+select pg_temp.ck('l''équipement désactivé disparaît de l''inspection', (select count(*) = 0 from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001', null) where key = 'extincteur'));
 select pg_temp.try('prix de la clé pour un véhicule précis', $$insert into vehicle_equipment_prices (vehicle_id, agency_id, equipment_key, amount) values ('f1000000-0000-0000-0000-000000000099', 'aaaaaaaa-0000-0000-0000-000000000001', 'cle_telecommande', 2500)$$);
 select pg_temp.try('le prix par véhicule est réservé à la clé', $$insert into vehicle_equipment_prices (vehicle_id, agency_id, equipment_key, amount) values ('f1000000-0000-0000-0000-000000000099', 'aaaaaaaa-0000-0000-0000-000000000001', 'cric', 10)$$, 'equipment_key');
 
@@ -143,7 +143,7 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000012');
 select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000013');
-select pg_temp.ck('prix de l''agence : cric 350 (modifié) et clé 1 200', (select count(*) = 2 and sum(amount) filter (where label = 'cric') = 350 and sum(amount) filter (where basis = 'equipment:cle_telecommande') = 1200 from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000012' and kind = 'equipement'));
+select pg_temp.ck('prix de l''agence : cric 350 (modifié) et clé 1 200', (select count(*) = 2 and sum(amount) filter (where label = 'cric') = 350 and sum(amount) filter (where basis like 'equipment:cle_telecommande:%') = 1200 from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000012' and kind = 'equipement'));
 select pg_temp.ck('prix de la clé propre au véhicule : prioritaire (2 500)', (select amount = 2500 from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000013' and kind = 'equipement'));
 update agency_equipment set price = 999 where key = 'cric';
 select pg_temp.ck('changer le prix ensuite ne modifie pas la retenue déjà calculée', (select sum(amount) filter (where label = 'cric') = 350 from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000012' and kind = 'equipement'));

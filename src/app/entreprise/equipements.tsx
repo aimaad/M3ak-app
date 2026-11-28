@@ -96,6 +96,29 @@ export default function EquipmentSettingsScreen() {
               );
             })}
             <Button variant="secondary" icon="add-circle-outline" label={t('retour.equipmentSettings.add')} onPress={() => setAdding(true)} />
+
+            <ThemedText type="subtitle" className="pt-4">{t('retour.equipmentSettings.rentTitle')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.rentHint')}</ThemedText>
+            {items.filter((i) => i.active).map((item) => (
+              <View key={`rent-${item.id}`} className="gap-2 rounded-2xl border border-border bg-card px-4 py-3">
+                <View className="flex-row items-center gap-3">
+                  <ThemedText type="smallBold" style={{ flex: 1 }}>{equipmentName(item, t)}</ThemedText>
+                  <Switch value={item.rentable} onValueChange={(rentable) => eq.update.mutate({ id: item.id, rentable }, { onError: fail })} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={`${equipmentName(item, t)} — ${t('retour.equipmentSettings.rentable')}`} />
+                </View>
+                {item.rentable ? (
+                  <View className="flex-row items-center gap-3">
+                    <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{t('retour.equipmentSettings.perDay')}</ThemedText>
+                    <PriceInput value={item.dailyPrice} onCommit={(amount) => eq.update.mutate({ id: item.id, dailyPrice: amount ?? 0 }, { onError: fail })} />
+                  </View>
+                ) : null}
+                {item.rentable ? (
+                  <View className="flex-row items-center gap-3">
+                    <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{t('retour.equipmentSettings.stock')}</ThemedText>
+                    <PriceInput value={item.stock} placeholder={t('retour.equipmentSettings.stockUnlimited')} onCommit={(amount) => eq.update.mutate({ id: item.id, stock: amount === null ? null : Math.floor(amount) }, { onError: fail })} />
+                  </View>
+                ) : null}
+              </View>
+            ))}
             <Button variant="link" label={t('retour.equipmentSettings.resetEquipment')} onPress={() => confirmReset(t('retour.equipmentSettings.resetEquipmentBody'), () => eq.reset.mutateAsync())} />
 
             <ThemedText type="subtitle" className="pt-4">{t('retour.equipmentSettings.keyTitle')}</ThemedText>

@@ -22,6 +22,7 @@ import { ExtendRentalForm } from '@/features/rentals/extend-rental-form';
 import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useCancelRental, useConfirmRental, useDepartureCheck, useDeparturePolicy, useRental, useVehicleRentals } from '@/features/rentals/hooks';
+import { RentalAccessoriesSection } from '@/features/rentals/rental-accessories-section';
 import { RentalDriversSection } from '@/features/rentals/rental-drivers-section';
 import { OverlapBadge } from '@/features/rentals/overlap-badge';
 import { RentalDossier } from '@/features/rentals/rental-dossier';
@@ -189,6 +190,8 @@ export default function LocationDetailScreen() {
           {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
 
           {visibility.figures ? <FiguresRow total={rental.prixTotal ?? 0} toCollect={soldeRestant} deposit={rental.cautionMontant} /> : null}
+
+          <RentalAccessoriesSection rental={rental} canSeePrices={visibility.figures} money={(value) => `${value.toLocaleString('fr-FR')} MAD`} />
 
           <ReturnArea
             rental={rental}

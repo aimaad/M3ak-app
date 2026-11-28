@@ -1,3 +1,4 @@
+import type { AccessorySelection } from '../accessories-logic';
 import type { RentalDriversSelection } from '../rental-drivers';
 import { addDays, localDay } from './day-availability';
 
@@ -32,6 +33,8 @@ export type BookingDraft = {
   drivers: RentalDriversSelection;
   remise: PriceLine | null;
   frais: PriceLine | null;
+  /** Accessoires loués (quantités) ; le prix est calculé par le serveur. */
+  accessories: AccessorySelection;
   acompteRatio: DepositRatio;
   caution: number;
   cautionMode: 'carte' | 'especes';
@@ -54,6 +57,7 @@ export function initialDraft(prefill: { date?: string | null } = {}, today: Date
     drivers: { principal: null, additional: [] },
     remise: null,
     frais: null,
+    accessories: {},
     acompteRatio: 0,
     caution: DEFAULT_CAUTION,
     cautionMode: 'carte',

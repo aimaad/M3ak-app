@@ -19,7 +19,7 @@ export function useEquipmentSettings(agencyId: string | undefined) {
   return {
     list: useQuery({ queryKey: ['equipment', agencyId], queryFn: () => listEquipment(agencyId as string), enabled: !!agencyId }),
     keyPrices: useQuery({ queryKey: ['key-prices', agencyId], queryFn: () => listKeyPrices(agencyId as string), enabled: !!agencyId }),
-    update: useMutation({ mutationFn: (i: { id: string; price?: number; active?: boolean }) => updateEquipment(i.id, { price: i.price, active: i.active }), onSuccess: refresh }),
+    update: useMutation({ mutationFn: (i: { id: string; price?: number; active?: boolean; rentable?: boolean; dailyPrice?: number; stock?: number | null }) => updateEquipment(i.id, { price: i.price, active: i.active, rentable: i.rentable, daily_price: i.dailyPrice, stock: i.stock }), onSuccess: refresh }),
     add: useMutation({ mutationFn: (i: { label: string; price: number }) => addEquipment(agencyId as string, i.label, i.price), onSuccess: refresh }),
     reset: useMutation({ mutationFn: () => resetEquipment(agencyId as string), onSuccess: refresh }),
     setKeyPrice: useMutation({ mutationFn: (i: { vehicleId: string; amount: number | null }) => setKeyPrice(agencyId as string, i.vehicleId, i.amount), onSuccess: refresh }),
@@ -37,6 +37,6 @@ export function useDamagePrices(agencyId: string | undefined) {
 }
 
 /** Les équipements que l'inspection fait contrôler (noms seulement). */
-export function useInspectionEquipment(agencyId: string | undefined) {
-  return useQuery({ queryKey: ['inspection-equipment', agencyId], queryFn: () => listInspectionEquipment(agencyId as string), enabled: !!agencyId });
+export function useInspectionEquipment(agencyId: string | undefined, rentalId?: string | null) {
+  return useQuery({ queryKey: ['inspection-equipment', agencyId, rentalId ?? null], queryFn: () => listInspectionEquipment(agencyId as string, rentalId), enabled: !!agencyId });
 }

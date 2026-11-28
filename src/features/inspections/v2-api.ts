@@ -117,3 +117,10 @@ export async function updateFindingSeverity(id: string, gravite: 'leger' | 'mode
   const { error } = await getSupabase().from('inspection_findings').update({ gravite }).eq('id', id);
   if (error) throw error;
 }
+
+/** La location d'une inspection (pour afficher aussi les accessoires loués dans la liste à contrôler). */
+export async function inspectionRentalId(inspectionId: string): Promise<string | null> {
+  const { data, error } = await getSupabase().from('inspections').select('rental_id').eq('id', inspectionId).maybeSingle();
+  if (error) throw error;
+  return ((data as { rental_id: string | null } | null)?.rental_id) ?? null;
+}

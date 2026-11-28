@@ -28,7 +28,7 @@ export async function saveReturnRules(agencyId: string, rules: ReturnRules): Pro
 }
 
 export type EquipmentCategory = 'securite' | 'roue_outillage' | 'cles_papiers' | 'interieur' | 'accessoires_loues' | 'autre';
-export type EquipmentItem = { id: string; key: string; label: string | null; category: EquipmentCategory; price: number; active: boolean; essential: boolean; isDefault: boolean; sort: number };
+export type EquipmentItem = { id: string; key: string; label: string | null; category: EquipmentCategory; price: number; active: boolean; essential: boolean; isDefault: boolean; sort: number; rentable: boolean; dailyPrice: number; stock: number | null };
 
 export async function listEquipment(agencyId: string): Promise<EquipmentItem[]> {
   const supabase = getSupabase();
@@ -38,9 +38,10 @@ export async function listEquipment(agencyId: string): Promise<EquipmentItem[]> 
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: r.id as string, key: r.key as string, label: (r.label as string | null) ?? null, category: r.category as EquipmentCategory, price: num(r.price),
     active: r.active !== false, essential: r.essential === true, isDefault: r.is_default === true, sort: num(r.sort),
+    rentable: r.rentable === true, dailyPrice: num(r.daily_price), stock: r.stock === null || r.stock === undefined ? null : num(r.stock),
   }));
 }
-export async function updateEquipment(id: string, patch: { price?: number; active?: boolean }): Promise<void> {
+export async function updateEquipment(id: string, patch: { price?: number; active?: boolean; rentable?: boolean; daily_price?: number; stock?: number | null }): Promise<void> {
   const { error } = await getSupabase().from('agency_equipment').update(patch).eq('id', id);
   if (error) throw error;
 }
@@ -89,9 +90,10 @@ export async function resetDamagePrices(agencyId: string): Promise<void> {
 }
 
 /** Ce que l'inspection contrôle : les NOMS des équipements actifs et essentiels (aucun prix), pour tous les membres. */
-export type InspectionEquipment = { key: string; label: string | null; category: EquipmentCategory };
-export async function listInspectionEquipment(agencyId: string): Promise<InspectionEquipment[]> {
-  const { data, error } = await getSupabase().rpc('list_inspection_equipment', { p_agency_id: agencyId });
+export type InspectionEquipment = { key: string; label: string | null; category: EquipmentCategory; quantity: number };
+/** Avec `rentalId`, s'y ajoutent les accessoires loués de cette location (avec leur quantité). */
+export async function listInspectionEquipment(agencyId: string, rentalId?: string | null): Promise<InspectionEquipment[]> {
+  const { data, error } = await getSupabase().rpc('list_inspection_equipment', { p_agency_id: agencyId, p_rental_id: rentalId ?? null });
   if (error) throw error;
-  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ key: r.key as string, label: (r.label as string | null) ?? null, category: r.category as EquipmentCategory }));
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ key: r.key as string, label: (r.label as string | null) ?? null, category: r.category as EquipmentCategory, quantity: Math.max(1, num(r.quantity)) }));
 }

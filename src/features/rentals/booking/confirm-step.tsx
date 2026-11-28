@@ -15,8 +15,10 @@ import { VehicleImage } from '@/features/vehicles/vehicle-image';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
+import type { RentableAccessory } from '../accessories-logic';
 import type { PriceBreakdown } from '../pricing';
 import { CAUTION_STEP, DEPOSIT_CHOICES, depositAmount, placeFor, type BookingDraft, type BookingStep, type DepositRatio } from './draft';
+import { AccessoriesSection } from './accessories-section';
 import { PriceSheet } from './price-sheet';
 import { CompactPlate, SmallLabel, WhiteCard } from './ui';
 
@@ -34,6 +36,10 @@ type Props = {
   clientRentals: number;
   driversLabel: string;
   durationLabel: string;
+  /** Accessoires proposés à la location sur cette période (le prix par jour n'est renseigné que pour le propriétaire). */
+  accessoryItems: RentableAccessory[];
+  /** Total des accessoires (propriétaire seulement ; 0 pour l'employé, le serveur calcule). */
+  accessoriesTotal: number;
   onGoTo: (step: BookingStep) => void;
 };
 
@@ -105,7 +111,7 @@ function CautionStepper({ value, onChange }: { value: number; onChange: (value: 
 }
 
 /** Étape 4 : ticket graphite (voiture, dates, client — chaque bloc ramène à son étape), prix, acompte, caution, alertes, note. */
-export function ConfirmStep({ draft, update, vehicle, customer, canSeePrices, breakdown, total, startISO, endISO, money, clientRentals, driversLabel, durationLabel, onGoTo }: Props) {
+export function ConfirmStep({ draft, update, vehicle, customer, canSeePrices, breakdown, total, startISO, endISO, money, clientRentals, driversLabel, durationLabel, accessoryItems, accessoriesTotal, onGoTo }: Props) {
   const { t, language } = useLanguage();
   const [sheet, setSheet] = useState<'remise' | 'frais' | null>(null);
   const [note, setNote] = useState(!!draft.notes);
@@ -179,6 +185,8 @@ export function ConfirmStep({ draft, update, vehicle, customer, canSeePrices, br
         </Pressable>
       </View>
 
+      <AccessoriesSection items={accessoryItems} selection={draft.accessories} onChange={(accessories) => update({ accessories })} days={breakdown.dureeJours} canSeePrices={canSeePrices} money={money} />
+
       {canSeePrices ? (
         <>
           <WhiteCard padding={16}>
@@ -191,6 +199,16 @@ export function ConfirmStep({ draft, update, vehicle, customer, canSeePrices, br
                   {money(breakdown.sousTotal)}
                 </HText>
               </View>
+              {accessoriesTotal > 0 ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <HText size={14} color={Palette.textSecondary}>
+                    {t('locations.booking.accessories.title')}
+                  </HText>
+                  <HText weight="semibold" size={14}>
+                    {`+${money(accessoriesTotal)}`}
+                  </HText>
+                </View>
+              ) : null}
               {draft.remise ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>

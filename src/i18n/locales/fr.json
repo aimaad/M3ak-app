@@ -1157,6 +1157,24 @@
         "driversCount_one": "{{count}} conducteur",
         "driversCount_other": "{{count}} conducteurs"
       },
+      "accessories": {
+        "title": "Accessoires",
+        "add": "+ Accessoires",
+        "hint": "Siège bébé, GPS… Le prix est calculé automatiquement par le système.",
+        "line_one": "{{name}}{{qty}} × {{count}} jour",
+        "line_other": "{{name}}{{qty}} × {{count}} jours",
+        "stockLeft": "{{count}} dispo",
+        "outOfStock": "Épuisé sur ces dates",
+        "none": "Aucun accessoire loué.",
+        "dossierTitle": "Accessoires loués",
+        "edit": "Modifier",
+        "lockedHint": "Modifiable jusqu'au départ de la voiture.",
+        "total": "Accessoires : {{amount}}",
+        "error": "Impossible de modifier les accessoires (stock insuffisant ?).",
+        "createError": "La réservation est créée, mais les accessoires n'ont pas pu être ajoutés (stock insuffisant ?). Ajoutez-les depuis le dossier de la location.",
+        "close": "Terminé",
+        "noneRentable": "Aucun accessoire n'est proposé à la location (Réglages › Équipements et barème)."
+      },
       "confirm": {
         "daysTimes_one": "{{count}} jour × {{price}} MAD",
         "daysTimes_other": "{{count}} jours × {{price}} MAD",
@@ -1399,7 +1417,7 @@
       "error": "Impossible de démarrer cette location."
     },
     "retour": {
-    "equipmentSettings": {"title": "Équipements et barème", "subtitle": "Les prix servent à calculer la retenue sur la caution. L'employé ne les voit pas.", "equipmentTitle": "Équipements à contrôler", "price": "Prix (MAD)", "active": "Dans l'inspection", "essentialNote": "Par défaut l'inspection n'affiche que les 8 essentiels.", "add": "Ajouter un équipement", "addName": "Nom", "addPrice": "Prix (MAD)", "addConfirm": "Ajouter", "resetEquipment": "Remettre les valeurs par défaut", "resetConfirmTitle": "Remettre les valeurs par défaut ?", "resetEquipmentBody": "Les prix et les équipements par défaut sont rétablis ; les équipements ajoutés sont désactivés ; les prix de clé par véhicule sont retirés.", "resetDamageBody": "Les prix des dommages reviennent aux valeurs par défaut.", "keyTitle": "Prix de la clé par véhicule", "keyHint": "Facultatif : prioritaire sur le prix de l'agence.", "keyPlaceholder": "Prix de l'agence", "damageTitle": "Barème des dommages", "resetDamage": "Remettre le barème par défaut", "severities": {"leger": "Légère", "modere": "Moyenne", "grave": "Profonde"}, "error": "Impossible d'enregistrer.", "open": "Équipements et barème", "openHint": "Prix des équipements et des dommages", "confirm": "Remettre"},
+    "equipmentSettings": {"title": "Équipements et barème", "subtitle": "Les prix servent à calculer la retenue sur la caution. L'employé ne les voit pas.", "equipmentTitle": "Équipements à contrôler", "price": "Prix (MAD)", "active": "Dans l'inspection", "essentialNote": "Par défaut l'inspection n'affiche que les 8 essentiels.", "add": "Ajouter un équipement", "addName": "Nom", "addPrice": "Prix (MAD)", "addConfirm": "Ajouter", "resetEquipment": "Remettre les valeurs par défaut", "resetConfirmTitle": "Remettre les valeurs par défaut ?", "resetEquipmentBody": "Les prix et les équipements par défaut sont rétablis ; les équipements ajoutés sont désactivés ; les prix de clé par véhicule sont retirés.", "resetDamageBody": "Les prix des dommages reviennent aux valeurs par défaut.", "keyTitle": "Prix de la clé par véhicule", "keyHint": "Facultatif : prioritaire sur le prix de l'agence.", "keyPlaceholder": "Prix de l'agence", "damageTitle": "Barème des dommages", "resetDamage": "Remettre le barème par défaut", "severities": {"leger": "Légère", "modere": "Moyenne", "grave": "Profonde"}, "error": "Impossible d'enregistrer.", "open": "Équipements et barème", "openHint": "Prix des équipements et des dommages", "confirm": "Remettre", "rentTitle": "Accessoires à louer", "rentHint": "Vos clients peuvent louer ces accessoires avec la voiture. Vous fixez le prix par jour ; l'employé ne le voit pas. S'il manque au retour, le prix de remplacement ci-dessus s'applique.", "rentable": "Louable", "perDay": "Prix par jour (MAD)", "stock": "Stock disponible", "stockUnlimited": "Illimité"},
     "rules": {"title": "Règles de retour", "subtitle": "Que faire quand un client rend la voiture en retard ?", "lateTitle": "Retard", "modes": {"hourly": "Facturer à l'heure", "extend": "Le client doit prolonger", "none": "Ne pas facturer"}, "modeHints": {"hourly": "Après la tolérance, chaque heure commencée est facturée ; au-delà de 24 h, on compte des journées au tarif du véhicule.", "extend": "Pas de prix à l'heure : après la tolérance, le retard est traité comme une prolongation, facturée en jours au tarif du véhicule. Vous recevez une alerte 2 h avant le retour.", "none": "Le retard est seulement noté dans le dossier."}, "tolerance": "Tolérance (minutes)", "perHour": "Prix par heure commencée (MAD)", "cap": "Plafonner au prix d'une journée", "capHint": "Une heure de retard ne coûte jamais plus qu'une journée du véhicule.", "fullDay": "Jour entier dès la première heure", "prorata": "Au prorata du retard", "extensionHint": "Prolongation facturée :", "save": "Enregistrer", "saved": "Réglages enregistrés", "error": "Impossible d'enregistrer.", "offerTitle": "Proposer une prolongation", "offerWhatsapp": "Bonjour {{customer}}, votre {{vehicle}} doit être rendue dans environ 2 h. Souhaitez-vous prolonger la location ? Répondez-moi ici et je m'en occupe.", "whatsappButton": "WhatsApp", "open": "Règles de retour", "openHint": "Retard : à l'heure, prolongation ou rien"},
     "report": {"title": "Rapport de retour", "vehicle": "Voiture", "customer": "Client", "rental": "Location", "period": "Période", "damages": "Dommages constatés", "lines": "Retenue sur la caution", "retained": "Retenu", "returned": "À restituer", "due": "Reste à payer", "before": "Départ", "after": "Retour", "signedBy": "Preuves vues par", "noLines": "Aucune retenue", "kmLabel": "Kilométrage", "fuelLabel": "Carburant", "generatedAt": "Généré le", "sealNote": "Les photos portent l'heure du serveur ; l'empreinte de ce rapport est enregistrée par le serveur.", "send": "Envoyer le rapport au client", "sending": "Préparation du rapport…", "error": "Impossible de préparer le rapport. Réessayez.", "whatsapp": "Bonjour {{customer}}, voici le rapport de retour de votre location (photos avant et après, retenue sur la caution). Lien valable 7 jours : {{link}}"},
       "title": "Retour du véhicule",
@@ -3002,6 +3020,10 @@
       "return_extend_offer": {
         "title": "Retour dans 2 h",
         "body": "Retour de {{vehicle}} ({{plate}}) dans {{hours}} h : proposer une prolongation à {{customer}}."
+      },
+      "late_return_conflict": {
+        "title": "Retour en retard : prochaine location touchée",
+        "body": "{{vehicle}} ({{plate}}) est attendue pour {{rental}} à {{time}}, mais elle a été rendue en retard et la location prolongée. Prévenez ce client."
       },
       "settlement_pending": {
         "title": "Retenue à valider",

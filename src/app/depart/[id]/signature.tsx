@@ -88,7 +88,7 @@ export default function DepartSignatureScreen() {
 
   const handlePad = useCallback((next: string[], nextSize: { width: number; height: number }) => { setPaths(next); setSize(nextSize); }, []);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
-  const equipmentList = useInspectionEquipment(agencyId).data ?? [];
+  const equipmentList = useInspectionEquipment(agencyId, rental?.id).data ?? [];
   const damagesQuery = useQuery({
     queryKey: ['depart-damage-lines', inspection?.id, rental?.vehicleId],
     queryFn: () => listDamageMapLines(inspection?.id as string, rental?.vehicleId as string),
@@ -131,7 +131,7 @@ export default function DepartSignatureScreen() {
       ...buildSnapshotValues(customer, additionalDrivers ?? []),
       ...departureSnapshotValues({ km, carburant: fuel, damages, written: '', zones: lines.map((l) => l.zone) }),
       // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
-      ...inspectionStateValues({ equipment: inspection?.equipment, labels: Object.fromEntries(equipmentList.map((item) => [item.key, equipmentName(item, t)])), cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
+      ...inspectionStateValues({ equipment: inspection?.equipment, labels: Object.fromEntries(equipmentList.map((item) => [item.key, equipmentName(item, t) + (item.quantity > 1 ? ` × ${item.quantity}` : '')])), cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
     };
     const payload = {
       agencyId,
