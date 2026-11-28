@@ -62,3 +62,8 @@ Chaque étape doit se terminer par une version testable sur téléphone (Expo Go
 - [ ] Politique de conservation des documents (durée, purge) — à définir par l'agence
 - [ ] Importer un PDF comme document (nécessite `expo-document-picker`) — aujourd'hui : photo ou galerie
 
+- [x] Inspection v2 (tour de la voiture, roues, intérieur, gros plans, carte des dommages, ajout manuel, file d'envoi hors ligne) — migrations 0089 à 0092
+- [x] Départ du client en 3 écrans (Documents · État · Paiement et signature), règles d'inspection de l'agence, verrous serveur, encaissement par les employés — migrations 0094 et 0095
+- [x] Retour du client (État · Retenue · Clôture), retenue sur la caution calculée par le serveur, rapport PDF scellé — migrations 0096 et 0097
+- [ ] **Mini-mission (juste après la partie 3)** : masquer les montants côté SERVEUR aux employés (vue ou fonction pour la location : prix, remise, frais, caution), avec tests SQL. Aujourd'hui l'employé ne voit aucun montant à l'écran, mais le serveur lui renvoie encore les prix de la location.
+- [ ] Partie 4 : chat avec preuves ; partie 5 : disponibilités d'une voiture sur une période

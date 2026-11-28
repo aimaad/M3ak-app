@@ -23,7 +23,7 @@ set session_replication_role = origin;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('le propriétaire crée les valeurs de départ', $$select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001')$$);
-select pg_temp.ck('18 prix de dommages, 7 équipements, 1 réglage', (select count(*) from damage_price_grid) = 18 and (select count(*) from equipment_prices) = 7 and (select count(*) from agency_inspection_settings) = 1);
+select pg_temp.ck('18 prix de dommages, 13 équipements, 1 réglage', (select count(*) from damage_price_grid) = 18 and (select count(*) from equipment_prices) = 13 and (select count(*) from agency_inspection_settings) = 1);
 select pg_temp.ck('barème de départ : rayure profonde 800, bosse légère 500', (select amount from damage_price_grid where category = 'rayure' and severity = 'grave') = 800 and (select amount from damage_price_grid where category = 'bosse' and severity = 'leger') = 500);
 select pg_temp.ck('réglages de départ : 15 MAD le litre, 1 h de tolérance, 50 L', (select fuel_price_per_litre = 15 and late_tolerance_minutes = 60 and default_tank_litres = 50 from agency_inspection_settings));
 update damage_price_grid set amount = 999 where category = 'rayure' and severity = 'grave';

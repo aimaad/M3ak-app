@@ -44,6 +44,8 @@ insert into agencies (id, nom, created_by) values
 insert into branches (id, agency_id, nom) values
   ('b1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Casa'),
   ('b2000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'Rabat');
+-- Agence « existante » : elle garde le comportement d'avant la migration 0094 (inspection facultative, les employés peuvent encaisser).
+insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect) select id, 'facultative', 'facultative', true from agencies on conflict (agency_id) do update set inspection_depart_mode = 'facultative', inspection_retour_mode = 'facultative', employees_can_collect = true;
 insert into agency_members (agency_id, user_id, role, nom_complet, branch_id) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'owner', 'Owner', null),
   ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a2', 'manager', 'Manager', null),
@@ -56,7 +58,9 @@ insert into customers (id, agency_id, nom_complet, telephone) values
   ('c2000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'Client B', '0662000002');
 insert into vehicles (id, agency_id, branch_id, immatriculation, marque, modele, prix_jour) values
   ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', '1-A-1', 'Dacia', 'Logan', 300),
-  ('f2000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', null, '2-B-2', 'Renault', 'Clio', 300);
+  ('f2000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', null, '2-B-2', 'Renault', 'Clio', 300),
+  -- Véhicule dédié aux rappels : la location « en cours » ne doit pas dépendre de l'heure à laquelle le test est lancé (chevauchement avec la première location).
+  ('f3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', '3-A-3', 'Dacia', 'Sandero', 300);
 set session_replication_role = origin;
 grant all on res to authenticated;
 
@@ -105,7 +109,7 @@ create function pg_temp.at_local(day_offset int, hh int) returns timestamptz lan
   select (date_trunc('day', now() at time zone 'Africa/Casablanca') + make_interval(days => day_offset, hours => hh)) at time zone 'Africa/Casablanca' $$;
 set session_replication_role = replica;
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, branch_depart_id, branch_retour_id)
-values ('a3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'en_cours',
+values ('a3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'en_cours',
         pg_temp.at_local(-2, 9), pg_temp.at_local(1, 12), 'b1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001');
 set session_replication_role = origin;
 select public.generate_scheduled_notifications(pg_temp.at_local(0, 10));
