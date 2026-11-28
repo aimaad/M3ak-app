@@ -49,7 +49,7 @@ insert into contracts (id, agency_id, rental_id, statut, customer_nom, vehicle_i
   ('c0000000-0000-0000-0000-000000000011', 'aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000011', 'en_cours', 'Client A', '11-A-1', 'Dacia', 'Sandero', now() - interval '5 days', now() + interval '1 day'),
   ('c0000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'a2000000-0000-0000-0000-000000000002', 'en_cours', 'Client B', '2-B-2', 'Renault', 'Clio', now() - interval '5 days', now() + interval '1 day');
 insert into inspection_photos (inspection_id, agency_id, angle, url)
-select i.id, i.agency_id, a, 'x/' || a || '.jpg' from inspections i, unnest(array['avant', 'arriere', 'lateral_gauche', 'lateral_droit', 'avant_gauche', 'avant_droit', 'arriere_gauche', 'arriere_droit']) a where i.type = 'depart';
+select i.id, i.agency_id, a::photo_angle, 'x/' || a || '.jpg' from inspections i, unnest(array['avant', 'arriere', 'lateral_gauche', 'lateral_droit', 'avant_gauche', 'avant_droit', 'arriere_gauche', 'arriere_droit']) a where i.type = 'depart';
 set session_replication_role = origin;
 
 select pg_temp.ck('ces locations n''ont AUCUNE inspection de la nouvelle version (version 1)', (select count(*) = 3 and bool_and(version = 1) from inspections where type = 'depart'));

@@ -115,5 +115,50 @@ select pg_temp.ck('le prix de la location suit la prolongation (6 jours × 330)'
 select pg_temp.ck('la ligne de retenue pointe vers la prolongation', (select count(*) = 1 from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id join rental_extensions e on e.id = l.extension_id where s.rental_id = 'a1000000-0000-0000-0000-000000000003' and l.kind = 'prolongation'));
 select pg_temp.ck('le propriétaire est alerté : RES prévue après le retard', (select count(*) = 1 from notifications where kind = 'late_return_conflict' and recipient_id = '00000000-0000-0000-0000-0000000000a1' and link_id = 'a1000000-0000-0000-0000-000000000004'));
 
+
+-- ----- la réservation suivante est marquée « à réaffecter » et le propriétaire voit les voitures libres
+select pg_temp.ck('la réservation suivante est marquée « voiture en retard : à réaffecter »', (select reassign_reason = 'late_return' and reassign_since is not null from rentals where id = 'a1000000-0000-0000-0000-000000000004'));
+select pg_temp.ck('la clôture a bien eu lieu malgré le chevauchement', (select statut = 'terminee' from rentals where id = 'a1000000-0000-0000-0000-000000000003'));
+select pg_temp.ck('l''alerte nomme la voiture libre sur ce créneau (la Logan 2-A-2)', (select (params ->> 'cars') like '%2-A-2%' from notifications where kind = 'late_return_conflict' and recipient_id = '00000000-0000-0000-0000-0000000000a1' limit 1));
+select pg_temp.ck('la voiture libre n''est pas la voiture en retard', (select count(*) = 0 from free_vehicles_for_system('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '30 minutes', now() + interval '3 days', 'f1000000-0000-0000-0000-000000000001') where id = 'f1000000-0000-0000-0000-000000000001'));
+update rentals set vehicle_id = 'f1000000-0000-0000-0000-000000000002', date_debut_prevue = date_debut_prevue + interval '20 days', date_fin_prevue = date_fin_prevue + interval '20 days' where id = 'a1000000-0000-0000-0000-000000000004';
+select pg_temp.ck('réaffectée à une autre voiture : la marque disparaît', (select reassign_reason is null from rentals where id = 'a1000000-0000-0000-0000-000000000004'));
+
+-- ----- la clôture n'est JAMAIS refusée, même si le traitement de prolongation échoue
+set session_replication_role = replica;
+insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour) values ('f1000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', '5-A-5', 'Kia', 'Picanto', 300);
+insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue) values
+  ('a1000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '5 days' - interval '90 minutes', now() - interval '90 minutes');
+set session_replication_role = origin;
+alter table rental_extensions add constraint test_break check (minutes_late < 0) not valid;
+update rentals set statut = 'terminee', date_retour_reel = now() where id = 'a1000000-0000-0000-0000-000000000005';
+select pg_temp.ck('traitement en erreur : la clôture passe quand même', (select statut = 'terminee' from rentals where id = 'a1000000-0000-0000-0000-000000000005'));
+select pg_temp.ck('traitement en erreur : aucune prolongation à moitié enregistrée', (select count(*) = 0 from rental_extensions where rental_id = 'a1000000-0000-0000-0000-000000000005'));
+alter table rental_extensions drop constraint test_break;
+
+-- ----- réservation + accessoires en une seule opération
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.ck('(rappel) sièges bébé : stock 2, déjà 2 pris par la location 1 sur ces dates', (select available = 0 from list_rentable_accessories('aaaaaaaa-0000-0000-0000-000000000001', now() + interval '10 days', now() + interval '12 days') where key = 'siege_bebe'));
+create temp table cnt as select (select count(*) from rentals) as r, (select count(*) from deposits) as d, (select count(*) from rental_accessories) as a;
+grant all on cnt to authenticated;
+select pg_temp.try('stock épuisé : la création est refusée, avec la clé de l''accessoire',
+  $$select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001', jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '10 days', 'date_fin_prevue', now() + interval '12 days', 'caution_montant', 2000), '[{"key":"siege_bebe","quantity":1}]'::jsonb)$$, 'accessory_out_of_stock:siege_bebe');
+select pg_temp.ck('stock épuisé : rien n''est créé (ni location, ni caution, ni accessoire)', (select (select count(*) from rentals) = c.r and (select count(*) from deposits) = c.d and (select count(*) from rental_accessories) = c.a from cnt c));
+create temp table made (id uuid);
+grant all on made to authenticated;
+insert into made select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001',
+  jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '40 days', 'date_fin_prevue', now() + interval '42 days', 'caution_montant', 2000),
+  '[{"key":"siege_bebe","quantity":2},{"key":"gps","quantity":1}]'::jsonb);
+select pg_temp.ck('stock suffisant : location, caution et accessoires créés ensemble', (select (select count(*) from rentals) = c.r + 1 and (select count(*) from deposits where montant_bloque = 2000) >= 1 and (select count(*) from rental_accessories) = c.a + 2 from cnt c));
+select pg_temp.ck('le prix est calculé par le serveur (600 + 2×30×2 + 40×2 = 800)', (select prix_total = 800 from rentals where id = (select id from made)));
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+insert into made select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001',
+  jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '60 days', 'date_fin_prevue', now() + interval '62 days', 'caution_montant', 2000),
+  '[{"key":"gps","quantity":1}]'::jsonb);
+select pg_temp.ck('employé : peut créer avec accessoires, sans voir de prix', (select count(*) = 1 and bool_and(unit_price is null) from list_rental_accessories((select id from made offset 1 limit 1))));
+select pg_temp.try('employé : ne peut toujours pas fixer une remise', $$select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001', jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '80 days', 'date_fin_prevue', now() + interval '82 days', 'remise_montant', 100), '[]'::jsonb)$$, 'rental_pricing_manager_only');
+select pg_temp.try('chevauchement : la création est refusée (rien de créé)', $$select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001', jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '40 days', 'date_fin_prevue', now() + interval '42 days'), '[]'::jsonb)$$, 'rental_overlap');
+
 reset role;
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

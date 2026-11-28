@@ -7,7 +7,7 @@ import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
 import { PendingNotice } from './booking/pending-notice';
-import { OverlapBadge } from './overlap-badge';
+import { OverlapBadge, ReassignBadge } from './overlap-badge';
 import { RentalStatusBadge } from './rental-status-badge';
 import type { Rental } from './types';
 
@@ -48,6 +48,7 @@ export function RentalCard({
         {formatDate(rental.dateDebutPrevue)} → {formatDate(rental.dateFinPrevue)}
       </ThemedText>
       {overlap ? <OverlapBadge /> : null}
+      {rental.reassignReason === 'late_return' ? <ReassignBadge /> : null}
       <PendingNotice rental={rental} vehicleName={vehicle ? `${vehicle.marque} ${vehicle.modele}` : t('locations.unknownVehicle')} />
     </PressableCard>
   );

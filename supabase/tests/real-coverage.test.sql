@@ -22,7 +22,6 @@ set session_replication_role = replica;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'own@x.test'), ('00000000-0000-0000-0000-0000000000a3', 'emp@x.test');
 
 set session_replication_role = replica;
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'own@x.test');
 insert into agencies (id, nom, created_by) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Agence A', '00000000-0000-0000-0000-0000000000a1');
 insert into agency_members (agency_id, user_id, role, nom_complet) values ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'owner', 'Propriétaire');
 insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour) values

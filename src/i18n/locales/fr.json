@@ -1158,6 +1158,7 @@
         "driversCount_other": "{{count}} conducteurs"
       },
       "accessories": {
+        "soldOutTitle": "{{name}} : plus assez de stock", "soldOutBody": "Rien n'a été enregistré. Retirez cet accessoire ou changez les dates de la location.", "soldOutRemove": "Retirer {{name}}", "soldOutDates": "Changer les dates",
         "title": "Accessoires",
         "add": "+ Accessoires",
         "hint": "Siège bébé, GPS… Le prix est calculé automatiquement par le système.",
@@ -1713,6 +1714,7 @@
       "openInspectionRetour": "Voir l'inspection de retour",
       "title": "Dossier de la location"
     },
+    "reassign": {"badge": "Voiture en retard : à réaffecter", "body": "La voiture de cette réservation est revenue en retard. Choisissez une autre voiture libre ou prévenez le client."},
     "overlap": {
       "badge": "Chevauchement",
       "warning": "Cette location chevauche une autre location de la même voiture. Annulez ou déplacez l'une des deux pour éviter une double réservation."
@@ -3023,7 +3025,7 @@
       },
       "late_return_conflict": {
         "title": "Retour en retard : prochaine location touchée",
-        "body": "{{vehicle}} ({{plate}}) est attendue pour {{rental}} à {{time}}, mais elle a été rendue en retard et la location prolongée. Prévenez ce client."
+        "body": "{{vehicle}} ({{plate}}) est attendue pour {{rental}} à {{time}}, mais elle a été rendue en retard et la location prolongée. Voitures libres : {{cars}}."
       },
       "settlement_pending": {
         "title": "Retenue à valider",

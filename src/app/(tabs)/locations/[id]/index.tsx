@@ -24,7 +24,7 @@ import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useCancelRental, useConfirmRental, useDepartureCheck, useDeparturePolicy, useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { RentalAccessoriesSection } from '@/features/rentals/rental-accessories-section';
 import { RentalDriversSection } from '@/features/rentals/rental-drivers-section';
-import { OverlapBadge } from '@/features/rentals/overlap-badge';
+import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
 import { RentalDossier } from '@/features/rentals/rental-dossier';
 import { RentalJourney } from '@/features/rentals/rental-journey';
 import { useVehicle } from '@/features/vehicles/hooks';
@@ -190,6 +190,8 @@ export default function LocationDetailScreen() {
           {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
 
           {visibility.figures ? <FiguresRow total={rental.prixTotal ?? 0} toCollect={soldeRestant} deposit={rental.cautionMontant} /> : null}
+
+          {rental.reassignReason === 'late_return' ? <Card className="gap-1"><ReassignBadge /><ThemedText type="small">{t('locations.reassign.body')}</ThemedText></Card> : null}
 
           <RentalAccessoriesSection rental={rental} canSeePrices={visibility.figures} money={(value) => `${value.toLocaleString('fr-FR')} MAD`} />
 

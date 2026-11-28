@@ -65,8 +65,8 @@ export function useCreateRental() {
   const invalidate = useInvalidateRentals();
 
   return useMutation({
-    mutationFn: ({ agencyId, input }: { agencyId: string; input: RentalInput }) =>
-      createRental(agencyId, input),
+    mutationFn: ({ agencyId, input, accessories }: { agencyId: string; input: RentalInput; accessories?: Record<string, number> }) =>
+      createRental(agencyId, input, accessories),
     onSuccess: (rental) => invalidate(rental),
   });
 }

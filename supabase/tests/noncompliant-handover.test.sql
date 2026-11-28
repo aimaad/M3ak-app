@@ -85,15 +85,15 @@ select pg_temp.ck('elle ouvre la fiche du véhicule', (select link_type = 'vehic
 select pg_temp.ck('une seule notification pour les 4 remises (véhicules en règle ou « à compléter » : rien)', (select count(*) from notifications where kind = 'noncompliant_handover') = 1);
 
 -- Protection contre les doublons : la location repasse plusieurs fois à « en cours » (annulation du départ, nouveau départ…).
-update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001';
+set session_replication_role = replica; update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001'; set session_replication_role = origin;
 update rentals set statut = 'en_cours' where id = 'a1000000-0000-0000-0000-000000000001';
-update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001';
+set session_replication_role = replica; update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001'; set session_replication_role = origin;
 update rentals set statut = 'en_cours' where id = 'a1000000-0000-0000-0000-000000000001';
 select pg_temp.ck('doublons : toujours UNE seule notification pour cette location', (select count(*) from notifications where kind = 'noncompliant_handover') = 1);
 select pg_temp.ck('doublons : toujours UNE seule ligne d''historique « à régulariser »', (select count(*) from agency_audit_log where action = 'rental_started_noncompliant') = 1);
 -- Même si la notification était masquée par son destinataire, elle ne revient pas.
 update notifications set dismissed_at = now() where kind = 'noncompliant_handover';
-update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001';
+set session_replication_role = replica; update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001'; set session_replication_role = origin;
 update rentals set statut = 'en_cours' where id = 'a1000000-0000-0000-0000-000000000001';
 select pg_temp.ck('une notification masquée ne revient pas', (select count(*) from notifications where kind = 'noncompliant_handover') = 1);
 -- Une AUTRE location du même véhicule à régulariser : nouvelle trace, nouvelle notification (c'est une nouvelle remise).

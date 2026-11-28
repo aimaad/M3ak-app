@@ -17,3 +17,16 @@ export function OverlapBadge() {
     </View>
   );
 }
+
+/** Pastille : la voiture de cette réservation est revenue en retard, il faut la réaffecter (autre voiture libre ou prévenir le client). */
+export function ReassignBadge() {
+  const { t } = useLanguage();
+  return (
+    <View className="flex-row items-center gap-1 self-start rounded-full bg-error-soft px-3 py-1">
+      <Ionicons name="swap-horizontal" size={13} color={Palette.error} />
+      <ThemedText type="small" style={{ color: Palette.error, fontSize: 12, fontWeight: '700' }}>
+        {t('locations.reassign.badge')}
+      </ThemedText>
+    </View>
+  );
+}

@@ -59,6 +59,8 @@ export type Rental = {
   fraisLibelle?: string | null;
   cautionMode?: 'carte' | 'especes';
   notes: string | null;
+  /** « late_return » : la voiture précédente est revenue en retard, cette réservation est à réaffecter. */
+  reassignReason?: 'late_return' | null;
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;

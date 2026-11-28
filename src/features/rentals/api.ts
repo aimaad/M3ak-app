@@ -37,6 +37,7 @@ type RentalRow = {
   frais_libelle?: string | null;
   caution_mode?: 'carte' | 'especes';
   notes: string | null;
+  reassign_reason?: 'late_return' | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -78,6 +79,7 @@ function fromRow(row: RentalRow): Rental {
     fraisLibelle: row.frais_libelle ?? null,
     cautionMode: row.caution_mode ?? 'carte',
     notes: row.notes,
+    reassignReason: row.reassign_reason ?? null,
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -163,7 +165,40 @@ function isExclusionViolation(error: unknown): boolean {
  * imposer un prix. `frais_supplementaires` et `remise_montant` sont les
  * seuls montants fournis par l'appelant ; ils entrent dans le calcul serveur.
  */
-export async function createRental(agencyId: string, input: RentalInput): Promise<Rental> {
+/** Accessoires loués : { clé : quantité }. */
+export type RentalAccessoryChoice = Record<string, number>;
+
+/** Erreur de stock : la clé de l'accessoire épuisé est dans le message (« accessory_out_of_stock:siege_bebe »). */
+export function outOfStockKey(error: unknown): string | null {
+  const message = (error as { message?: string } | null)?.message ?? '';
+  const match = /accessory_out_of_stock:([a-z0-9_]+)/.exec(message);
+  return match ? match[1] : null;
+}
+
+/** Réservation + caution + accessoires en UNE opération serveur : si le stock manque, rien n'est créé. */
+async function createRentalWithAccessories(agencyId: string, input: RentalInput, accessories: RentalAccessoryChoice): Promise<Rental> {
+  const supabase = getSupabase();
+  const { data: id, error } = await supabase.rpc('create_rental_with_accessories', {
+    p_agency_id: agencyId,
+    p_rental: {
+      vehicle_id: input.vehicleId, customer_id: input.customerId, driver_id: input.driverId, branch_depart_id: input.branchDepartId, branch_retour_id: input.branchRetourId,
+      lieu_depart: input.lieuDepart, lieu_retour: input.lieuRetour, statut: input.statutInitial, date_debut_prevue: input.dateDebutPrevue, date_fin_prevue: input.dateFinPrevue,
+      frais_supplementaires: input.fraisSupplementaires, remise_montant: input.remiseMontant, remise_libelle: input.remiseLibelle ?? null, frais_libelle: input.fraisLibelle ?? null,
+      acompte_prevu: input.acomptePrevu, caution_montant: input.cautionMontant, caution_mode: input.cautionMode ?? 'carte', notes: input.notes,
+    },
+    p_items: Object.entries(accessories).filter(([, quantity]) => quantity > 0).map(([key, quantity]) => ({ key, quantity })),
+  });
+  if (error) {
+    if (isExclusionViolation(error)) throw new Error(RENTAL_CONFLICT_ERROR);
+    throw error;
+  }
+  const { data, error: readError } = await supabase.from('rentals').select().eq('id', id as string).single();
+  if (readError) throw readError;
+  return fromRow(data as RentalRow);
+}
+
+export async function createRental(agencyId: string, input: RentalInput, accessories?: RentalAccessoryChoice): Promise<Rental> {
+  if (accessories && Object.values(accessories).some((quantity) => quantity > 0)) return createRentalWithAccessories(agencyId, input, accessories);
   const supabase = getSupabase();
   const userId = await getCurrentUserId();
 

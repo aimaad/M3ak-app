@@ -46,8 +46,8 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     ar: { title: 'الإرجاع بعد ساعتين', body: 'إرجاع {vehicle} ({plate}) بعد {hours} ساعة: اقترح تمديدًا على {customer}.' },
   },
   late_return_conflict: {
-    fr: { title: 'Retour en retard : prochaine location touchée', body: '{vehicle} ({plate}) est attendue pour {rental} à {time}, mais elle a été rendue en retard et la location prolongée. Prévenez ce client.' },
-    ar: { title: 'إرجاع متأخر: الحجز الموالي متأثر', body: '{vehicle} ({plate}) منتظرة للحجز {rental} على الساعة {time}، لكنها أُرجعت متأخرة وتم تمديد الكراء. أخبر هذا الزبون.' },
+    fr: { title: 'Retour en retard : prochaine location touchée', body: '{vehicle} ({plate}) est attendue pour {rental} à {time}, mais elle a été rendue en retard et la location prolongée. Voitures libres : {cars}.' },
+    ar: { title: 'إرجاع متأخر: الحجز الموالي متأثر', body: '{vehicle} ({plate}) منتظرة للحجز {rental} على الساعة {time}، لكنها أُرجعت متأخرة وتم تمديد الكراء. السيارات المتاحة: {cars}.' },
   },
   settlement_pending: {
     fr: { title: 'Retenue à valider', body: '{vehicle} ({plate}) est de retour de chez {customer}. Constat envoyé : validez la retenue sur la caution.' },

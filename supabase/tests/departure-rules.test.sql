@@ -74,7 +74,7 @@ select pg_temp.try('inspection complète : le départ est accepté', $$update re
 -- ----- « Facultative » : saut avec raison, tracé
 reset role;
 insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect) values ('aaaaaaaa-0000-0000-0000-000000000001', 'facultative', 'facultative', false);
-update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001';
+set session_replication_role = replica; update rentals set statut = 'confirmee' where id = 'a1000000-0000-0000-0000-000000000001'; set session_replication_role = origin;
 set session_replication_role = replica;
 delete from inspection_v2_photos where inspection_id = '12000000-0000-0000-0000-000000000001';
 delete from inspections where id = '12000000-0000-0000-0000-000000000001';

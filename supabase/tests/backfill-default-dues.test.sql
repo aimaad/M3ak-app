@@ -26,7 +26,8 @@ select pg_temp.ck('une vidange déjà faite n''est pas doublée ; freins et pneu
 select pg_temp.ck('véhicule archivé : rien', (select count(*) = 0 from maintenance_items where vehicle_id = 'f3000000-0000-0000-0000-000000000003'));
 select pg_temp.ck('règle désactivée par l''agence (pneus) : respectée', (select count(*) = 2 and count(*) filter (where type::text = 'pneus') = 0 from maintenance_items where vehicle_id = 'f4000000-0000-0000-0000-000000000004'));
 select pg_temp.ck('aucune ligne dans le journal d''activité (pas une action d''employé)', (select count(*) = 0 from agency_audit_log where action = 'maintenance_created'));
-select pg_temp.ck('rejouable sans effet : aucun doublon', (select public.backfill_default_dues() = 0) and (select count(*) = 3 from maintenance_items where vehicle_id = 'f1000000-0000-0000-0000-000000000001'));
+create temp table replay as select public.backfill_default_dues() as n;
+select pg_temp.ck('rejouable sans effet : aucun doublon', (select n = 0 from replay) and (select count(*) = 3 from maintenance_items where vehicle_id = 'f1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('le déclencheur du journal est bien remis en marche', (select tgenabled = 'O' from pg_trigger where tgname = 'trg_audit_maintenance_items'));
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

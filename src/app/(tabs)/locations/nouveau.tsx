@@ -14,7 +14,9 @@ import { HText } from '@/features/dashboard/home-ui';
 import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { vehicleAvailability } from '@/features/rentals/availability';
 import { ClientStep } from '@/features/rentals/booking/client-step';
-import { accessoriesTotal, setRentalAccessories, useRentableAccessories } from '@/features/rentals/accessories';
+import { accessoriesTotal, useRentableAccessories, withQuantity } from '@/features/rentals/accessories';
+import { outOfStockKey } from '@/features/rentals/api';
+import { equipmentName } from '@/features/return/flow';
 import { ConfirmStep } from '@/features/rentals/booking/confirm-step';
 import { DatesStep } from '@/features/rentals/booking/dates-step';
 import { addDays, dayAvailability, localDay } from '@/features/rentals/booking/day-availability';
@@ -222,8 +224,11 @@ export default function NouvelleReservationScreen() {
     setSubmitError(null);
     try {
       const place = placeFor(draft);
+      // Accessoires : seules les quantités partent ; la réservation et ses accessoires sont créés ensemble, ou pas du tout (stock vérifié par le serveur).
+      const chosen = accessoryItems.filter((item) => (draft.accessories[item.key] ?? 0) > 0);
       const rental = await createRental.mutateAsync({
         agencyId: agencyQuery.data.agencyId,
+        accessories: Object.fromEntries(chosen.map((item) => [item.key, draft.accessories[item.key]])),
         input: {
           vehicleId: vehicle.id,
           customerId: customer.id,
@@ -245,15 +250,6 @@ export default function NouvelleReservationScreen() {
           statutInitial,
         },
       });
-      // Les accessoires aussi : seules les quantités partent, le serveur calcule le prix et vérifie le stock.
-      const chosen = accessoryItems.filter((item) => (draft.accessories[item.key] ?? 0) > 0);
-      if (chosen.length > 0) {
-        try {
-          await setRentalAccessories(rental.id, Object.fromEntries(chosen.map((item) => [item.key, draft.accessories[item.key]])));
-        } catch {
-          Alert.alert(t('common.appName'), t('locations.booking.accessories.createError'));
-        }
-      }
       // Les conducteurs sont enregistrés juste après la réservation, d'un seul bloc.
       if (draft.drivers.principal || draft.drivers.additional.length > 0) {
         try {
@@ -266,6 +262,19 @@ export default function NouvelleReservationScreen() {
       router.replace({ pathname: '/locations/[id]/cree', params: { id: rental.id } });
     } catch (error) {
       const message = (error as { message?: string } | null)?.message ?? '';
+      const soldOutKey = outOfStockKey(error);
+      if (soldOutKey) {
+        // Rien n'a été créé : on dit quel accessoire manque et on propose de le retirer ou de changer les dates.
+        void accessoryQuery.refetch();
+        const item = accessoryItems.find((candidate) => candidate.key === soldOutKey);
+        const name = item ? equipmentName(item, t) : soldOutKey;
+        Alert.alert(t('locations.booking.accessories.soldOutTitle', { name }), t('locations.booking.accessories.soldOutBody', { name }), [
+          { text: t('locations.booking.accessories.soldOutRemove', { name }), onPress: () => update({ accessories: withQuantity(draft.accessories, soldOutKey, 0, null) }) },
+          { text: t('locations.booking.accessories.soldOutDates'), onPress: () => goTo('dates') },
+          { text: t('common.cancel'), style: 'cancel' },
+        ]);
+        return;
+      }
       setSubmitError(
         message === RENTAL_CONFLICT_ERROR
           ? t('locations.form.errors.conflict')

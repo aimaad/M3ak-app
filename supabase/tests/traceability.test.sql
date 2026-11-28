@@ -100,7 +100,7 @@ select pg_temp.try('journal : un employé ne peut pas appeler audit_event', $$se
 
 -- 5. Un échec du journal ne bloque jamais l'opération métier
 reset role;
-alter table agency_audit_log add constraint test_break check (action <> 'customer_created');
+alter table agency_audit_log add constraint test_break check (action <> 'customer_created') not valid;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('robustesse : l''opération métier réussit même si le journal échoue',
