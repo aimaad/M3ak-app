@@ -6,7 +6,7 @@ Il est géré **uniquement par BIBIP** : aucune agence ne peut le lire ni le mod
 
 ## Le fichier
 
-Le modèle vide est `supabase/reference-prices/modele-prix-reference.csv` : **26 lignes** (13 cas × 2 catégories : Économique et SUV), la ville est
+Le modèle vide est `supabase/reference-prices/modele-prix-reference.csv` : **30 lignes** (15 lignes × 2 catégories : Économique et SUV), la ville est
 préremplie « Casablanca » (laissez-la vide pour un prix **national**). Il reste à remplir `prix_bas`, `prix_median`, `prix_haut`, `nb_devis` et `date`.
 
 Colonnes : `ville,categorie,zone,type,gravite,reparation,prix_bas,prix_median,prix_haut,nb_devis,date`
@@ -19,6 +19,8 @@ Exemple : `Casablanca,SUV,portiere,rayure,profonde,peinture_element,900,1100,140
 | 3. Rayure sur un pare-chocs | pare_chocs | rayure | moyenne | peinture_pare_chocs |
 | 4. Petite bosse sans peinture | portiere | bosse | legere | debosselage |
 | 5. Bosse avec peinture (portière ou aile) | portiere | bosse | moyenne | debosselage_peinture |
+| 5b. Bosse importante : avec peinture | portiere | bosse | profonde | debosselage_peinture |
+| 5c. Bosse importante : élément à remplacer | portiere | bosse | profonde | remplacement_piece |
 | 6. Pare-chocs à remplacer | pare_chocs | fissure | profonde | remplacement_piece |
 | 7. Jante frottée | jante | jante_frottee | moyenne | renovation_jante |
 | 8a. Rétroviseur cassé : coque | retroviseur | fissure | moyenne | remplacement_coque |

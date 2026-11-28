@@ -64,14 +64,19 @@ describe('fichier de prix de référence', () => {
 });
 
 describe('fichier modèle : 10 cas × 2 catégories', () => {
-  it('13 lignes par catégorie (les cas 8, 9 et 10 en ont deux), 26 au total', () => {
+  it('15 lignes par catégorie (les cas 5, 8, 9 et 10 en ont plusieurs), 30 au total', () => {
     expect(new Set(REFERENCE_CASES.map((c) => c.id)).size).toBe(10);
-    expect(REFERENCE_CASES).toHaveLength(13);
+    expect(REFERENCE_CASES).toHaveLength(15);
     const lines = templateCsv().trim().split('\n');
-    expect(lines).toHaveLength(27);
+    expect(lines).toHaveLength(31);
     expect(lines[0]).toBe(HEADER);
-    expect(lines.filter((l) => l.includes(',Économique,'))).toHaveLength(13);
-    expect(lines.filter((l) => l.includes(',SUV,'))).toHaveLength(13);
+    expect(lines.filter((l) => l.includes(',Économique,'))).toHaveLength(15);
+    expect(lines.filter((l) => l.includes(',SUV,'))).toHaveLength(15);
+  });
+
+  it('la bosse importante (profonde) figure avec peinture ET avec remplacement', () => {
+    const deep = REFERENCE_CASES.filter((c) => c.type === 'bosse' && c.severity === 'profonde');
+    expect(deep.map((c) => c.repair).sort()).toEqual(['debosselage_peinture', 'remplacement_piece']);
   });
 
   it('chaque ligne du modèle n\'attend plus que les prix, le nombre de devis et la date', () => {

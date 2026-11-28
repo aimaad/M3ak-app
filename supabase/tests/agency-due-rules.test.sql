@@ -51,6 +51,7 @@ select pg_temp.ck('un employé voit les règles de son agence', (select count(*)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.ck('une autre agence ne voit rien', (select count(*) from agency_due_rules) = 0);
 reset role;
+select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.ck('l''employé n''a rien modifié', (select enabled from agency_due_rules where kind = 'pneus') = false);
 select pg_temp.ck('règle personnalisée prise en compte', (select repeat_km = 15000 and repeat_months = 12 from effective_due_rules('aaaaaaaa-0000-0000-0000-000000000001') where kind = 'vidange'));
 select pg_temp.ck('règle non réglée : valeur proposée', (select repeat_km = 30000 from effective_due_rules('aaaaaaaa-0000-0000-0000-000000000001') where kind = 'freins'));

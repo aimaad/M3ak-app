@@ -102,13 +102,15 @@ export function toServerRows(rows: ReferenceRow[]): Record<string, string | numb
   return rows.map((r) => ({ ville: r.city ?? '', categorie: r.category, zone: r.zone, type: r.type, gravite: r.severity, reparation: r.repair, prix_bas: r.low, prix_median: r.median, prix_haut: r.high, nb_devis: r.samples, date: r.date }));
 }
 
-/** Les 10 cas à faire chiffrer, par catégorie (les cas 8, 9 et 10 ont deux lignes) : de quoi produire le fichier modèle. */
+/** Les 10 cas à faire chiffrer, par catégorie (les cas 5, 8, 9 et 10 ont plusieurs lignes) : de quoi produire le fichier modèle. */
 export const REFERENCE_CASES: { id: number; label: string; zone: string; type: string; severity: string; repair: string }[] = [
   { id: 1, label: 'Rayure légère sur une portière (polish)', zone: 'portiere', type: 'rayure', severity: 'legere', repair: 'polish' },
   { id: 2, label: 'Rayure profonde sur une portière (peinture de l\'élément)', zone: 'portiere', type: 'rayure', severity: 'profonde', repair: 'peinture_element' },
   { id: 3, label: 'Rayure sur un pare-chocs (peinture du pare-chocs)', zone: 'pare_chocs', type: 'rayure', severity: 'moyenne', repair: 'peinture_pare_chocs' },
   { id: 4, label: 'Petite bosse sans peinture (débosselage)', zone: 'portiere', type: 'bosse', severity: 'legere', repair: 'debosselage' },
   { id: 5, label: 'Bosse avec peinture (portière ou aile)', zone: 'portiere', type: 'bosse', severity: 'moyenne', repair: 'debosselage_peinture' },
+  { id: 5, label: 'Bosse importante : avec peinture (portière ou aile)', zone: 'portiere', type: 'bosse', severity: 'profonde', repair: 'debosselage_peinture' },
+  { id: 5, label: 'Bosse importante : élément à remplacer', zone: 'portiere', type: 'bosse', severity: 'profonde', repair: 'remplacement_piece' },
   { id: 6, label: 'Pare-chocs à remplacer', zone: 'pare_chocs', type: 'fissure', severity: 'profonde', repair: 'remplacement_piece' },
   { id: 7, label: 'Jante frottée (rénovation)', zone: 'jante', type: 'jante_frottee', severity: 'moyenne', repair: 'renovation_jante' },
   { id: 8, label: 'Rétroviseur cassé : coque à remplacer', zone: 'retroviseur', type: 'fissure', severity: 'moyenne', repair: 'remplacement_coque' },
@@ -119,7 +121,7 @@ export const REFERENCE_CASES: { id: number; label: string; zone: string; type: s
   { id: 10, label: 'Siège : brûlure (réparation)', zone: 'siege', type: 'brulure', severity: 'moyenne', repair: 'reparation_siege' },
 ];
 
-/** Contenu du fichier modèle : en-têtes + les 13 cas × Économique et SUV = 26 lignes, prix et nombre de devis à remplir. */
+/** Contenu du fichier modèle : en-têtes + les 15 lignes × Économique et SUV = 30 lignes, prix et nombre de devis à remplir. */
 export function templateCsv(): string {
   const lines: string[] = [REFERENCE_HEADER.join(',')];
   for (const category of ['Économique', 'SUV']) {
