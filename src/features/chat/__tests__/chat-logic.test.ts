@@ -177,7 +177,7 @@ describe('mode vocal temps réel : modèle, consigne, limites', () => {
     // chaque outil déclaré est accepté par le serveur (validation des arguments) ; ceux qui exigent un argument le déclarent obligatoire
     for (const tool of LIVE_TOOLS) expect(toRpcCall(tool, { vehicle: 'Logan', customer: 'Karim' })).not.toBeNull();
     const required = liveToolDeclarations('app').flatMap((t) => t.functionDeclarations).filter((f) => (f.parameters as { required?: string[] }).required);
-    expect(required.map((f) => f.name).sort()).toEqual(['customer_history', 'vehicle_damages', 'vehicle_maintenance']);
+    expect(required.map((f) => f.name).sort()).toEqual(['customer_history', 'damage_history', 'vehicle_availability', 'vehicle_damages', 'vehicle_maintenance']);
   });
   it('la finance n’est proposée qu’au propriétaire', () => {
     expect(names('app', 'owner')).toContain('finance');

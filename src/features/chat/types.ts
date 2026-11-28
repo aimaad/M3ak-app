@@ -10,7 +10,49 @@ export type ChatCardItem = {
   date: string | null;
   tone: 'free' | 'late' | 'rented' | 'pending';
 };
-export type ChatCard = { type: 'vehicles' | 'rentals'; items: ChatCardItem[] };
+export type ProofFactKey = 'before_inspection' | 'before_signed' | 'after_inspection' | 'after_signed' | 'position' | 'confirmed' | 'client_signed' | 'retenue_validated';
+export type ProofFact = { key: ProofFactKey; ok: boolean; value: string | null };
+export type ProofPhoto = { id: string; angle: string | null; serverTime: string | null };
+export type ProofSide = { at: string | null; photos: ProofPhoto[] };
+export type ProofRetenueLine = { label: string; amount: number; adjustedFrom: number | null; reason: string | null; removed: boolean };
+/** Carte « preuve » d'un dommage (construite par le serveur à partir des résultats réels : photos datées par le serveur, signatures, retenue). */
+export type ProofItem = {
+  damageId: string;
+  vehicleId: string;
+  vehicle: string;
+  plate: string | null;
+  zone: string;
+  damageType: string;
+  severity: string | null;
+  attribution: 'location' | 'agence' | 'incertaine';
+  customer: string | null;
+  rentalId: string | null;
+  rentalNumber: string | null;
+  before: ProofSide | null;
+  after: ProofSide | null;
+  facts: ProofFact[];
+  /** null = non autorisé à voir la retenue ; [] = aucune retenue pour ce dommage. */
+  retenue: ProofRetenueLine[] | null;
+  settlementId: string | null;
+  reportSealed: boolean;
+};
+export type AvailabilityBlocker = { kind: 'rental' | 'maintenance' | 'indisponible' | 'late_return' | 'archived'; customer: string | null; rentalId: string | null; rentalNumber: string | null; until: string | null; toReassign: boolean };
+export type AvailabilityItem = {
+  vehicleId: string;
+  title: string;
+  plate: string | null;
+  free: boolean;
+  periodStart: string;
+  periodEnd: string;
+  blockers: AvailabilityBlocker[];
+  nextSlot: { start: string; end: string } | null;
+  accessoryShort: boolean;
+  accessory: string | null;
+};
+export type ChatCard =
+  | { type: 'vehicles' | 'rentals'; items: ChatCardItem[] }
+  | { type: 'proof'; items: ProofItem[] }
+  | { type: 'availability'; items: AvailabilityItem[] };
 
 export type ChatMessage = {
   id: string;

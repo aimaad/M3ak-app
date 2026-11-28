@@ -2,7 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { agencyHeaders, getSupabase } from '@/lib/supabase';
 
-import type { ChatAnswer, ChatCard, ChatCardItem, ChatConversation, ChatMessage, ChatSource } from './types';
+import type { AvailabilityBlocker, AvailabilityItem, ChatAnswer, ChatCard, ChatCardItem, ChatConversation, ChatMessage, ChatSource, ProofFact, ProofFactKey, ProofItem, ProofRetenueLine, ProofSide } from './types';
 
 export type ChatErrorCode = 'voice_unintelligible' | 'voice_too_long' | 'voice_failed' | 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
 
@@ -29,11 +29,77 @@ export function parseSources(raw: unknown): ChatSource[] {
 const TONES = ['free', 'late', 'rented', 'pending'] as const;
 const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
+const obj = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+const FACT_KEYS: readonly ProofFactKey[] = ['before_inspection', 'before_signed', 'after_inspection', 'after_signed', 'position', 'confirmed', 'client_signed', 'retenue_validated'];
+const BLOCKER_KINDS: readonly AvailabilityBlocker['kind'][] = ['rental', 'maintenance', 'indisponible', 'late_return', 'archived'];
+
+function parseSide(value: unknown): ProofSide | null {
+  if (value === null || typeof value !== 'object') return null;
+  const side = obj(value);
+  const photos = (Array.isArray(side.photos) ? side.photos : []).flatMap((photo) => {
+    const row = obj(photo);
+    const id = text(row.id);
+    return id ? [{ id, angle: text(row.angle), serverTime: text(row.serverTime) }] : [];
+  });
+  return { at: text(side.at), photos: photos.slice(0, 4) };
+}
+
+/** Cartes « preuve » : forme revérifiée avant affichage (le serveur est la source, l'app ne fait confiance à rien d'autre). */
+function parseProof(rawItems: unknown[]): ChatCard[] {
+  const items = rawItems.slice(0, 3).flatMap((raw): ProofItem[] => {
+    const row = obj(raw);
+    const damageId = text(row.damageId);
+    const vehicleId = text(row.vehicleId);
+    if (!damageId || !vehicleId) return [];
+    const attribution = row.attribution === 'location' || row.attribution === 'agence' ? row.attribution : 'incertaine';
+    const facts = (Array.isArray(row.facts) ? row.facts : []).flatMap((fact): ProofFact[] => {
+      const f = obj(fact);
+      return (FACT_KEYS as readonly unknown[]).includes(f.key) ? [{ key: f.key as ProofFactKey, ok: f.ok === true, value: text(f.value) }] : [];
+    });
+    const retenue = Array.isArray(row.retenue)
+      ? row.retenue.slice(0, 8).flatMap((line): ProofRetenueLine[] => {
+          const l = obj(line);
+          return typeof l.amount === 'number' && Number.isFinite(l.amount)
+            ? [{ label: text(l.label) ?? '—', amount: l.amount, adjustedFrom: typeof l.adjustedFrom === 'number' ? l.adjustedFrom : null, reason: text(l.reason), removed: l.removed === true }]
+            : [];
+        })
+      : null;
+    // Jamais de client si l'attribution n'est pas « location ».
+    const location = attribution === 'location';
+    return [{
+      damageId, vehicleId, vehicle: text(row.vehicle) ?? '—', plate: text(row.plate), zone: text(row.zone) ?? '', damageType: text(row.damageType) ?? '', severity: text(row.severity),
+      attribution, customer: location ? text(row.customer) : null, rentalId: location ? text(row.rentalId) : null, rentalNumber: location ? text(row.rentalNumber) : null,
+      before: parseSide(row.before), after: parseSide(row.after), facts, retenue, settlementId: location ? text(row.settlementId) : null, reportSealed: row.reportSealed === true,
+    }];
+  });
+  return items.length ? [{ type: 'proof', items }] : [];
+}
+
+function parseAvailability(rawItems: unknown[]): ChatCard[] {
+  const items = rawItems.slice(0, 3).flatMap((raw): AvailabilityItem[] => {
+    const row = obj(raw);
+    const vehicleId = text(row.vehicleId);
+    const periodStart = text(row.periodStart);
+    const periodEnd = text(row.periodEnd);
+    if (!vehicleId || !periodStart || !periodEnd) return [];
+    const blockers = (Array.isArray(row.blockers) ? row.blockers : []).slice(0, 4).flatMap((blocker): AvailabilityBlocker[] => {
+      const b = obj(blocker);
+      return (BLOCKER_KINDS as readonly unknown[]).includes(b.kind) ? [{ kind: b.kind as AvailabilityBlocker['kind'], customer: text(b.customer), rentalId: text(b.rentalId), rentalNumber: text(b.rentalNumber), until: text(b.until), toReassign: b.toReassign === true }] : [];
+    });
+    const slot = obj(row.nextSlot);
+    const nextSlot = text(slot.start) && text(slot.end) ? { start: slot.start as string, end: slot.end as string } : null;
+    return [{ vehicleId, title: text(row.title) ?? '—', plate: text(row.plate), free: row.free === true, periodStart, periodEnd, blockers, nextSlot, accessoryShort: row.accessoryShort === true, accessory: text(row.accessory) }];
+  });
+  return items.length ? [{ type: 'availability', items }] : [];
+}
+
 /** Relit les cartes de données reçues du serveur (défense en profondeur : forme vérifiée avant affichage). */
 export function parseCards(raw: unknown): ChatCard[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((entry) => {
     const card = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
+    if (card.type === 'proof' && Array.isArray(card.items)) return parseProof(card.items);
+    if (card.type === 'availability' && Array.isArray(card.items)) return parseAvailability(card.items);
     if ((card.type !== 'vehicles' && card.type !== 'rentals') || !Array.isArray(card.items)) return [];
     const items = card.items.flatMap((item): ChatCardItem[] => {
       const row = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;

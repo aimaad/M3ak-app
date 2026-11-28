@@ -10,7 +10,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 import { resolveAgency } from '../_shared/membership.ts';
 
-import { buildCards, LIVE_TOOLS, resultForRole, toRpcCall, type Role } from '../chat-m3ak/logic.ts';
+import { buildCards, LIVE_TOOLS, resultForRole, scopeToAgency, toRpcCall, type Role } from '../chat-m3ak/logic.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -67,8 +67,9 @@ Deno.serve(async (request: Request) => {
 
   const tool = typeof body.tool === 'string' ? body.tool : '';
   if (!(LIVE_TOOLS as readonly string[]).includes(tool)) return json({ ok: false, error: 'tool_not_allowed' }, 400);
-  const call = toRpcCall(tool, body.args);
-  if (!call) return json({ ok: false, error: 'invalid_arguments' }, 400);
+  const base = toRpcCall(tool, body.args);
+  if (!base) return json({ ok: false, error: 'invalid_arguments' }, 400);
+  const call = scopeToAgency(base, membership.agency_id);
 
   const { data, error } = await supabase.rpc(call.fn, call.params);
   if (error) {

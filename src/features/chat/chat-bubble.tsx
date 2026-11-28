@@ -6,6 +6,8 @@ import { Brand, Palette } from '@/constants/theme';
 import { ArrowIcon, HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 
+import { AvailabilityCardView } from './availability-card';
+import { ProofCardView } from './proof-card';
 import type { ChatCard, ChatCardItem } from './types';
 import { formatDuration, voiceBars } from './voice-utils';
 
@@ -100,6 +102,12 @@ const TONE_COLOR: Record<ChatCardItem['tone'], string> = {
  * Les lignes viennent des résultats réels de l'agence, jamais du texte du modèle.
  */
 export function DataCardView({ card, onOpen }: { card: ChatCard; onOpen: (item: ChatCardItem) => void }) {
+  if (card.type === 'proof') return <ProofCardView items={card.items} />;
+  if (card.type === 'availability') return <AvailabilityCardView items={card.items} />;
+  return <ListCardView card={card} onOpen={onOpen} />;
+}
+
+function ListCardView({ card, onOpen }: { card: { type: 'vehicles' | 'rentals'; items: ChatCardItem[] }; onOpen: (item: ChatCardItem) => void }) {
   const { t, language } = useLanguage();
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   return (

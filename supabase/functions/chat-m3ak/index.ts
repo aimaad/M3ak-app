@@ -34,6 +34,7 @@ import {
   speechPrompt,
   streamableText,
   systemPrompt,
+  scopeToAgency,
   toRpcCall,
   transcriptionPrompt,
   validateAudioPath,
@@ -301,7 +302,8 @@ Deno.serve(async (request: Request) => {
 
       // Avec le JWT de l'utilisateur : la RLS (entreprise + filiale) s'applique.
       for (const requested of next.calls) {
-        const call = toRpcCall(requested.tool, requested.args);
+        const base = toRpcCall(requested.tool, requested.args);
+        const call = base ? scopeToAgency(base, agencyId) : null;
         if (!call) {
           transcript.push(`Outil ${requested.tool} : arguments refusés (donne les arguments obligatoires).`);
           continue;

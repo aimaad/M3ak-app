@@ -99,7 +99,7 @@ describe('chat : cartes de données construites à partir des résultats réels'
       { rental_id: R1, numero: 'LOC-1', vehicle: 'Dacia Logan', plate: '8921', customer: 'Karim', end: '2026-11-05T10:00:00Z' },
       { rental_id: V1, numero: 'LOC-2', vehicle: 'Clio', plate: '1', customer: 'Sara', end: '2026-11-20T10:00:00Z' },
     ];
-    const items = buildCards([{ tool: 'returns_due', data: rows }], 'returns_due', now)[0].items;
+    const items = (buildCards([{ tool: 'returns_due', data: rows }], 'returns_due', now)[0] as { items: { id: string; tone: string }[] }).items;
     expect(items.map((i) => [i.id, i.tone])).toEqual([[R1, 'late'], [V1, 'rented']]);
   });
 
