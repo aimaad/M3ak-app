@@ -30,7 +30,9 @@ import { useVehicle } from '@/features/vehicles/hooks';
 import { toInspectionState } from '@/features/departure/api';
 import { DepartCard, DossierHeader, FiguresRow, PeriodCard, ReturnCard } from '@/features/departure/dossier-ui';
 import { departSteps, moneyVisibility } from '@/features/departure/flow';
-import { useDepartInspection } from '@/features/departure/hooks';
+import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
+import { returnSteps } from '@/features/return/flow';
+import { useSettlement } from '@/features/return/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
 
@@ -58,6 +60,7 @@ export default function LocationDetailScreen() {
   const departureCheck = useDepartureCheck(rentalConfirmedId(rental));
   const policyQuery = useDeparturePolicy(rental?.agencyId);
   const departInspection = useDepartInspection(rental?.id).data ?? null;
+  const retourInspection = useRetourInspection(rental?.id).data ?? null;
   const [now] = useState(() => Date.now());
   const cancelRental = useCancelRental();
   const confirmRental = useConfirmRental();
@@ -76,6 +79,13 @@ export default function LocationDetailScreen() {
   const inspectionState = toInspectionState(departInspection);
   const contractSigned = !!contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut);
   const depart = departSteps({ check: departureCheck.data, inspection: inspectionState, contractSigned, inspectionSigned: inspectionState.kind === 'signed' });
+  const settlement = useSettlement(rental?.id, visibility.figures && (rental?.statut === 'en_cours' || rental?.statut === 'terminee')).data ?? null;
+  const retour = returnSteps({ role, inspection: toInspectionState(retourInspection), rentalClosed: rental?.statut === 'terminee', settlementDone: !!settlement?.validatedAt || (rental?.cautionMontant ?? 0) <= 0 });
+  function startReturn() {
+    if (!rental) return;
+    const key = retour.currentKey ?? 'etat';
+    router.push({ pathname: key === 'etat' ? '/retour/[id]/etat' : key === 'retenue' ? '/retour/[id]/retenue' : '/retour/[id]/cloture', params: { id: rental.id } });
+  }
   const isDepartPhase = rental?.statut === 'confirmee' || rental?.statut === 'reservee';
   const startedAlready = depart.steps.some((step) => step.status === 'done');
   function startDepart() {
@@ -159,12 +169,15 @@ export default function LocationDetailScreen() {
           ) : null}
 
           {isDepartPhase ? <DepartCard rental={rental} steps={depart.steps} now={now} statusLine={statusLine} resume={startedAlready} onStart={startDepart} /> : null}
-          {rental.statut === 'en_cours' ? <ReturnCard rental={rental} now={now} onStart={() => router.push({ pathname: '/locations/[id]/inspection-retour', params: { id: rental.id } })} /> : null}
+          {rental.statut === 'en_cours' ? <ReturnCard rental={rental} steps={retour.steps} now={now} resume={retour.steps.some((s) => s.status === 'done')} onStart={startReturn} /> : null}
+          {rental.statut === 'terminee' && visibility.figures && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection ? (
+            <Button label={t('retour.retenue.validateAll')} onPress={() => router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } })} />
+          ) : null}
           {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
 
           {visibility.figures ? <FiguresRow total={rental.prixTotal ?? 0} toCollect={soldeRestant} deposit={rental.cautionMontant} /> : null}
 
-          {rental.statut === 'en_cours' || rental.statut === 'terminee' ? (
+          {rental.statut === 'terminee' ? (
           <RentalJourney
             rental={rental}
             role={agencyQuery.data?.role ?? null}

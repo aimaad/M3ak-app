@@ -92,7 +92,7 @@ export function DepartCard({ rental, steps, now, statusLine, resume, onStart }: 
   );
 }
 
-export function ReturnCard({ rental, now, onStart }: { rental: Rental; now: number; onStart: () => void }) {
+export function ReturnCard({ rental, steps, now, resume, onStart }: { rental: Rental; steps: { key: 'etat' | 'retenue' | 'cloture'; status: StepStatus }[]; now: number; resume: boolean; onStart: () => void }) {
   const { t, language } = useLanguage();
   const locale = language === 'ar' ? 'ar' : 'fr-FR';
   const end = new Date(rental.dateFinPrevue);
@@ -103,8 +103,16 @@ export function ReturnCard({ rental, now, onStart }: { rental: Rental; now: numb
         <ThemedText type="small" style={{ color: 'rgba(255,255,255,0.8)' }}>{end.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })} · {end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</ThemedText>
         <ThemedText type="small" style={{ color: Brand.orange, fontWeight: '700' }}>{daysLabel(rental.dateFinPrevue, now, t)}</ThemedText>
       </View>
+      <View className="flex-row gap-1.5">
+        {steps.map((s) => (
+          <View key={s.key} className="flex-1 gap-1">
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: s.status === 'done' ? Brand.orange : s.status === 'current' ? 'rgba(202,83,29,0.55)' : 'rgba(255,255,255,0.25)' }} />
+            <ThemedText type="small" style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>{t(`retour.steps.${s.key}`)}</ThemedText>
+          </View>
+        ))}
+      </View>
       <Pressable onPress={onStart} accessibilityRole="button" className="items-center rounded-full py-4" style={{ backgroundColor: Brand.orange }}>
-        <ThemedText type="smallBold" style={{ color: '#fff', fontSize: 16 }}>{t('departure.dossier.returnStart')}</ThemedText>
+        <ThemedText type="smallBold" style={{ color: '#fff', fontSize: 16 }}>{resume ? t('retour.etat.resume') : t('departure.dossier.returnStart')}</ThemedText>
       </Pressable>
     </View>
   );

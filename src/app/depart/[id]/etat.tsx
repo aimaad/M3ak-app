@@ -1,14 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, FormField, Segmented } from '@/components/form';
+import { Button } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, Palette } from '@/constants/theme';
+import { Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
-import { saveSkipReadings, toInspectionState } from '@/features/departure/api';
-import { canSkipInspection, etatDone, isFirstInspection, SKIP_REASONS, skipReasonValid, type SkipReason } from '@/features/departure/flow';
+import { toInspectionState } from '@/features/departure/api';
+import { canSkipInspection, etatDone, isFirstInspection, type SkipReason } from '@/features/departure/flow';
+import { SkipSheet, SkippedDashboard } from '@/features/departure/skip-ui';
 import { useDepartInspection, useSkipInspection, useVehicleInspectionStats } from '@/features/departure/hooks';
 import { WizardHeader } from '@/features/departure/wizard-header';
 import { useCustomer } from '@/features/customers/hooks';
@@ -30,12 +31,6 @@ export default function DepartEtatScreen() {
   const stats = useVehicleInspectionStats(rental?.vehicleId);
   const skip = useSkipInspection(id);
   const [sheet, setSheet] = useState(false);
-  const [reason, setReason] = useState<SkipReason | null>(null);
-  const [text, setText] = useState('');
-  const [km, setKm] = useState('');
-  const [fuel, setFuel] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [showError, setShowError] = useState(false);
 
   // Retour d'un écran d'inspection : on relit l'état.
   useFocusEffect(useCallback(() => { void inspectionQuery.refetch(); }, [inspectionQuery]));
@@ -55,18 +50,9 @@ export default function DepartEtatScreen() {
     router.push({ pathname: '/inspection/tour', params: { agencyId: rental.agencyId, vehicleId: rental.vehicleId, rentalId: rental.id, type, returnTo } });
   }
 
-  async function confirmSkip() {
-    if (!reason || !skipReasonValid(reason, text)) return;
+  async function confirmSkip(reason: SkipReason, text: string) {
     try { await skip.mutateAsync({ reason, text }); setSheet(false); }
     catch { Alert.alert(t('common.appName'), t('departure.etat.skipError')); }
-  }
-
-  async function saveDashboard() {
-    const value = Number(km);
-    if (!inspection || !km || !Number.isFinite(value) || value < 0) { setShowError(true); return; }
-    setSaving(true);
-    try { await saveSkipReadings(inspection.id, Math.round(value), fuel === null ? null : Number(fuel)); await inspectionQuery.refetch(); }
-    finally { setSaving(false); }
   }
 
   const reasonLabel = inspection?.skipReasonCode ? t(`departure.etat.reasons.${inspection.skipReasonCode}`) : '';
@@ -78,16 +64,8 @@ export default function DepartEtatScreen() {
         <ScrollView contentContainerStyle={{ gap: 14, padding: 20, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
           <ThemedText type="subtitle">{t('departure.etat.title')}</ThemedText>
 
-          {state.kind === 'skipped' ? (
-            <View className="gap-3 rounded-3xl border border-border bg-card p-4">
-              <ThemedText type="smallBold">{t('departure.etat.skippedSummary', { reason: reasonLabel })}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{t('departure.etat.dashboardNote')}</ThemedText>
-              <FormField label={t('departure.etat.km')} value={km || (inspection?.kilometrage != null ? String(inspection.kilometrage) : '')} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={t('departure.etat.kmRequired')} showError={showError} />
-              <Segmented label={t('departure.etat.fuel')} options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))} value={fuel ?? (inspection?.fuelEighths != null ? String(inspection.fuelEighths) : null)} onChange={setFuel} />
-              <Button variant="secondary" icon="camera-outline" label={inspection?.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')} onPress={() => inspection && rental && router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId: rental.agencyId } })} />
-              <Button label={t('departure.etat.saveContinue')} loading={saving} onPress={saveDashboard} />
-              {skippable ? <Pressable onPress={startInspection} className="self-start py-1"><ThemedText type="small" themeColor="primary">{t('departure.etat.undoSkip')}</ThemedText></Pressable> : null}
-            </View>
+          {state.kind === 'skipped' && inspection && rental ? (
+            <SkippedDashboard inspection={inspection} agencyId={rental.agencyId} reasonLabel={reasonLabel} onSaved={() => void inspectionQuery.refetch()} onUndo={skippable ? startInspection : undefined} />
           ) : done ? (
             <View className="gap-2 rounded-3xl border border-border bg-card p-4">
               <ThemedText type="smallBold" style={{ color: Palette.success }}>✓ {t('departure.etat.validated')}</ThemedText>
@@ -103,7 +81,7 @@ export default function DepartEtatScreen() {
           )}
 
           {!done && state.kind !== 'skipped' && skippable ? (
-            <Pressable onPress={() => { setSheet(true); setReason(null); setText(''); }} className="items-center py-2"><ThemedText type="small" themeColor="textSecondary" style={{ textDecorationLine: 'underline' }}>{t('departure.etat.skipLink')}</ThemedText></Pressable>
+            <Pressable onPress={() => setSheet(true)} className="items-center py-2"><ThemedText type="small" themeColor="textSecondary" style={{ textDecorationLine: 'underline' }}>{t('departure.etat.skipLink')}</ThemedText></Pressable>
           ) : null}
         </ScrollView>
       )}
@@ -111,24 +89,7 @@ export default function DepartEtatScreen() {
         <Button label={t('departure.etat.continue')} disabled={!done} onPress={() => router.push({ pathname: '/depart/[id]/signature', params: { id } })} />
       </View>
 
-      <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
-        <View className="flex-1 justify-end bg-black/40">
-          <View className="gap-3 rounded-t-3xl bg-background p-5 pb-8">
-            <ThemedText type="subtitle">{t('departure.etat.skipTitle')}</ThemedText>
-            <View className="rounded-2xl p-3" style={{ backgroundColor: Palette.warningSoft }}><ThemedText type="small" style={{ color: Palette.warning }}>{t('departure.etat.skipWarning')}</ThemedText></View>
-            <ThemedText type="smallBold">{t('departure.etat.skipReasonLabel')}</ThemedText>
-            {SKIP_REASONS.map((code) => (
-              <Pressable key={code} onPress={() => setReason(code)} accessibilityRole="radio" accessibilityState={{ selected: reason === code }} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3" style={reason === code ? { borderColor: Brand.orange } : undefined}>
-                <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: reason === code ? Brand.orange : Palette.border, backgroundColor: reason === code ? Brand.orange : 'transparent' }} />
-                <ThemedText type="small">{t(`departure.etat.reasons.${code}`)}</ThemedText>
-              </Pressable>
-            ))}
-            {reason === 'autre' ? <TextInput value={text} onChangeText={setText} placeholder={t('departure.etat.reasonText')} placeholderTextColor={Palette.textSecondary} className="rounded-xl border border-border px-3 py-3" /> : null}
-            <Button label={t('departure.etat.skipConfirm')} disabled={!skipReasonValid(reason, text)} loading={skip.isPending} onPress={confirmSkip} />
-            <Button variant="secondary" label={t('common.cancel')} onPress={() => setSheet(false)} />
-          </View>
-        </View>
-      </Modal>
+      <SkipSheet visible={sheet} onClose={() => setSheet(false)} pending={skip.isPending} onConfirm={confirmSkip} />
     </SafeAreaView>
   );
 }

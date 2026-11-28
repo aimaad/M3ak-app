@@ -111,3 +111,9 @@ export async function addManualFinding(inspectionId: string, zone: string, type:
   if (error) throw error;
   return data as string;
 }
+
+/** La gravité proposée par l'IA peut être corrigée par la personne (la détection elle-même ne change pas). */
+export async function updateFindingSeverity(id: string, gravite: 'leger' | 'modere' | 'grave'): Promise<void> {
+  const { error } = await getSupabase().from('inspection_findings').update({ gravite }).eq('id', id);
+  if (error) throw error;
+}

@@ -1,0 +1,81 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
+
+import { Button } from '@/components/form';
+import { ThemedText } from '@/components/themed-text';
+import { Palette } from '@/constants/theme';
+import { computeRetardMinutes } from '@/features/contracts/fees';
+import { useContractForRental, useRecordReturn } from '@/features/contracts/hooks';
+import { ACCESSORY_KEYS, type AccessoryKey } from '@/features/contracts/types';
+import { useCustomer } from '@/features/customers/hooks';
+import { toInspectionState } from '@/features/departure/api';
+import { conditionFromDamages, eighthsToPercent } from '@/features/departure/contract';
+import { useRetourInspection } from '@/features/departure/hooks';
+import { listFindings } from '@/features/inspections/v2-api';
+import { closeBlockReason } from '@/features/return/flow';
+import { ReturnHeader } from '@/features/return/return-header';
+import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
+import { useVehicle } from '@/features/vehicles/hooks';
+import { displayName } from '@/features/vehicles/detail/names';
+import { useLanguage } from '@/i18n/use-language';
+
+/** Retour 3/3 : clôture. Le serveur refuse aussi la clôture si l'inspection exigée par l'agence n'est pas faite. */
+export default function ReturnCloseScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t } = useLanguage();
+  const { data: rental } = useRental(id);
+  const { data: vehicle } = useVehicle(rental?.vehicleId);
+  const { data: customer } = useCustomer(rental?.customerId);
+  const policy = useDeparturePolicy(rental?.agencyId).data;
+  const contract = useContractForRental(id).data ?? null;
+  const retour = useRetourInspection(id).data ?? null;
+  const state = toInspectionState(retour);
+  const recordReturn = useRecordReturn();
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState(false);
+  const findingsQuery = useQuery({ queryKey: ['retour-findings', retour?.id], queryFn: () => listFindings(retour?.id as string), enabled: !!retour && retour.version === 2 && !retour.skipped });
+
+  const mode = policy?.inspectionRetourMode ?? 'obligatoire';
+  // Obligatoire ou facultative, la clôture demande l'état au retour : inspection faite, ou passée avec raison (le serveur applique la règle « obligatoire »).
+  const blocked = closeBlockReason({ inspection: state, mode }) !== null;
+  const closed = rental?.statut === 'terminee';
+  const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
+
+  async function close() {
+    if (!rental || !contract || !vehicle) return;
+    setWorking(true);
+    setError(false);
+    try {
+      const confirmed = (findingsQuery.data ?? []).filter((f) => f.decision === 'confirme');
+      const present = ACCESSORY_KEYS.filter((key: AccessoryKey) => (retour?.equipment ?? {})[key] === 'present');
+      await recordReturn.mutateAsync({
+        rentalId: rental.id, contractId: contract.id,
+        kmRetour: retour?.kilometrage ?? rental.kmDepart ?? vehicle.kilometrage,
+        carburantRetour: eighthsToPercent(retour?.fuelEighths) ?? rental.carburantDepart ?? 100,
+        // Aucun frais n'est appliqué ici : la retenue sur la caution est calculée et validée à l'étape précédente.
+        input: { etatRetour: conditionFromDamages(confirmed), accessoiresRetour: present, observationsRetour: null, retardMinutes: computeRetardMinutes(rental.dateFinPrevue, new Date().toISOString()), fraisRetardPropose: 0, fraisCarburantPropose: 0, fraisJustification: null, appliquerFrais: false },
+      });
+    } catch {
+      setError(true);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  if (!rental || !vehicle) return <SafeAreaView className="flex-1 items-center justify-center bg-background"><ActivityIndicator color={Palette.primary} /></SafeAreaView>;
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right', 'bottom']}>
+      <ReturnHeader current="cloture" subtitle={subtitle} />
+      <ScrollView contentContainerStyle={{ gap: 14, padding: 20 }}>
+        <ThemedText type="subtitle">{closed ? t('retour.cloture.done') : t('retour.cloture.title')}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">{closed ? t('retour.cloture.doneNote') : t('retour.cloture.intro')}</ThemedText>
+        {blocked && !closed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
+        {error ? <ThemedText type="small" style={{ color: Palette.error }}>{t('retour.cloture.error')}</ThemedText> : null}
+        {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.replace(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
