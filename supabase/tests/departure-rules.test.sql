@@ -37,6 +37,9 @@ select pg_temp.ck('nouvelle agence : inspection obligatoire au départ et au ret
 select pg_temp.ck('nouvelle agence : les employés ne peuvent pas encaisser', (select not (p).employees_can_collect from (select get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001') as p) q));
 select pg_temp.ck('les valeurs par défaut d''une ligne de réglages sont celles des nouvelles agences', (select column_default like '%obligatoire%' from information_schema.columns where table_name = 'agency_departure_policies' and column_name = 'inspection_depart_mode'));
 
+select pg_temp.ck('règle d''encaissement au départ : « acompte » par défaut', (select (p).payment_at_departure = 'acompte' from (select get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001') as p) q));
+select pg_temp.try('règle d''encaissement au départ : une valeur inconnue est refusée', $$insert into agency_departure_policies (agency_id, payment_at_departure) values ('aaaaaaaa-0000-0000-0000-000000000001', 'rien')$$, 'payment_at_departure');
+
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 

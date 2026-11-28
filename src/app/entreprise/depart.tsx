@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette, Brand } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
-import { DEFAULT_DEPARTURE_POLICY, type DeparturePolicy, type InspectionMode } from '@/features/rentals/departure-check';
+import { DEFAULT_DEPARTURE_POLICY, type DeparturePolicy, type InspectionMode, type PaymentAtDeparture } from '@/features/rentals/departure-check';
 import { useDeparturePolicy, useSaveDeparturePolicy } from '@/features/rentals/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -134,6 +134,17 @@ export default function PolitiqueDepartScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 {policy.inspectionDepartMode === 'obligatoire' ? t('entreprise.departurePolicy.inspection.obligatoireHint') : t('entreprise.departurePolicy.inspection.facultativeHint')}
               </ThemedText>
+            </Card>
+
+            <Card className="gap-3">
+              <ThemedText type="smallBold">{t('entreprise.departurePolicy.paymentAtDeparture.title')}</ThemedText>
+              <ChipGroup<PaymentAtDeparture>
+                options={['acompte', 'total']}
+                selected={policy.paymentAtDeparture}
+                getLabel={(rule) => t(`entreprise.departurePolicy.paymentAtDeparture.${rule}`)}
+                onSelect={(rule) => update('paymentAtDeparture', rule)}
+              />
+              <ThemedText type="small" themeColor="textSecondary">{t('entreprise.departurePolicy.paymentAtDeparture.hint')}</ThemedText>
             </Card>
 
             <Card className="gap-1">

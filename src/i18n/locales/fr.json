@@ -253,6 +253,7 @@
       "invalid_email": "Entrez une adresse e-mail valide."
     },
     "departurePolicy": {
+        "paymentAtDeparture": {"title": "Au départ, l'agence fait encaisser", "acompte": "L'acompte prévu", "total": "La totalité", "hint": "C'est le montant unique affiché à l'employé autorisé à encaisser (« À encaisser maintenant »), sans aucun détail."},
         "inspection": {"title": "Inspection de la voiture", "help": "Au départ et au retour, l'inspection photo prouve l'état de la voiture. « Obligatoire » : impossible de remettre les clés ou de clôturer sans elle, ni dans l'app ni sur le serveur. « Facultative » : on peut la passer en donnant une raison, enregistrée.", "inspectionDepartMode": "Inspection au départ", "inspectionRetourMode": "Inspection au retour", "obligatoire": "Obligatoire", "facultative": "Facultative", "obligatoireHint": "Aucun contournement : les clés ne peuvent pas être remises sans inspection.", "facultativeHint": "Passer l'inspection exige une raison, tracée (qui, quand, pourquoi). Sans inspection au départ, BIBIP ne pourra pas prouver qu'un dommage vient d'un client."},
         "employeesCanCollect": {"label": "Les employés peuvent encaisser", "hint": "Activé : l'employé voit « À encaisser maintenant » et le montant de la caution. Désactivé : il ne voit aucun montant, et le serveur refuse les paiements qu'il enregistre. Le propriétaire valide toujours les retenues."},
       "open": "Exigences avant départ",
@@ -4592,6 +4593,9 @@
     "sensorsOff": "Le capteur de mouvement n'est pas disponible : mode manuel."
   },
   "inspectionInterior": {
+    "cleanlinessExterior": "Propreté extérieure",
+    "equipment": "Équipements",
+    "equipmentHint": "Laissez activé ce qui est présent ; désactivez ce qui manque. Le contrat le mentionne et le retour s'y appuie.",
     "title": "Intérieur et équipements",
     "shotsIntro": "Photographiez l'intérieur : {{shot}}",
     "shots": {

@@ -1,7 +1,7 @@
 import { DEFAULT_DEPARTURE_POLICY, type DepartureCheck } from '@/features/rentals/departure-check';
 
 import {
-  amountToCollect, canSkipInspection, departSteps, documentsDone, etatDone, isFirstInspection, keysBlockReason, moneyVisibility, skipReasonValid,
+  amountToCollect, canSkipInspection, defaultPayChoice, departSteps, employeeCollectAmount, documentsDone, etatDone, isFirstInspection, keysBlockReason, moneyVisibility, skipReasonValid,
   type InspectionState,
 } from '../flow';
 
@@ -126,5 +126,22 @@ describe('passer l\'inspection', () => {
     expect(isFirstInspection(0, 0)).toBe(true);
     expect(isFirstInspection(1, 0)).toBe(false);
     expect(isFirstInspection(0, 2)).toBe(false);
+  });
+});
+
+describe('« À encaisser maintenant » de l\'employé : un seul montant selon la règle de l\'agence', () => {
+  const rental = { prixTotal: 5000, acomptePrevu: 1500, acomptePaye: 0 };
+  it('règle « acompte » : l\'acompte prévu non encore encaissé', () => {
+    expect(employeeCollectAmount('acompte', rental)).toBe(1500);
+    expect(employeeCollectAmount('acompte', { ...rental, acomptePaye: 1500 })).toBe(0);
+    expect(employeeCollectAmount('acompte', { ...rental, acomptePrevu: 0 })).toBe(0);
+  });
+  it('règle « total » : la totalité du solde', () => {
+    expect(employeeCollectAmount('total', rental)).toBe(5000);
+    expect(employeeCollectAmount('total', { ...rental, acomptePaye: 1500 })).toBe(3500);
+  });
+  it('le propriétaire reçoit d\'office le choix correspondant à la règle', () => {
+    expect(defaultPayChoice('total')).toBe('tout');
+    expect(defaultPayChoice('acompte')).toBe('acompte');
   });
 });

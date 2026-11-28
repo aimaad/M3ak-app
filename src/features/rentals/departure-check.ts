@@ -61,8 +61,11 @@ export type DeparturePolicy = {
   inspectionRetourMode: InspectionMode;
   /** Les employés peuvent encaisser (paiements, caution) ; sinon le serveur refuse ce qu'ils enregistrent. */
   employeesCanCollect: boolean;
+  /** Ce que l'agence fait encaisser au départ : l'acompte prévu, ou la totalité du solde. */
+  paymentAtDeparture: PaymentAtDeparture;
 };
 
+export type PaymentAtDeparture = 'acompte' | 'total';
 export type InspectionMode = 'obligatoire' | 'facultative';
 
 export type DepartureCheck = {
@@ -135,6 +138,7 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
       inspectionDepartMode: policy.inspection_depart_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
       inspectionRetourMode: policy.inspection_retour_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
       employeesCanCollect: policy.employees_can_collect === undefined ? true : asBool(policy.employees_can_collect),
+      paymentAtDeparture: policy.payment_at_departure === 'total' ? 'total' : 'acompte',
     },
     parties,
     blockingCount: asNumber(source.blocking_count),
@@ -213,4 +217,5 @@ export const DEFAULT_DEPARTURE_POLICY: DeparturePolicy = {
   inspectionDepartMode: 'obligatoire',
   inspectionRetourMode: 'obligatoire',
   employeesCanCollect: false,
+  paymentAtDeparture: 'acompte',
 };

@@ -19,8 +19,8 @@ import type { Contract } from '@/features/contracts/types';
 import { useCustomer } from '@/features/customers/hooks';
 import { getDriverById } from '@/features/rentals/drivers-api';
 import { listDamageMapLines, toInspectionState } from '@/features/departure/api';
-import { conditionFromDamages, damageTexts, eighthsToPercent } from '@/features/departure/contract';
-import { amountToCollect, keysBlockReason, moneyVisibility, type PayChoice } from '@/features/departure/flow';
+import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues } from '@/features/departure/contract';
+import { amountToCollect, defaultPayChoice, employeeCollectAmount, keysBlockReason, moneyVisibility, type PayChoice } from '@/features/departure/flow';
 import { useDepartInspection, useDepositReceived, useSetDepositReceived, useSignInspection } from '@/features/departure/hooks';
 import { WizardHeader } from '@/features/departure/wizard-header';
 import { useDeposit } from '@/features/deposits/hooks';
@@ -75,7 +75,7 @@ export default function DepartSignatureScreen() {
   const [paths, setPaths] = useState<string[]>([]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
-  const [choice, setChoice] = useState<PayChoice>('tout');
+  const [chosen, setChosen] = useState<PayChoice | null>(null);
   const [method, setMethod] = useState<Method>('especes');
   const [collected, setCollected] = useState(false);
   const [viewer, setViewer] = useState(false);
@@ -96,9 +96,11 @@ export default function DepartSignatureScreen() {
   const visibility = moneyVisibility(role, policy?.employeesCanCollect ?? false);
   const isManager = visibility.figures;
   const paid = Math.max((paymentsQuery.data ?? []).filter((p) => p.statut === 'paye').reduce((sum, p) => sum + p.montant, 0), rental?.acomptePaye ?? 0);
-  // Un employé n'a pas le choix « Tout / Acompte / Plus tard » (il révélerait le total) : il encaisse l'acompte prévu par le responsable.
-  const effectiveChoice: PayChoice = isManager ? choice : 'acompte';
-  const toCollect = rental ? amountToCollect(effectiveChoice, { prixTotal: rental.prixTotal, acomptePrevu: rental.acomptePrevu, acomptePaye: paid }) : 0;
+  // Le propriétaire choisit (proposé d'office selon la règle de l'agence). L'employé n'a ni choix ni détail : un seul montant, celui que l'agence fait payer au départ.
+  const rule = policy?.paymentAtDeparture ?? 'acompte';
+  const choice: PayChoice = chosen ?? defaultPayChoice(rule);
+  const money_ = rental ? { prixTotal: rental.prixTotal, acomptePrevu: rental.acomptePrevu, acomptePaye: paid } : null;
+  const toCollect = !money_ ? 0 : isManager ? amountToCollect(choice, money_) : employeeCollectAmount(rule, money_);
   const collectNow = visibility.collectNow ? toCollect : 0;
   const clientDrawn = isSignatureDrawn(paths) && size.width > 0;
   const hasInspectionMap = inspectionState.kind !== 'skipped';
@@ -123,7 +125,12 @@ export default function DepartSignatureScreen() {
     const fuel = eighthsToPercent(inspection?.fuelEighths);
     let principalName: string | null = null;
     if (rental.driverId) principalName = (await getDriverById(rental.driverId).catch(() => null))?.nomComplet ?? null;
-    const snapshotValues = { ...buildSnapshotValues(customer, additionalDrivers ?? []), ...departureSnapshotValues({ km, carburant: fuel, damages, written: '' }) };
+    const snapshotValues = {
+      ...buildSnapshotValues(customer, additionalDrivers ?? []),
+      ...departureSnapshotValues({ km, carburant: fuel, damages, written: '' }),
+      // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
+      ...inspectionStateValues({ equipment: inspection?.equipment, cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
+    };
     const payload = {
       agencyId,
       input: { rentalId: rental.id, conditionsParticulieres: null, notes: null },
@@ -138,7 +145,8 @@ export default function DepartSignatureScreen() {
     let contract = (await getContractForRental(rental.id)) ?? null;
     if (contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut)) return contract;
     const same = !!contract && contract.prixTotal === rental.prixTotal && contract.cautionMontant === rental.cautionMontant && contract.dateDebutPrevue === rental.dateDebutPrevue && contract.dateFinPrevue === rental.dateFinPrevue
-      && (contract.snapshotValues?.km_depart ?? '') === (snapshotValues.km_depart ?? '') && (contract.snapshotValues?.dommages_depart ?? '') === (snapshotValues.dommages_depart ?? '') && (contract.snapshotValues?.carburant_depart ?? '') === (snapshotValues.carburant_depart ?? '');
+      && (contract.snapshotValues?.km_depart ?? '') === (snapshotValues.km_depart ?? '') && (contract.snapshotValues?.dommages_depart ?? '') === (snapshotValues.dommages_depart ?? '') && (contract.snapshotValues?.carburant_depart ?? '') === (snapshotValues.carburant_depart ?? '')
+      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '');
     if (!contract || !same) {
       contract = contract ? await replaceContract.mutateAsync({ ...payload, oldContractId: contract.id }) : await createContract.mutateAsync(payload);
     }
@@ -230,7 +238,7 @@ export default function DepartSignatureScreen() {
             {isManager ? (
               <View className="flex-row gap-1 rounded-2xl p-1" style={{ backgroundColor: Palette.border }}>
                 {(['tout', 'acompte', 'plus_tard'] as const).map((c) => (
-                  <Pressable key={c} onPress={() => { setChoice(c); setCollected(false); }} accessibilityRole="radio" accessibilityState={{ checked: choice === c }} className="flex-1 items-center rounded-xl py-2.5" style={choice === c ? { backgroundColor: '#fff' } : undefined}>
+                  <Pressable key={c} onPress={() => { setChosen(c); setCollected(false); }} accessibilityRole="radio" accessibilityState={{ checked: choice === c }} className="flex-1 items-center rounded-xl py-2.5" style={choice === c ? { backgroundColor: '#fff' } : undefined}>
                     <ThemedText type="small" style={{ fontWeight: choice === c ? '700' : '500' }}>{t(`departure.signature.pay.${c}`)}</ThemedText>
                   </Pressable>
                 ))}

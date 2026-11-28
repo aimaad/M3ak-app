@@ -106,6 +106,14 @@ export function amountToCollect(choice: PayChoice, rental: { prixTotal: number |
   return 0;
 }
 
+/** Le montant UNIQUE qu'un employé voit en « À encaisser maintenant » : celui que l'agence fait payer au départ (acompte prévu, ou totalité du solde). */
+export function employeeCollectAmount(rule: 'acompte' | 'total', rental: { prixTotal: number | null; acomptePrevu: number; acomptePaye: number }): number {
+  return amountToCollect(rule === 'total' ? 'tout' : 'acompte', rental);
+}
+
+/** Choix proposé d'office au propriétaire, d'après la règle de l'agence. */
+export const defaultPayChoice = (rule: 'acompte' | 'total'): PayChoice => (rule === 'total' ? 'tout' : 'acompte');
+
 /** L'inspection est-elle « obligatoire » pour ce départ ? Sinon, le lien « Passer l'inspection » est proposé. */
 export const canSkipInspection = (mode: InspectionMode, allowSkipForEmployees: boolean, role: Role | null | undefined): boolean =>
   mode === 'facultative' && (allowSkipForEmployees || isManagerRole(role));

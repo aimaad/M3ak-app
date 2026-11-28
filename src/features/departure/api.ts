@@ -17,6 +17,10 @@ export type DepartInspection = {
   kilometrage: number | null;
   fuelEighths: number | null;
   hasDashboardPhoto: boolean;
+  equipment: Record<string, string> | null;
+  cleanlinessInterior: string | null;
+  cleanlinessExterior: string | null;
+  smokeOdor: boolean | null;
 };
 
 /** L'inspection de départ (ou de référence) de la location, quelle que soit sa version ; null s'il n'y en a pas encore. */
@@ -24,7 +28,7 @@ export async function loadDepartInspection(rentalId: string): Promise<DepartInsp
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('inspections')
-    .select('id, version, type, etat, statut, skipped, skip_reason_code, skip_reason_text, skipped_by, skipped_at, kilometrage, fuel_eighths')
+    .select('id, version, type, etat, statut, skipped, skip_reason_code, skip_reason_text, skipped_by, skipped_at, kilometrage, fuel_eighths, equipment, cleanliness_interior, cleanliness_exterior, smoke_odor')
     .eq('rental_id', rentalId)
     .in('type', ['depart', 'reference'])
     .order('created_at', { ascending: false })
@@ -47,6 +51,8 @@ export async function loadDepartInspection(rentalId: string): Promise<DepartInsp
     id: r.id as string, version: r.version as number, type: r.type as 'depart' | 'reference', etat: (r.etat as DepartInspection['etat']) ?? null, statut: r.statut as string,
     skipped: r.skipped === true, skipReasonCode: (r.skip_reason_code as SkipReason | null) ?? null, skipReasonText: (r.skip_reason_text as string | null) ?? null,
     skippedByName, skippedAt: (r.skipped_at as string | null) ?? null, kilometrage: (r.kilometrage as number | null) ?? null, fuelEighths: (r.fuel_eighths as number | null) ?? null, hasDashboardPhoto,
+    equipment: (r.equipment as Record<string, string> | null) ?? null, cleanlinessInterior: (r.cleanliness_interior as string | null) ?? null,
+    cleanlinessExterior: (r.cleanliness_exterior as string | null) ?? null, smokeOdor: (r.smoke_odor as boolean | null) ?? null,
   };
 }
 

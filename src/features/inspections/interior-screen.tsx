@@ -1,10 +1,12 @@
 // Intérieur et équipements : 4 photos guidées (tableau de bord, sièges avant/arrière, coffre) + relevés, puis analyse.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FormField, Segmented } from '@/components/form';
+import { Brand } from '@/constants/theme';
+import { ACCESSORY_KEYS } from '@/features/contracts/types';
 import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -23,6 +25,9 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   const [fuel, setFuel] = useState<string | null>(null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
   const [smoke, setSmoke] = useState<'oui' | 'non' | null>(null);
+  const [cleanExt, setCleanExt] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
+  // Équipements constatés : tout est « présent » par défaut, on décoche ce qui manque (inscrit au contrat, base de la facturation au retour).
+  const [missing, setMissing] = useState<string[]>([]);
   const [showError, setShowError] = useState(false);
   const [analysing, setAnalysing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -34,7 +39,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
     setFailed(false);
     try {
       await syncNow();
-      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, smokeOdor: smoke === null ? null : smoke === 'oui' });
+      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(ACCESSORY_KEYS.map((key) => [key, missing.includes(key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
@@ -78,6 +83,20 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
           value={clean}
           onChange={setClean}
         />
+        <Segmented
+          label={t('inspectionInterior.cleanlinessExterior')}
+          options={[{ value: 'propre', label: t('inspectionInterior.clean') }, { value: 'sale', label: t('inspectionInterior.dirty') }, { value: 'tres_sale', label: t('inspectionInterior.veryDirty') }]}
+          value={cleanExt}
+          onChange={setCleanExt}
+        />
+        <ThemedText type="smallBold">{t('inspectionInterior.equipment')}</ThemedText>
+        <ThemedText type="small">{t('inspectionInterior.equipmentHint')}</ThemedText>
+        {ACCESSORY_KEYS.map((key) => (
+          <View key={key} className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
+            <ThemedText type="small" style={{ flex: 1 }}>{t(`contract.accessory.${key}`)}</ThemedText>
+            <Switch value={!missing.includes(key)} onValueChange={(present) => setMissing((prev) => (present ? prev.filter((k) => k !== key) : [...prev, key]))} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={t(`contract.accessory.${key}`)} />
+          </View>
+        ))}
         <Segmented
           label={t('inspectionInterior.smoke')}
           options={[{ value: 'non', label: t('inspectionInterior.no') }, { value: 'oui', label: t('inspectionInterior.yes') }]}

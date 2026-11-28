@@ -18,3 +18,32 @@ export function conditionFromDamages(lines: Pick<DamageLine, 'gravite'>[]): Vehi
 export function damageTexts(lines: DamageLine[], label: (zone: string, type: string, gravite: string) => string): string[] {
   return lines.map((l) => label(l.zone, l.type, l.gravite)).sort((a, b) => a.localeCompare(b));
 }
+
+export type EquipmentStatus = 'present' | 'missing';
+export const EQUIPMENT_LABELS: Record<string, string> = {
+  roue_secours: 'Roue de secours', triangle_gilet: 'Triangle + gilet', cric: 'Cric', extincteur: 'Extincteur',
+  autoradio_gps: 'Autoradio / GPS', chargeur: 'Chargeur', carte_grise_vehicule: 'Carte grise', assurance_vehicule: "Attestation d'assurance",
+};
+const CLEAN_LABEL: Record<string, string> = { propre: 'propre', sale: 'sale', tres_sale: 'très sale' };
+
+/** Ce que l'inspection a constaté, écrit pour le contrat (signé par le client) : équipements présents et manquants, propreté, odeur de tabac. */
+export function inspectionStateValues(input: {
+  equipment: Record<string, string> | null | undefined;
+  cleanlinessInterior: string | null | undefined;
+  cleanlinessExterior: string | null | undefined;
+  smokeOdor: boolean | null | undefined;
+}): Record<string, string> {
+  const values: Record<string, string> = {};
+  const equipment = input.equipment ?? {};
+  const lines = Object.keys(EQUIPMENT_LABELS)
+    .filter((key) => equipment[key] === 'present' || equipment[key] === 'missing')
+    .map((key) => `${EQUIPMENT_LABELS[key]} : ${equipment[key] === 'present' ? 'présent' : 'MANQUANT'}`);
+  if (lines.length > 0) values.equipements_depart = lines.join('\n');
+  const clean = [
+    input.cleanlinessInterior && CLEAN_LABEL[input.cleanlinessInterior] ? `Intérieur ${CLEAN_LABEL[input.cleanlinessInterior]}` : null,
+    input.cleanlinessExterior && CLEAN_LABEL[input.cleanlinessExterior] ? `Extérieur ${CLEAN_LABEL[input.cleanlinessExterior]}` : null,
+  ].filter(Boolean);
+  if (clean.length > 0) values.proprete_depart = clean.join(' · ');
+  if (input.smokeOdor === true || input.smokeOdor === false) values.odeur_tabac_depart = input.smokeOdor ? 'Oui' : 'Non';
+  return values;
+}
