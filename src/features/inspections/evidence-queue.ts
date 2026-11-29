@@ -85,9 +85,11 @@ export type SyncDeps = {
 let running = false;
 /** Nombre maximal de passages dans une même synchronisation (des photos prises PENDANT l'envoi sont reprises au passage suivant). */
 const MAX_ROUNDS = 25;
+/** Nombre de photos traitées en parallèle (envoi, confirmation, contrôle par l'IA). */
+export const CONCURRENCY = 3;
 
 /**
- * Traite la file dans l'ordre, UNE photo à la fois (envoi, confirmation, contrôle par le serveur, puis la suivante). S'arrête à la première panne réseau.
+ * Traite la file dans l'ordre de prise, par groupes de photos en parallèle (envoi, confirmation, contrôle par le serveur). S'arrête à la première panne réseau.
  * Une photo n'est effacée du téléphone qu'après confirmation du serveur.
  * Une photo prise pendant qu'une synchronisation tourne est reprise dès que la précédente est finie (nouveau passage), sans attendre un autre déclencheur.
  * Chaque modification relit la file la plus récente avant d'écrire : une photo ajoutée en parallèle n'est jamais écrasée.
@@ -95,7 +97,13 @@ const MAX_ROUNDS = 25;
 export async function syncEvidenceQueue(deps: SyncDeps): Promise<{ remaining: number; blocked: number }> {
   if (running) return { remaining: (await deps.load()).length, blocked: 0 };
   running = true;
-  const mutate = deps.mutate ?? (async (change: (q: PendingEvidence[]) => PendingEvidence[]) => { const next = change(await deps.load()); await deps.save(next); return next; });
+  // Sans verrou fourni : modifications mises en file, l'une après l'autre (plusieurs photos sont traitées en parallèle).
+  let chain: Promise<unknown> = Promise.resolve();
+  const mutate = deps.mutate ?? ((change: (q: PendingEvidence[]) => PendingEvidence[]) => {
+    const run = chain.then(async () => { const next = change(await deps.load()); await deps.save(next); return next; });
+    chain = run.catch(() => undefined);
+    return run;
+  });
   try {
     const tried = new Set<string>();
     let queue = await deps.load();
@@ -104,38 +112,45 @@ export async function syncEvidenceQueue(deps: SyncDeps): Promise<{ remaining: nu
       const todo = queue.filter((q) => !q.blocked && !tried.has(q.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       if (todo.length === 0) break;
       let failed = false;
-      for (const original of todo) {
-        tried.add(original.id);
-        let item = queue.find((q) => q.id === original.id);
-        if (!item || item.blocked) continue;
-        const update = async (next: PendingEvidence) => {
-          queue = await mutate((q) => q.map((x) => (x.id === next.id ? next : x)));
-          item = next;
-        };
-        try {
-          if (item.stage === 'queued') {
-            const photoId = await deps.upload(item);
-            if (!(await deps.confirm(item, photoId))) {
-              const attempts = item.attempts + 1;
-              await update({ ...item, attempts, blocked: attempts >= MAX_ATTEMPTS });
-              continue;
+      let next = 0;
+      // Plusieurs photos en même temps (envoi + contrôle de l'IA se chevauchent) : le temps total n'est plus la SOMME des temps de chaque photo.
+      const worker = async () => {
+        while (!failed) {
+          const original = todo[next++];
+          if (!original) return;
+          tried.add(original.id);
+          let item = queue.find((q) => q.id === original.id);
+          if (!item || item.blocked) continue;
+          const update = async (changed: PendingEvidence) => {
+            queue = await mutate((q) => q.map((x) => (x.id === changed.id ? changed : x)));
+            item = changed;
+          };
+          try {
+            if (item.stage === 'queued') {
+              const photoId = await deps.upload(item);
+              if (!(await deps.confirm(item, photoId))) {
+                const attempts = item.attempts + 1;
+                await update({ ...item, attempts, blocked: attempts >= MAX_ATTEMPTS });
+                continue;
+              }
+              // Reçue et empreinte confirmée : seulement maintenant, le fichier du téléphone peut partir.
+              await update({ ...item, stage: 'received', photoId });
+              deps.deleteLocal(item.localUri);
             }
-            // Reçue et empreinte confirmée : seulement maintenant, le fichier du téléphone peut partir.
-            await update({ ...item, stage: 'received', photoId });
-            deps.deleteLocal(item.localUri);
+            if (item.findingId && item.photoId) await deps.attach(item, item.photoId);
+            if (item.photoId && (await deps.validate(item.photoId))) {
+              const doneId = item.id;
+              queue = await mutate((q) => removeEvidence(q, doneId));
+            }
+          } catch {
+            // Réseau coupé ou erreur serveur : on garde tout et on réessaiera (une panne réseau n'use jamais les tentatives) ;
+            // inutile d'insister : plus aucune photo ne démarre.
+            failed = true;
+            return;
           }
-          if (item.findingId && item.photoId) await deps.attach(item, item.photoId);
-          if (item.photoId && (await deps.validate(item.photoId))) {
-            const doneId = item.id;
-            queue = await mutate((q) => removeEvidence(q, doneId));
-          }
-        } catch {
-          // Réseau coupé ou erreur serveur : on garde tout et on réessaiera (une panne réseau n'use jamais les tentatives) ;
-          // inutile d'insister sur les photos suivantes.
-          failed = true;
-          break;
         }
-      }
+      };
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, todo.length) }, worker));
       if (failed) break;
     }
     return { remaining: queue.length, blocked: queue.filter((q) => q.blocked).length };

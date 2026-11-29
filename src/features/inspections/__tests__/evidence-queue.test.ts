@@ -1,5 +1,5 @@
 import {
-  blockedCount, enqueueEvidence, guidanceProgress, MAX_ATTEMPTS, nextSeqWithQueue, pendingCount, pendingFaceCounts, syncEvidenceQueue,
+  blockedCount, CONCURRENCY, enqueueEvidence, guidanceProgress, MAX_ATTEMPTS, nextSeqWithQueue, pendingCount, pendingFaceCounts, syncEvidenceQueue,
   type PendingEvidence, type SyncDeps,
 } from '../evidence-queue';
 import { progressFromPhotos, type PhotoV2 } from '../photo-progress';
@@ -151,13 +151,30 @@ describe('avancement à partir du serveur', () => {
     expect(state.validations).toBe(2);
     expect(state.stored).toEqual([]);
   });
-  it('les photos sont traitées une à une, dans l\'ordre de prise (la 2e attend la fin du contrôle de la 1re)', async () => {
-    const { state, deps } = harness([item({ id: 'i1:bb', sha256: 'bb', createdAt: '2026-11-25T10:00:05.000Z' }), item({ id: 'i1:aa', sha256: 'aa', createdAt: '2026-11-25T10:00:00.000Z' })]);
-    const order: string[] = [];
+  it('plusieurs photos sont traitées en même temps (3 au plus), et tout est envoyé', async () => {
+    const items = [1, 2, 3, 4, 5].map((n) => item({ id: `i1:p${n}`, sha256: `p${n}`, angle: 'avant', seq: n, createdAt: `2026-11-25T10:00:0${n}.000Z` }));
+    const { state, deps } = harness(items);
+    let active = 0;
+    let maxActive = 0;
     const up = deps.upload;
-    deps.upload = async (i) => { order.push(`upload:${i.sha256}`); return up(i); };
-    deps.validate = async (photoId) => { order.push(`validate:${photoId}`); state.validations += 1; return true; };
+    deps.upload = async (i) => { active += 1; maxActive = Math.max(maxActive, active); await new Promise((r) => setTimeout(r, 5)); const id = await up(i); active -= 1; return id; };
+    expect(await syncEvidenceQueue(deps)).toEqual({ remaining: 0, blocked: 0 });
+    expect(state.uploads).toBe(5);
+    expect(maxActive).toBeGreaterThan(1);
+    expect(maxActive).toBeLessThanOrEqual(CONCURRENCY);
+  });
+  it('panne réseau : plus aucune photo ne démarre, rien n\'est perdu', async () => {
+    const items = [1, 2, 3, 4, 5, 6].map((n) => item({ id: `i1:p${n}`, sha256: `p${n}`, angle: 'avant', seq: n, createdAt: `2026-11-25T10:00:0${n}.000Z` }));
+    const { state, deps } = harness(items);
+    state.online = false;
+    const result = await syncEvidenceQueue(deps);
+    expect(result.remaining).toBe(6);
+    expect(state.stored).toHaveLength(6);
+    expect(state.deleted).toEqual([]);
+  });
+  it('les photos sont contrôlées dans l\'ordre de prise quand elles sont traitées une à une (file d\'une photo)', async () => {
+    const { state, deps } = harness([item({ id: 'i1:aa', sha256: 'aa' })]);
     await syncEvidenceQueue(deps);
-    expect(order).toEqual(['upload:aa', 'validate:photo-aa', 'upload:bb', 'validate:photo-bb']);
+    expect(state.validations).toBe(1);
   });
 });

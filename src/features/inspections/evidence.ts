@@ -13,10 +13,10 @@ import { ANGLE_OF_FACE, FACE_OF_ANGLE, type Face } from '../../../supabase/funct
 export const EVIDENCE_BUCKET = 'inspection-evidence';
 
 export type EvidenceKind = 'face' | 'interior' | 'closeup';
-/** Faces/roues/intérieur : 2048 px q0,78 (≈ 450 Ko). Gros plan demandé par l'app sur un dommage : 3000 px. */
+/** Faces/roues : 2048 px q0,78 (≈ 450 Ko). Intérieur : 1600 px q0,75 (≈ 250 Ko : plus rapide à envoyer, le compteur reste lisible). Gros plan sur un dommage : 3000 px. */
 export const COMPRESSION: Record<EvidenceKind, { width: number; quality: number }> = {
   face: { width: 2048, quality: 0.78 },
-  interior: { width: 2048, quality: 0.78 },
+  interior: { width: 1600, quality: 0.75 },
   closeup: { width: 3000, quality: 0.78 },
 };
 
