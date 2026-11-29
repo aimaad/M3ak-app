@@ -133,8 +133,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   async function explain() {
     if (!coverage.unrecognizedPhotoId) return;
     setDiagnosis('…');
-    const cause = await diagnoseAi(coverage.unrecognizedPhotoId);
-    setDiagnosis(cause);
+    const { cause, model } = await diagnoseAi(coverage.unrecognizedPhotoId);
+    setDiagnosis(t(`liveCapture.diagnosis.${cause}`, { model: model ?? '—' }));
     if (cause === 'ok') await refresh();
   }
 
@@ -313,7 +313,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
             <View className="items-center gap-1">
               <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.unrecognized')}</ThemedText>
               <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void explain()}><ThemedText type="smallBold" style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('liveCapture.diagnosis.why')}</ThemedText></Pressable>
-              {diagnosis ? <ThemedText type="small" className="text-center" style={{ color: '#fff' }}>{diagnosis === '…' ? '…' : t(`liveCapture.diagnosis.${diagnosis}`)}</ThemedText> : null}
+              {diagnosis ? <ThemedText type="small" className="text-center" style={{ color: '#fff' }}>{diagnosis}</ThemedText> : null}
             </View>
           ) : null}
           {view.torchJustAuto ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.torchAuto')}</ThemedText> : null}

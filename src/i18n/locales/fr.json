@@ -4708,6 +4708,8 @@
       "ai_busy": "Le service d'IA est saturé. Réessayez dans un instant.",
       "ai_unavailable": "Le service d'IA n'a pas répondu (clé Gemini invalide, quota dépassé ou modèle indisponible).",
       "invalid_response": "L'IA a répondu dans un format inattendu. Redéployez la fonction validate-photo.",
+      "model_unavailable": "Le modèle d'IA « {{model}} » n'est pas disponible pour la clé de cette entreprise (Google l'a peut-être retiré ou réservé à d'anciens comptes). Choisissez un autre modèle pour cette entreprise dans la console d'administration.",
+      "key_rejected": "Google a refusé la clé IA de cette entreprise (clé invalide, expirée ou sans droit). Remplacez-la dans la console d'administration.",
       "access_expired": "L'accès de l'entreprise a expiré.",
       "file_missing": "La photo n'est pas encore arrivée sur le serveur. Vérifiez la connexion.",
       "network": "Pas de connexion au serveur.",

@@ -1,4 +1,4 @@
-import { diagnoseResponse } from '../ai-diagnosis';
+import { diagnoseResponse, modelOf } from '../ai-diagnosis';
 
 describe('pourquoi l\'IA n\'a pas reconnu la photo', () => {
   it('l\'IA a répondu : tout va bien', () => {
@@ -24,5 +24,12 @@ describe('pourquoi l\'IA n\'a pas reconnu la photo', () => {
     expect(diagnoseResponse({ name: 'FunctionsHttpError', context: { status: 500 } }, null)).toBe('unknown');
     expect(diagnoseResponse(null, null)).toBe('unknown');
     expect(diagnoseResponse(null, { ok: false, error: 'invalid_request' })).toBe('unknown');
+  });
+  it('modèle retiré par Google (404) ou clé refusée : causes précises, avec le nom du modèle', () => {
+    expect(diagnoseResponse(null, { ok: false, error: 'ai_unavailable', detail: 'model_unavailable', model: 'gemini-2.5-flash-lite' })).toBe('model_unavailable');
+    expect(diagnoseResponse(null, { ok: false, error: 'ai_unavailable', detail: 'key_rejected' })).toBe('key_rejected');
+    expect(modelOf({ model: 'gemini-2.5-flash-lite' })).toBe('gemini-2.5-flash-lite');
+    expect(modelOf({})).toBeNull();
+    expect(modelOf(null)).toBeNull();
   });
 });

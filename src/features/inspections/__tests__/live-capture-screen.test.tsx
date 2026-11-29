@@ -117,9 +117,16 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     expect(screen.queryByText(fr.liveCapture.free.hint)).toBeNull();
     expect(screen.getByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
   });
+  it('« Pourquoi ? » : nomme le modèle retiré par Google', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'non_verifiee', detectedFace: null, rejectReason: null }];
+    mockState.diagnose.mockResolvedValue({ cause: 'model_unavailable', model: 'gemini-2.5-flash-lite' });
+    await renderScreen();
+    await fireEvent.press(await screen.findByText(fr.liveCapture.diagnosis.why));
+    expect(await screen.findByText(/« gemini-2\.5-flash-lite » n'est pas disponible/)).toBeTruthy();
+  });
   it('« Pourquoi ? » : donne la vraie cause quand l\'IA ne reconnaît pas le côté', async () => {
     mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'non_verifiee', detectedFace: null, rejectReason: null }];
-    mockState.diagnose.mockResolvedValue('ocr_disabled');
+    mockState.diagnose.mockResolvedValue({ cause: 'ocr_disabled', model: null });
     await renderScreen();
     await fireEvent.press(await screen.findByText(fr.liveCapture.diagnosis.why));
     expect(await screen.findByText(fr.liveCapture.diagnosis.ocr_disabled)).toBeTruthy();

@@ -59,6 +59,10 @@ Deno.serve(async (request) => {
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;
     console.error('Échec du contrôle de photo :', error instanceof Error ? error.message.slice(0, 140) : 'unknown');
-    return json({ ok: false, error: status === 429 || status === 503 ? 'ai_busy' : 'ai_unavailable' });
+    if (status === 429 || status === 503) return json({ ok: false, error: 'ai_busy', model });
+    // Cause précise pour l'écran « Pourquoi ? » : modèle retiré par Google (404), clé refusée (401/403, ou 400 « API key not valid »), réponse inutilisable (502).
+    const message = error instanceof Error ? error.message : '';
+    const detail = status === 404 ? 'model_unavailable' : status === 401 || status === 403 || (status === 400 && /api key/i.test(message)) ? 'key_rejected' : status === 502 ? 'invalid_response' : undefined;
+    return json({ ok: false, error: 'ai_unavailable', detail, model });
   }
 });
