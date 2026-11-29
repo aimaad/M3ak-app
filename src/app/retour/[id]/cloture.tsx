@@ -14,6 +14,7 @@ import { toInspectionState } from '@/features/departure/api';
 import { conditionFromDamages, eighthsToPercent, toLegacyAccessories } from '@/features/departure/contract';
 import { useRetourInspection } from '@/features/departure/hooks';
 import { listFindings } from '@/features/inspections/v2-api';
+import { errorDetail } from '@/features/return/error-detail';
 import { closeBlockReason } from '@/features/return/flow';
 import { ReturnHeader } from '@/features/return/return-header';
 import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
@@ -34,7 +35,7 @@ export default function ReturnCloseScreen() {
   const state = toInspectionState(retour);
   const recordReturn = useRecordReturn();
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const findingsQuery = useQuery({ queryKey: ['retour-findings', retour?.id], queryFn: () => listFindings(retour?.id as string), enabled: !!retour && retour.version === 2 && !retour.skipped });
 
   const mode = policy?.inspectionRetourMode ?? 'obligatoire';
@@ -46,7 +47,7 @@ export default function ReturnCloseScreen() {
   async function close() {
     if (!rental || !contract || !vehicle) return;
     setWorking(true);
-    setError(false);
+    setError(null);
     try {
       const confirmed = (findingsQuery.data ?? []).filter((f) => f.decision === 'confirme');
       const present = toLegacyAccessories(retour?.equipment);
@@ -57,8 +58,8 @@ export default function ReturnCloseScreen() {
         // Aucun frais n'est appliqué ici : la retenue sur la caution est calculée et validée à l'étape précédente.
         input: { etatRetour: conditionFromDamages(confirmed), accessoiresRetour: present, observationsRetour: null, retardMinutes: computeRetardMinutes(rental.dateFinPrevue, new Date().toISOString()), fraisRetardPropose: 0, fraisCarburantPropose: 0, fraisJustification: null, appliquerFrais: false },
       });
-    } catch {
-      setError(true);
+    } catch (cause) {
+      setError(errorDetail(cause));
     } finally {
       setWorking(false);
     }
@@ -72,7 +73,7 @@ export default function ReturnCloseScreen() {
         <ThemedText type="subtitle">{closed ? t('retour.cloture.done') : t('retour.cloture.title')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">{closed ? t('retour.cloture.doneNote') : t('retour.cloture.intro')}</ThemedText>
         {blocked && !closed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
-        {error ? <ThemedText type="small" style={{ color: Palette.error }}>{t('retour.cloture.error')}</ThemedText> : null}
+        {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('retour.cloture.error')} (${error})`}</ThemedText> : null}
         {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.replace(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
       </ScrollView>
     </SafeAreaView>

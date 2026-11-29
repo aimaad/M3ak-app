@@ -17,7 +17,7 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true }, jest.fn()] }));
 jest.mock('expo-image-manipulator', () => ({}));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({ id: 'r1' }) }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ id: 'r1' }) }));
 jest.mock('expo-print', () => ({ printToFileAsync: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => { const { View } = require('react-native'); return <View>{children}</View>; } }));
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ t: (key: string, options?: Record<string, unknown>) => (options ? `${key}${JSON.stringify(options)}` : key), language: 'fr' }) }));

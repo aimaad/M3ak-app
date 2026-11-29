@@ -2,7 +2,7 @@ import * as Print from 'expo-print';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSigningLock } from '@/features/signatures/use-signing-lock';
-import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/form';
@@ -14,6 +14,8 @@ import { etatDone } from '@/features/departure/flow';
 import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { createReportLink, loadBeforeAfter, setSettlementReport } from '@/features/return/api';
+import { errorDetail } from '@/features/return/error-detail';
+import { ProofSheet } from '@/features/return/proof-sheet';
 import { buildReportHtml } from '@/features/return/report';
 import { uploadFile } from '@/features/storage/api';
 import { listFindings } from '@/features/inspections/v2-api';
@@ -22,7 +24,7 @@ import { useDeposit } from '@/features/deposits/hooks';
 import { ADJUST_REASONS, DEFAULT_EQUIPMENT_KEYS, canValidateRetenue, describeBasis, equipmentName, parseDamageLabel, reasonIsComplete, type AdjustReason } from '@/features/return/flow';
 import { useSettlement, useSettlementActions } from '@/features/return/hooks';
 import { ReturnHeader } from '@/features/return/return-header';
-import type { BeforeAfter, SettlementLine } from '@/features/return/api';
+import type { SettlementLine } from '@/features/return/api';
 import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
 import { saveSettlementSignature } from '@/features/signatures/api';
 import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
@@ -56,7 +58,8 @@ export default function ReturnSettlementScreen() {
   const [amount, setAmount] = useState('');
   const [reasonCode, setReasonCode] = useState<AdjustReason | null>(null);
   const [reasonText, setReasonText] = useState('');
-  const [proof, setProof] = useState<{ title: string; data: BeforeAfter | null } | null>(null);
+  const [proof, setProof] = useState<{ title: string; findingId: string } | null>(null);
+  const [busyLine, setBusyLine] = useState<string | null>(null);
   const [paths, setPaths] = useState<string[]>([]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
@@ -118,27 +121,24 @@ export default function ReturnSettlementScreen() {
     try {
       await actions.line.mutateAsync({ lineId: editing.line.id, action: editing.mode, amount: editing.mode === 'adjust' ? amountValue : undefined, reasonCode: editing.mode === 'restore' ? null : reasonCode, reasonText });
       setEditing(null);
-    } catch { Alert.alert(t('common.appName'), t('retour.retenue.error')); }
+    } catch (cause) { Alert.alert(t('common.appName'), `${t('retour.retenue.error')}\n(${errorDetail(cause)})`); }
   }
   async function accept(line: SettlementLine) {
+    setBusyLine(line.id);
     try { await actions.line.mutateAsync({ lineId: line.id, action: 'accept' }); }
-    catch { Alert.alert(t('common.appName'), t('retour.retenue.error')); }
+    catch (cause) { Alert.alert(t('common.appName'), `${t('retour.retenue.error')}\n(${errorDetail(cause)})`); }
+    finally { setBusyLine(null); }
   }
-  /** Photos « avant » et « après » de ce dommage (la preuve), avec les heures du serveur. */
-  async function showProof(line: SettlementLine) {
-    setProof({ title: lineTitle(line), data: null });
-    try {
-      const findings = await listFindings(retour?.id as string);
-      const finding = findings.find((f) => f.id === line.findingId);
-      const pair = await loadBeforeAfter(finding?.photoId ?? null, departInspection && !departInspection.skipped ? departInspection.id : null);
-      setProof({ title: lineTitle(line), data: pair });
-    } catch { setProof({ title: lineTitle(line), data: { before: null, after: null } }); }
+  /** La preuve s'ouvre tout de suite ; les photos arrivent (en parallèle) dans la fenêtre elle-même. */
+  function showProof(line: SettlementLine) {
+    if (line.findingId) setProof({ title: lineTitle(line), findingId: line.findingId });
   }
   const reasonLabel = (code: string | null) => (code ? t(`retour.reasons.${code}`) : '');
   /** Rapport PDF (photos avant/après, lignes, signature) → stockage → lien de 7 jours scellé par le serveur → WhatsApp. */
   async function sendReport() {
     if (!settlement || !rental || !retour) return;
     setSending(true);
+    let step = 'photos';
     try {
       const findings = await listFindings(retour.id);
       const damages = await Promise.all(settlement.lines.filter((l) => l.kind === 'dommage' && l.enabled).map(async (l) => {
@@ -156,14 +156,19 @@ export default function ReturnSettlementScreen() {
         km: `${departInspection?.kilometrage ?? rental.kmDepart ?? '—'} → ${retour.kilometrage ?? '—'}`, fuel: `${departInspection?.fuelEighths ?? '—'}/8 → ${retour.fuelEighths ?? '—'}/8`,
         clientSigned: settlement.clientSignedAt ? new Date(settlement.clientSignedAt).toLocaleString('fr-FR') : null, generatedAt: new Date().toLocaleString('fr-FR'), labels,
       });
+      step = 'pdf';
       const { uri } = await Print.printToFileAsync({ html, base64: false });
       const path = `${rental.agencyId}/settlements/${rental.id}/rapport-${Date.now()}.pdf`;
+      step = 'envoi';
       await uploadFile('contract-pdfs', path, uri, 'application/pdf');
+      step = 'scellage';
       await setSettlementReport(settlement.id, path);
+      step = 'lien';
       const link = await createReportLink(settlement.id);
       await Linking.openURL(whatsappLink(customer?.telephone, t('retour.report.whatsapp', { customer: customer?.nomComplet ?? '', link: link.url })));
-    } catch {
-      Alert.alert(t('common.appName'), t('retour.report.error'));
+    } catch (cause) {
+      // L'étape et la cause permettent de savoir ce qui ne va pas (ex. « lien : http_404 » = fonction non déployée).
+      Alert.alert(t('common.appName'), `${t('retour.report.error')}\n(${step} : ${errorDetail(cause)})`);
     } finally {
       setSending(false);
     }
@@ -229,7 +234,7 @@ export default function ReturnSettlementScreen() {
                     <ThemedText type="smallBold">{lineTitle(line)}</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">{lineBasis(line)}</ThemedText>
                     {line.kind === 'dommage' && line.findingId ? (
-                      <Pressable onPress={() => void showProof(line)} accessibilityRole="button" hitSlop={8}><ThemedText type="small" themeColor="primary">{t('retour.retenue.proof')}</ThemedText></Pressable>
+                      <Pressable onPress={() => showProof(line)} accessibilityRole="button" hitSlop={8}><ThemedText type="small" themeColor="primary">{t('retour.retenue.proof')}</ThemedText></Pressable>
                     ) : null}
                     {line.uncertain && !line.enabled && !line.removed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.uncertainLine')}</ThemedText> : null}
                     {line.removed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.removedLine', { reason: [reasonLabel(line.removedReasonCode), line.enabledReason && line.enabledReason !== line.removedReasonCode ? line.enabledReason : ''].filter(Boolean).join(' · ') })}</ThemedText> : null}
@@ -243,8 +248,8 @@ export default function ReturnSettlementScreen() {
                       <Pressable onPress={() => open(line, 'restore')} accessibilityRole="button" className="rounded-full border border-border px-3 py-2"><ThemedText type="small" themeColor="primary">{t('retour.retenue.enable')}</ThemedText></Pressable>
                     ) : (
                       <>
-                        <Pressable onPress={() => void accept(line)} disabled={untouched} accessibilityRole="button" accessibilityState={{ selected: untouched }} className="rounded-full px-3 py-2" style={{ backgroundColor: untouched ? Palette.successSoft : undefined, borderWidth: untouched ? 0 : 1, borderColor: Palette.border, opacity: untouched ? 1 : 0.9 }}>
-                          <ThemedText type="small" style={{ color: untouched ? Palette.success : Palette.primary }}>{untouched ? `✓ ${t('retour.retenue.accept')}` : t('retour.retenue.accept')}</ThemedText>
+                        <Pressable onPress={() => void accept(line)} disabled={untouched || busyLine !== null} accessibilityRole="button" accessibilityState={{ selected: untouched }} className="rounded-full px-3 py-2" style={{ backgroundColor: untouched ? Palette.successSoft : undefined, borderWidth: untouched ? 0 : 1, borderColor: Palette.border, opacity: untouched ? 1 : 0.9 }}>
+                          {busyLine === line.id ? <ActivityIndicator size="small" color={Palette.primary} /> : <ThemedText type="small" style={{ color: untouched ? Palette.success : Palette.primary }}>{untouched ? `✓ ${t('retour.retenue.accept')}` : t('retour.retenue.accept')}</ThemedText>}
                         </Pressable>
                         <Pressable onPress={() => open(line, 'adjust')} accessibilityRole="button" className="rounded-full border border-border px-3 py-2"><ThemedText type="small" themeColor="primary">{t('retour.retenue.modify')}</ThemedText></Pressable>
                         <Pressable onPress={() => open(line, 'remove')} disabled={line.removed} accessibilityRole="button" className="rounded-full border border-border px-3 py-2" style={{ opacity: line.removed ? 0.4 : 1 }}><ThemedText type="small" style={{ color: Palette.error }}>{t('retour.retenue.removeLine')}</ThemedText></Pressable>
@@ -314,27 +319,7 @@ export default function ReturnSettlementScreen() {
         </View>
       </Modal>
 
-      <Modal visible={proof !== null} transparent animationType="fade" onRequestClose={() => setProof(null)}>
-        <View className="flex-1 justify-center bg-black/70 p-5">
-          <View className="gap-3 rounded-3xl bg-background p-4">
-            <ThemedText type="subtitle">{proof?.title}</ThemedText>
-            {proof?.data === null ? <ActivityIndicator color={Palette.primary} /> : (
-              <>
-                {([['before', t('retour.retenue.proofBefore')], ['after', t('retour.retenue.proofAfter')]] as const).map(([key, label]) => {
-                  const shot = proof?.data?.[key] ?? null;
-                  return (
-                    <View key={key} className="gap-1">
-                      <ThemedText type="smallBold">{label}{shot ? ` · ${new Date(shot.at).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</ThemedText>
-                      {shot ? <Image source={{ uri: shot.url }} style={{ width: '100%', height: 190, borderRadius: 16 }} resizeMode="cover" accessibilityLabel={label} /> : <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.proofNone')}</ThemedText>}
-                    </View>
-                  );
-                })}
-              </>
-            )}
-            <Button variant="secondary" label={t('common.close')} onPress={() => setProof(null)} />
-          </View>
-        </View>
-      </Modal>
+      {proof ? <ProofSheet title={proof.title} findingId={proof.findingId} departInspectionId={departInspection && !departInspection.skipped ? departInspection.id : null} onClose={() => setProof(null)} /> : null}
     </SafeAreaView>
   );
 }
