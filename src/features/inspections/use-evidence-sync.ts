@@ -10,6 +10,7 @@ import { syncEvidenceNow } from './evidence-sync';
 export function useEvidenceSync(inspectionId: string | undefined, onSynced?: () => void) {
   const [pending, setPending] = useState(0);
   const [blocked, setBlocked] = useState(0);
+  const [online, setOnline] = useState(true);
 
   const refresh = useCallback(async () => {
     const queue = await loadEvidenceQueue();
@@ -19,6 +20,7 @@ export function useEvidenceSync(inspectionId: string | undefined, onSynced?: () 
 
   const syncNow = useCallback(async () => {
     const state = await NetInfo.fetch();
+    setOnline(state.isConnected !== false);
     if (state.isConnected === false) { await refresh(); return; }
     await syncEvidenceNow();
     await refresh();
@@ -29,10 +31,10 @@ export function useEvidenceSync(inspectionId: string | undefined, onSynced?: () 
     // Lecture asynchrone (file locale, réseau) : le setState a lieu après un await, pas dans le corps de l'effet.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void syncNow();
-    const net = NetInfo.addEventListener((state) => { if (state.isConnected) void syncNow(); });
+    const net = NetInfo.addEventListener((state) => { setOnline(state.isConnected !== false); if (state.isConnected) void syncNow(); });
     const app = AppState.addEventListener('change', (s) => { if (s === 'active') void syncNow(); });
     return () => { net(); app.remove(); };
   }, [syncNow]);
 
-  return { pending, blocked, syncNow, refresh };
+  return { pending, blocked, online, syncNow, refresh };
 }

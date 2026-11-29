@@ -6,7 +6,7 @@ import fr from '@/i18n/locales/fr.json';
 
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
-const mockState = { photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { pending: 0, blocked: 0, online: true, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
@@ -14,7 +14,7 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children, 
 jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockRouter.replace(...a), back: (...a: unknown[]) => mockRouter.back(...a) } }));
 jest.mock('../v2-api', () => ({ listPhotosV2: async () => mockState.photos }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
-jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: 0, blocked: 0, syncNow: async () => undefined, refresh: async () => undefined }) }));
+jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: mockState.pending, blocked: mockState.blocked, online: mockState.online, syncNow: async () => undefined, refresh: async () => undefined }) }));
 jest.mock('../evidence-sync', () => ({ captureAndQueue: (...a: unknown[]) => mockState.captured(...a) }));
 
 import type { CameraEngine, UseCameraEngine } from '../live-capture/engine';
@@ -42,6 +42,9 @@ describe('écran des roues', () => {
     jest.clearAllMocks();
     mockState.photos = [];
     mockState.queued = [];
+    mockState.pending = 0;
+    mockState.blocked = 0;
+    mockState.online = true;
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///r.jpg', width: 4000, height: 3000, orientation: 'up' });
     mockState.captured.mockResolvedValue({});
   });
@@ -90,5 +93,42 @@ describe('écran des roues', () => {
     await renderScreen(liveEngine(500));
     expect(await screen.findByText(fr.liveCapture.msg.hold)).toBeTruthy();
     expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(false);
+  });
+
+  describe('on ne passe à la suite que quand toutes les photos sont envoyées', () => {
+    const all = () => ['jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit', 'jante_arriere_gauche'].map((a) => ph(a));
+    it('photos en cours d\'envoi : bouton verrouillé et message', async () => {
+      mockState.photos = all();
+      mockState.pending = 2;
+      await renderScreen();
+      expect(await screen.findByText(/Envoi des photos en cours \(2 restante\(s\)\)/)).toBeTruthy();
+      await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
+      expect(mockRouter.replace).not.toHaveBeenCalled();
+    });
+    it('tout est envoyé : on peut continuer', async () => {
+      mockState.photos = all();
+      await renderScreen();
+      expect(await screen.findByText(fr.liveCapture.send.done)).toBeTruthy();
+      await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
+      expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/interieur' }));
+    });
+    it('envoi bloqué : bouton « Réessayer », pas de passage à la suite', async () => {
+      mockState.photos = all();
+      mockState.pending = 1;
+      mockState.blocked = 1;
+      await renderScreen();
+      expect(await screen.findByText(fr.liveCapture.send.retry)).toBeTruthy();
+      await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
+      expect(mockRouter.replace).not.toHaveBeenCalled();
+    });
+    it('sans réseau : on peut continuer (les photos partiront au retour du réseau)', async () => {
+      mockState.photos = all();
+      mockState.pending = 3;
+      mockState.online = false;
+      await renderScreen();
+      expect(await screen.findByText(/Pas de connexion : 3 photo\(s\) partiront dès le retour du réseau/)).toBeTruthy();
+      await fireEvent.press(screen.getByText(fr.liveCapture.send.continueOffline));
+      expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/interieur' }));
+    });
   });
 });

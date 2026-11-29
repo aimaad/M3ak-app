@@ -19,12 +19,14 @@ import { CoverageDiagram, PAD_POSITIONS } from './live-capture/coverage-diagram'
 import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
 import { plateBanner } from './live-capture/plate';
+import { canContinue, sendGate } from './live-capture/send-gate';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
 import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
 import { useCaptureSession } from './live-capture/use-capture-session';
 import { boxToView } from './live-capture/detection';
+import { SendNotice } from './stations-screen';
 import { useEvidenceSync } from './use-evidence-sync';
 import { confirmPlateOverride, getVehiclePlate, listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
 
@@ -73,7 +75,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     // Tout est reçu mais le serveur n'a pas pu juger (IA indisponible) : mode manuel, tracé sur l'inspection.
     if (!queue.some((q) => q.inspectionId === inspectionId) && server.some((p) => p.validation === 'non_verifiee')) void setManualMode(inspectionId);
   }, [inspectionId]);
-  const { pending, blocked, syncNow } = useEvidenceSync(inspectionId, refresh);
+  const { pending, blocked, online, syncNow } = useEvidenceSync(inspectionId, refresh);
+  const gate = sendGate({ pending, blocked, online });
 
   // Démarrage de l'inspection (avec la position GPS si on l'a, sans jamais bloquer).
   useEffect(() => {
@@ -231,15 +234,14 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           <ThemedText type="smallBold" style={{ color: OUTLINE_COLORS.green }}>{t('liveCapture.zoom.title')}</ThemedText>
           <ThemedText style={{ color: MUTED }}>{t('liveCapture.zoom.intro')}</ThemedText>
           <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.zoom.count', { count: coverage.zoomCount, max: MAX_ZOOM_PHOTOS })}</ThemedText>
-          {pending > 0 ? <ThemedText type="small" style={{ color: MUTED }}>{t('liveCapture.pending', { count: pending })}</ThemedText> : null}
-          {blocked > 0 ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.blocked', { count: blocked })}</ThemedText> : null}
+          <SendNotice gate={gate} pending={pending} blocked={blocked} onRetry={() => void syncNow()} />
           {plateNotice}
         </View>
         <View style={{ gap: 12 }}>
           <Pressable accessibilityRole="button" disabled={left <= 0} onPress={() => setStage('zoom')} style={{ opacity: left <= 0 ? 0.4 : 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingVertical: 14, alignItems: 'center' }}>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{left <= 0 ? t('liveCapture.zoom.max') : t('liveCapture.zoom.add')}</ThemedText>
           </Pressable>
-          <Pressable accessibilityRole="button" disabled={banner === 'mismatch'} onPress={next} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center', opacity: banner === 'mismatch' ? 0.4 : 1 }}>
+          <Pressable accessibilityRole="button" disabled={banner === 'mismatch' || !canContinue(gate)} onPress={next} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center', opacity: banner === 'mismatch' || !canContinue(gate) ? 0.4 : 1 }}>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{coverage.zoomCount > 0 ? t('liveCapture.zoom.finish') : t('liveCapture.zoom.skip')}</ThemedText>
           </Pressable>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>

@@ -35,7 +35,7 @@ Deno.serve(async (request) => {
     return json({ ok: false, error: 'invalid_request' }, 400);
   }
   if (!isUuid(body.inspectionId)) return json({ ok: false, error: 'invalid_request' }, 400);
-  const { data: row } = await supabase.from('inspections').select('id, agency_id, rental_id, vehicle_id, type, version, etat, plate_override').eq('id', body.inspectionId).maybeSingle();
+  const { data: row } = await supabase.from('inspections').select('id, agency_id, rental_id, vehicle_id, type, version, etat, plate_override, kilometrage, fuel_eighths').eq('id', body.inspectionId).maybeSingle();
   if (!row) return json({ ok: false, error: 'not_found' }, 404);
   if (row.version !== 2 || row.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
 
@@ -141,8 +141,9 @@ Deno.serve(async (request) => {
     const { data: current } = await admin.from('inspections').select('quality').eq('id', row.id).maybeSingle();
     await admin.from('inspections').update({
       etat: 'analysee', analysis_status: 'terminee', analyzed_at: new Date().toISOString(),
-      ...(result.odometer !== null ? { kilometrage: result.odometer } : {}),
-      ...(result.fuelEighths !== null ? { fuel_eighths: result.fuelEighths } : {}),
+      // La valeur saisie ou confirmée par l'employé n'est JAMAIS écrasée par la lecture de l'IA : elle ne sert que si rien n'a été renseigné.
+      ...(result.odometer !== null && row.kilometrage == null ? { kilometrage: result.odometer } : {}),
+      ...(result.fuelEighths !== null && row.fuel_eighths == null ? { fuel_eighths: result.fuelEighths } : {}),
       plate_read: result.plateRead, plate_match: plateMatch, warning_lights: result.warningLights,
       quality: { ...((current?.quality as object) ?? {}), conditions_difficiles: result.difficultConditions, reason: result.qualityReason, compared_with: comparedWith },
       model_name: model, prompt_version: PROMPT_VERSION, raw_analysis: raw,

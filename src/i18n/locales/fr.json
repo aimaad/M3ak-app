@@ -4730,6 +4730,14 @@
       "leave": "Quitter l'inspection",
       "confirmError": "Impossible d'enregistrer votre confirmation. Réessayez."
     },
+    "send": {
+      "sending": "Envoi des photos en cours ({{count}} restante(s)) : patientez pour continuer.",
+      "done": "Toutes les photos sont envoyées.",
+      "offline": "Pas de connexion : {{count}} photo(s) partiront dès le retour du réseau. Vous pouvez continuer.",
+      "blocked": "{{count}} photo(s) n'arrivent pas à partir. Vérifiez la connexion.",
+      "retry": "Réessayer l'envoi",
+      "continueOffline": "Continuer sans réseau"
+    },
     "zoom": {
       "title": "Gros plans (facultatif)",
       "intro": "Une micro-rayure, un impact ou une jante abîmée difficile à voir de loin ? Ajoutez jusqu'à 3 gros plans.",
@@ -4746,6 +4754,20 @@
     "equipmentHint": "Laissez activé ce qui est présent ; désactivez ce qui manque. Le contrat le mentionne et le retour s'y appuie.",
     "title": "Intérieur et équipements",
     "shotsIntro": "Photographiez l'intérieur : {{shot}}",
+    "short": { "tableau_de_bord": "Tableau de bord", "sieges_avant": "Sièges avant", "sieges_arriere": "Sièges arrière", "coffre": "Coffre" },
+    "hints": {
+      "tableau_de_bord": "Contact mis : le compteur (kilomètres), la jauge de carburant et les voyants bien lisibles.",
+      "sieges_avant": "Portière ouverte : les deux sièges avant en entier (assise et dossier).",
+      "sieges_arriere": "Portière arrière ouverte : toute la banquette arrière.",
+      "coffre": "Coffre ouvert et dégagé : tout le fond visible."
+    },
+    "state": { "covered": "prise", "provisional": "en analyse", "missing": "à prendre" },
+    "missing": "Il manque : {{list}}",
+    "analysingPhoto": "Analyse en cours…",
+    "allDone": "Les 4 vues de l'intérieur sont prises.",
+    "allDoneHint": "Touchez une vue pour la reprendre si besoin.",
+    "next": "Continuer : kilométrage et équipements",
+    "readHint": "Lu sur la photo du tableau de bord : {{km}} km · carburant {{fuel}}. Vérifiez et corrigez si besoin.",
     "shots": {
       "tableau_de_bord": "tableau de bord (compteur visible)",
       "sieges_avant": "sièges avant",

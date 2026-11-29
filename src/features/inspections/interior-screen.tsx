@@ -13,13 +13,20 @@ import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 
 import { ANGLE_OF_INTERIOR, INTERIOR_SHOTS } from '../../../supabase/functions/_shared/inspection-v2';
-import { ShotSequence } from './shot-sequence';
+import type { UseCameraEngine } from './live-capture/engine';
+import { StationChips } from './live-capture/station-chips';
+import { StationsScreen } from './stations-screen';
 import { useEvidenceSync } from './use-evidence-sync';
-import { analyseInspection, inspectionRentalId, saveReadings, setManualMode } from './v2-api';
+import { latestDashboardReading } from './dashboard-reading';
+import { analyseInspection, inspectionRentalId, listPhotosV2, saveReadings, setManualMode } from './v2-api';
 
-type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string };
+type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine };
 
-export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props) {
+/** Les 4 vues de l'intérieur, dans l'ordre proposé (on peut les prendre dans l'ordre qu'on veut). */
+const INTERIOR_ANGLES = INTERIOR_SHOTS.map((shot) => ANGLE_OF_INTERIOR[shot]);
+const SHOT_OF_ANGLE = Object.fromEntries(INTERIOR_SHOTS.map((shot) => [ANGLE_OF_INTERIOR[shot], shot])) as Record<string, (typeof INTERIOR_SHOTS)[number]>;
+
+export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngine }: Props) {
   const { t } = useLanguage();
   const [shooting, setShooting] = useState(true);
   const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
@@ -28,6 +35,16 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   const equipmentList = useInspectionEquipment(agencyId, rentalQuery.data).data ?? [];
   const [km, setKm] = useState('');
   const [fuel, setFuel] = useState<string | null>(null);
+  // Kilométrage et carburant lus par l'IA sur la photo du tableau de bord : ils PRÉREMPLISSENT le formulaire (l'employé vérifie et corrige).
+  // Tant que la photo n'est pas analysée, on réessaie toutes les 3 secondes.
+  const readingQuery = useQuery({
+    queryKey: ['dashboard-reading', inspectionId],
+    queryFn: async () => latestDashboardReading(await listPhotosV2(inspectionId)),
+    refetchInterval: (query) => (query.state.data || pending === 0 ? false : 3000),
+  });
+  const reading = readingQuery.data ?? null;
+  const kmText = km !== '' ? km : reading?.km != null ? String(reading.km) : '';
+  const fuelValue = fuel ?? (reading?.fuel != null ? String(reading.fuel) : null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
   const [smoke, setSmoke] = useState<'oui' | 'non' | null>(null);
   const [cleanExt, setCleanExt] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
@@ -39,14 +56,14 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   const [expired, setExpired] = useState(false);
 
   async function analyse(manual: boolean) {
-    const kmValue = Number(km);
-    if (!km || Number.isNaN(kmValue)) { setShowError(true); return; }
+    const kmValue = Number(kmText);
+    if (!kmText || Number.isNaN(kmValue)) { setShowError(true); return; }
     setAnalysing(true);
     setFailed(false);
     setExpired(false);
     try {
       await syncNow();
-      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuel === null ? null : Number(fuel), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
+      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuelValue === null ? null : Number(fuelValue), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
@@ -60,15 +77,26 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
   }
 
   if (shooting) {
+    const nameOf = (angle: string) => t(`inspectionInterior.short.${SHOT_OF_ANGLE[angle]}`);
     return (
-      <ShotSequence
-        agencyId={agencyId}
+      <StationsScreen
         inspectionId={inspectionId}
-        evidenceKind="interior"
-        frame={{ kind: 'wide' }}
+        agencyId={agencyId}
+        kind="interior"
+        items={INTERIOR_ANGLES}
         title={t('inspectionInterior.title')}
-        shots={INTERIOR_SHOTS.map((shot) => ({ key: shot, angle: ANGLE_OF_INTERIOR[shot], label: t('inspectionInterior.shotsIntro', { shot: t(`inspectionInterior.shots.${shot}`) }) }))}
-        onDone={() => setShooting(false)}
+        nameOf={nameOf}
+        hintOf={(angle) => t(`inspectionInterior.hints.${SHOT_OF_ANGLE[angle]}`)}
+        missingText={(list) => t('inspectionInterior.missing', { list })}
+        analysingText={t('inspectionInterior.analysingPhoto')}
+        allDoneTitle={t('inspectionInterior.allDone')}
+        allDoneHint={t('inspectionInterior.allDoneHint')}
+        nextLabel={t('inspectionInterior.next')}
+        onNext={() => setShooting(false)}
+        renderPicker={({ covered, provisional, current, size, onPick }) => (
+          <StationChips items={INTERIOR_ANGLES} covered={covered} provisional={provisional} current={current} nameOf={nameOf} width={size > 120 ? 220 : 150} onPick={onPick} stateLabel={(angle, state) => `${nameOf(angle)} : ${t(`inspectionInterior.state.${state}`)}`} />
+        )}
+        useEngine={useEngine}
       />
     );
   }
@@ -77,11 +105,12 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo }: Props
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
         <ThemedText type="subtitle">{t('inspectionInterior.title')}</ThemedText>
-        <FormField label={t('inspectionInterior.kilometrage')} value={km} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={t('inspectionInterior.kmRequired')} showError={showError && !km} />
+        <FormField label={t('inspectionInterior.kilometrage')} value={kmText} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={kmText ? undefined : t('inspectionInterior.kmRequired')} showError={showError} aiRead={km === '' && reading?.km != null} />
+        {reading && (km === '' || fuel === null) ? <ThemedText type="small" style={{ color: Brand.orange }}>{t('inspectionInterior.readHint', { km: reading.km != null ? reading.km.toLocaleString('fr-FR') : '—', fuel: reading.fuel != null ? `${reading.fuel}/8` : '—' })}</ThemedText> : null}
         <Segmented
           label={t('inspectionInterior.fuel')}
           options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))}
-          value={fuel}
+          value={fuelValue}
           onChange={setFuel}
         />
         <Segmented

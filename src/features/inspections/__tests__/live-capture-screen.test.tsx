@@ -7,7 +7,7 @@ import fr from '@/i18n/locales/fr.json';
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
 
-const mockState = { confirmPlate: jest.fn(), policy: jest.fn(), location: jest.fn(), diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { pending: 0, blocked: 0, online: true, confirmPlate: jest.fn(), policy: jest.fn(), location: jest.fn(), diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
@@ -18,7 +18,7 @@ jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: (...a: un
 jest.mock('react-native-svg', () => { const { View } = require('react-native'); const C = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>; return { __esModule: true, default: C, G: C, Path: C }; });
 jest.mock('../v2-api', () => ({ getVehiclePlate: async () => '8921 | ب | 14', confirmPlateOverride: (...a: unknown[]) => mockState.confirmPlate(...a), startInspectionV2: async () => ({ id: 'insp1', manual: false, plateOverride: false }), listPhotosV2: async () => mockState.photos, setManualMode: jest.fn() }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
-jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: 0, blocked: 0, syncNow: async () => undefined, refresh: async () => undefined }) }));
+jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: mockState.pending, blocked: mockState.blocked, online: mockState.online, syncNow: async () => undefined, refresh: async () => undefined }) }));
 jest.mock('../live-capture/reference-api', () => ({ fetchDepartureReferences: async () => mockState.refs }));
 jest.mock('../evidence', () => ({ diagnoseAi: (...a: unknown[]) => mockState.diagnose(...a) }));
 jest.mock('../evidence-sync', () => ({ captureAndQueue: (...a: unknown[]) => mockState.captured(...a) }));
@@ -54,6 +54,9 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.photos = [];
     mockState.queued = [];
     mockState.refs = {};
+    mockState.pending = 0;
+    mockState.blocked = 0;
+    mockState.online = true;
     mockState.diagnose.mockReset();
     mockState.confirmPlate.mockReset();
     mockState.confirmPlate.mockResolvedValue(undefined);
@@ -198,6 +201,15 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     await fireEvent.press(await screen.findByText(fr.liveCapture.diagnosis.why));
     expect(await screen.findByText(fr.liveCapture.diagnosis.ocr_disabled)).toBeTruthy();
     expect(mockState.diagnose).toHaveBeenCalledWith('p1');
+  });
+  it('tour terminé mais photos encore en route : on ne passe pas à la suite avant la fin de l\'envoi', async () => {
+    mockState.photos = ['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((angle, i) => ({ id: `p${i}`, angle, kind: 'face', seq: 1, validation: 'valide', detectedFace: angle === 'lateral_droit' ? 'droite' : angle === 'lateral_gauche' ? 'gauche' : angle, rejectReason: null }));
+    mockState.pending = 2;
+    await renderScreen();
+    expect(await screen.findByText(/Envoi des photos en cours \(2 restante\(s\)\)/)).toBeTruthy();
+    await fireEvent.press(screen.getByText(fr.liveCapture.zoom.skip));
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    mockState.pending = 0;
   });
   it('tour libre : photo en attente = côté « en analyse »', async () => {
     mockState.queued = [{ inspectionId: 'insp1', angle: 'avant', kind: 'face', seq: 1 }];

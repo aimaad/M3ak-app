@@ -115,6 +115,7 @@ export const VALIDATE_PROMPT = `Tu contrôles UNE photo prise pendant l'inspecti
 - lighting : « ok », « sombre » (trop sombre pour voir les dommages) ou « surexposee » (reflets ou soleil qui cachent la carrosserie).
 - plate : le numéro de la plaque d'immatriculation si elle est lisible, sinon null. N'invente jamais un numéro.
 - dirty : true si la voiture est très sale (boue, poussière épaisse) au point de cacher des rayures.
+- odometer et fuel_eighths : SEULEMENT pour une photo de tableau de bord (compteur) : odometer = le kilométrage total affiché (nombre entier, null si illisible) ; fuel_eighths = le niveau de carburant en huitièmes, de 0 (vide) à 8 (plein), null si illisible. N'invente rien. Pour toute autre photo : null.
 - framing : « cut_off » si la voiture est coupée par un bord de la photo (une partie du véhicule manque), « too_far » si la voiture occupe moins d'un tiers de la largeur de la photo, « ok » sinon. Pour une photo de roue, d'intérieur ou un gros plan, réponds toujours « ok ».`;
 
 export const VALIDATE_SCHEMA = {
@@ -131,11 +132,13 @@ export const VALIDATE_SCHEMA = {
     plate: { type: 'STRING', nullable: true },
     dirty: { type: 'BOOLEAN' },
     framing: { type: 'STRING', enum: [...FRAMINGS] },
+    odometer: { type: 'INTEGER', nullable: true },
+    fuel_eighths: { type: 'INTEGER', nullable: true },
   },
-  required: ['car_visible', 'view', 'end', 'end_in_photo', 'front_points', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing'],
+  required: ['car_visible', 'view', 'end', 'end_in_photo', 'front_points', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing', 'odometer', 'fuel_eighths'],
 } as const;
 
-export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean; framing?: string };
+export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean; framing?: string; odometer?: number | null; fuel_eighths?: number | null };
 export type PhotoVerdict = { validation: 'valide' | 'refusee'; reasons: string[]; detectedFace: string | null; plate: string | null; dirty: boolean };
 
 const clamp = (value: unknown, min: number, max: number): number => {
@@ -160,6 +163,8 @@ export function sanitizePhotoCheck(raw: unknown): PhotoCheck | null {
     plate: typeof r.plate === 'string' && r.plate.trim() ? r.plate.trim().slice(0, 20) : null,
     dirty: r.dirty === true,
     framing: typeof r.framing === 'string' && (FRAMINGS as readonly string[]).includes(r.framing) ? r.framing : 'ok',
+    odometer: typeof r.odometer === 'number' && Number.isFinite(r.odometer) && r.odometer >= 0 && r.odometer <= 2_000_000 ? Math.round(r.odometer) : null,
+    fuel_eighths: typeof r.fuel_eighths === 'number' && Number.isFinite(r.fuel_eighths) && r.fuel_eighths >= 0 && r.fuel_eighths <= 8 ? Math.round(r.fuel_eighths) : null,
   };
 }
 

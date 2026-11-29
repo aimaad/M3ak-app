@@ -57,7 +57,7 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
     <View className="gap-3 rounded-3xl border border-border bg-card p-4">
       <ThemedText type="smallBold">{t('departure.etat.skippedSummary', { reason: reasonLabel })}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">{t('departure.etat.dashboardNote')}</ThemedText>
-      <FormField label={t('departure.etat.km')} value={km || (inspection.kilometrage != null ? String(inspection.kilometrage) : '')} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={t('departure.etat.kmRequired')} showError={showError} />
+      <FormField label={t('departure.etat.km')} value={km || (inspection.kilometrage != null ? String(inspection.kilometrage) : '')} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={km || inspection.kilometrage != null ? undefined : t('departure.etat.kmRequired')} showError={showError} />
       <Segmented label={t('departure.etat.fuel')} options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))} value={fuel ?? (inspection.fuelEighths != null ? String(inspection.fuelEighths) : null)} onChange={setFuel} />
       <Button variant="secondary" icon="camera-outline" label={inspection.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')} onPress={() => router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId } })} />
       <Button label={t('departure.etat.saveContinue')} loading={saving} onPress={save} />

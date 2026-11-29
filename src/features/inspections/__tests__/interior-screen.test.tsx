@@ -1,0 +1,97 @@
+/* eslint-disable import/first, @typescript-eslint/no-require-imports -- les « jest.mock » doivent précéder les imports et utilisent require */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import React from 'react';
+
+import fr from '@/i18n/locales/fr.json';
+
+const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
+const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
+const mockState = { photos: [] as unknown[], saved: jest.fn(), analyse: jest.fn(), pending: 0, online: true };
+const mockRouter = { replace: jest.fn(), back: jest.fn() };
+
+jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children, ...p }: { children: React.ReactNode }) => { const { View } = require('react-native'); return <View {...p}>{children}</View>; } }));
+jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockRouter.replace(...a), back: (...a: unknown[]) => mockRouter.back(...a) } }));
+jest.mock('../v2-api', () => ({
+  listPhotosV2: async () => mockState.photos,
+  inspectionRentalId: async () => 'r1',
+  saveReadings: (...a: unknown[]) => mockState.saved(...a),
+  analyseInspection: (...a: unknown[]) => mockState.analyse(...a),
+  setManualMode: jest.fn(),
+}));
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  const value = (v: number) => ({ value: v });
+  return { __esModule: true, default: { View, createAnimatedComponent: (c: unknown) => c }, useSharedValue: value, useAnimatedStyle: () => ({}), useReducedMotion: () => true, withTiming: (v: number) => v, withRepeat: (v: number) => v, withSequence: (v: number) => v, cancelAnimation: () => undefined, Easing: { inOut: () => undefined, quad: undefined } };
+});
+jest.mock('@/features/return/settings-hooks', () => ({ useInspectionEquipment: () => ({ data: [] }) }));
+jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: mockState.pending, blocked: 0, online: mockState.online, syncNow: async () => undefined, refresh: async () => undefined }) }));
+// La série de photos (écran sombre) est testée à part : ici on passe directement au formulaire.
+jest.mock('../stations-screen', () => { const { Pressable, Text } = require('react-native'); return { StationsScreen: ({ onNext }: { onNext: () => void }) => <Pressable accessibilityRole="button" onPress={onNext}><Text>PHOTOS-FINIES</Text></Pressable>, SendNotice: () => null }; });
+
+import { InteriorScreen } from '../interior-screen';
+
+const wrap = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>{ui}</QueryClientProvider>;
+const engine = (() => ({})) as never;
+const renderForm = async () => {
+  await render(wrap(<InteriorScreen inspectionId="i1" agencyId="a1" type="depart" useEngine={engine} />));
+  await fireEvent.press(await screen.findByText('PHOTOS-FINIES'));
+};
+const dash = (over: object = {}) => ({ id: 'd1', angle: 'tableau_de_bord', kind: 'interior', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null, readOdometer: 49470, readFuel: 4, ...over });
+
+describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockState.photos = [];
+    mockState.pending = 0;
+    mockState.online = true;
+    mockState.saved.mockResolvedValue(undefined);
+    mockState.analyse.mockResolvedValue({ ok: true });
+  });
+
+  it('préremplit le kilométrage et le carburant lus sur la photo du tableau de bord, modifiables', async () => {
+    mockState.photos = [dash()];
+    await renderForm();
+    expect(await screen.findByText(/Lu sur la photo du tableau de bord : 49\s?470 km · carburant 4\/8/)).toBeTruthy();
+    const km = screen.getByDisplayValue(/49\s?470/);
+    await fireEvent.changeText(km, '50000');
+    expect(screen.getByDisplayValue(/50\s?000/)).toBeTruthy();
+  });
+
+  it('l\'IA n\'a rien lu : champs vides, à remplir à la main', async () => {
+    mockState.photos = [dash({ readOdometer: null, readFuel: null })];
+    await renderForm();
+    await screen.findByText(fr.inspectionInterior.kilometrage);
+    expect(screen.queryByText(/Lu sur la photo du tableau de bord/)).toBeNull();
+  });
+
+  it('BUG corrigé : une fois le kilométrage rempli, plus aucun message « renseignez le kilométrage », même après avoir quitté le champ', async () => {
+    await renderForm();
+    const field = await screen.findByLabelText(fr.inspectionInterior.kilometrage).catch(() => screen.getAllByDisplayValue('')[0]);
+    await fireEvent(field, 'focus');
+    await fireEvent.changeText(field, '12000');
+    await fireEvent(field, 'blur');
+    expect(screen.queryByText(fr.inspectionInterior.kmRequired)).toBeNull();
+  });
+
+  it('kilométrage vide : le message apparaît à l\'enregistrement, pas avant', async () => {
+    await renderForm();
+    await screen.findByText(fr.inspectionInterior.kilometrage);
+    expect(screen.queryByText(fr.inspectionInterior.kmRequired)).toBeNull();
+    await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+    expect(await screen.findByText(fr.inspectionInterior.kmRequired)).toBeTruthy();
+    expect(mockState.saved).not.toHaveBeenCalled();
+  });
+
+  it('enregistre le kilométrage prérempli (ou corrigé) et le carburant lu', async () => {
+    mockState.photos = [dash()];
+    await renderForm();
+    await screen.findByText(/Lu sur la photo/);
+    await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+    expect(mockState.saved).toHaveBeenCalledWith('i1', expect.objectContaining({ kilometrage: 49470, fuelEighths: 4 }));
+    expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/carte' }));
+  });
+});
