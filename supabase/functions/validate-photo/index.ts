@@ -6,9 +6,9 @@
 // (le plus rapide et le moins cher des modèles stables, qui suffit à ce contrôle simple). Si l'IA n'est pas disponible, la fonction répond `ai_unavailable` et l'app continue avec
 // le gyroscope seul (mode manuel) : un départ n'est jamais bloqué à cause de l'IA.
 
-import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
+import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import { judgePhoto, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
-import { FALLBACK_PHOTO_CHECK_MODEL, pickModel } from '../_shared/ai-models.ts';
+import { FALLBACK_PHOTO_CHECK_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
 import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, isUuid, json, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 
@@ -45,7 +45,9 @@ Deno.serve(async (request) => {
     return json({ ok: true, validation: 'refusee', reasons: ['hash_mismatch'], detectedFace: null, plate: null, dirty: false });
   }
 
-  const { model } = pickModel(settings.photoCheckModel, Deno.env.get('VALIDATE_MODEL'), FALLBACK_PHOTO_CHECK_MODEL);
+  const picked = pickModel(settings.photoCheckModel, Deno.env.get('VALIDATE_MODEL'), FALLBACK_PHOTO_CHECK_MODEL);
+  // Sans réglage : le plus récent modèle « flash-lite » stable que CETTE clé peut utiliser (un nom figé peut être retiré par Google).
+  const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash-lite', picked.model, listGeminiModels) : picked.model;
   const hint = photo.kind === 'interior' ? 'Photo de l\'intérieur ou du coffre.' : photo.kind === 'closeup' ? 'Gros plan d\'un dommage.' : String(photo.angle).startsWith('jante_') ? 'Photo basse d\'une roue.' : 'Photo d\'une face extérieure de la voiture.';
   try {
     const { json: raw, usage } = await callPinnedGemini(settings.key, model, VALIDATE_PROMPT, [{ text: hint }, { inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } }], VALIDATE_SCHEMA, 15_000);

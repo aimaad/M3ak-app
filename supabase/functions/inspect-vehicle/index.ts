@@ -5,8 +5,8 @@
 // (inspection_model, choisi parmi les modèles évalués avec `npm run eval:inspection`) ; sinon secret INSPECT_MODEL ; sinon `gemini-2.5-flash`.
 // Le nom du modèle réellement utilisé et la version du prompt sont enregistrés sur chaque inspection. Sans réponse de l'IA : `analysis_failed` et l'app passe en mode manuel.
 
-import { FALLBACK_INSPECTION_MODEL, pickModel } from '../_shared/ai-models.ts';
-import { callPinnedGemini, PinnedModelError } from '../_shared/gemini-pinned.ts';
+import { FALLBACK_INSPECTION_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
+import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import {
   ANGLE_OF_INTERIOR, costUsd, effectiveFace, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
   photoLabel, platesMatch, PROMPT_VERSION, sanitizeInspection, type Face, type KnownDamage, WHEELS,
@@ -42,7 +42,9 @@ Deno.serve(async (request) => {
   if (!(await agencyActive(admin, row.agency_id as string))) return json({ ok: false, error: 'access_expired' });
   const settings = await agencyGeminiKey(admin, row.agency_id as string);
   if ('error' in settings) return json({ ok: false, error: settings.error });
-  const { model } = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
+  const picked = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
+  // Sans réglage : le plus récent modèle « flash » stable que CETTE clé peut utiliser (un nom figé peut être retiré par Google).
+  const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash', picked.model, listGeminiModels) : picked.model;
 
   const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', row.vehicle_id).maybeSingle();
   const { data: allPhotos } = await admin.from('inspection_v2_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation, detected_face').eq('inspection_id', row.id);
