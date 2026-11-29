@@ -14,7 +14,7 @@ import { diagnoseAi } from './evidence';
 import { captureAndQueue } from './evidence-sync';
 import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles';
 import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
-import { CoverageDiagram } from './live-capture/coverage-diagram';
+import { CoverageDiagram, PAD_POSITIONS } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
@@ -246,7 +246,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           </View>
           {stage === 'angles' && free ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <CoverageDiagram covered={coverage.covered} provisional={coverage.provisional} size={104} label={(angle, state) => `${t(`liveCapture.angles.${angle}`)} : ${t(`liveCapture.state.${state}`)}`} onPick={(angle) => { setGuidedMode(true); pickAngle(angle); }} />
+              <CoverageDiagram positions={PAD_POSITIONS} covered={coverage.covered} provisional={coverage.provisional} size={104} label={(angle, state) => `${t(`liveCapture.angles.${angle}`)} : ${t(`liveCapture.state.${state}`)}`} onPick={(angle) => { setGuidedMode(true); pickAngle(angle); }} />
               <View style={{ flex: 1, gap: 4 }}>
                 <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.free.hint')}</ThemedText>
                 {coverage.latestRecognized ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.green }}>{t('liveCapture.free.lastRecognized', { angle: t(`liveCapture.angles.${coverage.latestRecognized}`) })}</ThemedText> : null}

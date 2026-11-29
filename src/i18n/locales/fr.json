@@ -4801,8 +4801,15 @@
     "uploadPending": "Envoi des photos en cours : patientez avant de valider."
   },
   "inspectionWheels": {
-    "title": "Les roues",
-    "crouch": "Baissez-vous : cadrez la jante et le pneu dans le cadre du bas.",
+    "title": "Pneus et jantes",
+    "crouch": "Baissez-vous : la roue entière (jante, pneu et flanc) dans l'image.",
+    "pickHint": "Touchez une roue sur le schéma pour la choisir, ou suivez l'ordre proposé.",
+    "missing": "Il manque : {{list}}",
+    "analysing": "Analyse en cours…",
+    "allDone": "Les 4 roues sont prises.",
+    "allDoneHint": "Touchez une roue pour la reprendre si besoin.",
+    "next": "Continuer vers l'intérieur",
+    "state": { "covered": "prise", "provisional": "en analyse", "missing": "à prendre" },
     "wheels": {
       "jante_avant_droit": "Roue avant droite",
       "jante_avant_gauche": "Roue avant gauche",

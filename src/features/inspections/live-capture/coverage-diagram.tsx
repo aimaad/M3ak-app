@@ -20,25 +20,29 @@ export const PAD_POSITIONS: Record<LiveAngle, { x: number; y: number }> = {
 };
 
 export type PadState = 'covered' | 'provisional' | 'missing';
-export const padState = (angle: LiveAngle, covered: readonly LiveAngle[], provisional: readonly LiveAngle[]): PadState => (covered.includes(angle) ? 'covered' : provisional.includes(angle) ? 'provisional' : 'missing');
+export const padState = <T extends string>(id: T, covered: readonly T[], provisional: readonly T[]): PadState => (covered.includes(id) ? 'covered' : provisional.includes(id) ? 'provisional' : 'missing');
 
-type Props = {
-  covered: readonly LiveAngle[];
-  provisional: readonly LiveAngle[];
+type Props<T extends string> = {
+  /** Position de chaque pastille (voiture vue du dessus) : les 8 côtés du tour, ou les 4 roues. */
+  positions: Record<T, { x: number; y: number }>;
+  covered: readonly T[];
+  provisional: readonly T[];
+  /** Pastille mise en avant (celle qu'on photographie maintenant). */
+  current?: T | null;
   size?: number;
-  label: (angle: LiveAngle, state: PadState) => string;
-  onPick?: (angle: LiveAngle) => void;
+  label: (id: T, state: PadState) => string;
+  onPick?: (id: T) => void;
 };
 
-export function CoverageDiagram({ covered, provisional, size = 112, label, onPick }: Props) {
+export function CoverageDiagram<T extends string>({ positions, covered, provisional, current = null, size = 112, label, onPick }: Props<T>) {
   const pad = 22;
   return (
     <View style={{ width: size, height: size }}>
       <View style={{ position: 'absolute', left: size * 0.32, top: size * 0.16, width: size * 0.36, height: size * 0.68, borderRadius: size * 0.1, borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)', backgroundColor: 'rgba(255,255,255,0.06)' }} />
       <View style={{ position: 'absolute', left: size * 0.4, top: size * 0.26, width: size * 0.2, height: size * 0.18, borderRadius: 4, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.35)' }} />
-      {(Object.keys(PAD_POSITIONS) as LiveAngle[]).map((angle) => {
+      {(Object.keys(positions) as T[]).map((angle) => {
         const state = padState(angle, covered, provisional);
-        const { x, y } = PAD_POSITIONS[angle];
+        const { x, y } = positions[angle];
         const color = state === 'covered' ? OUTLINE_COLORS.green : state === 'provisional' ? OUTLINE_COLORS.orange : 'rgba(255,255,255,0.55)';
         return (
           <Pressable
@@ -48,7 +52,7 @@ export function CoverageDiagram({ covered, provisional, size = 112, label, onPic
             disabled={!onPick}
             hitSlop={6}
             onPress={() => onPick?.(angle)}
-            style={{ position: 'absolute', left: (size * x) / 100 - pad / 2, top: (size * y) / 100 - pad / 2, width: pad, height: pad, borderRadius: pad / 2, borderWidth: 2, borderColor: color, backgroundColor: state === 'missing' ? 'transparent' : color, alignItems: 'center', justifyContent: 'center' }}
+            style={{ position: 'absolute', left: (size * x) / 100 - pad / 2, top: (size * y) / 100 - pad / 2, width: pad, height: pad, borderRadius: pad / 2, borderWidth: current === angle ? 4 : 2, borderColor: current === angle ? '#FFFFFF' : color, backgroundColor: state === 'missing' ? 'transparent' : color, alignItems: 'center', justifyContent: 'center' }}
           >
             {state === 'covered' ? <ThemedText style={{ color: '#0B0D0E', fontSize: 12, lineHeight: 14, fontWeight: '700' }}>✓</ThemedText> : null}
           </Pressable>
