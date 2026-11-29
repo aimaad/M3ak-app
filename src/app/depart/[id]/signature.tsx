@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useSigningLock } from '@/features/signatures/use-signing-lock';
 import { ActivityIndicator, Pressable, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -90,6 +91,7 @@ export default function DepartSignatureScreen() {
 
   const handlePad = useCallback((next: string[], nextSize: { width: number; height: number }) => { setPaths(next); setSize(nextSize); }, []);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
+  useSigningLock(drawing);
   const equipmentList = useInspectionEquipment(agencyId, rental?.id).data ?? [];
   const damagesQuery = useQuery({
     queryKey: ['depart-damage-lines', inspection?.id, rental?.vehicleId],
@@ -224,6 +226,8 @@ export default function DepartSignatureScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right', 'bottom']}>
+      {/* Écran de signature : le glissement depuis le bord (retour) est désactivé, pour ne pas quitter l'écran en signant. Le bouton retour de l'en-tête reste disponible. */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <WizardHeader current="signature" subtitle={subtitle} />
       <ScrollView contentContainerStyle={{ gap: 14, padding: 20, paddingBottom: 170 }} scrollEnabled={!drawing} keyboardShouldPersistTaps="handled">
         <ThemedText type="subtitle">{title}</ThemedText>

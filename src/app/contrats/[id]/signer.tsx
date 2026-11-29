@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette, Brand } from '@/constants/theme';
+import { useSigningLock } from '@/features/signatures/use-signing-lock';
 import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/hooks';
 import { buildContractHtml } from '@/features/contracts/contract-pdf';
 import { ContractViewer } from '@/features/contracts/contract-viewer';
@@ -64,11 +65,7 @@ export default function SignerContratScreen() {
   }, []);
 
   // Pendant le tracé, le bouton « retour » (Android) est ignoré.
-  useEffect(() => {
-    if (!drawing) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => subscription.remove();
-  }, [drawing]);
+  useSigningLock(drawing);
 
   if (isLoading || !contract || storedTemplate.isLoading) {
     return (

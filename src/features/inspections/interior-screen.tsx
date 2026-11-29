@@ -44,7 +44,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   // Parties de l'inspection choisies par le propriétaire (pour savoir quelles photos attendre).
   const stagesQuery = useQuery({ queryKey: ['inspection-stages', agencyId], queryFn: () => getDeparturePolicy(agencyId) });
   const stages = stagesQuery.data ?? ALL_STAGES;
-  const [km, setKm] = useState('');
+  // null = l'employé n'a pas touché au champ (on montre la valeur lue par l'IA) ; texte (même vide) = c'est SA valeur, elle remplace celle de l'IA.
+  const [km, setKm] = useState<string | null>(null);
   const [fuel, setFuel] = useState<string | null>(null);
   // Kilométrage et carburant lus par l'IA sur la photo du tableau de bord : ils PRÉREMPLISSENT le formulaire (l'employé vérifie et corrige).
   // Tant que la photo n'est pas analysée, on réessaie toutes les 3 secondes.
@@ -60,7 +61,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   const issues: PhotoIssue[] = review ? inspectionIssues({ photos: review.photos, queue: review.queue, inspectionId, stages, withInteriorPhotos: withPhotos }) : [];
   const stuck = review ? stuckUploads(review.queue, inspectionId) : 0;
   const sending = pending > 0 || blocked > 0;
-  const kmText = km !== '' ? km : reading?.km != null ? String(reading.km) : '';
+  const kmText = km !== null ? km : reading?.km != null ? String(reading.km) : '';
   const fuelValue = fuel ?? (reading?.fuel != null ? String(reading.fuel) : null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
   const [smoke, setSmoke] = useState<'oui' | 'non' | null>(null);
@@ -157,8 +158,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
         <ThemedText type="subtitle">{t('inspectionInterior.title')}</ThemedText>
-        <FormField label={t('inspectionInterior.kilometrage')} value={kmText} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={kmText ? undefined : t('inspectionInterior.kmRequired')} showError={showError} aiRead={km === '' && reading?.km != null} />
-        {reading && (km === '' || fuel === null) ? <ThemedText type="small" style={{ color: Brand.orange }}>{t('inspectionInterior.readHint', { km: reading.km != null ? reading.km.toLocaleString('fr-FR') : '—', fuel: reading.fuel != null ? `${reading.fuel}/8` : '—' })}</ThemedText> : null}
+        <FormField label={t('inspectionInterior.kilometrage')} value={kmText} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={kmText ? undefined : t('inspectionInterior.kmRequired')} showError={showError} aiRead={km === null && reading?.km != null} />
+        {reading && (km === null || fuel === null) ? <ThemedText type="small" style={{ color: Brand.orange }}>{t('inspectionInterior.readHint', { km: reading.km != null ? reading.km.toLocaleString('fr-FR') : '—', fuel: reading.fuel != null ? `${reading.fuel}/8` : '—' })}</ThemedText> : null}
         <Segmented
           label={t('inspectionInterior.fuel')}
           options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))}

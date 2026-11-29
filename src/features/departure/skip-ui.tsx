@@ -40,14 +40,16 @@ export function SkipSheet({ visible, onClose, onConfirm, pending }: { visible: b
 /** Quand l'inspection est passée : kilométrage, carburant et photo du tableau de bord restent demandés. */
 export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, onUndo }: { inspection: DepartInspection; agencyId: string; reasonLabel: string; onSaved: () => void; onUndo?: () => void }) {
   const { t } = useLanguage();
-  const [km, setKm] = useState('');
+  // null = champ non touché (on montre la valeur déjà enregistrée) ; texte, même vide = la valeur de l'employé : elle REMPLACE l'ancienne.
+  const [km, setKm] = useState<string | null>(null);
+  const kmText = km !== null ? km : inspection.kilometrage != null ? String(inspection.kilometrage) : '';
   const [fuel, setFuel] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showError, setShowError] = useState(false);
 
   async function save() {
-    const value = Number(km || inspection.kilometrage);
-    if (!Number.isFinite(value) || value < 0 || (!km && inspection.kilometrage == null)) { setShowError(true); return; }
+    const value = Number(kmText);
+    if (!kmText || !Number.isFinite(value) || value < 0) { setShowError(true); return; }
     setSaving(true);
     try { await saveSkipReadings(inspection.id, Math.round(value), fuel === null ? inspection.fuelEighths : Number(fuel)); onSaved(); }
     finally { setSaving(false); }
@@ -57,7 +59,7 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
     <View className="gap-3 rounded-3xl border border-border bg-card p-4">
       <ThemedText type="smallBold">{t('departure.etat.skippedSummary', { reason: reasonLabel })}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">{t('departure.etat.dashboardNote')}</ThemedText>
-      <FormField label={t('departure.etat.km')} value={km || (inspection.kilometrage != null ? String(inspection.kilometrage) : '')} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={km || inspection.kilometrage != null ? undefined : t('departure.etat.kmRequired')} showError={showError} />
+      <FormField label={t('departure.etat.km')} value={kmText} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={kmText ? undefined : t('departure.etat.kmRequired')} showError={showError} />
       <Segmented label={t('departure.etat.fuel')} options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))} value={fuel ?? (inspection.fuelEighths != null ? String(inspection.fuelEighths) : null)} onChange={setFuel} />
       <Button variant="secondary" icon="camera-outline" label={inspection.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')} onPress={() => router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId } })} />
       <Button label={t('departure.etat.saveContinue')} loading={saving} onPress={save} />

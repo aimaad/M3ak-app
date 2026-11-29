@@ -74,6 +74,25 @@ describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
     expect(screen.getByDisplayValue(/50\s?000/)).toBeTruthy();
   });
 
+  it('BUG corrigé : effacer tout le kilométrage ne ramène PAS la valeur lue par l\'IA ; ce que l\'employé écrit la remplace', async () => {
+    mockState.photos = allPhotos();
+    await renderForm();
+    const km = await screen.findByDisplayValue(/49\s?470/);
+    await fireEvent.changeText(km, '');
+    expect(screen.queryByDisplayValue(/49\s?470/)).toBeNull();
+    expect(screen.queryByText(/Lu sur la photo du tableau de bord/)).toBeTruthy();
+    await fireEvent.changeText(screen.getAllByDisplayValue('')[0], '50123');
+    await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+    expect(mockState.saved).toHaveBeenCalledWith('i1', expect.objectContaining({ kilometrage: 50123 }));
+  });
+  it('kilométrage effacé puis enregistrement : le message apparaît (la valeur de l\'IA ne revient pas)', async () => {
+    mockState.photos = allPhotos();
+    await renderForm();
+    await fireEvent.changeText(await screen.findByDisplayValue(/49\s?470/), '');
+    await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+    expect(await screen.findByText(fr.inspectionInterior.kmRequired)).toBeTruthy();
+    expect(mockState.saved).not.toHaveBeenCalled();
+  });
   it('l\'IA n\'a rien lu : champs vides, à remplir à la main', async () => {
     mockState.photos = [dash({ readOdometer: null, readFuel: null })];
     await renderForm();

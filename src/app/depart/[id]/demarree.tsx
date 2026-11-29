@@ -14,7 +14,7 @@ import { useContractTemplate } from '@/features/contracts/template-hooks';
 import { useCustomer } from '@/features/customers/hooks';
 import { toInspectionState } from '@/features/departure/api';
 import { useDepartInspection } from '@/features/departure/hooks';
-import { createContractLink } from '@/features/departure/share';
+import { createContractLink, ShareError, shareErrorKey } from '@/features/departure/share';
 import { usePaymentsForRental } from '@/features/payments/hooks';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useRental } from '@/features/rentals/hooks';
@@ -62,10 +62,13 @@ export default function DepartStartedScreen() {
       loadImageForPdf(AGENCY_ASSETS_BUCKET, details?.stampPath).catch(() => null), loadImageForPdf(AGENCY_ASSETS_BUCKET, details?.logoUrl).catch(() => null),
     ]);
     const info = { nom: details?.nom ?? agencyQuery.data.agencyName, raisonSociale: details?.raisonSociale, adresse: details?.adresse, ville: details?.ville ?? agencyQuery.data.agencyCity, telephone: details?.telephone, email: details?.email };
-    if (assertContractIsComplete(contract, info.nom).length > 0 || !logoDataUri) throw new Error('contract_incomplete');
+    // Le logo est obligatoire sur le contrat : on dit CLAIREMENT ce qui manque (avant : « impossible de préparer le lien » sans explication).
+    if (!details?.logoUrl) throw new ShareError('logo_missing');
+    if (!logoDataUri) throw new ShareError('logo_load');
+    if (assertContractIsComplete(contract, info.nom).length > 0) throw new ShareError('contract_incomplete');
     const signatures = { client, agency, stampDataUri, stampConfig: details?.stampConfig ?? null, logoDataUri, agencySignerName: signer?.nomComplet ?? null };
-    const localUri = await generateContractPdf(contract, info, signatures, templateQuery.data?.template, { payments: paymentsQuery.data, kmDepart: rental?.kmDepart, kmRetour: rental?.kmRetour, carburantDepart: rental?.carburantDepart });
-    await uploadPdf.mutateAsync({ agencyId: contract.agencyId, contractId: contract.id, localUri });
+    const localUri = await generateContractPdf(contract, info, signatures, templateQuery.data?.template, { payments: paymentsQuery.data, kmDepart: rental?.kmDepart, kmRetour: rental?.kmRetour, carburantDepart: rental?.carburantDepart }).catch(() => { throw new ShareError('pdf_generation_failed'); });
+    await uploadPdf.mutateAsync({ agencyId: contract.agencyId, contractId: contract.id, localUri }).catch(() => { throw new ShareError('pdf_upload_failed'); });
   }
 
   async function send() {
@@ -76,8 +79,8 @@ export default function DepartStartedScreen() {
       await ensurePdf();
       const link = await createContractLink(contract.id);
       await Linking.openURL(whatsappLink(customer.telephone, t('departure.started.whatsapp', { customer: customer.nomComplet, vehicle: vehicleLabel, link: link.url })));
-    } catch {
-      setError(t('departure.started.shareError'));
+    } catch (cause) {
+      setError(t(shareErrorKey(cause)));
     } finally {
       setSending(false);
     }

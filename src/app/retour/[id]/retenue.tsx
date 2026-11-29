@@ -1,6 +1,7 @@
 import * as Print from 'expo-print';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSigningLock } from '@/features/signatures/use-signing-lock';
 import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -74,6 +75,7 @@ export default function ReturnSettlementScreen() {
 
   const handlePad = useCallback((next: string[], nextSize: { width: number; height: number }) => { setPaths(next); setSize(nextSize); }, []);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
+  useSigningLock(drawing);
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
   const locked = !!settlement?.validatedAt;
   const caution = deposit?.montantBloque ?? rental?.cautionMontant ?? 0;
@@ -198,6 +200,8 @@ export default function ReturnSettlementScreen() {
   const returned = settlement?.totalReturned ?? caution;
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right', 'bottom']}>
+      {/* Écran de signature : le glissement depuis le bord (retour) est désactivé, pour ne pas quitter l'écran en signant. */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <ReturnHeader current="retenue" subtitle={subtitle} />
       {!done ? <View className="flex-1 items-center justify-center p-8"><ThemedText type="small" themeColor="textSecondary" className="text-center">{t('retour.retenue.noRetour')}</ThemedText></View>
       : !settlement ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View> : (

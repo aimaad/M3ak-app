@@ -5050,6 +5050,21 @@
       "sending": "Préparation du lien…",
       "viewDossier": "Voir le dossier",
       "home": "Retour à l'accueil",
+      "shareErrors": {
+        "contract_incomplete": "Le contrat est incomplet (informations obligatoires manquantes). Vérifiez le contrat avant de l'envoyer.",
+        "pdf_generation_failed": "Le PDF du contrat n'a pas pu être créé sur ce téléphone. Réessayez.",
+        "pdf_upload_failed": "Le PDF du contrat n'a pas pu être envoyé au serveur. Vérifiez votre connexion puis réessayez.",
+        "pdf_missing": "Le PDF du contrat est introuvable sur le serveur. Réessayez : il sera renvoyé.",
+        "pdf_invalid": "Le PDF du contrat est invalide ou trop gros.",
+        "pdf_tampered": "Le PDF a été modifié depuis sa première émission : le lien est refusé par sécurité.",
+        "contract_not_signed": "Le contrat n'est pas encore signé.",
+        "seal_failed": "Le serveur n'a pas pu sceller le PDF du contrat. Réessayez.",
+        "function_not_deployed": "La fonction d'envoi (contract-link) n'est pas déployée sur le serveur. Voir la commande de déploiement.",
+        "network": "Pas de connexion au serveur. Vérifiez votre réseau puis réessayez.",
+        "not_found": "Contrat introuvable.",
+        "link_failed": "Le serveur n'a pas pu créer le lien. Réessayez dans un instant.",
+        "unknown": "Impossible de préparer le lien (cause inconnue). Réessayez."
+      },
       "shareError": "Impossible de préparer le lien. Réessayez.",
       "whatsapp": "Bonjour {{customer}}, voici votre contrat de location ({{vehicle}}), avec la carte des dommages signée. Lien valable 7 jours : {{link}}"
     },

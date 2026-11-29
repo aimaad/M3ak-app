@@ -61,6 +61,10 @@ export function SignaturePad({ height, clearLabel, placeholder, onChange, onDraw
     <View className={height ? 'gap-2' : 'flex-1 gap-2'}>
       <View
         {...responder.panHandlers}
+        // Verrouillage IMMÉDIAT dès le premier contact (avant que le geste ne commence à faire défiler la page).
+        onTouchStart={() => onDrawingChange?.(true)}
+        onTouchEnd={() => onDrawingChange?.(false)}
+        onTouchCancel={() => onDrawingChange?.(false)}
         onLayout={(event) => {
           setWidth(Math.round(event.nativeEvent.layout.width));
           setMeasuredHeight(Math.round(event.nativeEvent.layout.height));
