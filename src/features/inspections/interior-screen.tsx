@@ -24,7 +24,8 @@ import { effectiveInteriorAngle, INTERIOR_ANGLES, latestRecognizedInterior } fro
 import { inspectionIssues, redoRoute, stuckUploads, type PhotoIssue } from './photo-issues';
 import { useEvidenceSync } from './use-evidence-sync';
 import { latestDashboardReading, suggestCleanliness } from './dashboard-reading';
-import { analyseInspection, inspectionContext, listPhotosV2, saveReadings, setManualMode } from './v2-api';
+import { equipmentToCheck } from './equipment-to-check';
+import { analyseInspection, departureEquipment, inspectionContext, listPhotosV2, saveReadings, setManualMode } from './v2-api';
 
 type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine; withPhotos?: boolean;
   /** Refaire UNE photo depuis le bilan de fin : la série s'ouvre sur cette vue et revient au bilan juste après la prise. */
@@ -41,7 +42,12 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   // Les équipements à contrôler viennent de la liste de l'agence (noms seulement, jamais de prix) : par défaut les 8 essentiels.
   const contextQuery = useQuery({ queryKey: ['inspection-context', inspectionId], queryFn: () => inspectionContext(inspectionId) });
   const context = contextQuery.data ?? null;
-  const equipmentList = useInspectionEquipment(agencyId, context?.rentalId).data ?? [];
+  const allEquipment = useInspectionEquipment(agencyId, context?.rentalId).data ?? [];
+  // Au retour : seulement ce qui a été remis au départ (on vérifie que cela revient).
+  const rentalId = context?.rentalId ?? null;
+  const departureQuery = useQuery({ queryKey: ['departure-equipment', rentalId], queryFn: () => departureEquipment(rentalId as string), enabled: type === 'retour' && rentalId !== null });
+  const departureLoading = type === 'retour' && rentalId !== null && departureQuery.isPending;
+  const equipmentList = departureLoading ? [] : equipmentToCheck(allEquipment, type, departureQuery.data);
   // Parties de l'inspection choisies par le propriétaire (pour savoir quelles photos attendre).
   const stagesQuery = useQuery({ queryKey: ['inspection-stages', agencyId], queryFn: () => getDeparturePolicy(agencyId) });
   const stages = stagesQuery.data ?? ALL_STAGES;
@@ -84,6 +90,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   async function analyse(manual: boolean) {
     const kmValue = Number(kmText);
     if (!kmText || Number.isNaN(kmValue)) { setShowError(true); return; }
+    if (departureLoading) return; // la liste des équipements remis au départ n'est pas encore chargée
     setAnalysing(true);
     setSaving(true);
     setAnalysisElapsed(0);

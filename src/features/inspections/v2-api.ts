@@ -152,6 +152,14 @@ export async function inspectionContext(inspectionId: string): Promise<{ rentalI
   return row ? { rentalId: row.rental_id, vehicleId: row.vehicle_id } : null;
 }
 
+/** Équipements constatés à l'inspection de départ de la location (clé → 'present' | 'missing'), ou null si le départ n'en a rien relevé. */
+export async function departureEquipment(rentalId: string): Promise<Record<string, string> | null> {
+  const { data, error } = await getSupabase().from('inspections').select('equipment').eq('rental_id', rentalId).in('type', ['depart', 'reference']).not('equipment', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  const equipment = (data as { equipment: unknown } | null)?.equipment;
+  return equipment && typeof equipment === 'object' && !Array.isArray(equipment) ? (equipment as Record<string, string>) : null;
+}
+
 export async function inspectionRentalId(inspectionId: string): Promise<string | null> {
   const { data, error } = await getSupabase().from('inspections').select('rental_id').eq('id', inspectionId).maybeSingle();
   if (error) throw error;
