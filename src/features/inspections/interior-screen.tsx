@@ -17,7 +17,7 @@ import type { UseCameraEngine } from './live-capture/engine';
 import { StationChips } from './live-capture/station-chips';
 import { StationsScreen } from './stations-screen';
 import { useEvidenceSync } from './use-evidence-sync';
-import { latestDashboardReading } from './dashboard-reading';
+import { latestDashboardReading, suggestCleanliness } from './dashboard-reading';
 import { analyseInspection, inspectionRentalId, listPhotosV2, saveReadings, setManualMode } from './v2-api';
 
 type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine };
@@ -39,15 +39,18 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   // Tant que la photo n'est pas analysée, on réessaie toutes les 3 secondes.
   const readingQuery = useQuery({
     queryKey: ['dashboard-reading', inspectionId],
-    queryFn: async () => latestDashboardReading(await listPhotosV2(inspectionId)),
-    refetchInterval: (query) => (query.state.data || pending === 0 ? false : 3000),
+    queryFn: async () => { const photos = await listPhotosV2(inspectionId); return { reading: latestDashboardReading(photos), clean: suggestCleanliness(photos) }; },
+    refetchInterval: (query) => (query.state.data?.reading || pending === 0 ? false : 3000),
   });
-  const reading = readingQuery.data ?? null;
+  const reading = readingQuery.data?.reading ?? null;
+  const suggested = readingQuery.data?.clean ?? { exterior: null, interior: null };
   const kmText = km !== '' ? km : reading?.km != null ? String(reading.km) : '';
   const fuelValue = fuel ?? (reading?.fuel != null ? String(reading.fuel) : null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
   const [smoke, setSmoke] = useState<'oui' | 'non' | null>(null);
   const [cleanExt, setCleanExt] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
+  const cleanValue = clean ?? suggested.interior;
+  const cleanExtValue = cleanExt ?? suggested.exterior;
   // Équipements constatés : tout est « présent » par défaut, on décoche ce qui manque (inscrit au contrat, base de la facturation au retour).
   const [missing, setMissing] = useState<string[]>([]);
   const [showError, setShowError] = useState(false);
@@ -63,7 +66,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     setExpired(false);
     try {
       await syncNow();
-      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuelValue === null ? null : Number(fuelValue), cleanlinessInterior: clean, cleanlinessExterior: cleanExt, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
+      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuelValue === null ? null : Number(fuelValue), cleanlinessInterior: cleanValue, cleanlinessExterior: cleanExtValue, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
@@ -116,15 +119,16 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
         <Segmented
           label={t('inspectionInterior.cleanliness')}
           options={[{ value: 'propre', label: t('inspectionInterior.clean') }, { value: 'sale', label: t('inspectionInterior.dirty') }, { value: 'tres_sale', label: t('inspectionInterior.veryDirty') }]}
-          value={clean}
+          value={cleanValue}
           onChange={setClean}
         />
         <Segmented
           label={t('inspectionInterior.cleanlinessExterior')}
           options={[{ value: 'propre', label: t('inspectionInterior.clean') }, { value: 'sale', label: t('inspectionInterior.dirty') }, { value: 'tres_sale', label: t('inspectionInterior.veryDirty') }]}
-          value={cleanExt}
+          value={cleanExtValue}
           onChange={setCleanExt}
         />
+        {(clean === null && suggested.interior) || (cleanExt === null && suggested.exterior) ? <ThemedText type="small" style={{ color: Brand.orange }}>{t('inspectionInterior.suggestedHint')}</ThemedText> : null}
         <ThemedText type="smallBold">{t('inspectionInterior.equipment')}</ThemedText>
         <ThemedText type="small">{t('inspectionInterior.equipmentHint')}</ThemedText>
         {equipmentList.map((item) => (

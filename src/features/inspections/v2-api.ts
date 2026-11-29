@@ -45,9 +45,9 @@ export async function startInspectionV2(input: { agencyId: string; vehicleId: st
 }
 
 export async function listPhotosV2(inspectionId: string): Promise<PhotoV2[]> {
-  const { data, error } = await getSupabase().from('inspection_v2_photos').select('id, angle, kind, seq, validation, detected_face, reject_reason, plate_read, plate_check, read_odometer, read_fuel_eighths').eq('inspection_id', inspectionId).order('server_time');
+  const { data, error } = await getSupabase().from('inspection_v2_photos').select('id, angle, kind, seq, validation, detected_face, reject_reason, plate_read, plate_check, read_odometer, read_fuel_eighths, read_cleanliness').eq('inspection_id', inspectionId).order('server_time');
   if (error) throw error;
-  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, angle: r.angle as string, kind: r.kind as string, seq: r.seq as number, validation: r.validation as PhotoV2['validation'], detectedFace: (r.detected_face as string | null) ?? null, rejectReason: (r.reject_reason as string | null) ?? null, plateRead: (r.plate_read as string | null) ?? null, plateCheck: (r.plate_check as PhotoV2['plateCheck']) ?? null, readOdometer: (r.read_odometer as number | null) ?? null, readFuel: (r.read_fuel_eighths as number | null) ?? null }));
+  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, angle: r.angle as string, kind: r.kind as string, seq: r.seq as number, validation: r.validation as PhotoV2['validation'], detectedFace: (r.detected_face as string | null) ?? null, rejectReason: (r.reject_reason as string | null) ?? null, plateRead: (r.plate_read as string | null) ?? null, plateCheck: (r.plate_check as PhotoV2['plateCheck']) ?? null, readOdometer: (r.read_odometer as number | null) ?? null, readFuel: (r.read_fuel_eighths as number | null) ?? null, readCleanliness: (r.read_cleanliness as PhotoV2['readCleanliness']) ?? null }));
 }
 
 /** Plaque de la voiture de la location (pour dire « la plaque lue ne correspond pas à … »). */

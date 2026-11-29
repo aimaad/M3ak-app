@@ -2,7 +2,7 @@
 import { asFace, effectiveFace } from '../../../supabase/functions/_shared/inspection-v2';
 import { emptyProgress, type TourProgress } from './tour-guidance';
 
-export type PhotoV2 = { id: string; angle: string; kind: string; seq: number; validation: 'non_verifiee' | 'valide' | 'refusee'; detectedFace: string | null; rejectReason: string | null; plateRead?: string | null; plateCheck?: 'match' | 'close' | 'mismatch' | null; readOdometer?: number | null; readFuel?: number | null };
+export type PhotoV2 = { id: string; angle: string; kind: string; seq: number; validation: 'non_verifiee' | 'valide' | 'refusee'; detectedFace: string | null; rejectReason: string | null; plateRead?: string | null; plateCheck?: 'match' | 'close' | 'mismatch' | null; readOdometer?: number | null; readFuel?: number | null; readCleanliness?: 'propre' | 'sale' | 'tres_sale' | null };
 
 export { asFace };
 

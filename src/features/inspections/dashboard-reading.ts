@@ -12,3 +12,24 @@ export function latestDashboardReading(photos: readonly PhotoV2[]): DashboardRea
   }
   return null;
 }
+
+export type Cleanliness = 'propre' | 'sale' | 'tres_sale';
+const RANK: Record<Cleanliness, number> = { propre: 0, sale: 1, tres_sale: 2 };
+
+/** Niveau le plus fréquent ; à égalité, le plus sale (on préfère signaler). Null si aucune photo n'a donné d'avis. */
+export function majorityCleanliness(levels: readonly (Cleanliness | null | undefined)[]): Cleanliness | null {
+  const counts: Record<Cleanliness, number> = { propre: 0, sale: 0, tres_sale: 0 };
+  for (const level of levels) if (level) counts[level] += 1;
+  const known = (Object.keys(counts) as Cleanliness[]).filter((l) => counts[l] > 0);
+  if (known.length === 0) return null;
+  return known.sort((a, b) => counts[b] - counts[a] || RANK[b] - RANK[a])[0];
+}
+
+/** Propreté suggérée d'après les photos : extérieur = faces du tour ; intérieur = photos de l'intérieur. À l'employé de confirmer ou corriger. */
+export function suggestCleanliness(photos: readonly PhotoV2[]): { exterior: Cleanliness | null; interior: Cleanliness | null } {
+  const ok = photos.filter((p) => p.validation !== 'refusee');
+  return {
+    exterior: majorityCleanliness(ok.filter((p) => p.kind === 'face' && !p.angle.startsWith('jante_')).map((p) => p.readCleanliness)),
+    interior: majorityCleanliness(ok.filter((p) => p.kind === 'interior').map((p) => p.readCleanliness)),
+  };
+}

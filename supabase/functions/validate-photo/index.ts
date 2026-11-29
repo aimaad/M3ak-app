@@ -59,7 +59,7 @@ Deno.serve(async (request) => {
     // Est-ce la bonne voiture ? Plaque lue sur la photo comparée à celle de la voiture de la location (indication, jamais un blocage ici).
     const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', inspection.vehicle_id as string).maybeSingle();
     const plate = plateCheck(verdict.plate, vehicle?.immatriculation as string | undefined);
-    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, sharpness: check.sharpness, plate_read: verdict.plate, plate_check: plate, ...(photo.angle === 'tableau_de_bord' ? { read_odometer: check.odometer ?? null, read_fuel_eighths: check.fuel_eighths ?? null } : {}) }).eq('id', photo.id);
+    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, sharpness: check.sharpness, plate_read: verdict.plate, plate_check: plate, read_cleanliness: check.cleanliness && check.cleanliness !== 'inconnu' ? check.cleanliness : null, ...(photo.angle === 'tableau_de_bord' ? { read_odometer: check.odometer ?? null, read_fuel_eighths: check.fuel_eighths ?? null } : {}) }).eq('id', photo.id);
     return json({ ok: true, ...verdict, plateCheck: plate, model, usage });
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;

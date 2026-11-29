@@ -282,3 +282,22 @@ describe('est-ce la bonne voiture ? (plaque lue comparée à celle de la locatio
     expect(plateDigits(null)).toBe('');
   });
 });
+
+describe('lectures sur la photo (tableau de bord, propreté)', () => {
+  const base = { car_visible: true, view: 'interieur', end: 'aucun', end_in_photo: 'centre', front_points: 'aucun', sharp: true, sharpness: 0.9, lighting: 'ok', plate: null, dirty: false, framing: 'ok' };
+  it('kilométrage et carburant : valeurs plausibles seulement', () => {
+    expect(sanitizePhotoCheck({ ...base, odometer: 49470.4, fuel_eighths: 4 })).toMatchObject({ odometer: 49470, fuel_eighths: 4 });
+    expect(sanitizePhotoCheck({ ...base, odometer: -5, fuel_eighths: 9 })).toMatchObject({ odometer: null, fuel_eighths: null });
+    expect(sanitizePhotoCheck({ ...base, odometer: 5_000_000, fuel_eighths: 'plein' })).toMatchObject({ odometer: null, fuel_eighths: null });
+    expect(sanitizePhotoCheck(base)).toMatchObject({ odometer: null, fuel_eighths: null });
+  });
+  it('propreté : valeur de la liste, sinon « inconnu »', () => {
+    expect(sanitizePhotoCheck({ ...base, cleanliness: 'tres_sale' })?.cleanliness).toBe('tres_sale');
+    expect(sanitizePhotoCheck({ ...base, cleanliness: 'crasseux' })?.cleanliness).toBe('inconnu');
+    expect(sanitizePhotoCheck(base)?.cleanliness).toBe('inconnu');
+  });
+  it('la consigne demande de lire le compteur et la propreté', () => {
+    expect(VALIDATE_PROMPT).toContain('odometer et fuel_eighths');
+    expect(VALIDATE_PROMPT).toContain('cleanliness');
+  });
+});

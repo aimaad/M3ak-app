@@ -94,4 +94,12 @@ describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
     expect(mockState.saved).toHaveBeenCalledWith('i1', expect.objectContaining({ kilometrage: 49470, fuelEighths: 4 }));
     expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/carte' }));
   });
+
+  it('propreté suggérée d\'après les photos (modifiable), enregistrée si l\'employé ne la change pas', async () => {
+    mockState.photos = [dash(), { id: 's1', angle: 'siege_avant_gauche', kind: 'interior', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null, readCleanliness: 'sale' }, { id: 'f1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'avant', rejectReason: null, readCleanliness: 'propre' }];
+    await renderForm();
+    expect(await screen.findByText(fr.inspectionInterior.suggestedHint)).toBeTruthy();
+    await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+    expect(mockState.saved).toHaveBeenCalledWith('i1', expect.objectContaining({ cleanlinessInterior: 'sale', cleanlinessExterior: 'propre' }));
+  });
 });

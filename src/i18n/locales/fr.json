@@ -4768,6 +4768,7 @@
     "allDoneHint": "Touchez une vue pour la reprendre si besoin.",
     "next": "Continuer : kilométrage et équipements",
     "readHint": "Lu sur la photo du tableau de bord : {{km}} km · carburant {{fuel}}. Vérifiez et corrigez si besoin.",
+    "suggestedHint": "Propreté suggérée d'après vos photos : modifiez-la si besoin.",
     "shots": {
       "tableau_de_bord": "tableau de bord (compteur visible)",
       "sieges_avant": "sièges avant",
