@@ -190,3 +190,11 @@ describe('dérogation (accepter malgré les documents)', () => {
     expect(departureErrorKey(new Error('override_reason_required'))).toBe('locations.departureCheck.errors.override_reason_required');
   });
 });
+
+describe('réglage de la position GPS', () => {
+  it('activée par défaut (comme avant) ; désactivable par le propriétaire', () => {
+    expect(DEFAULT_DEPARTURE_POLICY.captureGps).toBe(true);
+    expect(parseDepartureCheck(serverResponse()).policy.captureGps).toBe(true);
+    expect(parseDepartureCheck(serverResponse({ policy: { ...serverResponse().policy, capture_gps: false } })).policy.captureGps).toBe(false);
+  });
+});

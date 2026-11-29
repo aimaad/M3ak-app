@@ -351,6 +351,10 @@
         "label": "Permis obligatoire pour créer un client",
         "hint": "Un client particulier ne peut être créé qu'avec les photos recto et verso de son permis, son numéro et sa date d'expiration."
       },
+      "captureGps": {
+        "label": "Enregistrer la position GPS des inspections",
+        "hint": "Si c'est activé, l'app demande la localisation du téléphone au début d'une inspection et l'enregistre comme preuve du lieu. Désactivez-le pour ne plus rien demander ni enregistrer."
+      },
       "allowSkipInspection": {
         "label": "Les employés peuvent ignorer la prise de photos",
         "hint": "Si c'est désactivé, l'inspection de départ et de retour (photos) devient obligatoire pour les employés. Le gérant et le propriétaire peuvent toujours l'ignorer."

@@ -7,13 +7,14 @@ import fr from '@/i18n/locales/fr.json';
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
 
-const mockState = { diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { policy: jest.fn(), location: jest.fn(), diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children, ...p }: { children: React.ReactNode }) => { const { View } = require('react-native'); return <View {...p}>{children}</View>; } }));
 jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockRouter.replace(...a), back: (...a: unknown[]) => mockRouter.back(...a) } }));
-jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: async () => ({ granted: false }), getCurrentPositionAsync: jest.fn(), Accuracy: { Balanced: 3 } }));
+jest.mock('@/features/rentals/departure-api', () => ({ getDeparturePolicy: (...a: unknown[]) => mockState.policy(...a) }));
+jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: (...a: unknown[]) => mockState.location(...a), getCurrentPositionAsync: jest.fn(), Accuracy: { Balanced: 3 } }));
 jest.mock('react-native-svg', () => { const { View } = require('react-native'); const C = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>; return { __esModule: true, default: C, G: C, Path: C }; });
 jest.mock('../v2-api', () => ({ startInspectionV2: async () => ({ id: 'insp1', manual: false }), listPhotosV2: async () => mockState.photos, setManualMode: jest.fn() }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
@@ -54,6 +55,8 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.queued = [];
     mockState.refs = {};
     mockState.diagnose.mockReset();
+    mockState.policy.mockResolvedValue({ captureGps: true });
+    mockState.location.mockResolvedValue({ granted: false });
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///p.jpg', width: 4000, height: 3000, orientation: 'right' });
     mockState.captured.mockResolvedValue({});
   });
@@ -86,6 +89,26 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     await goGuided();
     expect(await screen.findByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
     expect(screen.getByText(/Photo refusée : Photo floue/)).toBeTruthy();
+  });
+
+  describe('position GPS réglable par le propriétaire', () => {
+    it('autorisée : la localisation est demandée au début de l\'inspection', async () => {
+      await renderScreen();
+      await screen.findByText(fr.liveCapture.free.hint);
+      expect(mockState.location).toHaveBeenCalledTimes(1);
+    });
+    it('désactivée par le propriétaire : l\'autorisation n\'est jamais demandée', async () => {
+      mockState.policy.mockResolvedValue({ captureGps: false });
+      await renderScreen();
+      await screen.findByText(fr.liveCapture.free.hint);
+      expect(mockState.location).not.toHaveBeenCalled();
+    });
+    it('réglage illisible (réseau) : on ne demande pas, et l\'inspection démarre quand même', async () => {
+      mockState.policy.mockRejectedValue(new Error('réseau'));
+      await renderScreen();
+      await screen.findByText(fr.liveCapture.free.hint);
+      expect(mockState.location).not.toHaveBeenCalled();
+    });
   });
 
   it('tour libre par défaut : consigne, schéma de couverture et liste de ce qui manque', async () => {

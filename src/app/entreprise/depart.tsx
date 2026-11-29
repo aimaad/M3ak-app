@@ -25,7 +25,8 @@ type BooleanKey =
   | 'requireIdAtRental'
   | 'requireLicenceAtCustomer'
   | 'allowSkipInspection'
-  | 'allowDeclineAi';
+  | 'allowDeclineAi'
+  | 'captureGps';
 
 const TOGGLES: BooleanKey[] = [
   'requireDriverLicence',
@@ -161,7 +162,7 @@ export default function PolitiqueDepartScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('entreprise.departurePolicy.creationHelp')}
               </ThemedText>
-              {(['requireIdAtRental', 'requireLicenceAtCustomer', 'allowSkipInspection', 'allowDeclineAi'] as const).map((key) => (
+              {(['requireIdAtRental', 'requireLicenceAtCustomer', 'allowSkipInspection', 'allowDeclineAi', 'captureGps'] as const).map((key) => (
                 <Toggle
                   key={key}
                   label={t(`entreprise.departurePolicy.${key}.label`)}

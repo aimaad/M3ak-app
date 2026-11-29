@@ -7,6 +7,7 @@ import { ActivityIndicator, Image, Pressable, useWindowDimensions, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
+import { getDeparturePolicy } from '@/features/rentals/departure-api';
 import { useLanguage } from '@/i18n/use-language';
 
 import { loadEvidenceQueue } from './evidence-queue-storage';
@@ -76,8 +77,10 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     (async () => {
       try {
         let position: { latitude: number; longitude: number; accuracy: number | null } | null = null;
+        // Position GPS : seulement si le propriétaire l'autorise (réglage de l'entreprise) ; en cas de doute (réglage illisible), on ne la demande pas.
+        const gpsAllowed = await getDeparturePolicy(agencyId).then((p) => p.captureGps).catch(() => false);
         try {
-          if ((await Location.requestForegroundPermissionsAsync()).granted) {
+          if (gpsAllowed && (await Location.requestForegroundPermissionsAsync()).granted) {
             const here = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000))]);
             if (here) position = { latitude: here.coords.latitude, longitude: here.coords.longitude, accuracy: here.coords.accuracy };
           }
