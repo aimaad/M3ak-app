@@ -1,6 +1,9 @@
 // Inspection v2 : création, lecture et analyse. Les écritures de preuves sont dans `evidence.ts`.
 import { getSupabase } from '@/lib/supabase';
 
+import type { BBox } from '../../../supabase/functions/_shared/inspection-v2';
+
+import { parseBox } from './finding-box';
 import type { PhotoV2 } from './photo-progress';
 
 export type { PhotoV2 } from './photo-progress';
@@ -71,13 +74,23 @@ export async function analyseInspection(inspectionId: string): Promise<AnalysisO
   }
 }
 
-export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; closeupPhotoId: string | null; manual: boolean; decision: 'propose' | 'confirme' | 'ecarte' };
+export type FindingV2 = { id: string; zone: string; type: string; gravite: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; photoId: string | null; matchesDamageId: string | null; closeupPhotoId: string | null; manual: boolean; decision: 'propose' | 'confirme' | 'ecarte'; bbox: BBox | null };
+/** Photo d'un dommage (lien signé temporaire) avec ses dimensions, pour dessiner le cadre au bon endroit. */
+export async function loadFindingPhoto(photoId: string): Promise<{ url: string; width: number; height: number } | null> {
+  const supabase = getSupabase();
+  const { data } = await supabase.from('inspection_v2_photos').select('url, storage_bucket, width, height').eq('id', photoId).maybeSingle();
+  const photo = data as { url: string; storage_bucket: string; width: number | null; height: number | null } | null;
+  if (!photo) return null;
+  const signed = (await supabase.storage.from(photo.storage_bucket).createSignedUrl(photo.url, 900)).data?.signedUrl;
+  return signed ? { url: signed, width: photo.width ?? 4, height: photo.height ?? 3 } : null;
+}
+
 export type VehicleDamageV2 = { id: string; zone: string; type: string; gravite: string; source: string; attribution: string };
 
 export async function listFindings(inspectionId: string): Promise<FindingV2[]> {
-  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, closeup_photo_id, manual, decision').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
+  const { data, error } = await getSupabase().from('inspection_findings').select('id, zone, type, gravite, confidence, to_verify, photo_id, matches_damage_id, closeup_photo_id, manual, decision, bbox').eq('inspection_id', inspectionId).order('confidence', { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, closeupPhotoId: (r.closeup_photo_id as string | null) ?? null, manual: r.manual === true, decision: r.decision as FindingV2['decision'] }));
+  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, zone: r.zone as string, type: r.type as string, gravite: r.gravite as FindingV2['gravite'], confidence: Number(r.confidence), toVerify: r.to_verify as boolean, photoId: (r.photo_id as string | null) ?? null, matchesDamageId: (r.matches_damage_id as string | null) ?? null, closeupPhotoId: (r.closeup_photo_id as string | null) ?? null, manual: r.manual === true, decision: r.decision as FindingV2['decision'], bbox: parseBox(r.bbox) }));
 }
 
 /** L'humain décide : confirmer, ou écarter avec une raison (obligatoire côté serveur). */

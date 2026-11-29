@@ -18,6 +18,7 @@ import { summarizeFindings } from '@/features/return/flow';
 import { decideFinding, getInspectionReadings, listFindings, listVehicleDamages, updateFindingSeverity, validateState, type FindingV2, type VehicleDamageV2 } from './v2-api';
 import { getSupabase } from '@/lib/supabase';
 import { closeupAdvice } from './closeup-advice';
+import { FindingPhoto } from './finding-photo';
 import { useEvidenceSync } from './use-evidence-sync';
 
 type Props = { inspectionId: string; type: string; returnTo?: string };
@@ -109,10 +110,17 @@ export function MapScreen({ inspectionId, type, returnTo }: Props) {
             </View>
           </View>
         ) : null}
+        {pending.length > 0 ? (
+          <View className="gap-1 rounded-2xl border border-border bg-card p-4">
+            <ThemedText type="smallBold">{t('inspectionMap.reportTitle', { count: pending.length })}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('inspectionMap.reportIntro')}</ThemedText>
+          </View>
+        ) : null}
         <ThemedText type="smallBold">{fresh.length ? t('inspectionMap.newTitle', { count: fresh.length }) : t('inspectionMap.noneNew')}</ThemedText>
         {fresh.map((f) => (
           <View key={f.id} className="gap-2 rounded-2xl border border-border bg-card p-4">
             <ThemedText type="smallBold">{label('inspection.analysis.zonesLabel', f.zone)} — {label('inspection.analysis.types', f.type)} ({t(`inspectionMap.gravite.${f.gravite}`)})</ThemedText>
+            {type !== 'retour' && f.photoId ? <FindingPhoto photoId={f.photoId} bbox={f.bbox} /> : null}
             {type === 'retour' && f.photoId ? <FindingCompare photoId={f.photoId} departId={departInfo?.id ?? null} signed={departInfo?.signed ?? false} /> : null}
             {type === 'retour' && f.decision !== 'ecarte' ? <Segmented label={t('retour.etat.severity')} options={(['leger', 'modere', 'grave'] as const).map((g) => ({ value: g, label: t(`retour.etat.severities.${g}`) }))} value={f.gravite} onChange={(g) => { void updateFindingSeverity(f.id, g).then(load); }} /> : null}
             {f.manual ? <ThemedText type="smallBold" style={{ color: Brand.orange }}>✍ {t('inspectionManual.badge')}</ThemedText> : <ThemedText type="small">{t('inspectionMap.confidence', { pct: Math.round(f.confidence * 100) })}{f.toVerify ? ` · ${t('inspectionMap.toVerify')}` : ''}</ThemedText>}
