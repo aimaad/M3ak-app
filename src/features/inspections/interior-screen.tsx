@@ -17,6 +17,7 @@ import { ANGLE_OF_INTERIOR, INTERIOR_SHOTS } from '../../../supabase/functions/_
 import type { UseCameraEngine } from './live-capture/engine';
 import { StationChips } from './live-capture/station-chips';
 import { StationsScreen } from './stations-screen';
+import { estimateProgress, expectedAnalysisMs, progressStep } from './analysis-progress';
 import { loadEvidenceQueue } from './evidence-queue-storage';
 import { ALL_STAGES } from './inspection-stages';
 import { effectiveInteriorAngle, INTERIOR_ANGLES, latestRecognizedInterior } from './interior-view';
@@ -72,6 +73,9 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   const [missing, setMissing] = useState<string[]>([]);
   const [showError, setShowError] = useState(false);
   const [analysing, setAnalysing] = useState(false);
+  // Progression estimée de l'analyse : enregistrement des relevés, puis analyse (durée inconnue : le pourcentage est une estimation).
+  const [saving, setSaving] = useState(false);
+  const [analysisElapsed, setAnalysisElapsed] = useState(0);
   const [failed, setFailed] = useState(false);
   const [expired, setExpired] = useState(false);
   // L'employé a demandé l'analyse avant la fin de l'envoi : elle démarre toute seule dès que tout est envoyé et qu'aucune photo n'est à refaire.
@@ -81,6 +85,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     const kmValue = Number(kmText);
     if (!kmText || Number.isNaN(kmValue)) { setShowError(true); return; }
     setAnalysing(true);
+    setSaving(true);
+    setAnalysisElapsed(0);
     setFailed(false);
     setExpired(false);
     try {
@@ -89,6 +95,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
         // Intérieur désactivé : rien n'a été contrôlé, on n'affirme donc rien (ni équipements « présents », ni fumée).
         equipment: withPhotos ? Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])) : null,
         smokeOdor: withPhotos && smoke !== null ? smoke === 'oui' : null });
+      setSaving(false);
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
@@ -100,6 +107,14 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
       setAnalysing(false);
     }
   }
+
+  useEffect(() => {
+    if (!analysing || saving) return;
+    const started = Date.now();
+    const timer = setInterval(() => setAnalysisElapsed(Date.now() - started), 300);
+    return () => clearInterval(timer);
+  }, [analysing, saving]);
+  const percent = estimateProgress({ saving, analysisElapsedMs: analysisElapsed, expectedMs: expectedAnalysisMs(review?.photos.length ?? 0) });
 
   /** « Analyser » : tout de suite si tout est envoyé ; sinon l'analyse démarre dès la fin de l'envoi. */
   function requestAnalyse() {
@@ -220,13 +235,22 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
           </View>
         ) : null}
         {sending ? <ThemedText type="small" style={{ color: Brand.orange }}>{autoAnalyse ? t('inspectionInterior.review.willStart', { count: pending }) : t('inspectionInterior.review.sending', { count: pending })}</ThemedText> : null}
-        <Button
-          label={autoAnalyse && sending ? t('inspectionInterior.review.waiting') : sending ? t('inspectionInterior.review.analyseWhenReady') : t('inspectionInterior.analyse')}
-          loading={analysing}
-          loadingLabel={t('inspectionInterior.analysing')}
-          disabled={issues.length > 0 || (autoAnalyse && sending)}
-          onPress={requestAnalyse}
-        />
+        {analysing ? (
+          <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} className="gap-2 rounded-2xl border border-border bg-card p-4">
+            <ThemedText type="smallBold">{t('inspectionInterior.progress.title', { percent })}</ThemedText>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+              <View style={{ width: `${percent}%`, height: '100%', backgroundColor: Brand.orange }} />
+            </View>
+            <ThemedText type="small">{t(`inspectionInterior.progress.${progressStep(percent)}`)}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">{t('inspectionInterior.progress.estimate')}</ThemedText>
+          </View>
+        ) : (
+          <Button
+            label={autoAnalyse && sending ? t('inspectionInterior.review.waiting') : sending ? t('inspectionInterior.review.analyseWhenReady') : t('inspectionInterior.analyse')}
+            disabled={issues.length > 0 || (autoAnalyse && sending)}
+            onPress={requestAnalyse}
+          />
+        )}
         {issues.length > 0 && !sending ? <Button variant="secondary" label={t('inspectionInterior.review.analyseWithout')} onPress={() => void analyse(false)} /> : null}
         {failed ? <Button variant="secondary" label={t('inspectionInterior.manualContinue')} onPress={() => void analyse(true)} /> : null}
       </ScrollView>

@@ -1,4 +1,4 @@
-/* eslint-disable import/first -- les « jest.mock » doivent précéder les imports */
+/* eslint-disable import/first, @typescript-eslint/no-require-imports -- les « jest.mock » doivent précéder les imports et utilisent require */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 

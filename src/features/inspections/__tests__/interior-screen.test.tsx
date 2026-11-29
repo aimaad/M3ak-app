@@ -185,6 +185,21 @@ describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
       await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
       expect(mockState.analyse).toHaveBeenCalledTimes(1);
     });
+    it('analyse en cours : barre de progression avec pourcentage et étape, jamais bloquée à 0', async () => {
+      mockState.photos = allPhotos();
+      let finish: (v: { ok: boolean }) => void = () => undefined;
+      mockState.analyse.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+      await renderForm();
+      await screen.findByText(/Lu sur la photo du tableau de bord/);
+      await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+      expect(await screen.findByText(/Analyse en cours : \d+ %/)).toBeTruthy();
+      expect(screen.getByRole('progressbar')).toBeTruthy();
+      expect(screen.getByText(/Analyse des photos par l'IA…|Enregistrement des relevés…/)).toBeTruthy();
+      expect(screen.getByText(fr.inspectionInterior.progress.estimate)).toBeTruthy();
+      expect(screen.queryByText(fr.inspectionInterior.analyse)).toBeNull();
+      await act(async () => { finish({ ok: true }); });
+      expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/carte' }));
+    });
     it('envoi en cours et kilométrage manquant : pas d\'analyse en attente, le message apparaît', async () => {
       mockState.photos = allPhotos(true);
       mockState.pending = 1;

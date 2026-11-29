@@ -4789,6 +4789,13 @@
       "analyseWithout": "Analyser sans ces photos"
     },
     "lastRecognized": "Dernière photo reconnue : {{view}}",
+    "progress": {
+      "title": "Analyse en cours : {{percent}} %",
+      "saving": "Enregistrement des relevés…",
+      "photos": "Analyse des photos par l'IA…",
+      "report": "Préparation de la carte des dommages…",
+      "estimate": "Estimation : la durée exacte dépend du nombre de photos et du réseau."
+    },
     "shots": {
       "tableau_de_bord": "tableau de bord (compteur visible)",
       "sieges_avant": "sièges avant",
