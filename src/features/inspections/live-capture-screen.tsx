@@ -18,6 +18,7 @@ import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_A
 import { CoverageDiagram, PAD_POSITIONS } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
+import { ALL_STAGES, nextStep, type StagePolicy } from './inspection-stages';
 import { plateBanner } from './live-capture/plate';
 import { canContinue, sendGate } from './live-capture/send-gate';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
@@ -57,6 +58,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   // Est-ce la bonne voiture ? Plaque de la location, et confirmation éventuelle de l'employé (tracée côté serveur).
   const [expectedPlate, setExpectedPlate] = useState<string | null>(null);
   const [plateOverridden, setPlateOverridden] = useState(false);
+  // Parties de l'inspection choisies par le propriétaire (par défaut : toutes).
+  const [stages, setStages] = useState<StagePolicy>(ALL_STAGES);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const busyRef = useRef(false);
@@ -78,6 +81,12 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const { pending, blocked, online, syncNow } = useEvidenceSync(inspectionId, refresh);
   const gate = sendGate({ pending, blocked, online });
 
+  /** Étape suivante selon les parties choisies par le propriétaire (roues, intérieur…). */
+  function goNext(id: string, policy: StagePolicy) {
+    const step = nextStep('body', policy);
+    router.replace({ pathname: step.route, params: { inspectionId: id, agencyId, vehicleId, type, photos: step.photos ? '1' : '0', ...(returnTo ? { returnTo } : {}) } });
+  }
+
   // Démarrage de l'inspection (avec la position GPS si on l'a, sans jamais bloquer).
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +94,9 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
       try {
         let position: { latitude: number; longitude: number; accuracy: number | null } | null = null;
         // Position GPS : seulement si le propriétaire l'autorise (réglage de l'entreprise) ; en cas de doute (réglage illisible), on ne la demande pas.
-        const gpsAllowed = await getDeparturePolicy(agencyId).then((p) => p.captureGps).catch(() => false);
+        const policy = await getDeparturePolicy(agencyId).catch(() => null);
+        const gpsAllowed = policy?.captureGps ?? false;
+        if (policy) setStages(policy);
         try {
           if (gpsAllowed && (await Location.requestForegroundPermissionsAsync()).granted) {
             const here = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000))]);
@@ -93,12 +104,19 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           }
         } catch { position = null; }
         const created = await startInspectionV2({ agencyId, vehicleId, rentalId, type, position });
-        if (!cancelled) { setInspection(created); setPlateOverridden(created.plateOverride); }
+        if (!cancelled) {
+          setInspection(created);
+          setPlateOverridden(created.plateOverride);
+          // Carrosserie désactivée par le propriétaire : on passe directement à l'étape suivante (l'inspection est créée ici, une seule fois).
+          if (policy && !policy.inspectBody) goNext(created.id, policy);
+        }
       } catch {
         if (!cancelled) setFailed(true);
       }
     })();
     return () => { cancelled = true; };
+    // `goNext` est recréée à chaque rendu : l'inspection ne doit démarrer qu'une fois par voiture / location.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agencyId, vehicleId, rentalId, type]);
 
   // Lecture asynchrone du serveur : le setState a lieu après un await.
@@ -222,7 +240,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   if (!engine.available) return <Centered><ThemedText style={{ color: '#fff' }}>{t('liveCapture.noCamera')}</ThemedText></Centered>;
   if (!inspection) return <Centered><ActivityIndicator color="#fff" /><ThemedText style={{ color: '#fff' }}>{t('liveCapture.starting')}</ThemedText></Centered>;
 
-  const next = () => router.replace({ pathname: '/inspection/roues', params: { inspectionId: inspection.id, agencyId, vehicleId, type, ...(returnTo ? { returnTo } : {}) } });
+  const next = () => goNext(inspection.id, stages);
   const mode = type === 'depart' ? 'modeDepart' : type === 'retour' ? 'modeRetour' : 'modeReference';
 
   if (stage === 'summary') {

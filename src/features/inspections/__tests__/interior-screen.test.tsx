@@ -40,6 +40,7 @@ const renderForm = async () => {
   await render(wrap(<InteriorScreen inspectionId="i1" agencyId="a1" type="depart" useEngine={engine} />));
   await fireEvent.press(await screen.findByText('PHOTOS-FINIES'));
 };
+const renderFormWithoutPhotos = async () => { await render(wrap(<InteriorScreen inspectionId="i1" agencyId="a1" type="depart" useEngine={engine} withPhotos={false} />)); };
 const dash = (over: object = {}) => ({ id: 'd1', angle: 'tableau_de_bord', kind: 'interior', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null, readOdometer: 49470, readFuel: 4, ...over });
 
 describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
@@ -101,5 +102,16 @@ describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
     expect(await screen.findByText(fr.inspectionInterior.suggestedHint)).toBeTruthy();
     await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
     expect(mockState.saved).toHaveBeenCalledWith('i1', expect.objectContaining({ cleanlinessInterior: 'sale', cleanlinessExterior: 'propre' }));
+  });
+
+  it('intérieur désactivé : pas de photos, seulement kilométrage et carburant ; équipements et fumée ne sont pas affirmés', async () => {
+    await renderFormWithoutPhotos();
+    expect(await screen.findByText(fr.inspectionInterior.kilometrage)).toBeTruthy();
+    expect(screen.queryByText('PHOTOS-FINIES')).toBeNull();
+    expect(screen.queryByText(fr.inspectionInterior.equipment)).toBeNull();
+    expect(screen.queryByText(fr.inspectionInterior.smokeNote)).toBeNull();
+    await fireEvent.changeText(screen.getAllByDisplayValue('')[0], '12000');
+    await act(async () => { await fireEvent.press(screen.getByText(fr.inspectionInterior.analyse)); });
+    expect(mockState.saved).toHaveBeenCalledWith('i1', expect.objectContaining({ kilometrage: 12000, equipment: null, smokeOdor: null, cleanlinessInterior: null }));
   });
 });

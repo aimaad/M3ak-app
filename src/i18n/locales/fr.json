@@ -351,6 +351,14 @@
         "label": "Permis obligatoire pour créer un client",
         "hint": "Un client particulier ne peut être créé qu'avec les photos recto et verso de son permis, son numéro et sa date d'expiration."
       },
+      "stages": {
+        "title": "Parties de l'inspection",
+        "help": "Choisissez ce que l'employé photographie. Au moins une partie doit rester active.",
+        "lastOne": "Au moins une partie de l'inspection doit rester active. Pour ne plus faire d'inspection, choisissez « Facultative » ci-dessus.",
+        "inspectBody": { "label": "Carrosserie (tour de la voiture)", "hint": "Les 8 côtés de la voiture. Désactivé : le serveur n'exige plus ces photos pour remettre les clés ou clôturer." },
+        "inspectWheels": { "label": "Roues et pneus", "hint": "Une photo par roue (jante et pneu)." },
+        "inspectInterior": { "label": "Intérieur", "hint": "Tableau de bord, sièges, coffre, propreté et équipements. Désactivé : il reste seulement le kilométrage et le carburant." }
+      },
       "captureGps": {
         "label": "Enregistrer la position GPS des inspections",
         "hint": "Si c'est activé, l'app demande la localisation du téléphone au début d'une inspection et l'enregistre comme preuve du lieu. Désactivez-le pour ne plus rien demander ni enregistrer."

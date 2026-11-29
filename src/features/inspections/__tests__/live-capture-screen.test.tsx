@@ -60,7 +60,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.diagnose.mockReset();
     mockState.confirmPlate.mockReset();
     mockState.confirmPlate.mockResolvedValue(undefined);
-    mockState.policy.mockResolvedValue({ captureGps: true });
+    mockState.policy.mockResolvedValue({ captureGps: true, inspectBody: true, inspectWheels: true, inspectInterior: true });
     mockState.location.mockResolvedValue({ granted: false });
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///p.jpg', width: 4000, height: 3000, orientation: 'right' });
     mockState.captured.mockResolvedValue({});
@@ -138,6 +138,29 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     });
   });
 
+  describe('parties de l\'inspection choisies par le propriétaire', () => {
+    const policy = (over: object) => ({ captureGps: false, inspectBody: true, inspectWheels: true, inspectInterior: true, ...over });
+    it('carrosserie désactivée : l\'inspection est créée puis on passe directement aux roues', async () => {
+      mockState.policy.mockResolvedValue(policy({ inspectBody: false }));
+      await renderScreen();
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/inspection/roues', params: expect.objectContaining({ inspectionId: 'insp1', photos: '1' }) });
+    });
+    it('carrosserie et roues désactivées : directement à l\'intérieur', async () => {
+      mockState.policy.mockResolvedValue(policy({ inspectBody: false, inspectWheels: false }));
+      await renderScreen();
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/inspection/interieur', params: expect.objectContaining({ photos: '1' }) });
+    });
+    it('carrosserie active, roues désactivées : à la fin du tour, on passe à l\'intérieur ; intérieur désactivé : sans les photos', async () => {
+      mockState.policy.mockResolvedValue(policy({ inspectWheels: false, inspectInterior: false }));
+      mockState.photos = ['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((angle, i) => ({ id: `p${i}`, angle, kind: 'face', seq: 1, validation: 'valide', detectedFace: angle === 'lateral_droit' ? 'droite' : angle === 'lateral_gauche' ? 'gauche' : angle, rejectReason: null }));
+      await renderScreen();
+      await fireEvent.press(await screen.findByText(fr.liveCapture.zoom.skip));
+      expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/inspection/interieur', params: expect.objectContaining({ photos: '0' }) });
+    });
+  });
+
   describe('position GPS réglable par le propriétaire', () => {
     it('autorisée : la localisation est demandée au début de l\'inspection', async () => {
       await renderScreen();
@@ -145,7 +168,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
       expect(mockState.location).toHaveBeenCalledTimes(1);
     });
     it('désactivée par le propriétaire : l\'autorisation n\'est jamais demandée', async () => {
-      mockState.policy.mockResolvedValue({ captureGps: false });
+      mockState.policy.mockResolvedValue({ captureGps: false, inspectBody: true, inspectWheels: true, inspectInterior: true });
       await renderScreen();
       await screen.findByText(fr.liveCapture.free.hint);
       expect(mockState.location).not.toHaveBeenCalled();

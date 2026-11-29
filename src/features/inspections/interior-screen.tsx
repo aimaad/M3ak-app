@@ -20,15 +20,16 @@ import { useEvidenceSync } from './use-evidence-sync';
 import { latestDashboardReading, suggestCleanliness } from './dashboard-reading';
 import { analyseInspection, inspectionRentalId, listPhotosV2, saveReadings, setManualMode } from './v2-api';
 
-type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine };
+type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine; withPhotos?: boolean };
 
 /** Les 4 vues de l'intérieur, dans l'ordre proposé (on peut les prendre dans l'ordre qu'on veut). */
 const INTERIOR_ANGLES = INTERIOR_SHOTS.map((shot) => ANGLE_OF_INTERIOR[shot]);
 const SHOT_OF_ANGLE = Object.fromEntries(INTERIOR_SHOTS.map((shot) => [ANGLE_OF_INTERIOR[shot], shot])) as Record<string, (typeof INTERIOR_SHOTS)[number]>;
 
-export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngine }: Props) {
+export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngine, withPhotos = true }: Props) {
   const { t } = useLanguage();
-  const [shooting, setShooting] = useState(true);
+  // Intérieur désactivé par le propriétaire : pas de photos d'intérieur, seulement kilométrage et carburant.
+  const [shooting, setShooting] = useState(withPhotos);
   const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
   // Les équipements à contrôler viennent de la liste de l'agence (noms seulement, jamais de prix) : par défaut les 8 essentiels.
   const rentalQuery = useQuery({ queryKey: ['inspection-rental', inspectionId], queryFn: () => inspectionRentalId(inspectionId) });
@@ -66,7 +67,10 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     setExpired(false);
     try {
       await syncNow();
-      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuelValue === null ? null : Number(fuelValue), cleanlinessInterior: cleanValue, cleanlinessExterior: cleanExtValue, equipment: Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])), smokeOdor: smoke === null ? null : smoke === 'oui' });
+      await saveReadings(inspectionId, { kilometrage: kmValue, fuelEighths: fuelValue === null ? null : Number(fuelValue), cleanlinessInterior: withPhotos ? cleanValue : null, cleanlinessExterior: cleanExtValue,
+        // Intérieur désactivé : rien n'a été contrôlé, on n'affirme donc rien (ni équipements « présents », ni fumée).
+        equipment: withPhotos ? Object.fromEntries(equipmentList.map((item) => [item.key, missing.includes(item.key) ? 'missing' : 'present'])) : null,
+        smokeOdor: withPhotos && smoke !== null ? smoke === 'oui' : null });
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
@@ -116,12 +120,14 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
           value={fuelValue}
           onChange={setFuel}
         />
-        <Segmented
+        {withPhotos ? (
+          <Segmented
           label={t('inspectionInterior.cleanliness')}
           options={[{ value: 'propre', label: t('inspectionInterior.clean') }, { value: 'sale', label: t('inspectionInterior.dirty') }, { value: 'tres_sale', label: t('inspectionInterior.veryDirty') }]}
           value={cleanValue}
           onChange={setClean}
         />
+        ) : null}
         <Segmented
           label={t('inspectionInterior.cleanlinessExterior')}
           options={[{ value: 'propre', label: t('inspectionInterior.clean') }, { value: 'sale', label: t('inspectionInterior.dirty') }, { value: 'tres_sale', label: t('inspectionInterior.veryDirty') }]}
@@ -129,6 +135,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
           onChange={setCleanExt}
         />
         {(clean === null && suggested.interior) || (cleanExt === null && suggested.exterior) ? <ThemedText type="small" style={{ color: Brand.orange }}>{t('inspectionInterior.suggestedHint')}</ThemedText> : null}
+        {withPhotos ? (
+          <>
         <ThemedText type="smallBold">{t('inspectionInterior.equipment')}</ThemedText>
         <ThemedText type="small">{t('inspectionInterior.equipmentHint')}</ThemedText>
         {equipmentList.map((item) => (
@@ -144,6 +152,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
           onChange={setSmoke}
         />
         <ThemedText type="small">{t('inspectionInterior.smokeNote')}</ThemedText>
+          </>
+        ) : null}
         {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : t('inspectionInterior.analyseFailed')}</ThemedText> : null}
         {pending > 0 ? <ThemedText type="small">{t('inspectionTour.pending', { count: pending })} · {t('inspectionTour.waitUpload')}</ThemedText> : null}
         {blocked > 0 ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionTour.blocked', { count: blocked })}</ThemedText> : null}

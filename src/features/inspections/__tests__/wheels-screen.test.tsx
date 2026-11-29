@@ -6,12 +6,13 @@ import fr from '@/i18n/locales/fr.json';
 
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
-const mockState = { pending: 0, blocked: 0, online: true, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { policy: { inspectBody: true, inspectWheels: true, inspectInterior: true } as Record<string, boolean>, pending: 0, blocked: 0, online: true, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children, ...p }: { children: React.ReactNode }) => { const { View } = require('react-native'); return <View {...p}>{children}</View>; } }));
 jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockRouter.replace(...a), back: (...a: unknown[]) => mockRouter.back(...a) } }));
+jest.mock('@/features/rentals/departure-api', () => ({ getDeparturePolicy: async () => mockState.policy }));
 jest.mock('../v2-api', () => ({ listPhotosV2: async () => mockState.photos }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
 jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: mockState.pending, blocked: mockState.blocked, online: mockState.online, syncNow: async () => undefined, refresh: async () => undefined }) }));
@@ -45,6 +46,7 @@ describe('écran des roues', () => {
     mockState.pending = 0;
     mockState.blocked = 0;
     mockState.online = true;
+    mockState.policy = { inspectBody: true, inspectWheels: true, inspectInterior: true };
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///r.jpg', width: 4000, height: 3000, orientation: 'up' });
     mockState.captured.mockResolvedValue({});
   });
@@ -130,5 +132,15 @@ describe('écran des roues', () => {
       await fireEvent.press(screen.getByText(fr.liveCapture.send.continueOffline));
       expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/interieur' }));
     });
+  });
+
+  it('intérieur désactivé par le propriétaire : après les roues, l\'écran « intérieur » s\'ouvre sans les photos', async () => {
+    mockState.policy = { inspectBody: true, inspectWheels: true, inspectInterior: false };
+    mockState.photos = ['jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit', 'jante_arriere_gauche'].map((a) => ph(a));
+    await renderScreen();
+    await screen.findByText(fr.inspectionWheels.allDone);
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
+    expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/inspection/interieur', params: expect.objectContaining({ photos: '0' }) });
   });
 });

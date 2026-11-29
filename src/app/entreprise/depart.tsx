@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette, Brand } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
+import { withStage } from '@/features/inspections/inspection-stages';
 import { DEFAULT_DEPARTURE_POLICY, type DeparturePolicy, type InspectionMode, type PaymentAtDeparture } from '@/features/rentals/departure-check';
 import { useDeparturePolicy, useSaveDeparturePolicy } from '@/features/rentals/hooks';
 import { useLanguage } from '@/i18n/use-language';
@@ -135,6 +136,26 @@ export default function PolitiqueDepartScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 {policy.inspectionDepartMode === 'obligatoire' ? t('entreprise.departurePolicy.inspection.obligatoireHint') : t('entreprise.departurePolicy.inspection.facultativeHint')}
               </ThemedText>
+            </Card>
+
+            <Card className="gap-1">
+              <ThemedText type="smallBold">{t('entreprise.departurePolicy.stages.title')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{t('entreprise.departurePolicy.stages.help')}</ThemedText>
+              {(['inspectBody', 'inspectWheels', 'inspectInterior'] as const).map((key) => (
+                <Toggle
+                  key={key}
+                  label={t(`entreprise.departurePolicy.stages.${key}.label`)}
+                  hint={t(`entreprise.departurePolicy.stages.${key}.hint`)}
+                  value={policy[key]}
+                  onChange={(next) => {
+                    // Au moins une partie doit rester active.
+                    const changed = withStage(policy, key, next);
+                    if (!changed) { Alert.alert(t('common.appName'), t('entreprise.departurePolicy.stages.lastOne')); return; }
+                    setSaved(false);
+                    setEdits({ ...policy, ...changed });
+                  }}
+                />
+              ))}
             </Card>
 
             <Card className="gap-3">
