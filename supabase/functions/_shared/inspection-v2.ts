@@ -155,6 +155,35 @@ const clamp = (value: unknown, min: number, max: number): number => {
   return Math.min(max, Math.max(min, n));
 };
 
+/**
+ * Propreté d'une photo d'INTÉRIEUR : une consigne dédiée (une seule question), avec le modèle de l'analyse (plus précis que celui du contrôle rapide).
+ * Une saleté fine sur un tissu sombre se rate dès qu'elle n'est qu'un champ parmi quinze dans le contrôle général.
+ */
+export const CLEANLINESS_PROMPT = `Tu évalues UNIQUEMENT la propreté de l'intérieur d'une voiture de location, d'après la photo.
+Une voiture de location doit être rendue propre. Examine précisément : l'assise et le dossier des sièges et coussins, les tapis de sol, la console, le coffre.
+- Sur un tissu SOMBRE, tout ce qui est clair se voit : poussière, peluches, fils, poils, miettes, sable, auréoles et taches claires, traces de frottement brillantes. Sur un tissu CLAIR, cherche les taches sombres, auréoles, traînées.
+- « propre » : seulement si les surfaces sont uniformes, sans aucune trace, tache, poussière ni miette visibles.
+- « sale » : poussière visible, peluches, poils, miettes, traces, auréoles ou quelques taches. Au moindre doute entre propre et sale, réponds « sale ».
+- « tres_sale » : taches importantes, déchets, boue, sable en quantité, odeur probable de saleté ancienne.
+- « inconnu » : seulement si la photo ne montre pas l'intérieur ou est inexploitable.
+Dans reason, écris en une phrase ce que tu vois (zone et nature de la saleté, ou « surfaces uniformes »). N'invente rien.
+Réponds uniquement au JSON demandé.`;
+
+export const CLEANLINESS_SCHEMA = {
+  type: 'OBJECT',
+  properties: { cleanliness: { type: 'STRING', enum: [...CLEANLINESS_LEVELS] }, reason: { type: 'STRING' } },
+  required: ['cleanliness', 'reason'],
+} as const;
+
+export type CleanlinessCheck = { level: 'propre' | 'sale' | 'tres_sale' | 'inconnu'; reason: string | null };
+export function sanitizeCleanliness(raw: unknown): CleanlinessCheck | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const level = (CLEANLINESS_LEVELS as readonly string[]).includes(r.cleanliness as string) ? (r.cleanliness as CleanlinessCheck['level']) : null;
+  if (!level) return null;
+  return { level, reason: typeof r.reason === 'string' && r.reason.trim() ? r.reason.trim().slice(0, 200) : null };
+}
+
 /** Nettoie la réponse du contrôle d'une photo (valeurs hors liste ignorées). */
 export function sanitizePhotoCheck(raw: unknown): PhotoCheck | null {
   if (!raw || typeof raw !== 'object') return null;

@@ -1,5 +1,5 @@
 import {
-  aggregateScores, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, faceFromView, plateCheck, plateDigits, VALIDATE_PROMPT, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
+  aggregateScores, CLEANLINESS_PROMPT, sanitizeCleanliness, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, faceFromView, plateCheck, plateDigits, VALIDATE_PROMPT, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
 } from '../../../../supabase/functions/_shared/inspection-v2';
 
 describe('contrôle d\'une photo', () => {
@@ -331,5 +331,17 @@ describe('vue de l\'intérieur reconnue par l\'IA', () => {
   it('la consigne explique les 4 vues', () => {
     expect(VALIDATE_PROMPT).toContain('interior_view');
     expect(VALIDATE_PROMPT).toContain('coffre');
+  });
+});
+
+describe('propreté de l\'intérieur : consigne dédiée', () => {
+  it('une seule question, tissu sombre, doute = sale, et une phrase d\'explication', () => {
+    for (const word of ['UNIQUEMENT', 'SOMBRE', 'peluches', 'Au moindre doute', 'sale', 'reason']) expect(CLEANLINESS_PROMPT).toContain(word);
+  });
+  it('lit un niveau valide et sa raison ; refuse le reste', () => {
+    expect(sanitizeCleanliness({ cleanliness: 'sale', reason: ' Poussière sur l\'assise ' })).toEqual({ level: 'sale', reason: 'Poussière sur l\'assise' });
+    expect(sanitizeCleanliness({ cleanliness: 'propre', reason: '' })).toEqual({ level: 'propre', reason: null });
+    expect(sanitizeCleanliness({ cleanliness: 'nickel', reason: 'x' })).toBeNull();
+    expect(sanitizeCleanliness(null)).toBeNull();
   });
 });

@@ -7,8 +7,8 @@
 // le gyroscope seul (mode manuel) : un départ n'est jamais bloqué à cause de l'IA.
 
 import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
-import { judgePhoto, plateCheck, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
-import { FALLBACK_PHOTO_CHECK_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
+import { CLEANLINESS_PROMPT, CLEANLINESS_SCHEMA, judgePhoto, plateCheck, sanitizeCleanliness, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
+import { FALLBACK_INSPECTION_MODEL, FALLBACK_PHOTO_CHECK_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
 import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, isUuid, json, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 
@@ -53,13 +53,26 @@ Deno.serve(async (request) => {
     const { json: raw, usage } = await callPinnedGemini(settings.key, model, VALIDATE_PROMPT, [{ text: hint }, { inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } }], VALIDATE_SCHEMA, 15_000);
     const check = sanitizePhotoCheck(raw);
     if (!check) return json({ ok: false, error: 'ai_unavailable', detail: 'invalid_response' });
+    // Photo d'intérieur : la propreté vient d'une consigne dédiée avec le modèle de l'analyse (plus précis). Au moindre échec, on garde l'avis du contrôle rapide.
+    let cleanliness: string | null = check.cleanliness && check.cleanliness !== 'inconnu' ? check.cleanliness : null;
+    if (photo.kind === 'interior') {
+      try {
+        const cleanPicked = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
+        const cleanModel = cleanPicked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash', cleanPicked.model, listGeminiModels) : cleanPicked.model;
+        const clean = await callPinnedGemini(settings.key, cleanModel, CLEANLINESS_PROMPT, [{ text: "Photo de l'intérieur." }, { inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } }], CLEANLINESS_SCHEMA, 25_000);
+        const level = sanitizeCleanliness(clean.json)?.level;
+        if (level && level !== 'inconnu') cleanliness = level;
+      } catch {
+        // contrôle rapide conservé
+      }
+    }
     const kind = photo.kind === 'interior' ? 'interior' : photo.kind === 'closeup' ? 'closeup' : String(photo.angle).startsWith('jante_') ? 'wheel' : 'face';
     // Un gros plan ou une photo de roue n'a pas de « face » à reconnaître.
     const verdict = judgePhoto(check, kind);
     // Est-ce la bonne voiture ? Plaque lue sur la photo comparée à celle de la voiture de la location (indication, jamais un blocage ici).
     const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', inspection.vehicle_id as string).maybeSingle();
     const plate = plateCheck(verdict.plate, vehicle?.immatriculation as string | undefined);
-    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, detected_interior: verdict.detectedInterior, sharpness: check.sharpness, plate_read: verdict.plate, plate_check: plate, read_cleanliness: check.cleanliness && check.cleanliness !== 'inconnu' ? check.cleanliness : null, ...(check.odometer != null || check.fuel_eighths != null ? { read_odometer: check.odometer ?? null, read_fuel_eighths: check.fuel_eighths ?? null } : {}) }).eq('id', photo.id);
+    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, detected_interior: verdict.detectedInterior, sharpness: check.sharpness, plate_read: verdict.plate, plate_check: plate, read_cleanliness: cleanliness, ...(check.odometer != null || check.fuel_eighths != null ? { read_odometer: check.odometer ?? null, read_fuel_eighths: check.fuel_eighths ?? null } : {}) }).eq('id', photo.id);
     return json({ ok: true, ...verdict, plateCheck: plate, model, usage });
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;

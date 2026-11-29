@@ -105,6 +105,7 @@ export default function AiLabScreen() {
                   <Card className="gap-1">
                     <ThemedText type="smallBold">{t('aiLab.cleanliness')}</ThemedText>
                     <ThemedText type="subtitle" style={{ color: result.interior.cleanliness === 'propre' ? Palette.success : Palette.warning }}>{levelLabel(result.interior.cleanliness)}</ThemedText>
+                    {result.interior.reason ? <ThemedText type="small">{result.interior.reason}</ThemedText> : null}
                     <ThemedText type="small" themeColor="textSecondary">{`${t('aiLab.view')} : ${result.interior.view}`}</ThemedText>
                   </Card>
                 ) : (

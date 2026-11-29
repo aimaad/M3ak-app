@@ -10,7 +10,7 @@ export type LabFinding = { zone: string; type: string; severity: 'leger' | 'mode
 export type LabResult = {
   mode: LabMode; model: string; promptVersion: string; costUsd: number | null;
   findings?: LabFinding[]; difficultConditions?: boolean; reason?: string | null;
-  interior?: { cleanliness: string; view: string; lighting: string; sharp: boolean };
+  interior?: { cleanliness: string; reason: string | null; view: string; lighting: string; sharp: boolean };
 };
 
 export class LabError extends Error {
@@ -34,7 +34,7 @@ export function parseLabResult(body: unknown): LabResult | null {
   return {
     mode: b.mode as LabMode, model: b.model, promptVersion: String(b.promptVersion ?? ''), costUsd: typeof b.costUsd === 'number' ? b.costUsd : null,
     findings, difficultConditions: b.difficultConditions === true, reason: typeof b.reason === 'string' ? b.reason : null,
-    interior: i ? { cleanliness: String(i.cleanliness ?? 'inconnu'), view: String(i.view ?? 'inconnu'), lighting: String(i.lighting ?? ''), sharp: i.sharp === true } : undefined,
+    interior: i ? { cleanliness: String(i.cleanliness ?? 'inconnu'), reason: typeof i.reason === 'string' ? i.reason : null, view: String(i.view ?? 'inconnu'), lighting: String(i.lighting ?? ''), sharp: i.sharp === true } : undefined,
   };
 }
 
