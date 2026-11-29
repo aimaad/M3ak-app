@@ -8,6 +8,7 @@ export const STALE_MS = 1500;
 
 export type GuidanceKey = 'live.tooDark' | 'live.tooBright' | 'live.blurry' | 'live.noVehicle' | 'live.moveBack' | 'live.moveCloser' | 'live.center' | 'live.hold' | 'live.ready' | 'live.waiting' | 'live.simple';
 export type OutlineColor = 'red' | 'orange' | 'green' | 'white';
+export const OUTLINE_COLORS: Record<OutlineColor, string> = { red: '#FF4D4F', orange: '#FFA940', green: '#3DDC84', white: '#FFFFFF' };
 export type LiveGuidance = { key: GuidanceKey; color: OutlineColor; canCapture: boolean; autoCapture: boolean };
 
 /** Sans analyse en direct (Expo Go) : contour neutre, bouton libre, pas de prise automatique. Le serveur contrôle la photo ensuite. */

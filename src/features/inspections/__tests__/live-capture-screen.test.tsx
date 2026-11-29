@@ -59,7 +59,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
   it('affiche l\'étape 1 sur 8, la consigne simplifiée, et un bouton libre', async () => {
     await renderScreen();
     await goGuided();
-    expect(await screen.findByText('Avant')).toBeTruthy();
+    expect(await screen.findByText('Photographiez : Avant')).toBeTruthy();
     expect(screen.getByText('Étape 1 sur 8')).toBeTruthy();
     expect(screen.getByText(fr.liveCapture.msg.simple)).toBeTruthy();
     expect(screen.queryByText(fr.liveCapture.force)).toBeNull();
@@ -82,7 +82,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null }, { id: 'p2', angle: 'avant_droit', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'blurry' }];
     await renderScreen();
     await goGuided();
-    expect(await screen.findByText('Avant-droit (3/4)')).toBeTruthy();
+    expect(await screen.findByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
     expect(screen.getByText(/Photo refusée : Photo floue/)).toBeTruthy();
   });
 
@@ -100,7 +100,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'avant', rejectReason: null }];
     await renderScreen();
     await fireEvent.press(await screen.findByLabelText('Avant : pris'));
-    expect(await screen.findByText('Avant')).toBeTruthy();
+    expect(await screen.findByText('Photographiez : Avant')).toBeTruthy();
     expect(screen.getByLabelText(fr.liveCapture.free.modeFree)).toBeTruthy();
   });
   it('tour libre : photo en attente = côté « en analyse »', async () => {
@@ -152,7 +152,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
       mockState.refs = {};
       await renderScreen(simpleEngine, 'retour');
       await goGuided();
-      expect(await screen.findByText('Avant')).toBeTruthy();
+      expect(await screen.findByText('Photographiez : Avant')).toBeTruthy();
       expect(screen.queryByTestId('departure-overlay')).toBeNull();
       expect(screen.queryByLabelText(fr.liveCapture.overlay.button)).toBeNull();
       expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(false);
@@ -170,7 +170,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
       mockState.refs = { avant: 'https://x/avant.jpg' };
       await renderScreen(simpleEngine, 'depart');
       await goGuided();
-      await screen.findByText('Avant');
+      await screen.findByText('Photographiez : Avant');
       expect(screen.queryByTestId('departure-overlay')).toBeNull();
     });
   });

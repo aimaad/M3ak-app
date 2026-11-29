@@ -4601,6 +4601,8 @@
       "manual": "Mode manuel : appuyez sur le bouton pour photographier {{face}}"
     },
     "reasons": {
+      "cut_off": "Reculez : la voiture est coupée",
+      "too_far": "Rapprochez-vous de la voiture",
       "no_car": "La voiture n'est pas visible",
       "blurry": "Photo floue, recommencez",
       "too_dark": "Trop sombre",
@@ -4658,9 +4660,10 @@
       "hold": "Ne bougez plus…",
       "ready": "Parfait, capture prête",
       "zoomHint": "Rapprochez-vous de la zone à montrer",
-      "simple": "Cadrez la voiture dans le contour, puis photographiez",
+      "simple": "Cadrez toute la voiture dans l'image, puis photographiez",
       "forced": "Capture forcée"
     },
+    "guidedInstruction": "Photographiez : {{angle}}",
     "capture": "Photographier",
     "force": "Forcer la capture",
     "forceHint": "Les contrôles ne passent pas ? Vous pouvez photographier quand même.",

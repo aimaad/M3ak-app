@@ -15,14 +15,13 @@ import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles
 import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
 import { CoverageDiagram } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
-import { SIMPLE_GUIDANCE, STALE_MS } from './live-capture/guidance';
+import { OUTLINE_COLORS, SIMPLE_GUIDANCE, STALE_MS } from './live-capture/guidance';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
 import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
 import { deriveView, initialSession, sessionReducer } from './live-capture/session';
 import { boxToView } from './live-capture/detection';
-import { CarSilhouette, OUTLINE_COLORS } from './live-capture/silhouettes';
 import { useEvidenceSync } from './use-evidence-sync';
 import { listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
 
@@ -235,7 +234,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   // Cadre qui suit la voiture détectée (build natif) : à jour seulement si la mesure est récente.
   const liveBox = stage === 'angles' && engine.detecting && session.metrics && session.now - session.metrics.at <= STALE_MS ? session.metrics.carBox : null;
   const carRect = liveBox ? boxToView(liveBox, 480, 640, width, height) : null;
-  const stepLabel = stage === 'zoom' ? t('liveCapture.zoom.title') : target ? t(`liveCapture.angles.${target}`) : '';
+  const stepLabel = stage === 'zoom' ? t('liveCapture.zoom.title') : target ? t('liveCapture.guidedInstruction', { angle: t(`liveCapture.angles.${target}`) }) : '';
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
       {engine.renderCamera({ torchOn: view.torchOn })}
@@ -290,11 +289,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           </View>
         </View>
 
-        {stage === 'angles' && target && !free && !engine.detecting ? (
-          <View style={{ alignItems: 'center' }} pointerEvents="none">
-            <CarSilhouette angle={target} color={guidance.color} width={Math.min(width - 24, 460)} />
-          </View>
-        ) : <View />}
+        <View />
 
         <View style={{ gap: 12, paddingHorizontal: 16, paddingBottom: 18, paddingTop: 12, backgroundColor: PANEL }}>
           <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

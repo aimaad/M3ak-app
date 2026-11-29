@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 
 import type { LiveAngle } from './angles';
-import { OUTLINE_COLORS } from './silhouettes';
+import { OUTLINE_COLORS } from './guidance';
 
 /** Position de chaque pastille en % du schéma (voiture vue du dessus, avant en haut). */
 export const PAD_POSITIONS: Record<LiveAngle, { x: number; y: number }> = {

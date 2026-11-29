@@ -201,3 +201,22 @@ describe('prompt anti-faux positifs', () => {
     expect(sanitizeInspection(mk(0.9), refs, new Set())!.findings[0].to_verify).toBe(false);
   });
 });
+
+describe('cadrage jugé par le serveur (reculez / rapprochez-vous)', () => {
+  const base = { car_visible: true, face: 'avant', sharp: true, sharpness: 0.9, lighting: 'ok', plate: null, dirty: false };
+  it('voiture coupée ou trop petite : photo refusée avec la bonne consigne', () => {
+    expect(judgePhoto({ ...base, framing: 'cut_off' }, 'face')).toMatchObject({ validation: 'refusee', reasons: ['cut_off'] });
+    expect(judgePhoto({ ...base, framing: 'too_far' }, 'face')).toMatchObject({ validation: 'refusee', reasons: ['too_far'] });
+  });
+  it('cadrage correct ou absent (anciennes réponses) : photo acceptée', () => {
+    expect(judgePhoto({ ...base, framing: 'ok' }, 'face').validation).toBe('valide');
+    expect(judgePhoto(base, 'face').validation).toBe('valide');
+  });
+  it('roue, intérieur et gros plan : le cadrage n\'est jamais jugé', () => {
+    for (const kind of ['wheel', 'interior', 'closeup'] as const) expect(judgePhoto({ ...base, framing: 'cut_off' }, kind).validation).toBe('valide');
+  });
+  it('réponse de l\'IA nettoyée : valeur inconnue = cadrage correct', () => {
+    expect(sanitizePhotoCheck({ ...base, framing: 'bizarre' })?.framing).toBe('ok');
+    expect(sanitizePhotoCheck({ ...base, framing: 'too_far' })?.framing).toBe('too_far');
+  });
+});

@@ -82,13 +82,16 @@ export type Severity = (typeof SEVERITIES)[number];
 export type BBox = { x: number; y: number; w: number; h: number };
 
 // ------------------------------------------------------------------ contrôle d'UNE photo (validate-photo)
+/** Cadrage jugé par l'IA : voiture coupée par un bord, trop petite dans l'image, ou correct. */
+export const FRAMINGS = ['ok', 'cut_off', 'too_far'] as const;
 export const VALIDATE_PROMPT = `Tu contrôles UNE photo prise pendant l'inspection d'une voiture de location. Réponds uniquement au JSON demandé.
 - car_visible : true si une voiture (ou la partie demandée de la voiture) est clairement visible.
 - face : la face de la voiture que montre la photo, parmi ${FACES.join(', ')} ; « interieur » pour une photo de l'habitacle ou du coffre ; « roue » pour un gros plan sur une roue ; « autre » sinon ; « inconnue » si tu ne peux pas le dire.
 - sharp : true si la photo est assez nette pour voir une rayure fine ; sharpness : de 0 (très floue) à 1 (très nette).
 - lighting : « ok », « sombre » (trop sombre pour voir les dommages) ou « surexposee » (reflets ou soleil qui cachent la carrosserie).
 - plate : le numéro de la plaque d'immatriculation si elle est lisible, sinon null. N'invente jamais un numéro.
-- dirty : true si la voiture est très sale (boue, poussière épaisse) au point de cacher des rayures.`;
+- dirty : true si la voiture est très sale (boue, poussière épaisse) au point de cacher des rayures.
+- framing : « cut_off » si la voiture est coupée par un bord de la photo (une partie du véhicule manque), « too_far » si la voiture occupe moins d'un tiers de la largeur de la photo, « ok » sinon. Pour une photo de roue, d'intérieur ou un gros plan, réponds toujours « ok ».`;
 
 export const VALIDATE_SCHEMA = {
   type: 'OBJECT',
@@ -100,11 +103,12 @@ export const VALIDATE_SCHEMA = {
     lighting: { type: 'STRING', enum: [...LIGHTING] },
     plate: { type: 'STRING', nullable: true },
     dirty: { type: 'BOOLEAN' },
+    framing: { type: 'STRING', enum: [...FRAMINGS] },
   },
-  required: ['car_visible', 'face', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty'],
+  required: ['car_visible', 'face', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing'],
 } as const;
 
-export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean };
+export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean; framing?: string };
 export type PhotoVerdict = { validation: 'valide' | 'refusee'; reasons: string[]; detectedFace: string | null; plate: string | null; dirty: boolean };
 
 const clamp = (value: unknown, min: number, max: number): number => {
@@ -126,6 +130,7 @@ export function sanitizePhotoCheck(raw: unknown): PhotoCheck | null {
     lighting: typeof r.lighting === 'string' && (LIGHTING as readonly string[]).includes(r.lighting) ? r.lighting : 'ok',
     plate: typeof r.plate === 'string' && r.plate.trim() ? r.plate.trim().slice(0, 20) : null,
     dirty: r.dirty === true,
+    framing: typeof r.framing === 'string' && (FRAMINGS as readonly string[]).includes(r.framing) ? r.framing : 'ok',
   };
 }
 
@@ -140,6 +145,9 @@ export function judgePhoto(check: PhotoCheck, kind: 'face' | 'wheel' | 'interior
   if (check.lighting === 'sombre') reasons.push('too_dark');
   if (check.lighting === 'surexposee') reasons.push('overexposed');
   if (kind === 'face' && ['interieur', 'roue'].includes(check.face)) reasons.push('wrong_view');
+  // Cadrage (faces du tour seulement) : l'employé sait tout de suite s'il doit reculer ou se rapprocher.
+  if (kind === 'face' && check.framing === 'cut_off') reasons.push('cut_off');
+  if (kind === 'face' && check.framing === 'too_far') reasons.push('too_far');
   const detected = (FACES as readonly string[]).includes(check.face) ? check.face : null;
   return { validation: reasons.length === 0 ? 'valide' : 'refusee', reasons, detectedFace: detected, plate: check.plate, dirty: check.dirty };
 }
