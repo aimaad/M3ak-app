@@ -4693,6 +4693,8 @@
     "free": {
       "hint": "Photographiez la voiture sous l'angle de votre choix : BIBIP reconnaît le côté tout seul.",
       "missing": "Il manque : {{list}}",
+      "lastRecognized": "Dernière photo reconnue : {{angle}}",
+      "unrecognized": "L'IA n'a pas pu reconnaître le côté de vos photos : suivez les consignes de chaque étape.",
       "analysing": "Analyse du côté en cours…",
       "modeGuided": "Mode guidé",
       "modeFree": "Tour libre"

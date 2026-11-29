@@ -39,7 +39,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
-  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRefusal: null, zoomCount: 0 });
+  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRecognized: null, unrecognized: 0, latestRefusal: null, zoomCount: 0 });
   const [retaking, setRetaking] = useState<LiveAngle | null>(null);
   // Tour libre (par défaut) : on photographie dans l'ordre qu'on veut, le serveur reconnaît le côté. Mode guidé : silhouette et ordre imposés.
   const [guidedMode, setGuidedMode] = useState(false);
@@ -118,7 +118,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
   const pickAngle = useCallback((angle: LiveAngle | null) => { setRetaking(angle); dispatch({ type: 'newShot', at: Date.now() }); }, []);
   const progress = liveProgress(progressAngles(coverage));
-  const free = !guidedMode && retaking === null && !inspection?.manual;
+  // Tour libre seulement si l'IA reconnaît bien le côté : sinon (IA indisponible), l'app ne peut que faire confiance au côté visé, donc on suit les consignes.
+  const free = !guidedMode && retaking === null && !inspection?.manual && coverage.unrecognized === 0;
   const missing = missingAngles(coverage);
   const target: LiveAngle | null = stage === 'angles' ? (retaking ?? progress.current) : null;
   const view = deriveView(session, hasTorch, thresholds);
@@ -256,6 +257,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
               <CoverageDiagram covered={coverage.covered} provisional={coverage.provisional} size={104} label={(angle, state) => `${t(`liveCapture.angles.${angle}`)} : ${t(`liveCapture.state.${state}`)}`} onPick={(angle) => { setGuidedMode(true); pickAngle(angle); }} />
               <View style={{ flex: 1, gap: 4 }}>
                 <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.free.hint')}</ThemedText>
+                {coverage.latestRecognized ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.green }}>{t('liveCapture.free.lastRecognized', { angle: t(`liveCapture.angles.${coverage.latestRecognized}`) })}</ThemedText> : null}
                 {missing.length > 0 ? <ThemedText type="small" style={{ color: MUTED }}>{t('liveCapture.free.missing', { list: missing.map((a) => t(`liveCapture.angles.${a}`)).join(', ') })}</ThemedText> : null}
                 {coverage.provisional.length > 0 ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.analysing')}</ThemedText> : null}
               </View>
@@ -296,6 +298,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: outline }} />
             <ThemedText type="smallBold" className="text-center" style={{ color: '#fff' }}>{text}</ThemedText>
           </View>
+          {coverage.unrecognized > 0 ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.unrecognized')}</ThemedText> : null}
           {view.torchJustAuto ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.torchAuto')}</ThemedText> : null}
           {pending > 0 ? <ThemedText type="small" className="text-center" style={{ color: MUTED }}>{t('liveCapture.pending', { count: pending })}</ThemedText> : null}
           {blocked > 0 ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.blocked', { count: blocked })}</ThemedText> : null}

@@ -1,7 +1,7 @@
 // Quels côtés sont pris ? À partir de ce que le serveur a reconnu ET de ce qui attend d'être envoyé (on peut continuer hors ligne).
 // C'est la FACE RECONNUE par le serveur qui compte (detected_face), pas le côté visé par l'app : on peut donc photographier dans n'importe quel ordre.
 // Une photo en attente d'envoi compte « provisoirement » pour le côté visé, jusqu'à ce que le serveur dise ce qu'il voit.
-import { effectiveFace, FACE_OF_ANGLE, type Face } from '../../../../supabase/functions/_shared/inspection-v2';
+import { asFace, effectiveFace, FACE_OF_ANGLE, type Face } from '../../../../supabase/functions/_shared/inspection-v2';
 import type { PendingEvidence } from '../evidence-queue';
 import type { PhotoV2 } from '../photo-progress';
 import { LIVE_ANGLES, type LiveAngle } from './angles';
@@ -16,6 +16,10 @@ export type Coverage = {
   provisional: LiveAngle[];
   /** Côté visé dont la dernière photo a été refusée, avec la raison (utile en mode guidé). */
   refused: Partial<Record<LiveAngle, string>>;
+  /** Côté que le serveur a RECONNU sur la dernière photo acceptée (null si aucune photo reconnue). */
+  latestRecognized: LiveAngle | null;
+  /** Photos reçues dont le serveur n'a pas pu reconnaître le côté (IA indisponible ou en erreur) : le côté retenu serait seulement celui qui était visé. */
+  unrecognized: number;
   /** La toute dernière photo du serveur a été refusée (et rien de plus récent n'attend) : raison à afficher. */
   latestRefusal: string | null;
   zoomCount: number;
@@ -53,7 +57,12 @@ export function computeCoverage(photos: readonly PhotoV2[], queue: readonly Pend
 
   const zoomServer = photos.filter((p) => p.angle === ZOOM_ANGLE && p.validation !== 'refusee').length;
   const zoomQueued = mine.filter((q) => q.angle === ZOOM_ANGLE).length;
-  return { covered: LIVE_ANGLES.filter((a) => confirmed.has(a)), provisional: LIVE_ANGLES.filter((a) => provisional.has(a)), refused, latestRefusal, zoomCount: Math.min(MAX_ZOOM_PHOTOS, zoomServer + zoomQueued) };
+  const recognized = bodyPhotos.filter((p) => p.validation === 'valide' && asFace(p.detectedFace));
+  const lastOk = recognized[recognized.length - 1];
+  const latestRecognized = lastOk ? angleOfFace(asFace(lastOk.detectedFace) as Face) : null;
+  // Sans face reconnue (photo non jugée, ou jugée sans pouvoir dire le côté), une fois la file vide : on ne peut que faire confiance au côté visé.
+  const unrecognized = mine.some((q) => q.kind === 'face') ? 0 : bodyPhotos.filter((p) => p.validation !== 'refusee' && !asFace(p.detectedFace)).length;
+  return { covered: LIVE_ANGLES.filter((a) => confirmed.has(a)), latestRecognized, unrecognized, provisional: LIVE_ANGLES.filter((a) => provisional.has(a)), refused, latestRefusal, zoomCount: Math.min(MAX_ZOOM_PHOTOS, zoomServer + zoomQueued) };
 }
 
 /** Côtés qui comptent pour l'avancement : confirmés + en attente (on peut continuer hors ligne). */

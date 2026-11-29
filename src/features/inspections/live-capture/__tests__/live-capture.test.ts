@@ -226,6 +226,18 @@ describe('côtés pris (tour libre : c\'est la face reconnue qui compte)', () =>
     expect(computeCoverage([photo('avant', 1, 'refusee', 'too_dark')], [queued('avant', 2)], 'i1').latestRefusal).toBeNull();
     expect(computeCoverage([photo('avant', 1, 'refusee', 'too_dark'), photo('avant', 2, 'valide', null, 'face', 'avant')], [], 'i1').latestRefusal).toBeNull();
   });
+  it('dernier côté RECONNU par le serveur (pour que l\'employé voie ce que l\'IA a compris)', () => {
+    const c = computeCoverage([photo('avant', 1, 'valide', null, 'face', 'avant'), photo('avant_droit', 1, 'valide', null, 'face', 'arriere_gauche')], [], 'i1');
+    expect(c.latestRecognized).toBe('arriere_gauche');
+    expect(computeCoverage([], [], 'i1').latestRecognized).toBeNull();
+  });
+  it('photos dont le côté n\'a pas été reconnu (IA indisponible) : signalées, sauf si elles attendent encore leur envoi', () => {
+    expect(computeCoverage([photo('lateral_droit', 1, 'non_verifiee')], [], 'i1').unrecognized).toBe(1);
+    expect(computeCoverage([photo('lateral_droit', 1, 'valide')], [], 'i1').unrecognized).toBe(1);
+    expect(computeCoverage([photo('lateral_droit', 1, 'valide', null, 'face', 'arriere')], [], 'i1').unrecognized).toBe(0);
+    expect(computeCoverage([photo('lateral_droit', 1, 'refusee', 'blurry')], [], 'i1').unrecognized).toBe(0);
+    expect(computeCoverage([photo('lateral_droit', 1, 'non_verifiee')], [queued('avant', 2)], 'i1').unrecognized).toBe(0);
+  });
   it('gros plans : comptés (serveur + attente), refusés exclus, 3 maximum', () => {
     const z = computeCoverage([photo('detail_zoom', 1, 'valide', null, 'closeup'), photo('detail_zoom', 2, 'refusee', 'blurry', 'closeup')], [queued('detail_zoom', 3, 'i1', 'closeup')], 'i1');
     expect(z.zoomCount).toBe(2);

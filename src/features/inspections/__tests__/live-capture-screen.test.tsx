@@ -79,7 +79,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
   });
 
   it('un angle refusé par le serveur redevient l\'angle courant avec la raison', async () => {
-    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null }, { id: 'p2', angle: 'avant_droit', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'blurry' }];
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'avant', rejectReason: null }, { id: 'p2', angle: 'avant_droit', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'blurry' }];
     await renderScreen();
     await goGuided();
     expect(await screen.findByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
@@ -102,6 +102,18 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     await fireEvent.press(await screen.findByLabelText('Avant : pris'));
     expect(await screen.findByText('Photographiez : Avant')).toBeTruthy();
     expect(screen.getByLabelText(fr.liveCapture.free.modeFree)).toBeTruthy();
+  });
+  it('tour libre : montre ce que l\'IA a reconnu sur la dernière photo', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'lateral_droit', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'arriere', rejectReason: null }];
+    await renderScreen();
+    expect(await screen.findByText('Dernière photo reconnue : Arrière')).toBeTruthy();
+  });
+  it('IA indisponible (photo non reconnue) : mode guidé automatique et avertissement honnête', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'non_verifiee', detectedFace: null, rejectReason: null }];
+    await renderScreen();
+    expect(await screen.findByText(fr.liveCapture.free.unrecognized)).toBeTruthy();
+    expect(screen.queryByText(fr.liveCapture.free.hint)).toBeNull();
+    expect(screen.getByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
   });
   it('tour libre : photo en attente = côté « en analyse »', async () => {
     mockState.queued = [{ inspectionId: 'insp1', angle: 'avant', kind: 'face', seq: 1 }];
