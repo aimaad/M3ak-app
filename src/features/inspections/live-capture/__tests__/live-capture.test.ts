@@ -6,6 +6,7 @@ import { buildMetadata, targetSize } from '../prepare';
 import { DEFAULT_THRESHOLDS, edgeDensity, laplacianVariance, measureFrame, meanLuminance, qualityIssues, type GrayImage } from '../quality';
 import { nextOverlayLevel, OVERLAY_LEVELS, pickReferencePhotos, type ReferencePhoto } from '../reference';
 import { computeCoverage, missingAngles, progressAngles } from '../coverage';
+import { plateBanner } from '../plate';
 import type { PendingEvidence } from '../../evidence-queue';
 import type { PhotoV2 } from '../../photo-progress';
 
@@ -283,5 +284,28 @@ describe('qualité avec détecteur de voiture', () => {
     expect(liveGuidance({ ...ok, carBox: { x: 0, y: 0.4, w: 0.95, h: 0.2 } }, 0)).toMatchObject({ key: 'live.moveBack', canCapture: false });
     expect(liveGuidance({ ...ok, carBox: { x: 0.3, y: 0.4, w: 0.4, h: 0.2 } }, 0)).toMatchObject({ key: 'live.moveCloser' });
     expect(liveGuidance({ ...ok, carBox: { x: 0.34, y: 0.35, w: 0.64, h: 0.3 } }, 0)).toMatchObject({ key: 'live.center' });
+  });
+});
+
+describe('est-ce la bonne voiture ?', () => {
+  const p = (angle: string, seq: number, plateCheck: 'match' | 'close' | 'mismatch' | null, plateRead: string | null = null, kind = 'face'): PhotoV2 => ({ id: `${angle}${seq}`, angle, kind, seq, validation: 'valide', detectedFace: angle, rejectReason: null, plateCheck, plateRead });
+  it('aucune plaque lue : rien à dire', () => {
+    expect(computeCoverage([p('avant', 1, null)], [], 'i1').plate).toBeNull();
+    expect(plateBanner(null, false)).toBe('none');
+  });
+  it('la DERNIÈRE plaque lue fait foi (une voiture voisine dans le décor ne reste pas l\'alerte finale)', () => {
+    const c = computeCoverage([p('avant', 1, 'mismatch', '1234 | د | 6'), p('arriere', 1, null), p('arriere_droit', 1, 'match', '8921 | ب | 14')], [], 'i1');
+    expect(c.plate).toEqual({ status: 'match', read: '8921 | ب | 14' });
+    expect(computeCoverage([p('avant', 1, 'match', 'x'), p('arriere', 1, 'mismatch', '1234 | د | 6')], [], 'i1').plate).toEqual({ status: 'mismatch', read: '1234 | د | 6' });
+  });
+  it('les plaques lues sur un gros plan ou une roue ne comptent pas', () => {
+    expect(computeCoverage([p('detail_zoom', 1, 'mismatch', 'zz', 'closeup')], [], 'i1').plate).toBeNull();
+  });
+  it('bandeau : vérifiée, à vérifier, alerte, ou confirmée par l\'employé', () => {
+    expect(plateBanner({ status: 'match', read: 'a' }, false)).toBe('verified');
+    expect(plateBanner({ status: 'close', read: 'a' }, false)).toBe('close');
+    expect(plateBanner({ status: 'mismatch', read: 'a' }, false)).toBe('mismatch');
+    expect(plateBanner({ status: 'mismatch', read: 'a' }, true)).toBe('confirmed');
+    expect(plateBanner({ status: 'match', read: 'a' }, true)).toBe('verified');
   });
 });

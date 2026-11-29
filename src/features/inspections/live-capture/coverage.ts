@@ -25,6 +25,8 @@ export type Coverage = {
   /** La toute dernière photo du serveur a été refusée (et rien de plus récent n'attend) : raison à afficher. */
   latestRefusal: string | null;
   zoomCount: number;
+  /** Est-ce la bonne voiture ? Verdict de la DERNIÈRE photo dont la plaque a été lue (null = pas encore de plaque lisible). */
+  plate: { status: 'match' | 'close' | 'mismatch'; read: string | null } | null;
 };
 
 const angleOfFace = (face: Face): LiveAngle | null => LIVE_ANGLES.find((a) => FACE_OF_ANGLE[a] === face) ?? null;
@@ -66,7 +68,10 @@ export function computeCoverage(photos: readonly PhotoV2[], queue: readonly Pend
   const unrecognized = mine.some((q) => q.kind === 'face') ? 0 : bodyPhotos.filter((p) => p.validation !== 'refusee' && !asFace(p.detectedFace)).length;
   const unrecognizedList = mine.some((q) => q.kind === 'face') ? [] : bodyPhotos.filter((p) => p.validation !== 'refusee' && !asFace(p.detectedFace));
   const unrecognizedPhotoId = unrecognizedList[unrecognizedList.length - 1]?.id ?? null;
-  return { covered: LIVE_ANGLES.filter((a) => confirmed.has(a)), latestRecognized, unrecognized, unrecognizedPhotoId, provisional: LIVE_ANGLES.filter((a) => provisional.has(a)), refused, latestRefusal, zoomCount: Math.min(MAX_ZOOM_PHOTOS, zoomServer + zoomQueued) };
+  // Les photos arrivent dans l'ordre du serveur : la dernière plaque lue fait foi (une voiture voisine dans le décor ne doit pas rester l'alerte finale).
+  const lastPlate = [...bodyPhotos].reverse().find((p) => p.plateCheck);
+  const plate = lastPlate?.plateCheck ? { status: lastPlate.plateCheck, read: lastPlate.plateRead ?? null } : null;
+  return { plate, covered: LIVE_ANGLES.filter((a) => confirmed.has(a)), latestRecognized, unrecognized, unrecognizedPhotoId, provisional: LIVE_ANGLES.filter((a) => provisional.has(a)), refused, latestRefusal, zoomCount: Math.min(MAX_ZOOM_PHOTOS, zoomServer + zoomQueued) };
 }
 
 /** Côtés qui comptent pour l'avancement : confirmés + en attente (on peut continuer hors ligne). */

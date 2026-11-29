@@ -1,5 +1,5 @@
 import {
-  aggregateScores, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, faceFromView, VALIDATE_PROMPT, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
+  aggregateScores, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, faceFromView, plateCheck, plateDigits, VALIDATE_PROMPT, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
 } from '../../../../supabase/functions/_shared/inspection-v2';
 
 describe('contrôle d\'une photo', () => {
@@ -250,5 +250,35 @@ describe('face déduite de constats simples sur l\'image', () => {
   it('la consigne demande des constats sur l\'IMAGE (gauche/droite de la photo), pas dans le repère de la voiture', () => {
     expect(VALIDATE_PROMPT).toContain('côté gauche ou côté droit de l\'IMAGE');
     expect(VALIDATE_PROMPT).toContain('vers quel côté de la PHOTO pointe l\'AVANT');
+  });
+});
+
+describe('est-ce la bonne voiture ? (plaque lue comparée à celle de la location)', () => {
+  const expected = '8921 | ب | 14';
+  it('même plaque, même numéro avec la lettre mal lue ou chiffres arabes : bonne voiture', () => {
+    expect(plateCheck('8921 | ب | 14', expected)).toBe('match');
+    expect(plateCheck('8921-14', expected)).toBe('match');
+    expect(plateCheck('8921 | أ | 14', expected)).toBe('match');
+    expect(plateCheck('٨٩٢١ | ب | ١٤', expected)).toBe('match');
+  });
+  it('un seul chiffre de différence : « close » (lecture probablement erronée), pas d\'alarme', () => {
+    expect(plateCheck('8921 | ب | 15', expected)).toBe('close');
+    expect(plateCheck('8921 | ب | 1', expected)).toBe('close');
+  });
+  it('plusieurs chiffres différents : « mismatch » (peut-être une autre voiture)', () => {
+    expect(plateCheck('1234 | ب | 14', expected)).toBe('mismatch');
+    expect(plateCheck('5555 | د | 6', expected)).toBe('mismatch');
+  });
+  it('plaque illisible, trop partielle ou attendue inexploitable : aucun verdict', () => {
+    expect(plateCheck(null, expected)).toBeNull();
+    expect(plateCheck('', expected)).toBeNull();
+    expect(plateCheck('89', expected)).toBeNull();
+    expect(plateCheck('8921 | ب | 14', null)).toBeNull();
+    expect(plateCheck('8921 | ب | 14', 'WW-AB')).toBeNull();
+  });
+  it('chiffres seuls d\'une plaque', () => {
+    expect(plateDigits('8921 | ب | 14')).toBe('892114');
+    expect(plateDigits('٨٩٢١ ب ١٤')).toBe('892114');
+    expect(plateDigits(null)).toBe('');
   });
 });

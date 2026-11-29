@@ -9,15 +9,15 @@ import type { PhotoV2 } from './photo-progress';
 export type { PhotoV2 } from './photo-progress';
 
 export type InspectionV2Type = 'depart' | 'retour' | 'reference';
-export type InspectionV2 = { id: string; agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; etat: 'brouillon' | 'analysee' | 'signee'; manual: boolean };
+export type InspectionV2 = { id: string; agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; etat: 'brouillon' | 'analysee' | 'signee'; manual: boolean; plateOverride: boolean };
 
-type Row = { id: string; agency_id: string; vehicle_id: string; rental_id: string | null; type: InspectionV2Type; etat: InspectionV2['etat']; manual: boolean };
-const fromRow = (r: Row): InspectionV2 => ({ id: r.id, agencyId: r.agency_id, vehicleId: r.vehicle_id, rentalId: r.rental_id, type: r.type, etat: r.etat, manual: r.manual });
+type Row = { id: string; agency_id: string; vehicle_id: string; rental_id: string | null; type: InspectionV2Type; etat: InspectionV2['etat']; manual: boolean; plate_override?: boolean };
+const fromRow = (r: Row): InspectionV2 => ({ id: r.id, agencyId: r.agency_id, vehicleId: r.vehicle_id, rentalId: r.rental_id, type: r.type, etat: r.etat, manual: r.manual, plateOverride: r.plate_override === true });
 
 /** Reprend le brouillon en cours de cette location/voiture, sinon en crée un (heure et employé fixés par le serveur). */
 export async function startInspectionV2(input: { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; position?: { latitude: number; longitude: number; accuracy: number | null } | null; device?: Record<string, unknown> }): Promise<InspectionV2> {
   const supabase = getSupabase();
-  let query = supabase.from('inspections').select('id, agency_id, vehicle_id, rental_id, type, etat, manual, version, skipped');
+  let query = supabase.from('inspections').select('id, agency_id, vehicle_id, rental_id, type, etat, manual, plate_override, version, skipped');
   if (input.rentalId) {
     // Une seule inspection de départ (ou de référence) par location : on reprend celle qui existe, quel que soit son état.
     query = query.eq('rental_id', input.rentalId).in('type', input.type === 'retour' ? ['retour'] : ['depart', 'reference']);
@@ -38,16 +38,28 @@ export async function startInspectionV2(input: { agencyId: string; vehicleId: st
       device_started_at: new Date().toISOString(), device_info: input.device ?? null,
       latitude: input.position?.latitude ?? null, longitude: input.position?.longitude ?? null, position_accuracy: input.position?.accuracy ?? null,
     })
-    .select('id, agency_id, vehicle_id, rental_id, type, etat, manual')
+    .select('id, agency_id, vehicle_id, rental_id, type, etat, manual, plate_override')
     .single();
   if (error) throw error;
   return fromRow(data as Row);
 }
 
 export async function listPhotosV2(inspectionId: string): Promise<PhotoV2[]> {
-  const { data, error } = await getSupabase().from('inspection_v2_photos').select('id, angle, kind, seq, validation, detected_face, reject_reason').eq('inspection_id', inspectionId).order('server_time');
+  const { data, error } = await getSupabase().from('inspection_v2_photos').select('id, angle, kind, seq, validation, detected_face, reject_reason, plate_read, plate_check').eq('inspection_id', inspectionId).order('server_time');
   if (error) throw error;
-  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, angle: r.angle as string, kind: r.kind as string, seq: r.seq as number, validation: r.validation as PhotoV2['validation'], detectedFace: (r.detected_face as string | null) ?? null, rejectReason: (r.reject_reason as string | null) ?? null }));
+  return (data ?? []).map((r: Record<string, unknown>) => ({ id: r.id as string, angle: r.angle as string, kind: r.kind as string, seq: r.seq as number, validation: r.validation as PhotoV2['validation'], detectedFace: (r.detected_face as string | null) ?? null, rejectReason: (r.reject_reason as string | null) ?? null, plateRead: (r.plate_read as string | null) ?? null, plateCheck: (r.plate_check as PhotoV2['plateCheck']) ?? null }));
+}
+
+/** Plaque de la voiture de la location (pour dire « la plaque lue ne correspond pas à … »). */
+export async function getVehiclePlate(vehicleId: string): Promise<string | null> {
+  const { data } = await getSupabase().from('vehicles').select('immatriculation').eq('id', vehicleId).maybeSingle();
+  return (data as { immatriculation?: string } | null)?.immatriculation ?? null;
+}
+
+/** Un membre de l'agence confirme que c'est bien la bonne voiture malgré l'alerte de plaque (tracé au journal d'activité). */
+export async function confirmPlateOverride(inspectionId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('confirm_plate_override', { p_inspection_id: inspectionId });
+  if (error) throw error;
 }
 
 export async function setManualMode(inspectionId: string): Promise<void> {

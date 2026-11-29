@@ -191,6 +191,44 @@ export function platesMatch(read: string | null | undefined, expected: string | 
   return a.length > 0 && b.length > 0 && a === b;
 }
 
+/** Résultat de la comparaison de la plaque lue sur une photo avec la plaque de la voiture de la location. */
+export type PlateCheck = 'match' | 'close' | 'mismatch';
+
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/** Chiffres seuls d'une plaque (chiffres arabes convertis) : le numéro et la wilaya, sans la lettre, plus difficile à lire. */
+export const plateDigits = (plate: string | null | undefined): string => (plate ?? '').replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d))).replace(/\D/g, '');
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = above;
+    }
+  }
+  return row[b.length];
+}
+
+/**
+ * Est-ce la bonne voiture ? Même plaque (ou même numéro, lettre mal lue) = « match » ; un seul chiffre de différence = « close » (lecture probablement
+ * erronée : à vérifier, sans alarme) ; sinon « mismatch » (peut-être une autre voiture). `null` si on ne peut pas juger (plaque illisible, trop partielle,
+ * ou plaque attendue sans assez de chiffres).
+ */
+export function plateCheck(read: string | null | undefined, expected: string | null | undefined): PlateCheck | null {
+  const r = normalizePlate(read);
+  const e = normalizePlate(expected);
+  if (!r || !e) return null;
+  if (r === e) return 'match';
+  const dr = plateDigits(read);
+  const de = plateDigits(expected);
+  if (de.length < 3 || dr.length < 3) return null;
+  if (dr === de) return 'match';
+  return editDistance(dr, de) <= 1 ? 'close' : 'mismatch';
+}
+
 // ------------------------------------------------------------------ analyse complète (inspect-vehicle)
 export type KnownDamage = { id: string; zone: string; type: string; gravite: string };
 

@@ -18,6 +18,7 @@ import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_A
 import { CoverageDiagram, PAD_POSITIONS } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
+import { plateBanner } from './live-capture/plate';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
 import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
@@ -25,7 +26,7 @@ import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quali
 import { useCaptureSession } from './live-capture/use-capture-session';
 import { boxToView } from './live-capture/detection';
 import { useEvidenceSync } from './use-evidence-sync';
-import { listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
+import { confirmPlateOverride, getVehiclePlate, listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
 
 type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; returnTo?: string; useEngine: UseCameraEngine };
 
@@ -41,7 +42,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
-  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRecognized: null, unrecognized: 0, unrecognizedPhotoId: null, latestRefusal: null, zoomCount: 0 });
+  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRecognized: null, unrecognized: 0, unrecognizedPhotoId: null, latestRefusal: null, zoomCount: 0, plate: null });
   const [retaking, setRetaking] = useState<LiveAngle | null>(null);
   // Tour libre (par défaut) : on photographie dans l'ordre qu'on veut, le serveur reconnaît le côté. Mode guidé : silhouette et ordre imposés.
   const [guidedMode, setGuidedMode] = useState(false);
@@ -51,6 +52,9 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const [brokenRefs, setBrokenRefs] = useState<string[]>([]);
   const [overlayLevel, setOverlayLevel] = useState<number>(DEFAULT_OVERLAY_LEVEL);
   const [diagnosis, setDiagnosis] = useState<string | null>(null);
+  // Est-ce la bonne voiture ? Plaque de la location, et confirmation éventuelle de l'employé (tracée côté serveur).
+  const [expectedPlate, setExpectedPlate] = useState<string | null>(null);
+  const [plateOverridden, setPlateOverridden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const busyRef = useRef(false);
@@ -86,7 +90,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           }
         } catch { position = null; }
         const created = await startInspectionV2({ agencyId, vehicleId, rentalId, type, position });
-        if (!cancelled) setInspection(created);
+        if (!cancelled) { setInspection(created); setPlateOverridden(created.plateOverride); }
       } catch {
         if (!cancelled) setFailed(true);
       }
@@ -110,8 +114,32 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   // Tour libre seulement si l'IA reconnaît bien le côté : sinon (IA indisponible), l'app ne peut que faire confiance au côté visé, donc on suit les consignes.
   const free = !guidedMode && retaking === null && !inspection?.manual && coverage.unrecognized === 0;
   const missing = missingAngles(coverage);
+  /** L'employé confirme que c'est bien la bonne voiture malgré l'alerte de plaque (le serveur l'enregistre et lève le refus d'analyse). */
+  async function confirmPlate() {
+    if (!inspectionId) return;
+    try { await confirmPlateOverride(inspectionId); setPlateOverridden(true); } catch { setMessage(t('liveCapture.plate.confirmError')); }
+  }
+
+  const banner = plateBanner(coverage.plate, plateOverridden);
+  const plateNotice = banner === 'none' ? null : (
+    <View accessibilityRole="alert" style={{ gap: 6, borderRadius: 12, padding: 10, backgroundColor: banner === 'mismatch' ? 'rgba(255,77,79,0.18)' : banner === 'verified' ? 'rgba(61,220,132,0.14)' : 'rgba(255,169,64,0.16)' }}>
+      <ThemedText type="smallBold" style={{ color: banner === 'mismatch' ? OUTLINE_COLORS.red : banner === 'verified' ? OUTLINE_COLORS.green : OUTLINE_COLORS.orange }}>{t(`liveCapture.plate.${banner}`, { read: coverage.plate?.read ?? '—', expected: expectedPlate ?? '—' })}</ThemedText>
+      {banner === 'mismatch' ? (
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void confirmPlate()}><ThemedText type="smallBold" style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('liveCapture.plate.confirmButton')}</ThemedText></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}><ThemedText type="small" style={{ color: MUTED, textDecorationLine: 'underline' }}>{t('liveCapture.plate.leave')}</ThemedText></Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
   const target: LiveAngle | null = stage === 'angles' ? (retaking ?? progress.current) : null;
   const referenceUri = stage === 'angles' && !free && target && !brokenRefs.includes(target) ? (references[target] ?? null) : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    void getVehiclePlate(vehicleId).then((plate) => { if (!cancelled) setExpectedPlate(plate); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [vehicleId]);
 
   /** « Pourquoi ? » : relance le contrôle de la dernière photo non reconnue et affiche la vraie cause. */
   async function explain() {
@@ -205,12 +233,13 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.zoom.count', { count: coverage.zoomCount, max: MAX_ZOOM_PHOTOS })}</ThemedText>
           {pending > 0 ? <ThemedText type="small" style={{ color: MUTED }}>{t('liveCapture.pending', { count: pending })}</ThemedText> : null}
           {blocked > 0 ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.blocked', { count: blocked })}</ThemedText> : null}
+          {plateNotice}
         </View>
         <View style={{ gap: 12 }}>
           <Pressable accessibilityRole="button" disabled={left <= 0} onPress={() => setStage('zoom')} style={{ opacity: left <= 0 ? 0.4 : 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingVertical: 14, alignItems: 'center' }}>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{left <= 0 ? t('liveCapture.zoom.max') : t('liveCapture.zoom.add')}</ThemedText>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={next} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center' }}>
+          <Pressable accessibilityRole="button" disabled={banner === 'mismatch'} onPress={next} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center', opacity: banner === 'mismatch' ? 0.4 : 1 }}>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{coverage.zoomCount > 0 ? t('liveCapture.zoom.finish') : t('liveCapture.zoom.skip')}</ThemedText>
           </Pressable>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
@@ -293,6 +322,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: outline }} />
             <ThemedText type="smallBold" className="text-center" style={{ color: '#fff' }}>{text}</ThemedText>
           </View>
+          {plateNotice}
           {coverage.unrecognized > 0 ? (
             <View className="items-center gap-1">
               <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.unrecognized')}</ThemedText>

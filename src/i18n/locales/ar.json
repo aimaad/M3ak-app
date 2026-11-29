@@ -2984,6 +2984,7 @@
       "inspection_created": "{{actor}} بدا معاينة ({{inspectionType}}) ديال {{target}}",
       "inspection_completed": "{{actor}} سالا المعاينة ({{inspectionType}}) ديال {{target}}",
       "departure_check_override": "{{actor}} قبل تسليم الكراء {{target}} رغم وثائق غير مطابقة",
+      "inspection_plate_override": "{{actor}} أكد أنها السيارة الصحيحة رغم لوحة مختلفة ({{target}})",
       "departure_check_confirmed": "{{actor}} أكد الوثائق قبل الخروج ديال الكراء {{target}}",
       "ocr_cloud_toggled": "{{actor}} بدل القراءة الأوتوماتيكية للوثائق: {{state}}",
       "ai_inspection_toggled": "{{actor}} بدل تحليل الذكاء الاصطناعي للمعاينات: {{state}}",
@@ -4863,6 +4864,15 @@
       "network": "لا يوجد اتصال بالخادم.",
       "not_deployed": "دالة فحص الصور (validate-photo) غير منشورة على الخادم.",
       "unknown": "سبب غير معروف. راجع سجلات الدالة validate-photo في Supabase."
+    },
+    "plate": {
+      "verified": "تم التحقق من اللوحة: إنها السيارة الصحيحة ({{read}})",
+      "close": "اللوحة المقروءة: {{read}} (المتوقعة: {{expected}}). تأكد من أنها مقروءة بوضوح.",
+      "mismatch": "تنبيه: اللوحة المقروءة ({{read}}) لا تطابق سيارة هذا الكراء ({{expected}}). تأكد من أنك تعاين السيارة الصحيحة.",
+      "confirmed": "أكدت أنها السيارة الصحيحة رغم اللوحة المقروءة ({{read}}).",
+      "confirmButton": "إنها السيارة الصحيحة",
+      "leave": "مغادرة المعاينة",
+      "confirmError": "تعذّر تسجيل تأكيدك. حاول مرة أخرى."
     },
     "zoom": {
       "title": "صور مقرّبة (اختياري)",

@@ -7,7 +7,7 @@ import fr from '@/i18n/locales/fr.json';
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
 
-const mockState = { policy: jest.fn(), location: jest.fn(), diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { confirmPlate: jest.fn(), policy: jest.fn(), location: jest.fn(), diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockRo
 jest.mock('@/features/rentals/departure-api', () => ({ getDeparturePolicy: (...a: unknown[]) => mockState.policy(...a) }));
 jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: (...a: unknown[]) => mockState.location(...a), getCurrentPositionAsync: jest.fn(), Accuracy: { Balanced: 3 } }));
 jest.mock('react-native-svg', () => { const { View } = require('react-native'); const C = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>; return { __esModule: true, default: C, G: C, Path: C }; });
-jest.mock('../v2-api', () => ({ startInspectionV2: async () => ({ id: 'insp1', manual: false }), listPhotosV2: async () => mockState.photos, setManualMode: jest.fn() }));
+jest.mock('../v2-api', () => ({ getVehiclePlate: async () => '8921 | ب | 14', confirmPlateOverride: (...a: unknown[]) => mockState.confirmPlate(...a), startInspectionV2: async () => ({ id: 'insp1', manual: false, plateOverride: false }), listPhotosV2: async () => mockState.photos, setManualMode: jest.fn() }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
 jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: 0, blocked: 0, syncNow: async () => undefined, refresh: async () => undefined }) }));
 jest.mock('../live-capture/reference-api', () => ({ fetchDepartureReferences: async () => mockState.refs }));
@@ -55,6 +55,8 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.queued = [];
     mockState.refs = {};
     mockState.diagnose.mockReset();
+    mockState.confirmPlate.mockReset();
+    mockState.confirmPlate.mockResolvedValue(undefined);
     mockState.policy.mockResolvedValue({ captureGps: true });
     mockState.location.mockResolvedValue({ granted: false });
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///p.jpg', width: 4000, height: 3000, orientation: 'right' });
@@ -89,6 +91,48 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     await goGuided();
     expect(await screen.findByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
     expect(screen.getByText(/Photo refusée : Photo floue/)).toBeTruthy();
+  });
+
+  describe('est-ce la bonne voiture ? (plaque)', () => {
+    const withPlate = (plateCheck: string, plateRead = '1234 | د | 6') => [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'avant', rejectReason: null, plateCheck, plateRead }];
+    it('plaque différente : alerte avec la plaque lue et la plaque attendue', async () => {
+      mockState.photos = withPlate('mismatch');
+      await renderScreen();
+      expect(await screen.findByText(/la plaque lue \(1234 .+ 6\) ne correspond pas à la voiture de cette location \(8921 .+ 14\)/)).toBeTruthy();
+      expect(screen.getByText(fr.liveCapture.plate.confirmButton)).toBeTruthy();
+    });
+    it('l\'employé confirme que c\'est la bonne voiture : enregistré côté serveur, alerte remplacée par un rappel', async () => {
+      mockState.photos = withPlate('mismatch');
+      await renderScreen();
+      await fireEvent.press(await screen.findByText(fr.liveCapture.plate.confirmButton));
+      expect(mockState.confirmPlate).toHaveBeenCalledWith('insp1');
+      expect(await screen.findByText(/Vous avez confirmé que c'est la bonne voiture/)).toBeTruthy();
+      expect(screen.queryByText(fr.liveCapture.plate.confirmButton)).toBeNull();
+    });
+    it('confirmation impossible (réseau) : message, l\'alerte reste', async () => {
+      mockState.photos = withPlate('mismatch');
+      mockState.confirmPlate.mockRejectedValue(new Error('réseau'));
+      await renderScreen();
+      await fireEvent.press(await screen.findByText(fr.liveCapture.plate.confirmButton));
+      expect(await screen.findByText(fr.liveCapture.plate.confirmError)).toBeTruthy();
+      expect(screen.getByText(fr.liveCapture.plate.confirmButton)).toBeTruthy();
+    });
+    it('plaque conforme : pastille verte ; un chiffre de différence : simple conseil', async () => {
+      mockState.photos = withPlate('match', '8921 | ب | 14');
+      await renderScreen();
+      expect(await screen.findByText(/Plaque vérifiée : c'est la bonne voiture \(8921/)).toBeTruthy();
+      expect(screen.queryByText(fr.liveCapture.plate.confirmButton)).toBeNull();
+    });
+    it('plaque différente non confirmée : on ne peut pas passer à la suite depuis l\'écran de fin', async () => {
+      mockState.photos = ['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((angle, i) => ({ id: `p${i}`, angle, kind: 'face', seq: 1, validation: 'valide', detectedFace: angle === 'lateral_droit' ? 'droite' : angle === 'lateral_gauche' ? 'gauche' : angle, rejectReason: null, plateCheck: i === 7 ? 'mismatch' : null, plateRead: '1234 | د | 6' }));
+      await renderScreen();
+      await screen.findByText(fr.liveCapture.zoom.add);
+      await fireEvent.press(screen.getByText(fr.liveCapture.zoom.skip));
+      expect(mockRouter.replace).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByText(fr.liveCapture.plate.confirmButton));
+      await fireEvent.press(await screen.findByText(fr.liveCapture.zoom.skip));
+      expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/roues' }));
+    });
   });
 
   describe('position GPS réglable par le propriétaire', () => {

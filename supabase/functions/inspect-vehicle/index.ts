@@ -9,7 +9,7 @@ import { FALLBACK_INSPECTION_MODEL, pickModel, resolveDefaultModel } from '../_s
 import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import {
   ANGLE_OF_INTERIOR, costUsd, effectiveFace, FACES, INSPECT_SCHEMA, inspectPrompt, INTERIOR_SHOTS, MODEL_PRICING_USD_PER_M,
-  photoLabel, platesMatch, PROMPT_VERSION, sanitizeInspection, type Face, type KnownDamage, WHEELS,
+  photoLabel, plateCheck, PROMPT_VERSION, sanitizeInspection, type Face, type KnownDamage, WHEELS,
 } from '../_shared/inspection-v2.ts';
 import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, EVIDENCE_BUCKET, isUuid, json, LEGACY_BUCKET, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
@@ -35,7 +35,7 @@ Deno.serve(async (request) => {
     return json({ ok: false, error: 'invalid_request' }, 400);
   }
   if (!isUuid(body.inspectionId)) return json({ ok: false, error: 'invalid_request' }, 400);
-  const { data: row } = await supabase.from('inspections').select('id, agency_id, rental_id, vehicle_id, type, version, etat').eq('id', body.inspectionId).maybeSingle();
+  const { data: row } = await supabase.from('inspections').select('id, agency_id, rental_id, vehicle_id, type, version, etat, plate_override').eq('id', body.inspectionId).maybeSingle();
   if (!row) return json({ ok: false, error: 'not_found' }, 404);
   if (row.version !== 2 || row.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
 
@@ -111,8 +111,10 @@ Deno.serve(async (request) => {
     if (!result) throw new Error('invalid_response');
 
     // Plaque : si elle est lisible et différente de celle de la voiture, on refuse (mauvaise voiture filmée).
-    const plateMatch = result.plateRead ? platesMatch(result.plateRead, vehicle?.immatriculation as string | undefined) : null;
-    if (plateMatch === false) {
+    // « close » (un chiffre de différence) = lecture probablement erronée : on continue. Une confirmation humaine (plate_override) lève aussi le refus.
+    const plate = result.plateRead ? plateCheck(result.plateRead, vehicle?.immatriculation as string | undefined) : null;
+    const plateMatch = plate === null ? null : plate !== 'mismatch';
+    if (plateMatch === false && !row.plate_override) {
       await admin.from('inspections').update({ plate_read: result.plateRead, plate_match: false, quality: { plate_mismatch: true }, model_name: model, prompt_version: PROMPT_VERSION }).eq('id', row.id);
       await admin.rpc('audit_inspection', { p_inspection_id: row.id, p_action: 'plate_mismatch', p_details: { read: result.plateRead } });
       return json({ ok: false, error: 'plate_mismatch', plateRead: result.plateRead });

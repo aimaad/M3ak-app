@@ -2840,6 +2840,7 @@
       "inspection_created": "{{actor}} a commencé une inspection ({{inspectionType}}) de {{target}}",
       "inspection_completed": "{{actor}} a terminé l'inspection ({{inspectionType}}) de {{target}}",
       "departure_check_override": "{{actor}} a accepté le départ de la location {{target}} malgré des documents non conformes",
+      "inspection_plate_override": "{{actor}} a confirmé que c'est la bonne voiture malgré une plaque différente ({{target}})",
       "departure_check_confirmed": "{{actor}} a confirmé les documents avant départ de la location {{target}}",
       "ocr_cloud_toggled": "{{actor}} a modifié la lecture automatique des documents : {{state}}",
       "ai_inspection_toggled": "{{actor}} a modifié l'analyse IA des inspections : {{state}}",
@@ -4719,6 +4720,15 @@
       "network": "Pas de connexion au serveur.",
       "not_deployed": "La fonction de contrôle des photos (validate-photo) n'est pas déployée sur le serveur.",
       "unknown": "Cause inconnue. Consultez les journaux de la fonction validate-photo dans Supabase."
+    },
+    "plate": {
+      "verified": "Plaque vérifiée : c'est la bonne voiture ({{read}})",
+      "close": "Plaque lue : {{read}} (attendue : {{expected}}). Vérifiez qu'elle est bien lisible.",
+      "mismatch": "Attention : la plaque lue ({{read}}) ne correspond pas à la voiture de cette location ({{expected}}). Vérifiez que vous inspectez la bonne voiture.",
+      "confirmed": "Vous avez confirmé que c'est la bonne voiture malgré la plaque lue ({{read}}).",
+      "confirmButton": "C'est la bonne voiture",
+      "leave": "Quitter l'inspection",
+      "confirmError": "Impossible d'enregistrer votre confirmation. Réessayez."
     },
     "zoom": {
       "title": "Gros plans (facultatif)",

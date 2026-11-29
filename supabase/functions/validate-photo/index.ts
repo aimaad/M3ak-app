@@ -7,7 +7,7 @@
 // le gyroscope seul (mode manuel) : un départ n'est jamais bloqué à cause de l'IA.
 
 import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
-import { judgePhoto, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
+import { judgePhoto, plateCheck, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
 import { FALLBACK_PHOTO_CHECK_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
 import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, isUuid, json, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
@@ -28,7 +28,7 @@ Deno.serve(async (request) => {
   // La RLS limite cette lecture aux photos que l'appelant a le droit de voir.
   const { data: photo } = await supabase.from('inspection_v2_photos').select('id, inspection_id, agency_id, kind, angle, url, sha256, storage_bucket').eq('id', body.photoId).maybeSingle();
   if (!photo) return json({ ok: false, error: 'not_found' }, 404);
-  const { data: inspection } = await admin.from('inspections').select('version, etat').eq('id', photo.inspection_id).maybeSingle();
+  const { data: inspection } = await admin.from('inspections').select('version, etat, vehicle_id').eq('id', photo.inspection_id).maybeSingle();
   if (!inspection || inspection.version !== 2 || inspection.etat === 'signee') return json({ ok: false, error: 'invalid_state' }, 409);
 
   if (!(await agencyActive(admin, photo.agency_id as string))) return json({ ok: false, error: 'access_expired' });
@@ -56,8 +56,11 @@ Deno.serve(async (request) => {
     const kind = photo.kind === 'interior' ? 'interior' : photo.kind === 'closeup' ? 'closeup' : String(photo.angle).startsWith('jante_') ? 'wheel' : 'face';
     // Un gros plan ou une photo de roue n'a pas de « face » à reconnaître.
     const verdict = judgePhoto(check, kind);
-    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, sharpness: check.sharpness }).eq('id', photo.id);
-    return json({ ok: true, ...verdict, model, usage });
+    // Est-ce la bonne voiture ? Plaque lue sur la photo comparée à celle de la voiture de la location (indication, jamais un blocage ici).
+    const { data: vehicle } = await admin.from('vehicles').select('immatriculation').eq('id', inspection.vehicle_id as string).maybeSingle();
+    const plate = plateCheck(verdict.plate, vehicle?.immatriculation as string | undefined);
+    await admin.from('inspection_v2_photos').update({ validation: verdict.validation, reject_reason: verdict.reasons[0] ?? null, detected_face: verdict.detectedFace, sharpness: check.sharpness, plate_read: verdict.plate, plate_check: plate }).eq('id', photo.id);
+    return json({ ok: true, ...verdict, plateCheck: plate, model, usage });
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;
     console.error('Échec du contrôle de photo :', error instanceof Error ? error.message.slice(0, 140) : 'unknown');
