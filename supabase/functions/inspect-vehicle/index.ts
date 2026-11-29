@@ -17,7 +17,8 @@ import type { PinnedPart } from '../_shared/gemini-pinned.ts';
 
 type PhotoRow = { id: string; angle: string; kind: string; url: string; sha256: string | null; sharpness: number | null; storage_bucket: string; validation: string; detected_face: string | null };
 const faceOf = (p: PhotoRow): Face | null => effectiveFace({ angle: p.angle, kind: p.kind, detectedFace: p.detected_face });
-const PER_FACE = 2; // les 2 photos les plus nettes de chaque face partent à l'analyse (le reste ne sert qu'à la preuve)
+const DEPART_MAX = 8; // photos du départ envoyées au retour (limite mémoire de la fonction)
+const PER_FACE = 2; // les 2 photos les plus nettes de chaque face partent à l'analyse (le reste ne sert qu'à la preuve) ; 1 seule au retour, où les photos du départ s'y ajoutent (limite mémoire)
 
 function best(photos: PhotoRow[], count: number): PhotoRow[] {
   return [...photos].sort((a, b) => (b.sharpness ?? 0) - (a.sharpness ?? 0)).slice(0, count);
@@ -57,7 +58,7 @@ Deno.serve(async (request) => {
 
   // Photos envoyées à l'analyse, étiquetées [P1], [P2]… (seules ces étiquettes sont acceptées dans la réponse).
   const selected: PhotoRow[] = [
-    ...FACES.flatMap((face) => best(photos.filter((p) => faceOf(p) === face && p.validation === 'valide'), PER_FACE)),
+    ...FACES.flatMap((face) => best(photos.filter((p) => faceOf(p) === face && p.validation === 'valide'), row.type === 'retour' ? 1 : PER_FACE)),
     ...WHEELS.flatMap((wheel) => best(photos.filter((p) => p.angle === wheel), 1)),
     ...INTERIOR_SHOTS.flatMap((shot) => best(photos.filter((p) => p.angle === ANGLE_OF_INTERIOR[shot] && p.kind === 'interior'), 1)),
     ...photos.filter((p) => p.kind === 'closeup'),
@@ -88,11 +89,16 @@ Deno.serve(async (request) => {
       const { data: departPhotos } = v2
         ? await admin.from('inspection_v2_photos').select('id, angle, kind, url, sha256, sharpness, storage_bucket, validation, detected_face').eq('inspection_id', depart.id)
         : await admin.from('inspection_photos').select('id, angle, url').eq('inspection_id', depart.id);
+      // Mémoire : la fonction est limitée (erreur 546 au-delà). Au retour on ne garde du départ que la meilleure photo de chaque face (8 au plus) :
+      // le départ sert de repère visuel, pas de preuve détaillée.
+      const departList = ((departPhotos ?? []) as Partial<PhotoRow>[]).filter((raw) => raw.validation !== 'refusee');
+      const departChosen: Partial<PhotoRow>[] = v2
+        ? FACES.flatMap((face) => best((departList as PhotoRow[]).filter((raw) => raw.kind !== 'closeup' && faceOf(raw) === face), 1))
+        : departList.slice(0, DEPART_MAX);
       let d = 0;
-      for (const raw of (departPhotos ?? []) as Partial<PhotoRow>[]) {
-        if (raw.validation === 'refusee') continue;
+      for (const raw of departChosen) {
         const bytes = await downloadBytes(admin, v2 ? EVIDENCE_BUCKET : LEGACY_BUCKET, raw.url as string, row.agency_id as string);
-        if (!bytes || d >= 14) continue;
+        if (!bytes || d >= DEPART_MAX) continue;
         d += 1;
         parts.push({ text: `[DÉPART D${d}] ${v2 ? photoLabel({ angle: raw.angle as string, kind: raw.kind as string, detectedFace: raw.detected_face ?? null }) : raw.angle}` });
         parts.push({ inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } });
