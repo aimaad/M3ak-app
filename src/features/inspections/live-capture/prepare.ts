@@ -13,8 +13,8 @@ export function targetSize(width: number, height: number, maxSide = MAX_SIDE_PX)
   return { width: Math.round(width * ratio), height: Math.round(height * ratio) };
 }
 
-export type CaptureMetadata = { angle: LiveAngle; capturedAt: string; sharpness: number; brightness: number };
+export type CaptureMetadata = { angle: LiveAngle | 'detail_zoom'; capturedAt: string; sharpness: number; brightness: number; forcedCapture: boolean };
 
-export function buildMetadata(angle: LiveAngle, metrics: QualityMetrics, now: Date = new Date()): CaptureMetadata {
-  return { angle, capturedAt: now.toISOString(), sharpness: Math.round(metrics.sharpness * 10) / 10, brightness: Math.round(metrics.brightness * 10) / 10 };
+export function buildMetadata(angle: LiveAngle | 'detail_zoom', metrics: QualityMetrics, now: Date = new Date(), forcedCapture = false): CaptureMetadata {
+  return { angle, forcedCapture, capturedAt: now.toISOString(), sharpness: Math.round(metrics.sharpness * 10) / 10, brightness: Math.round(metrics.brightness * 10) / 10 };
 }

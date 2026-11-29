@@ -1,5 +1,6 @@
 import { LIVE_ANGLES, liveProgress, retake } from '../angles';
 import { AUTO_CAPTURE_MS, liveGuidance, nextValidSince } from '../guidance';
+import { AUTO_TORCH_MS, FORCE_BUTTON_MS, nextLowLightSince, nextNotGreenSince, shouldAutoTorch, showForceButton, torchAfterAuto, torchAfterTap } from '../safety';
 import { buildMetadata, targetSize } from '../prepare';
 import { DEFAULT_THRESHOLDS, edgeDensity, laplacianVariance, measureFrame, meanLuminance, qualityIssues, type GrayImage } from '../quality';
 
@@ -83,12 +84,15 @@ describe('guidage en direct', () => {
 
 describe('parcours des 6 angles', () => {
   it('ordre exact et obligatoire', () => {
-    expect([...LIVE_ANGLES]).toEqual(['avant', 'avant_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'avant_gauche']);
+    const six = ['avant', 'avant_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'avant_gauche'];
+    expect(LIVE_ANGLES.filter((a) => six.includes(a))).toEqual(six);
+    expect(LIVE_ANGLES).toHaveLength(8);
+    expect(LIVE_ANGLES.filter((a) => !six.includes(a))).toEqual(['lateral_droit', 'lateral_gauche']);
   });
   it('avancement et reprise d\'une photo', () => {
     expect(liveProgress([])).toMatchObject({ done: 0, current: 'avant', complete: false, fraction: 0 });
     const p = liveProgress(['avant', 'avant_droit']);
-    expect(p).toMatchObject({ done: 2, current: 'arriere_droit' });
+    expect(p).toMatchObject({ done: 2, current: 'lateral_droit' });
     expect(liveProgress(retake(['avant', 'avant_droit'], 'avant'))).toMatchObject({ done: 1, current: 'avant' });
     expect(liveProgress([...LIVE_ANGLES])).toMatchObject({ complete: true, current: null, fraction: 1 });
     expect(liveProgress(['capot', 'toit'])).toMatchObject({ done: 0 });
@@ -103,6 +107,40 @@ describe('préparation pour l\'envoi', () => {
   });
   it('métadonnées', () => {
     expect(buildMetadata('avant', { sharpness: 123.456, brightness: 99.94, edgeDensity: 0.3 }, new Date('2026-11-29T10:00:00Z')))
-      .toEqual({ angle: 'avant', capturedAt: '2026-11-29T10:00:00.000Z', sharpness: 123.5, brightness: 99.9 });
+      .toEqual({ angle: 'avant', capturedAt: '2026-11-29T10:00:00.000Z', sharpness: 123.5, brightness: 99.9, forcedCapture: false });
+    expect(buildMetadata('detail_zoom', { sharpness: 1, brightness: 1, edgeDensity: 0 }, new Date(0), true)).toMatchObject({ angle: 'detail_zoom', forcedCapture: true });
+  });
+});
+
+describe('sécurités anti-blocage', () => {
+  it('flash automatique après 2 s sous le seuil, pas avant, pas sans torche', () => {
+    let since = nextLowLightSince(null, 30, 1000);
+    expect(since).toBe(1000);
+    since = nextLowLightSince(since, 20, 2500);
+    expect(since).toBe(1000);
+    expect(shouldAutoTorch(since, 1000 + AUTO_TORCH_MS - 1, true)).toBe(false);
+    expect(shouldAutoTorch(since, 1000 + AUTO_TORCH_MS, true)).toBe(true);
+    expect(shouldAutoTorch(since, 5000, false)).toBe(false);
+    expect(nextLowLightSince(since, 80, 3000)).toBeNull();
+    expect(nextLowLightSince(since, 50, 3000)).toBeNull();
+    expect(nextLowLightSince(since, null, 3000)).toBeNull();
+  });
+  it('bouton « Forcer la capture » seulement après 5 s sans vert', () => {
+    let since = nextNotGreenSince(null, false, 0);
+    expect(showForceButton(since, FORCE_BUTTON_MS - 1)).toBe(false);
+    expect(showForceButton(since, FORCE_BUTTON_MS)).toBe(true);
+    since = nextNotGreenSince(since, true, 6000);
+    expect(since).toBeNull();
+    expect(showForceButton(since, 99999)).toBe(false);
+    expect(nextNotGreenSince(nextNotGreenSince(null, false, 10), false, 20)).toBe(10);
+  });
+  it('flash : l\'extinction manuelle est respectée', () => {
+    const off = { on: false, manualOff: false };
+    const auto = torchAfterAuto(off, true);
+    expect(auto.on).toBe(true);
+    const tapped = torchAfterTap(auto);
+    expect(tapped).toEqual({ on: false, manualOff: true });
+    expect(torchAfterAuto(tapped, true).on).toBe(false);
+    expect(torchAfterTap(tapped)).toEqual({ on: true, manualOff: false });
   });
 });
