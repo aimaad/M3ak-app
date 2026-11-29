@@ -7,7 +7,7 @@ import fr from '@/i18n/locales/fr.json';
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
 
-const mockState = { refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { diagnose: jest.fn(), refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
@@ -19,6 +19,7 @@ jest.mock('../v2-api', () => ({ startInspectionV2: async () => ({ id: 'insp1', m
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
 jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: 0, blocked: 0, syncNow: async () => undefined, refresh: async () => undefined }) }));
 jest.mock('../live-capture/reference-api', () => ({ fetchDepartureReferences: async () => mockState.refs }));
+jest.mock('../evidence', () => ({ diagnoseAi: (...a: unknown[]) => mockState.diagnose(...a) }));
 jest.mock('../evidence-sync', () => ({ captureAndQueue: (...a: unknown[]) => mockState.captured(...a) }));
 
 import type { CameraEngine, UseCameraEngine } from '../live-capture/engine';
@@ -52,6 +53,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     mockState.photos = [];
     mockState.queued = [];
     mockState.refs = {};
+    mockState.diagnose.mockReset();
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///p.jpg', width: 4000, height: 3000, orientation: 'right' });
     mockState.captured.mockResolvedValue({});
   });
@@ -114,6 +116,14 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     expect(await screen.findByText(fr.liveCapture.free.unrecognized)).toBeTruthy();
     expect(screen.queryByText(fr.liveCapture.free.hint)).toBeNull();
     expect(screen.getByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
+  });
+  it('« Pourquoi ? » : donne la vraie cause quand l\'IA ne reconnaît pas le côté', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'non_verifiee', detectedFace: null, rejectReason: null }];
+    mockState.diagnose.mockResolvedValue('ocr_disabled');
+    await renderScreen();
+    await fireEvent.press(await screen.findByText(fr.liveCapture.diagnosis.why));
+    expect(await screen.findByText(fr.liveCapture.diagnosis.ocr_disabled)).toBeTruthy();
+    expect(mockState.diagnose).toHaveBeenCalledWith('p1');
   });
   it('tour libre : photo en attente = côté « en analyse »', async () => {
     mockState.queued = [{ inspectionId: 'insp1', angle: 'avant', kind: 'face', seq: 1 }];

@@ -6,6 +6,8 @@ import * as ImageManipulator from 'expo-image-manipulator';
 
 import { getSupabase } from '@/lib/supabase';
 
+import { diagnoseResponse, type AiDiagnosis } from './ai-diagnosis';
+
 import { ANGLE_OF_FACE, FACE_OF_ANGLE, type Face } from '../../../supabase/functions/_shared/inspection-v2';
 
 export const EVIDENCE_BUCKET = 'inspection-evidence';
@@ -88,6 +90,16 @@ export async function validateEvidence(photoId: string): Promise<EvidenceVerdict
     return { photoId, validation: d.validation, reasons: d.reasons ?? [], detectedFace, aiAvailable: true, retry: false };
   } catch {
     return { photoId, validation: 'non_verifiee', reasons: [], detectedFace: null, aiAvailable: false, retry: true };
+  }
+}
+
+/** Relance le contrôle d'une photo et dit POURQUOI l'IA n'a pas pu la reconnaître (clé absente, analyse désactivée, fonction non déployée…). */
+export async function diagnoseAi(photoId: string): Promise<AiDiagnosis> {
+  try {
+    const { data, error } = await getSupabase().functions.invoke('validate-photo', { body: { photoId } });
+    return diagnoseResponse(error as Parameters<typeof diagnoseResponse>[0], data);
+  } catch {
+    return 'network';
   }
 }
 

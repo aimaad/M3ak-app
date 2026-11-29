@@ -20,6 +20,8 @@ export type Coverage = {
   latestRecognized: LiveAngle | null;
   /** Photos reçues dont le serveur n'a pas pu reconnaître le côté (IA indisponible ou en erreur) : le côté retenu serait seulement celui qui était visé. */
   unrecognized: number;
+  /** Identifiant de la dernière photo non reconnue (pour demander au serveur pourquoi). */
+  unrecognizedPhotoId: string | null;
   /** La toute dernière photo du serveur a été refusée (et rien de plus récent n'attend) : raison à afficher. */
   latestRefusal: string | null;
   zoomCount: number;
@@ -62,7 +64,9 @@ export function computeCoverage(photos: readonly PhotoV2[], queue: readonly Pend
   const latestRecognized = lastOk ? angleOfFace(asFace(lastOk.detectedFace) as Face) : null;
   // Sans face reconnue (photo non jugée, ou jugée sans pouvoir dire le côté), une fois la file vide : on ne peut que faire confiance au côté visé.
   const unrecognized = mine.some((q) => q.kind === 'face') ? 0 : bodyPhotos.filter((p) => p.validation !== 'refusee' && !asFace(p.detectedFace)).length;
-  return { covered: LIVE_ANGLES.filter((a) => confirmed.has(a)), latestRecognized, unrecognized, provisional: LIVE_ANGLES.filter((a) => provisional.has(a)), refused, latestRefusal, zoomCount: Math.min(MAX_ZOOM_PHOTOS, zoomServer + zoomQueued) };
+  const unrecognizedList = mine.some((q) => q.kind === 'face') ? [] : bodyPhotos.filter((p) => p.validation !== 'refusee' && !asFace(p.detectedFace));
+  const unrecognizedPhotoId = unrecognizedList[unrecognizedList.length - 1]?.id ?? null;
+  return { covered: LIVE_ANGLES.filter((a) => confirmed.has(a)), latestRecognized, unrecognized, unrecognizedPhotoId, provisional: LIVE_ANGLES.filter((a) => provisional.has(a)), refused, latestRefusal, zoomCount: Math.min(MAX_ZOOM_PHOTOS, zoomServer + zoomQueued) };
 }
 
 /** Côtés qui comptent pour l'avancement : confirmés + en attente (on peut continuer hors ligne). */

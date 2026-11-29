@@ -4700,6 +4700,20 @@
       "modeFree": "Tour libre"
     },
     "state": { "covered": "pris", "provisional": "en analyse", "missing": "à prendre" },
+    "diagnosis": {
+      "why": "Pourquoi ?",
+      "ok": "Ça marche maintenant : le côté a été reconnu.",
+      "ocr_not_configured": "Aucune clé IA n'est enregistrée pour cette entreprise. Demandez à l'administrateur M3AK de l'ajouter dans la console d'administration.",
+      "ocr_disabled": "L'analyse d'inspection par IA n'est pas activée pour cette entreprise. Le propriétaire doit l'activer dans les réglages.",
+      "ai_busy": "Le service d'IA est saturé. Réessayez dans un instant.",
+      "ai_unavailable": "Le service d'IA n'a pas répondu (clé Gemini invalide, quota dépassé ou modèle indisponible).",
+      "invalid_response": "L'IA a répondu dans un format inattendu. Redéployez la fonction validate-photo.",
+      "access_expired": "L'accès de l'entreprise a expiré.",
+      "file_missing": "La photo n'est pas encore arrivée sur le serveur. Vérifiez la connexion.",
+      "network": "Pas de connexion au serveur.",
+      "not_deployed": "La fonction de contrôle des photos (validate-photo) n'est pas déployée sur le serveur.",
+      "unknown": "Cause inconnue. Consultez les journaux de la fonction validate-photo dans Supabase."
+    },
     "zoom": {
       "title": "Gros plans (facultatif)",
       "intro": "Une micro-rayure, un impact ou une jante abîmée difficile à voir de loin ? Ajoutez jusqu'à 3 gros plans.",

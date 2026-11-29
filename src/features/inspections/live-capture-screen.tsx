@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 
 import { loadEvidenceQueue } from './evidence-queue-storage';
+import { diagnoseAi } from './evidence';
 import { captureAndQueue } from './evidence-sync';
 import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles';
 import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
@@ -39,7 +40,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
-  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRecognized: null, unrecognized: 0, latestRefusal: null, zoomCount: 0 });
+  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRecognized: null, unrecognized: 0, unrecognizedPhotoId: null, latestRefusal: null, zoomCount: 0 });
   const [retaking, setRetaking] = useState<LiveAngle | null>(null);
   // Tour libre (par défaut) : on photographie dans l'ordre qu'on veut, le serveur reconnaît le côté. Mode guidé : silhouette et ordre imposés.
   const [guidedMode, setGuidedMode] = useState(false);
@@ -48,6 +49,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const [references, setReferences] = useState<ReferenceUrls>({});
   const [brokenRefs, setBrokenRefs] = useState<string[]>([]);
   const [overlayLevel, setOverlayLevel] = useState<number>(DEFAULT_OVERLAY_LEVEL);
+  const [diagnosis, setDiagnosis] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [session, dispatch] = useReducer(sessionReducer, initialSession);
@@ -126,6 +128,15 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   // Sans analyse en direct (Expo Go) : bouton toujours libre, pas de couleur de contrôle, le serveur juge la photo.
   const referenceUri = stage === 'angles' && !free && target && !brokenRefs.includes(target) ? (references[target] ?? null) : null;
   const guidance = engine.live ? view.guidance : SIMPLE_GUIDANCE;
+
+  /** « Pourquoi ? » : relance le contrôle de la dernière photo non reconnue et affiche la vraie cause. */
+  async function explain() {
+    if (!coverage.unrecognizedPhotoId) return;
+    setDiagnosis('…');
+    const cause = await diagnoseAi(coverage.unrecognizedPhotoId);
+    setDiagnosis(cause);
+    if (cause === 'ok') await refresh();
+  }
 
   async function capture(forced: boolean) {
     if (!inspectionId || busyRef.current) return;
@@ -298,7 +309,13 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: outline }} />
             <ThemedText type="smallBold" className="text-center" style={{ color: '#fff' }}>{text}</ThemedText>
           </View>
-          {coverage.unrecognized > 0 ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.unrecognized')}</ThemedText> : null}
+          {coverage.unrecognized > 0 ? (
+            <View className="items-center gap-1">
+              <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.unrecognized')}</ThemedText>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void explain()}><ThemedText type="smallBold" style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('liveCapture.diagnosis.why')}</ThemedText></Pressable>
+              {diagnosis ? <ThemedText type="small" className="text-center" style={{ color: '#fff' }}>{diagnosis === '…' ? '…' : t(`liveCapture.diagnosis.${diagnosis}`)}</ThemedText> : null}
+            </View>
+          ) : null}
           {view.torchJustAuto ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.torchAuto')}</ThemedText> : null}
           {pending > 0 ? <ThemedText type="small" className="text-center" style={{ color: MUTED }}>{t('liveCapture.pending', { count: pending })}</ThemedText> : null}
           {blocked > 0 ? <ThemedText type="small" className="text-center" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.blocked', { count: blocked })}</ThemedText> : null}

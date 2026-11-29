@@ -237,6 +237,7 @@ describe('côtés pris (tour libre : c\'est la face reconnue qui compte)', () =>
     expect(computeCoverage([photo('lateral_droit', 1, 'valide', null, 'face', 'arriere')], [], 'i1').unrecognized).toBe(0);
     expect(computeCoverage([photo('lateral_droit', 1, 'refusee', 'blurry')], [], 'i1').unrecognized).toBe(0);
     expect(computeCoverage([photo('lateral_droit', 1, 'non_verifiee')], [queued('avant', 2)], 'i1').unrecognized).toBe(0);
+    expect(computeCoverage([photo('lateral_droit', 1, 'non_verifiee')], [], 'i1').unrecognizedPhotoId).toBe('lateral_droit1');
   });
   it('gros plans : comptés (serveur + attente), refusés exclus, 3 maximum', () => {
     const z = computeCoverage([photo('detail_zoom', 1, 'valide', null, 'closeup'), photo('detail_zoom', 2, 'refusee', 'blurry', 'closeup')], [queued('detail_zoom', 3, 'i1', 'closeup')], 'i1');
