@@ -84,9 +84,26 @@ export type BBox = { x: number; y: number; w: number; h: number };
 // ------------------------------------------------------------------ contrôle d'UNE photo (validate-photo)
 /** Cadrage jugé par l'IA : voiture coupée par un bord, trop petite dans l'image, ou correct. */
 export const FRAMINGS = ['ok', 'cut_off', 'too_far'] as const;
+/** La face est DÉDUITE de trois réponses simples (vue, avant/arrière, côté) : bien plus fiable que choisir parmi 8 libellés composés. */
+export const VIEWS = ['exterieur', 'interieur', 'roue', 'autre', 'inconnue'] as const;
+export const ENDS = ['avant', 'arriere', 'aucun'] as const;
+export const SIDES = ['droit', 'gauche', 'aucun'] as const;
+
+const FACE_BY_END_SIDE: Record<string, string> = {
+  'avant:aucun': 'avant', 'avant:droit': 'avant_droit', 'avant:gauche': 'avant_gauche',
+  'arriere:aucun': 'arriere', 'arriere:droit': 'arriere_droit', 'arriere:gauche': 'arriere_gauche',
+  'aucun:droit': 'droite', 'aucun:gauche': 'gauche',
+};
+/** Face reconnue à partir de la vue, de l'extrémité visible et du côté visible (« inconnue » si incohérent). */
+export function faceFromView(view: string, end: string, side: string): string {
+  if (view === 'exterieur') return FACE_BY_END_SIDE[`${end}:${side}`] ?? 'inconnue';
+  return (VIEWS as readonly string[]).includes(view) ? view : 'inconnue';
+}
 export const VALIDATE_PROMPT = `Tu contrôles UNE photo prise pendant l'inspection d'une voiture de location. Réponds uniquement au JSON demandé.
 - car_visible : true si une voiture (ou la partie demandée de la voiture) est clairement visible.
-- face : la face de la voiture que montre la photo, parmi ${FACES.join(', ')} ; « interieur » pour une photo de l'habitacle ou du coffre ; « roue » pour un gros plan sur une roue ; « autre » sinon ; « inconnue » si tu ne peux pas le dire.
+- view : « exterieur » si la photo montre la carrosserie extérieure de la voiture ; « interieur » pour l'habitacle ou le coffre ; « roue » pour un gros plan sur une roue ; « autre » sinon ; « inconnue » si tu ne peux pas le dire.
+- end (seulement si view = exterieur) : « avant » si l'AVANT de la voiture est visible (pare-chocs avant, calandre, phares, pare-brise) ; « arriere » si l'ARRIÈRE est visible (coffre, feux arrière, lunette arrière) ; « aucun » si on ne voit que le côté de la voiture (vue de profil pure).
+- side (seulement si view = exterieur) : le côté de la voiture qui est visible, « droit » ou « gauche », au sens du CONDUCTEUR assis au volant et regardant vers l'avant (pas au sens de la personne qui photographie). Repère infaillible : si l'avant de la voiture pointe vers la DROITE de la photo, on voit son côté DROIT ; s'il pointe vers la GAUCHE de la photo, on voit son côté GAUCHE. Même chose pour une vue de trois quarts ou de dos (regarde où est l'avant de la voiture dans la photo). « aucun » seulement pour une vue de face ou de dos bien droite, sans côté visible.
 - sharp : true si la photo est assez nette pour voir une rayure fine ; sharpness : de 0 (très floue) à 1 (très nette).
 - lighting : « ok », « sombre » (trop sombre pour voir les dommages) ou « surexposee » (reflets ou soleil qui cachent la carrosserie).
 - plate : le numéro de la plaque d'immatriculation si elle est lisible, sinon null. N'invente jamais un numéro.
@@ -97,7 +114,9 @@ export const VALIDATE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     car_visible: { type: 'BOOLEAN' },
-    face: { type: 'STRING', enum: [...FACES, 'interieur', 'roue', 'autre', 'inconnue'] },
+    view: { type: 'STRING', enum: [...VIEWS] },
+    end: { type: 'STRING', enum: [...ENDS] },
+    side: { type: 'STRING', enum: [...SIDES] },
     sharp: { type: 'BOOLEAN' },
     sharpness: { type: 'NUMBER' },
     lighting: { type: 'STRING', enum: [...LIGHTING] },
@@ -105,7 +124,7 @@ export const VALIDATE_SCHEMA = {
     dirty: { type: 'BOOLEAN' },
     framing: { type: 'STRING', enum: [...FRAMINGS] },
   },
-  required: ['car_visible', 'face', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing'],
+  required: ['car_visible', 'view', 'end', 'side', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing'],
 } as const;
 
 export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean; framing?: string };
@@ -122,9 +141,11 @@ export function sanitizePhotoCheck(raw: unknown): PhotoCheck | null {
   const r = raw as Record<string, unknown>;
   const faces: readonly string[] = [...FACES, 'interieur', 'roue', 'autre', 'inconnue'];
   if (typeof r.car_visible !== 'boolean' || typeof r.sharp !== 'boolean') return null;
+  // Nouvelle réponse (vue + avant/arrière + côté) ; ancienne réponse (face directe) acceptée pour les enregistrements et tests existants.
+  const face = typeof r.view === 'string' ? faceFromView(r.view, String(r.end), String(r.side)) : typeof r.face === 'string' && faces.includes(r.face) ? r.face : 'inconnue';
   return {
     car_visible: r.car_visible,
-    face: typeof r.face === 'string' && faces.includes(r.face) ? r.face : 'inconnue',
+    face,
     sharp: r.sharp,
     sharpness: clamp(r.sharpness, 0, 1),
     lighting: typeof r.lighting === 'string' && (LIGHTING as readonly string[]).includes(r.lighting) ? r.lighting : 'ok',

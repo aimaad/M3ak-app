@@ -1,5 +1,5 @@
 import {
-  aggregateScores, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
+  aggregateScores, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, faceFromView, VALIDATE_PROMPT, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
 } from '../../../../supabase/functions/_shared/inspection-v2';
 
 describe('contrôle d\'une photo', () => {
@@ -218,5 +218,27 @@ describe('cadrage jugé par le serveur (reculez / rapprochez-vous)', () => {
   it('réponse de l\'IA nettoyée : valeur inconnue = cadrage correct', () => {
     expect(sanitizePhotoCheck({ ...base, framing: 'bizarre' })?.framing).toBe('ok');
     expect(sanitizePhotoCheck({ ...base, framing: 'too_far' })?.framing).toBe('too_far');
+  });
+});
+
+describe('face déduite de trois réponses simples (vue, avant/arrière, côté)', () => {
+  const base = { car_visible: true, sharp: true, sharpness: 0.9, lighting: 'ok', plate: null, dirty: false, framing: 'ok' };
+  it('les 8 faces du tour', () => {
+    const cases: [string, string, string][] = [['avant', 'aucun', 'avant'], ['avant', 'droit', 'avant_droit'], ['avant', 'gauche', 'avant_gauche'], ['arriere', 'aucun', 'arriere'], ['arriere', 'droit', 'arriere_droit'], ['arriere', 'gauche', 'arriere_gauche'], ['aucun', 'droit', 'droite'], ['aucun', 'gauche', 'gauche']];
+    for (const [end, side, face] of cases) expect(faceFromView('exterieur', end, side)).toBe(face);
+  });
+  it('intérieur, roue, autre : tels quels ; incohérent ou inconnu : « inconnue »', () => {
+    expect(faceFromView('interieur', 'aucun', 'aucun')).toBe('interieur');
+    expect(faceFromView('roue', 'avant', 'droit')).toBe('roue');
+    expect(faceFromView('exterieur', 'aucun', 'aucun')).toBe('inconnue');
+    expect(faceFromView('bizarre', 'avant', 'droit')).toBe('inconnue');
+  });
+  it('réponse de l\'IA nettoyée : la face est déduite, une ancienne réponse « face » reste acceptée', () => {
+    expect(sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'avant', side: 'droit' })?.face).toBe('avant_droit');
+    expect(sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'zzz', side: 'droit' })?.face).toBe('inconnue');
+    expect(sanitizePhotoCheck({ ...base, face: 'arriere_gauche' })?.face).toBe('arriere_gauche');
+  });
+  it('le consigne explique le repère « avant vers la droite de la photo = côté droit »', () => {
+    expect(VALIDATE_PROMPT).toContain('pointe vers la DROITE de la photo, on voit son côté DROIT');
   });
 });
