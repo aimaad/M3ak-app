@@ -11,11 +11,11 @@ import { CustomerDocumentsSection } from '@/features/customers/customer-document
 import type { DocumentOwner } from '@/features/customers/documents-api';
 import { useCustomer } from '@/features/customers/hooks';
 import { getDriverById } from '@/features/rentals/drivers-api';
-import { documentExpiryStatus } from '@/features/customers/documents';
+import { blockingIssues, documentVerdict } from '@/features/departure/document-check';
 import { documentsDone } from '@/features/departure/flow';
 import { useSetDocumentExpiry } from '@/features/departure/hooks';
 import { WizardHeader } from '@/features/departure/wizard-header';
-import { canConfirmCheck, confirmationState, type DepartureParty } from '@/features/rentals/departure-check';
+import { canConfirmCheck, confirmationState, issueMessageKey, type DepartureParty } from '@/features/rentals/departure-check';
 import { useConfirmDepartureCheck, useDepartureCheck, useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
@@ -46,7 +46,14 @@ export default function DepartDocumentsScreen() {
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
 
   async function toggleOriginals() {
-    if (!check || state === 'confirmed' || !canConfirm) return;
+    if (!check || state === 'confirmed') return;
+    // Case grisée sans explication = impression que « ça ne coche pas » : on dit toujours pourquoi.
+    if (!canConfirm) {
+      const reasons = blockingIssues(check).map((i) => `${i.party} : ${t(issueMessageKey({ code: i.code, severity: 'blocking' }))}`);
+      if (reasons.length > 0) Alert.alert(t('departure.documents.cannotConfirm'), reasons.join('\n'));
+      else if (check.policy.confirmationRole === 'manager' && role === 'employee') Alert.alert(t('departure.documents.cannotConfirm'), t('departure.documents.managerOnly'));
+      return;
+    }
     try { await confirm.mutateAsync(); } catch { Alert.alert(t('common.appName'), t('departure.documents.confirmError')); }
   }
 
@@ -81,17 +88,20 @@ export default function DepartDocumentsScreen() {
         </View>
         {party.documents.length === 0 ? <ThemedText type="small" themeColor="textSecondary">{t('departure.documents.noDocuments')}</ThemedText> : null}
         {party.documents.map((doc) => {
-          const status = documentExpiryStatus({ expiresAt: doc.expiresAt });
-          const unknown = !doc.expiresAt;
-          const expired = status === 'expired';
+          // Verdict pour LA LOCATION : un document encore valide aujourd'hui mais qui expire avant la fin de la location est signalé.
+          const verdict = documentVerdict(doc, party.issues, rental?.dateFinPrevue ?? new Date().toISOString());
+          const unknown = verdict.kind === 'unknown';
+          const expired = verdict.kind === 'expired';
+          const beforeEnd = verdict.kind === 'beforeEnd';
+          const problemColor = expired || verdict.blocking ? Palette.error : Palette.warning;
           return (
             <View key={doc.id} className="gap-2 rounded-2xl bg-background p-3">
               <View className="flex-row items-center justify-between gap-2">
                 <ThemedText type="smallBold" style={{ flex: 1 }}>{t(`customer.documentTypes.${doc.type}`)}</ThemedText>
-                <ThemedText type="smallBold" style={{ color: unknown ? Palette.warning : expired ? Palette.error : Palette.success }}>{unknown ? '⚠' : expired ? '⚠' : '✓'}</ThemedText>
+                <ThemedText type="smallBold" style={{ color: unknown || expired || beforeEnd ? problemColor : Palette.success }}>{unknown || expired || beforeEnd ? '⚠' : '✓'}</ThemedText>
               </View>
-              <ThemedText type="small" style={{ color: unknown ? Palette.warning : expired ? Palette.error : Palette.textSecondary }}>
-                {unknown ? t('departure.documents.expiryUnknown') : expired ? t('departure.documents.expired', { date: fmt(doc.expiresAt as string, language) }) : t('departure.documents.valid', { date: fmt(doc.expiresAt as string, language) })}
+              <ThemedText type="small" style={{ color: unknown || expired || beforeEnd ? problemColor : Palette.textSecondary }}>
+                {unknown ? t('departure.documents.expiryUnknown') : expired ? t('departure.documents.expired', { date: fmt(doc.expiresAt as string, language) }) : beforeEnd ? t('departure.documents.expiresBeforeEnd', { date: fmt(doc.expiresAt as string, language), end: fmt(rental?.dateFinPrevue ?? '', language) }) : t('departure.documents.valid', { date: fmt(doc.expiresAt as string, language) })}
               </ThemedText>
               {unknown ? (
                 <View className="flex-row gap-3">
@@ -113,7 +123,7 @@ export default function DepartDocumentsScreen() {
         <ScrollView contentContainerStyle={{ gap: 14, padding: 20, paddingBottom: 140 }}>
           <ThemedText type="subtitle">{t('departure.documents.title')}</ThemedText>
           {check.parties.map((party) => <PartyBlock key={party.key + party.kind} party={party} />)}
-          <Pressable onPress={toggleOriginals} disabled={state === 'confirmed' || !canConfirm || confirm.isPending} accessibilityRole="checkbox" accessibilityState={{ checked: state === 'confirmed' || state === 'not_required' }} className="flex-row items-center gap-3 rounded-3xl border border-border bg-card p-4">
+          <Pressable onPress={toggleOriginals} disabled={state === 'confirmed' || confirm.isPending} accessibilityRole="checkbox" accessibilityState={{ checked: state === 'confirmed' || state === 'not_required', disabled: !canConfirm && state !== 'confirmed' }} style={{ opacity: !canConfirm && state !== 'confirmed' ? 0.6 : 1 }} className="flex-row items-center gap-3 rounded-3xl border border-border bg-card p-4">
             <View style={{ width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: Brand.graphite, backgroundColor: state === 'confirmed' || state === 'not_required' ? Brand.graphite : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               {state === 'confirmed' || state === 'not_required' ? <ThemedText style={{ color: '#fff', lineHeight: 18 }}>✓</ThemedText> : null}
             </View>

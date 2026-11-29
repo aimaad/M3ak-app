@@ -4818,6 +4818,8 @@
       "driver": "Conducteur",
       "valid": "valide jusqu'en {{date}}",
       "expiryUnknown": "Date d'expiration inconnue",
+      "expiresBeforeEnd": "Expire le {{date}}, avant la fin de la location ({{end}})",
+      "cannotConfirm": "Impossible de cocher pour l'instant",
       "expired": "Expiré le {{date}}",
       "scan": "Scanner le permis",
       "enterDate": "Saisir la date",

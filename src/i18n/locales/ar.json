@@ -4962,6 +4962,8 @@
       "driver": "سائق",
       "valid": "صالحة إلى غاية {{date}}",
       "expiryUnknown": "تاريخ الانتهاء غير معروف",
+      "expiresBeforeEnd": "ينتهي في {{date}}، قبل نهاية الكراء ({{end}})",
+      "cannotConfirm": "لا يمكن التأشير حاليًا",
       "expired": "انتهت في {{date}}",
       "scan": "مسح رخصة السياقة",
       "enterDate": "إدخال التاريخ",
