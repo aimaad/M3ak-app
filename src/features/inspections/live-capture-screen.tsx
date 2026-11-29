@@ -2,7 +2,7 @@
 // Écran volontairement sombre (fonction la plus importante de l'app). Aucune photo de la galerie : caméra de l'app uniquement.
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,12 +16,12 @@ import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles
 import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
 import { CoverageDiagram } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
-import { OUTLINE_COLORS, SIMPLE_GUIDANCE, STALE_MS } from './live-capture/guidance';
+import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
 import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
-import { deriveView, initialSession, sessionReducer } from './live-capture/session';
+import { useCaptureSession } from './live-capture/use-capture-session';
 import { boxToView } from './live-capture/detection';
 import { useEvidenceSync } from './use-evidence-sync';
 import { listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
@@ -52,7 +52,6 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const [diagnosis, setDiagnosis] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [session, dispatch] = useReducer(sessionReducer, initialSession);
   const busyRef = useRef(false);
 
   const inspectionId = inspection?.id;
@@ -60,6 +59,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const thresholds = stage === 'zoom' ? ZOOM_THRESHOLDS : DEFAULT_THRESHOLDS;
   const engine = useEngine({ analyze: cameraOn });
   const hasTorch = engine.hasTorch;
+  const { session, dispatch, view, guidance } = useCaptureSession({ engine, active: cameraOn, resetKey: stage, thresholds });
 
   const refresh = useCallback(async () => {
     if (!inspectionId) return;
@@ -102,32 +102,13 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     return () => { cancelled = true; };
   }, [type, rentalId]);
 
-  // Horloge : fait avancer l'état même si la caméra ne renvoie plus de mesure (garantit l'apparition du bouton « Forcer »).
-  useEffect(() => {
-    if (!cameraOn) return;
-    dispatch({ type: 'newShot', at: Date.now() });
-    const timer = setInterval(() => dispatch({ type: 'tick', at: Date.now() }), 500);
-    return () => clearInterval(timer);
-  }, [cameraOn, stage]);
-
-  const metrics = engine.metrics;
-  const lastMetrics = useRef<typeof metrics>(null);
-  useEffect(() => {
-    if (!metrics || metrics === lastMetrics.current) return;
-    lastMetrics.current = metrics;
-    dispatch({ type: 'metrics', metrics, at: metrics.at, thresholds, hasTorch });
-  }, [metrics, thresholds, hasTorch]);
-
-  const pickAngle = useCallback((angle: LiveAngle | null) => { setRetaking(angle); dispatch({ type: 'newShot', at: Date.now() }); }, []);
+  const pickAngle = useCallback((angle: LiveAngle | null) => { setRetaking(angle); dispatch({ type: 'newShot', at: Date.now() }); }, [dispatch]);
   const progress = liveProgress(progressAngles(coverage));
   // Tour libre seulement si l'IA reconnaît bien le côté : sinon (IA indisponible), l'app ne peut que faire confiance au côté visé, donc on suit les consignes.
   const free = !guidedMode && retaking === null && !inspection?.manual && coverage.unrecognized === 0;
   const missing = missingAngles(coverage);
   const target: LiveAngle | null = stage === 'angles' ? (retaking ?? progress.current) : null;
-  const view = deriveView(session, hasTorch, thresholds);
-  // Sans analyse en direct (Expo Go) : bouton toujours libre, pas de couleur de contrôle, le serveur juge la photo.
   const referenceUri = stage === 'angles' && !free && target && !brokenRefs.includes(target) ? (references[target] ?? null) : null;
-  const guidance = engine.live ? view.guidance : SIMPLE_GUIDANCE;
 
   /** « Pourquoi ? » : relance le contrôle de la dernière photo non reconnue et affiche la vraie cause. */
   async function explain() {
