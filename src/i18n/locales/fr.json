@@ -2967,6 +2967,8 @@
       },
       "sectionsTitle": "Parties du contrat",
       "sectionsHelp": "Activez ou désactivez chaque partie.",
+      "attachTariff": "Joindre l'annexe « Tarifs en cas de dommage »",
+      "attachTariffHelp": "Une feuille en plus, signée par le client, avec le barème des dommages. Vous modifiez les prix dans « Équipements et barème » ; sans changement, les prix par défaut sont utilisés. Ne change pas les contrats déjà signés.",
       "sections": {
         "conducteur2": "Deuxième conducteur",
         "paiement": "Paiement (prix, avance, reste)",

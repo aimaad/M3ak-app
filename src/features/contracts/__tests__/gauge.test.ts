@@ -1,4 +1,4 @@
-import { fuelPercent, gaugeSvg } from '../template-render';
+import { carSvg, damagedMarks, fuelPercent, gaugeSvg } from '../template-render';
 
 describe('jauge de carburant du contrat', () => {
   it('BUG corrigé : aucune couleur n\'est restée « {Palette.xxx} » (sans $), sinon l\'aiguille et le trait de la jauge ne s\'affichent pas', () => {
@@ -26,5 +26,19 @@ describe('jauge de carburant du contrat', () => {
     expect(fuelPercent('250')).toBe(100);
     expect(fuelPercent('plein')).toBeNull();
     expect(fuelPercent(null)).toBeNull();
+  });
+});
+
+describe('schéma de la voiture : dommages dessinés', () => {
+  it('un rond rouge par zone abîmée, rien si aucune', () => {
+    expect(carSvg([])).not.toContain('<circle');
+    const svg = carSvg(damagedMarks('portiere_avant_gauche, capot,capot,jante_arriere_droit'));
+    expect(svg.match(/<circle/g)).toHaveLength(3);
+    expect(svg).not.toMatch(/\{Palette\./);
+  });
+  it('ignore les zones sans place sur le dessin (intérieur, autre, inconnues) et le texte vide', () => {
+    expect(damagedMarks('interieur,autre,xyz')).toEqual([]);
+    expect(damagedMarks(undefined)).toEqual([]);
+    expect(damagedMarks('coffre,interieur')).toEqual(['coffre']);
   });
 });

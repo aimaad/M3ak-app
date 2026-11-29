@@ -1,5 +1,7 @@
 import { appendAnnex, buildDamageTariffSheet, buildDepartureAnnexSheet, escapeHtml } from '../annex';
 import { serializeDepartureTariff } from '@/features/return/tariff';
+import { defaultOptions, parseOptions, templateFromOptions } from '../contract-options';
+import { parseTemplate } from '../template';
 import { buildContractHtml, resolveTemplate, templateShowsDepartureState } from '../contract-pdf';
 import { sampleContract } from '../sample-contract';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
@@ -94,6 +96,22 @@ describe('annexe « Tarifs en cas de dommage » (barème signé)', () => {
     const html = buildDamageTariffSheet(input) as string;
     expect(html).toContain('<svg');
     expect(html).toContain('ne change plus pour cette location');
+  });
+
+  it('le propriétaire peut ne pas joindre l\'annexe : réglage conservé, sans effet sur le modèle par défaut', () => {
+    const off = { ...defaultOptions(), attachTariff: false };
+    expect(parseOptions(off)?.attachTariff).toBe(false);
+    expect(parseOptions({ ...off, attachTariff: undefined })?.attachTariff).toBe(true);
+    expect(defaultOptions().attachTariff).toBe(true);
+    expect(templateFromOptions(defaultOptions(), []).attachTariff).toBeUndefined();
+    const template = templateFromOptions(off, []);
+    expect(template.attachTariff).toBe(false);
+    expect(parseTemplate(template)?.attachTariff).toBe(false);
+    const contract = { ...sampleContract(), snapshotValues: { tarif_dommages_depart: tariff } };
+    const withTariff = buildContractHtml(contract, { nom: 'Agence' }, { client: signature });
+    const without = buildContractHtml(contract, { nom: 'Agence' }, { client: signature }, template);
+    expect(withTariff).toContain('Tarifs en cas de dommage');
+    expect(without).not.toContain('Tarifs en cas de dommage');
   });
 
   it('un contrat sans barème signé (ancien) n\'a pas cette annexe', () => {

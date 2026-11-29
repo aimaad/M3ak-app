@@ -191,10 +191,11 @@ export function buildContractHtml(
     clientName: contract.customerNom, clientSignature: signatures.client ?? null, clientSignedAtLabel: contract.clientSignedAt ? formatDateTime(contract.clientSignedAt) : null,
   };
   // Deuxième annexe « Tarifs en cas de dommage » quand le contrat porte le barème signé (les contrats d'avant n'en ont pas).
-  const tariffSheet = buildDamageTariffSheet(annexInput);
+  const template = resolveTemplate(contract, info, agencyTemplate);
+  const tariffSheet = template.attachTariff === false ? null : buildDamageTariffSheet(annexInput);
   // L'annexe « État du véhicule » n'est ajoutée que si le contrat ne montre pas DÉJÀ ces informations (dommages, équipements, propreté, kilométrage, carburant) :
   // le modèle par défaut les contient sur la première feuille, une annexe les répéterait (une feuille de plus à imprimer pour rien).
-  const stateAnnex = templateShowsDepartureState(resolveTemplate(contract, info, agencyTemplate)) ? null : buildDepartureAnnexSheet({ ...annexInput, last: !tariffSheet });
+  const stateAnnex = templateShowsDepartureState(template) ? null : buildDepartureAnnexSheet({ ...annexInput, last: !tariffSheet });
   return appendAnnex(buildContractTemplateHtml(contract, agency, signatures, agencyTemplate, extras), ...(stateAnnex ? [stateAnnex] : []), ...(tariffSheet ? [tariffSheet] : []));
 }
 

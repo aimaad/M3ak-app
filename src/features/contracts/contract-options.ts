@@ -24,6 +24,8 @@ export type ContractOptions = {
   extraFields: string[];
   franchiseText: string;
   conditions: Condition[];
+  /** Joindre l'annexe « Tarifs en cas de dommage » (barème signé) au contrat. Par défaut : oui. */
+  attachTariff: boolean;
 };
 
 /** Lignes d'en-tête du contrat : nom, puis adresse complète (adresse + ville). Une ligne sans information disparaît. */
@@ -47,6 +49,7 @@ export function defaultOptions(ctx: TermsContext = { caution: '{{caution}}', cit
     sections: { conducteur2: true, paiement: true, kilometrage: true, carburant: true, etatVehicule: true, franchise: true, conditions: true },
     extraFields: [],
     franchiseText: DEFAULT_FRANCHISE_TEXT,
+    attachTariff: true,
     conditions: contractArticles(ctx).map((article) => ({ titleFr: article.fr.title, textFr: article.fr.body, titleAr: article.ar.title, textAr: article.ar.body })),
   };
 }
@@ -102,6 +105,7 @@ export function parseOptions(raw: unknown): ContractOptions | null {
     extraFields,
     franchiseText: str(raw.franchiseText, LIMITS_OPTIONS.text) ?? base.franchiseText,
     conditions: Array.isArray(raw.conditions) ? conditions : base.conditions,
+    attachTariff: raw.attachTariff !== false,
   };
 }
 
@@ -235,5 +239,5 @@ export function templateFromOptions(options: ContractOptions, agencyLines: strin
     });
   }
 
-  return { v: 1, direction: 'ltr', blocks };
+  return { v: 1, direction: 'ltr', blocks, ...(options.attachTariff ? {} : { attachTariff: false as const }) };
 }

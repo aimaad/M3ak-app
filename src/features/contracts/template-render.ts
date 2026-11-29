@@ -143,7 +143,7 @@ function renderBlock(block: Block, input: RenderInput, rtlDefault: boolean): str
       }</div></div>`;
     }
     case 'vehicleDiagram':
-      return `<div class="box"><div class="boxbody diagram"><div class="diagram-svg">${CAR_SVG}</div><div class="diagram-side"><div class="banner dark">${html(block.title, values)}</div><div class="legend">${html(block.legend ?? 'R: rayures\nB: bosses\nE: éclats\nC: cassures', values)}</div></div></div></div>`;
+      return `<div class="box"><div class="boxbody diagram"><div class="diagram-svg">${carSvg(damagedMarks(values.dommages_zones_depart))}</div><div class="diagram-side"><div class="banner dark">${html(block.title, values)}</div><div class="legend">${html(block.legend ?? 'R: rayures\nB: bosses\nE: éclats\nC: cassures', values)}${damagedMarks(values.dommages_zones_depart).length ? `<div style="color:${Palette.error}">● zone déjà abîmée</div>` : ''}</div></div></div></div>`;
     case 'fuelGauge':
       return `<div class="box"><div class="boxbody gauge">${block.title ? `<div class="gauge-title">${html(block.title, values)}</div>` : ''}${gaugeSvg(fuelPercent(values.carburant_depart))}</div></div>`;
     case 'signatures':
@@ -159,7 +159,31 @@ function renderBlock(block: Block, input: RenderInput, rtlDefault: boolean): str
   }
 }
 
-const CAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 150" width="70" height="116"><rect x="12" y="8" width="66" height="134" rx="26" fill="none" stroke="${Palette.textPrimary}" stroke-width="2.5"/><rect x="22" y="34" width="46" height="26" rx="6" fill="none" stroke="${Palette.textPrimary}" stroke-width="2"/><rect x="22" y="92" width="46" height="24" rx="6" fill="none" stroke="${Palette.textPrimary}" stroke-width="2"/><rect x="4" y="30" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><rect x="77" y="30" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><rect x="4" y="100" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><rect x="77" y="100" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><line x1="45" y1="62" x2="45" y2="90" stroke="${Palette.textPrimary}" stroke-width="1.5"/></svg>`;
+const CAR_BODY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 150" width="70" height="116"><rect x="12" y="8" width="66" height="134" rx="26" fill="none" stroke="${Palette.textPrimary}" stroke-width="2.5"/><rect x="22" y="34" width="46" height="26" rx="6" fill="none" stroke="${Palette.textPrimary}" stroke-width="2"/><rect x="22" y="92" width="46" height="24" rx="6" fill="none" stroke="${Palette.textPrimary}" stroke-width="2"/><rect x="4" y="30" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><rect x="77" y="30" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><rect x="4" y="100" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><rect x="77" y="100" width="9" height="20" rx="3" fill="${Palette.textPrimary}"/><line x1="45" y1="62" x2="45" y2="90" stroke="${Palette.textPrimary}" stroke-width="1.5"/>`;
+
+/** Position (dans le dessin 90 × 150, avant en haut) de chaque zone de la carte des dommages. Les zones sans place sur le dessin (intérieur, autre…) ne sont pas marquées. */
+const ZONE_POINTS: Record<string, [number, number]> = {
+  jante_avant_gauche: [8, 40], jante_avant_droit: [82, 40], pare_choc_avant: [45, 12],
+  aile_avant_gauche: [18, 24], capot: [45, 26], aile_avant_droit: [72, 24],
+  retroviseur_gauche: [8, 56], pare_brise: [45, 47], retroviseur_droit: [82, 56],
+  portiere_avant_gauche: [15, 74], toit: [45, 76], portiere_avant_droit: [75, 74],
+  portiere_arriere_gauche: [15, 92], lunette_arriere: [45, 104], portiere_arriere_droit: [75, 92],
+  aile_arriere_gauche: [18, 126], coffre: [45, 126], aile_arriere_droit: [72, 126],
+  jante_arriere_gauche: [8, 110], jante_arriere_droit: [82, 110], pare_choc_arriere: [45, 138],
+  calandre: [45, 18], phare_avant: [28, 14], feu_arriere: [28, 136],
+};
+
+/** Zones endommagées à marquer sur le dessin : lues dans la liste « a,b,c » figée dans le contrat ; ce qui n'a pas de place sur le dessin est ignoré. */
+export function damagedMarks(raw: string | undefined | null): string[] {
+  return [...new Set((raw ?? '').split(',').map((zone) => zone.trim()).filter((zone) => zone in ZONE_POINTS))];
+}
+
+/** Dessin de la voiture vue de dessus, avec un rond rouge sur chaque zone déjà abîmée au départ. */
+export function carSvg(zones: readonly string[] = []): string {
+  const marks = zones.map((zone) => ZONE_POINTS[zone]).filter(Boolean).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${Palette.error}" fill-opacity="0.55" stroke="${Palette.error}" stroke-width="2"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 150" width="70" height="116">${CAR_BODY}${marks}</svg>`;
+}
+
 
 const GAUGE_BASE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 84" width="150" height="80"><path d="M16 70 A64 64 0 0 1 144 70" fill="none" stroke="${Palette.textPrimary}" stroke-width="2.5"/><line x1="80" y1="70" x2="80" y2="12" stroke="${Palette.textPrimary}" stroke-width="1.5"/><line x1="35" y1="25" x2="42" y2="33" stroke="${Palette.textPrimary}" stroke-width="1.5"/><line x1="125" y1="25" x2="118" y2="33" stroke="${Palette.textPrimary}" stroke-width="1.5"/><text x="8" y="82" font-size="10" fill="${Palette.textPrimary}">0</text><text x="12" y="34" font-size="10" fill="${Palette.textPrimary}">1/4</text><text x="68" y="10" font-size="10" fill="${Palette.textPrimary}">2/4</text><text x="122" y="34" font-size="10" fill="${Palette.textPrimary}">3/4</text><text x="142" y="82" font-size="10" fill="${Palette.textPrimary}">4/4</text>`;
 /** Lit « 50 % » (ou 50) et renvoie un pourcentage entre 0 et 100, ou null si le niveau n'est pas connu. */

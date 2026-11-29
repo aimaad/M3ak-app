@@ -45,7 +45,8 @@ export type Block = Common &
     | { type: 'pageBreak' }
   );
 
-export type ContractTemplate = { v: 1; direction: 'ltr' | 'rtl'; blocks: Block[] };
+/** `attachTariff: false` = le propriétaire ne joint pas l'annexe « Tarifs en cas de dommage » (absent = jointe). Copié avec le modèle à la signature, donc figé pour chaque contrat. */
+export type ContractTemplate = { v: 1; direction: 'ltr' | 'rtl'; blocks: Block[]; attachTariff?: false };
 
 /** Champs automatiques disponibles dans un modèle. Un champ inconnu devient une ligne à remplir à la main. */
 export const PLACEHOLDERS = [
@@ -203,7 +204,7 @@ export function parseTemplate(raw: unknown): ContractTemplate | null {
   if (!isObject(raw) || !Array.isArray(raw.blocks)) return null;
   const blocks = raw.blocks.slice(0, LIMITS.blocks).map(parseBlock).filter((block): block is Block => block !== null);
   if (blocks.length === 0) return null;
-  return { v: 1, direction: raw.direction === 'rtl' ? 'rtl' : 'ltr', blocks };
+  return { v: 1, direction: raw.direction === 'rtl' ? 'rtl' : 'ltr', blocks, ...(raw.attachTariff === false ? { attachTariff: false as const } : {}) };
 }
 
 /** Un modèle sans zone de signature ne peut pas servir : on la rajoute en fin de document. */

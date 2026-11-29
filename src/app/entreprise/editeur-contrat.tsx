@@ -327,6 +327,7 @@ function Settings({ agencyId, agencyName, initial }: { agencyId: string; agencyN
                 ) : null}
               </View>
             ))}
+            <SwitchRow label={t('contractTemplate.simple.attachTariff')} help={t('contractTemplate.simple.attachTariffHelp')} value={options.attachTariff} onChange={(attachTariff) => change((o) => ({ ...o, attachTariff }))} />
           </Section>
 
           <Section number={4} title={t('contractTemplate.simple.extraTitle')} help={t('contractTemplate.simple.extraHelp')}>
