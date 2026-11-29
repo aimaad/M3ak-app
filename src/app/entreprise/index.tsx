@@ -142,6 +142,9 @@ function DocumentReadingSettings({ agencyId, isOwner }: { agencyId: string; isOw
           </ThemedText>
         )
       ) : null}
+      {settings.cloudAvailable && settings.inspectionEnabled ? (
+        <Button label={t('aiLab.title')} variant="secondary" size="sm" icon="flask-outline" onPress={() => router.push('/entreprise/test-ia')} />
+      ) : null}
     </View>
   );
 }

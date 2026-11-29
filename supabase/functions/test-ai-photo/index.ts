@@ -1,0 +1,68 @@
+// M3ak — BANC D'ESSAI de l'IA sur UNE photo, sans passer par une inspection : le propriétaire ou le responsable choisit une photo (carrosserie, jante ou intérieur)
+// et voit ce que l'IA détecte, avec les MÊMES consignes et le même modèle que l'inspection réelle. Rien n'est enregistré (ni photo, ni résultat, ni inspection).
+// Chaque essai consomme un appel IA avec la clé de l'entreprise : réservé au propriétaire et au responsable.
+
+import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
+import {
+  costUsd, INSPECT_SCHEMA, inspectPrompt, MODEL_PRICING_USD_PER_M, PROMPT_VERSION, sanitizeInspection, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA,
+} from '../_shared/inspection-v2.ts';
+import { FALLBACK_INSPECTION_MODEL, FALLBACK_PHOTO_CHECK_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
+import { agencyActive } from '../_shared/membership.ts';
+import { agencyGeminiKey, authenticate, isUuid, json } from '../_shared/inspection-server.ts';
+
+const MAX_BASE64_CHARS = 3_000_000; // ≈ 2,2 Mo : la photo de l'app est réduite à 1080 px avant l'envoi
+const MODES = ['carrosserie', 'jante', 'interieur'] as const;
+type Mode = (typeof MODES)[number];
+
+Deno.serve(async (request) => {
+  const auth = await authenticate(request);
+  if (auth instanceof Response) return auth;
+  const { supabase, admin } = auth;
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return json({ ok: false, error: 'invalid_request' }, 400);
+  }
+  const mode = body.mode as Mode;
+  if (!isUuid(body.agencyId) || !MODES.includes(mode) || typeof body.imageBase64 !== 'string' || body.imageBase64.length < 100 || body.imageBase64.length > MAX_BASE64_CHARS) {
+    return json({ ok: false, error: 'invalid_request' }, 400);
+  }
+  const agencyId = body.agencyId;
+
+  // Propriétaire ou responsable seulement (chaque essai coûte un appel IA).
+  const { data: manager } = await supabase.rpc('is_agency_manager', { target_agency_id: agencyId });
+  if (manager !== true) return json({ ok: false, error: 'not_allowed' }, 403);
+  if (!(await agencyActive(admin, agencyId))) return json({ ok: false, error: 'access_expired' });
+  const settings = await agencyGeminiKey(admin, agencyId);
+  if ('error' in settings) return json({ ok: false, error: settings.error });
+
+  const part = { inlineData: { mimeType: 'image/jpeg', data: body.imageBase64 } };
+  try {
+    if (mode === 'interieur') {
+      const picked = pickModel(settings.photoCheckModel, Deno.env.get('VALIDATE_MODEL'), FALLBACK_PHOTO_CHECK_MODEL);
+      const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash-lite', picked.model, listGeminiModels) : picked.model;
+      const { json: raw, usage } = await callPinnedGemini(settings.key, model, VALIDATE_PROMPT, [{ text: "Photo de l'intérieur ou du coffre." }, part], VALIDATE_SCHEMA, 30_000);
+      const check = sanitizePhotoCheck(raw);
+      if (!check) return json({ ok: false, error: 'invalid_response', model });
+      return json({ ok: true, mode, model, promptVersion: PROMPT_VERSION, usage, costUsd: costUsd(model, usage, MODEL_PRICING_USD_PER_M), interior: { cleanliness: check.cleanliness ?? 'inconnu', view: check.interior_view ?? 'inconnu', lighting: check.lighting, sharp: check.sharp } });
+    }
+
+    const picked = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
+    const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash', picked.model, listGeminiModels) : picked.model;
+    const label = mode === 'jante' ? 'roue avant_droit' : 'face avant';
+    const { json: raw, usage } = await callPinnedGemini(settings.key, model, inspectPrompt('depart', []), [{ text: `[P1] ${label}` }, part], INSPECT_SCHEMA, 60_000);
+    const result = sanitizeInspection(raw, new Set(['P1']), new Set(), new Map());
+    if (!result) return json({ ok: false, error: 'invalid_response', model });
+    return json({
+      ok: true, mode, model, promptVersion: PROMPT_VERSION, usage, costUsd: costUsd(model, usage, MODEL_PRICING_USD_PER_M),
+      findings: result.findings.map((f) => ({ zone: f.zone, type: f.type, severity: f.severity, confidence: f.confidence, toVerify: f.to_verify, bbox: f.bbox })),
+      difficultConditions: result.difficultConditions, reason: result.qualityReason,
+    });
+  } catch (error) {
+    const status = error instanceof PinnedModelError ? error.status : 0;
+    console.error('Banc d\'essai IA : échec', error instanceof Error ? error.message.slice(0, 140) : 'unknown');
+    return json({ ok: false, error: status === 429 ? 'ai_quota' : status === 503 ? 'ai_busy' : 'ai_failed', detail: status ? `provider_${status}` : undefined });
+  }
+});

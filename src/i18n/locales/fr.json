@@ -4825,6 +4825,30 @@
     "kmRequired": "Indiquez le kilométrage",
     "remaining": "Encore {{count}} photos"
   },
+  "aiLab": {
+    "title": "Tester l'IA sur une photo",
+    "intro": "Choisissez une photo : l'IA répond comme dans l'inspection, avec les mêmes consignes. Rien n'est enregistré. Chaque essai consomme un appel IA.",
+    "modes": {
+      "carrosserie": "Carrosserie",
+      "jante": "Jante",
+      "interieur": "Intérieur"
+    },
+    "pick": "Galerie",
+    "take": "Photo",
+    "analyse": "Analyser la photo",
+    "running": "Analyse en cours…",
+    "found": "Dommages détectés",
+    "nothing": "Aucun dommage détecté sur cette photo.",
+    "certain": "Certain",
+    "toVerify": "À vérifier",
+    "difficult": "Conditions difficiles",
+    "cleanliness": "Propreté de l'intérieur",
+    "view": "Vue reconnue",
+    "unknown": "inconnu",
+    "model": "Modèle",
+    "error": "L'essai a échoué.",
+    "notAllowed": "Réservé au propriétaire et au responsable."
+  },
   "inspectionReportV2": {
     "noneNew": "Aucun nouveau dommage",
     "someNew": "Nouveaux dommages : {{count}}",
