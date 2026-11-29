@@ -1,5 +1,5 @@
 import { LIVE_ANGLES, liveProgress, retake } from '../angles';
-import { AUTO_CAPTURE_MS, liveGuidance, nextValidSince } from '../guidance';
+import { AUTO_CAPTURE_MS, liveGuidance, SIMPLE_GUIDANCE, nextValidSince } from '../guidance';
 import { AUTO_TORCH_MS, FORCE_BUTTON_MS, nextLowLightSince, nextNotGreenSince, shouldAutoTorch, showForceButton } from '../safety';
 import { deriveView, initialSession, sessionReducer, torchIsOn, type SessionState } from '../session';
 import { buildMetadata, targetSize } from '../prepare';
@@ -79,6 +79,9 @@ describe('guidage en direct', () => {
   it('valide depuis 1 s : vert + prise automatique', () => {
     expect(liveGuidance(good, AUTO_CAPTURE_MS)).toEqual({ key: 'live.ready', color: 'green', canCapture: true, autoCapture: true });
   });
+  it('sans analyse en direct : bouton libre, jamais de prise automatique', () => {
+    expect(SIMPLE_GUIDANCE).toMatchObject({ canCapture: true, autoCapture: false, color: 'white' });
+  });
   it('suivi de stabilité', () => {
     expect(nextValidSince(null, true, 1000)).toBe(1000);
     expect(nextValidSince(1000, true, 1500)).toBe(1000);
@@ -111,7 +114,8 @@ describe('préparation pour l\'envoi', () => {
   });
   it('métadonnées', () => {
     expect(buildMetadata('avant', { sharpness: 123.456, brightness: 99.94, edgeDensity: 0.3 }, new Date('2026-11-29T10:00:00Z')))
-      .toEqual({ angle: 'avant', capturedAt: '2026-11-29T10:00:00.000Z', sharpness: 123.5, brightness: 99.9, forcedCapture: false });
+      .toEqual({ angle: 'avant', capturedAt: '2026-11-29T10:00:00.000Z', sharpness: 123.5, brightness: 99.9, forcedCapture: false, liveChecked: true });
+    expect(buildMetadata('avant', { sharpness: 0, brightness: 0, edgeDensity: 0 }, new Date(0), false, false).liveChecked).toBe(false);
     expect(buildMetadata('detail_zoom', { sharpness: 1, brightness: 1, edgeDensity: 0 }, new Date(0), true)).toMatchObject({ angle: 'detail_zoom', forcedCapture: true });
   });
 });

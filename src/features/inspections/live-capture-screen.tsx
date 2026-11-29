@@ -2,10 +2,9 @@
 // Écran volontairement sombre (fonction la plus importante de l'app). Aucune photo de la galerie : caméra de l'app uniquement.
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, CommonResolutions, useCameraDevice, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
 
 import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
@@ -14,15 +13,16 @@ import { loadEvidenceQueue } from './evidence-queue-storage';
 import { captureAndQueue } from './evidence-sync';
 import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles';
 import { computeCoverage, MAX_ZOOM_PHOTOS, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
+import type { UseCameraEngine } from './live-capture/engine';
+import { SIMPLE_GUIDANCE } from './live-capture/guidance';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
 import { deriveView, initialSession, sessionReducer } from './live-capture/session';
 import { CarSilhouette, OUTLINE_COLORS } from './live-capture/silhouettes';
-import { useLiveQuality } from './live-capture/use-live-quality';
 import { useEvidenceSync } from './use-evidence-sync';
 import { listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
 
-type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; returnTo?: string };
+type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; returnTo?: string; useEngine: UseCameraEngine };
 
 const BG = '#0B0D0E';
 const PANEL = 'rgba(11,13,14,0.72)';
@@ -30,12 +30,9 @@ const MUTED = 'rgba(255,255,255,0.7)';
 /** Gros plans : pas de voiture à cadrer, mais netteté et luminosité contrôlées. */
 const ZOOM_THRESHOLDS: QualityThresholds = { ...DEFAULT_THRESHOLDS, minEdgeDensity: 0 };
 
-export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnTo }: Props) {
+export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnTo, useEngine }: Props) {
   const { t } = useLanguage();
   const { width } = useWindowDimensions();
-  const { hasPermission, requestPermission } = useCameraPermission();
-  const device = useCameraDevice('back');
-  const photoOutput = usePhotoOutput({ targetResolution: CommonResolutions.FHD_4_3, quality: 0.9 });
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,7 +47,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const inspectionId = inspection?.id;
   const cameraOn = stage !== 'summary' && Boolean(inspection);
   const thresholds = stage === 'zoom' ? ZOOM_THRESHOLDS : DEFAULT_THRESHOLDS;
-  const hasTorch = device?.hasTorch ?? false;
+  const engine = useEngine({ analyze: cameraOn });
+  const hasTorch = engine.hasTorch;
 
   const refresh = useCallback(async () => {
     if (!inspectionId) return;
@@ -94,7 +92,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     return () => clearInterval(timer);
   }, [cameraOn, stage]);
 
-  const { frameOutput, metrics } = useLiveQuality(cameraOn);
+  const metrics = engine.metrics;
   const lastMetrics = useRef(metrics);
   useEffect(() => {
     if (!metrics || metrics === lastMetrics.current) return;
@@ -106,6 +104,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const progress = liveProgress(coverage.covered);
   const target: LiveAngle | null = stage === 'angles' ? (retaking ?? progress.current) : null;
   const view = deriveView(session, hasTorch, thresholds);
+  // Sans analyse en direct (Expo Go) : bouton toujours libre, pas de couleur de contrôle, le serveur juge la photo.
+  const guidance = engine.live ? view.guidance : SIMPLE_GUIDANCE;
 
   async function capture(forced: boolean) {
     if (!inspectionId || busyRef.current) return;
@@ -116,12 +116,12 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     setMessage('');
     const measured = session.metrics ?? { sharpness: 0, brightness: 0, edgeDensity: 0 };
     try {
-      const file = await photoOutput.capturePhotoToFile({ flashMode: 'off' }, {});
+      const file = await engine.takePhoto();
       const size = orientedSize(file.width, file.height, file.orientation);
-      const meta = buildMetadata(angle, measured, new Date(), forced);
+      const meta = buildMetadata(angle, measured, new Date(), forced, engine.live);
       const serverSeqs = (await listPhotosV2(inspectionId).catch(() => [])).filter((p) => p.angle === angle).map((p) => p.seq);
       await captureAndQueue({
-        agencyId, inspectionId, angle, kind: angle === ZOOM_ANGLE ? 'closeup' : 'face', pictureUri: `file://${file.filePath}`, serverSeqs,
+        agencyId, inspectionId, angle, kind: angle === ZOOM_ANGLE ? 'closeup' : 'face', pictureUri: file.uri, serverSeqs,
         override: { resize: resizeAction(size.width, size.height), quality: JPEG_QUALITY },
         meta: { ...meta },
       });
@@ -139,7 +139,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   }
 
   // Prise automatique : l'image est restée valide 1 s.
-  const autoReady = view.guidance.autoCapture && cameraOn && !busy && (stage === 'zoom' || target !== null);
+  const autoReady = guidance.autoCapture && cameraOn && !busy && (stage === 'zoom' || target !== null);
   useEffect(() => {
     if (!autoReady) return;
     const timer = setTimeout(() => void capture(false), 0);
@@ -157,22 +157,22 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   }, [allDone]);
 
   const refusedReason = target && coverage.refused[target] ? t(`inspectionTour.reasons.${coverage.refused[target]}`) : null;
-  const text = useMemo(() => {
-    if (message) return message;
-    if (refusedReason && !busy) return t('liveCapture.refused', { reason: refusedReason });
-    return t(`liveCapture.msg.${view.guidance.key.replace('live.', '')}`);
-  }, [message, refusedReason, busy, view.guidance.key, t]);
+  const text = message
+    ? message
+    : refusedReason && !busy
+      ? t('liveCapture.refused', { reason: refusedReason })
+      : t(`liveCapture.msg.${guidance.key.replace('live.', '')}`);
 
   if (failed) return <Centered><ThemedText style={{ color: '#fff' }}>{t('liveCapture.errorStart')}</ThemedText></Centered>;
-  if (!hasPermission) {
+  if (!engine.hasPermission) {
     return (
       <Centered>
         <ThemedText className="text-center" style={{ color: '#fff' }}>{t('liveCapture.permission')}</ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => void requestPermission()} className="rounded-full bg-primary px-6 py-3"><ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.grant')}</ThemedText></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => void engine.requestPermission()} className="rounded-full bg-primary px-6 py-3"><ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.grant')}</ThemedText></Pressable>
       </Centered>
     );
   }
-  if (!device) return <Centered><ThemedText style={{ color: '#fff' }}>{t('liveCapture.noCamera')}</ThemedText></Centered>;
+  if (!engine.available) return <Centered><ThemedText style={{ color: '#fff' }}>{t('liveCapture.noCamera')}</ThemedText></Centered>;
   if (!inspection) return <Centered><ActivityIndicator color="#fff" /><ThemedText style={{ color: '#fff' }}>{t('liveCapture.starting')}</ThemedText></Centered>;
 
   const next = () => router.replace({ pathname: '/inspection/roues', params: { inspectionId: inspection.id, agencyId, vehicleId, type, ...(returnTo ? { returnTo } : {}) } });
@@ -209,12 +209,12 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     );
   }
 
-  const outline = OUTLINE_COLORS[view.guidance.color];
-  const locked = !view.guidance.canCapture || busy;
+  const outline = OUTLINE_COLORS[guidance.color];
+  const locked = !guidance.canCapture || busy;
   const stepLabel = stage === 'zoom' ? t('liveCapture.zoom.title') : target ? t(`liveCapture.angles.${target}`) : '';
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
-      <Camera style={{ flex: 1 }} device={device} isActive outputs={[photoOutput, frameOutput]} torchMode={view.torchOn ? 'on' : 'off'} resizeMode="cover" />
+      {engine.renderCamera({ torchOn: view.torchOn })}
       <SafeAreaView style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'space-between' }} pointerEvents="box-none">
         <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 6, backgroundColor: PANEL, paddingBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -242,7 +242,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
         {stage === 'angles' && target ? (
           <View style={{ alignItems: 'center' }} pointerEvents="none">
-            <CarSilhouette angle={target} color={view.guidance.color} width={Math.min(width - 24, 460)} />
+            <CarSilhouette angle={target} color={guidance.color} width={Math.min(width - 24, 460)} />
           </View>
         ) : <View />}
 
@@ -271,7 +271,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
               ) : null}
             </View>
           </View>
-          {view.showForce && !busy ? (
+          {engine.live && view.showForce && !busy ? (
             <View style={{ alignItems: 'center', gap: 4 }}>
               <ThemedText type="small" className="text-center" style={{ color: MUTED }}>{t('liveCapture.forceHint')}</ThemedText>
               <Pressable accessibilityRole="button" onPress={() => void capture(true)} hitSlop={8} style={{ paddingVertical: 8, paddingHorizontal: 14 }}>

@@ -4653,6 +4653,7 @@
       "hold": "Ne bougez plus…",
       "ready": "Parfait, capture prête",
       "zoomHint": "Rapprochez-vous de la zone à montrer",
+      "simple": "Cadrez la voiture dans le contour, puis photographiez",
       "forced": "Capture forcée"
     },
     "capture": "Photographier",

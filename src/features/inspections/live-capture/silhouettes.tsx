@@ -5,7 +5,7 @@ import Svg, { G, Path } from 'react-native-svg';
 import type { LiveAngle } from './angles';
 import type { OutlineColor } from './guidance';
 
-export const OUTLINE_COLORS: Record<OutlineColor, string> = { red: '#FF4D4F', orange: '#FFA940', green: '#3DDC84' };
+export const OUTLINE_COLORS: Record<OutlineColor, string> = { red: '#FF4D4F', orange: '#FFA940', green: '#3DDC84', white: '#FFFFFF' };
 
 type Shape = { body: string; details: string[]; wheels: [number, number][]; mirror: boolean };
 

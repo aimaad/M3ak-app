@@ -1,0 +1,88 @@
+/* eslint-disable import/first, @typescript-eslint/no-require-imports -- les « jest.mock » doivent précéder les imports et utilisent require */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import React from 'react';
+
+import fr from '@/i18n/locales/fr.json';
+
+const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
+const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
+
+const mockState = { photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+
+jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children, ...p }: { children: React.ReactNode }) => { const { View } = require('react-native'); return <View {...p}>{children}</View>; } }));
+jest.mock('expo-router', () => ({ router: { replace: (...a: unknown[]) => mockRouter.replace(...a), back: (...a: unknown[]) => mockRouter.back(...a) } }));
+jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: async () => ({ granted: false }), getCurrentPositionAsync: jest.fn(), Accuracy: { Balanced: 3 } }));
+jest.mock('react-native-svg', () => { const { View } = require('react-native'); const C = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>; return { __esModule: true, default: C, G: C, Path: C }; });
+jest.mock('../v2-api', () => ({ startInspectionV2: async () => ({ id: 'insp1', manual: false }), listPhotosV2: async () => mockState.photos, setManualMode: jest.fn() }));
+jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
+jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: 0, blocked: 0, syncNow: async () => undefined, refresh: async () => undefined }) }));
+jest.mock('../evidence-sync', () => ({ captureAndQueue: (...a: unknown[]) => mockState.captured(...a) }));
+
+import type { CameraEngine, UseCameraEngine } from '../live-capture/engine';
+import { LiveCaptureScreen } from '../live-capture-screen';
+
+const { View } = require('react-native');
+const simpleEngine: UseCameraEngine = () => ({
+  live: false, available: true, hasPermission: true, requestPermission: async () => true, hasTorch: true, metrics: null,
+  renderCamera: () => <View testID="camera" />,
+  takePhoto: () => mockState.takePhoto(),
+}) as CameraEngine;
+
+const renderScreen = async (engine: UseCameraEngine = simpleEngine) => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type="depart" useEngine={engine} />);
+
+describe('écran de prise de photos (caméra simplifiée, sans analyse en direct)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockState.photos = [];
+    mockState.queued = [];
+    mockState.takePhoto.mockResolvedValue({ uri: 'file:///p.jpg', width: 4000, height: 3000, orientation: 'right' });
+    mockState.captured.mockResolvedValue({});
+  });
+
+  it('affiche l\'étape 1 sur 8, la consigne simplifiée, et un bouton libre', async () => {
+    await renderScreen();
+    expect(await screen.findByText('Avant')).toBeTruthy();
+    expect(screen.getByText('Étape 1 sur 8')).toBeTruthy();
+    expect(screen.getByText(fr.liveCapture.msg.simple)).toBeTruthy();
+    expect(screen.queryByText(fr.liveCapture.force)).toBeNull();
+    expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('prise de vue : photo réduite à 1080 px (orientation prise en compte), JPEG 85 %, métadonnées sans analyse en direct', async () => {
+    await renderScreen();
+    await screen.findByText('Avant');
+    await act(async () => { await fireEvent.press(screen.getByLabelText(fr.liveCapture.capture)); });
+    expect(mockState.captured).toHaveBeenCalledTimes(1);
+    const call = mockState.captured.mock.calls[0][0];
+    expect(call).toMatchObject({ inspectionId: 'insp1', angle: 'avant', kind: 'face', pictureUri: 'file:///p.jpg' });
+    // 4000×3000 pivotée = 3000×4000 affichée : le grand côté (hauteur) passe à 1080.
+    expect(call.override).toEqual({ resize: { height: 1080 }, quality: 0.85 });
+    expect(call.meta).toMatchObject({ angle: 'avant', forcedCapture: false, liveChecked: false });
+  });
+
+  it('un angle refusé par le serveur redevient l\'angle courant avec la raison', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null }, { id: 'p2', angle: 'avant_droit', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'blurry' }];
+    await renderScreen();
+    expect(await screen.findByText('Avant-droit (3/4)')).toBeTruthy();
+    expect(screen.getByText(/Photo refusée : Photo floue/)).toBeTruthy();
+  });
+
+  it('les 8 angles pris : écran des gros plans facultatifs', async () => {
+    mockState.photos = ['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((angle, i) => ({ id: `p${i}`, angle, kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null }));
+    await renderScreen();
+    expect(await screen.findByText(fr.liveCapture.zoom.add)).toBeTruthy();
+    expect(screen.getByText(fr.liveCapture.zoom.skip)).toBeTruthy();
+    await fireEvent.press(screen.getByText(fr.liveCapture.zoom.skip));
+    expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/roues' }));
+  });
+
+  it('gros plan : angle detail_zoom, type closeup', async () => {
+    mockState.photos = ['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((angle, i) => ({ id: `p${i}`, angle, kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null }));
+    await renderScreen();
+    await fireEvent.press(await screen.findByText(fr.liveCapture.zoom.add));
+    await act(async () => { await fireEvent.press(await screen.findByLabelText(fr.liveCapture.capture)); });
+    expect(mockState.captured.mock.calls[0][0]).toMatchObject({ angle: 'detail_zoom', kind: 'closeup' });
+  });
+});
