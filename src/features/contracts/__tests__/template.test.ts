@@ -271,12 +271,14 @@ describe('mise en page : recto et verso sur deux feuilles A4', () => {
     }
   });
 
-  it('les hauteurs estimées restent proches de celles mesurées sur un rendu réel (recto ≈ 945 px, verso ≈ 685 px)', () => {
+  // L'estimation est volontairement PRUDENTE (jusqu'à ~12 % au-dessus du rendu réel) : trop petite, les signatures sortent de la page (constaté) ;
+  // trop grande, le texte est seulement un peu réduit.
+  it('les hauteurs estimées restent proches de celles mesurées sur un rendu réel (recto ≈ 945 px, verso ≈ 685 px), sans jamais les sous-estimer', () => {
     const c = sampleContract();
     const template = resolveTemplate(c, agency);
     const [front, back] = estimateSheetHeights(template, { values: contractTemplateValues(c, agency), context: contractTemplateContext(c), clientName: 'x', agencyName: 'y' });
-    expect(front).toBeGreaterThan(830);
-    expect(front).toBeLessThan(990);
+    expect(front).toBeGreaterThan(945);
+    expect(front).toBeLessThan(1070);
     expect(back).toBeGreaterThan(620);
     expect(back).toBeLessThan(760);
   });

@@ -298,7 +298,9 @@ function blockUnit(block: Block, input: RenderInput, rtlDefault: boolean): Unit 
       const rows = block.rows.filter((row) => !(row.optional && isEmptyFilled(row.value, values)));
       height = (w) => {
         const inner = block.width === 'half' ? (w - 8) / 2 : w;
-        return (block.title ? 17 : 0) + rows.length * 16 + (block.text ? textHeight(fill(block.text), 7.5, inner - 16, 1.3) + 4 : 0) + 8 + 8;
+        // Une ligne dont la valeur est longue (liste de dommages, d'équipements…) passe sur plusieurs lignes : on la compte, sinon les signatures sortent de la page.
+        const rowsHeight = rows.reduce((sum, row) => sum + Math.max(16, textLines(`${row.label} : ${fill(row.value)}`, 10, inner - 24) * 10 * 1.35 + 4), 0);
+        return (block.title ? 17 : 0) + rowsHeight + (block.text ? textHeight(fill(block.text), 7.5, inner - 16, 1.3) + 4 : 0) + 8 + 8;
       };
       break;
     }
@@ -367,7 +369,7 @@ function pageUnits(blocks: Block[], input: RenderInput, rtlDefault: boolean): Un
 export function fitScale(units: Pick<Unit, 'height'>[], maxZoom: number = MAX_ZOOM): number {
   for (let scale = maxZoom; scale >= MIN_ZOOM; scale = Math.round((scale - 0.02) * 100) / 100) {
     const width = CONTENT_W / scale;
-    const visible = units.reduce((sum, unit) => sum + unit.height(width), 0) * scale * 1.05;
+    const visible = units.reduce((sum, unit) => sum + unit.height(width), 0) * scale * 1.08;
     if (visible <= CONTENT_H) return scale;
   }
   return MIN_ZOOM;

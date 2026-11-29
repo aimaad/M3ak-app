@@ -1,6 +1,6 @@
 import { appendAnnex, buildDamageTariffSheet, buildDepartureAnnexSheet, escapeHtml } from '../annex';
 import { serializeDepartureTariff } from '@/features/return/tariff';
-import { buildContractHtml } from '../contract-pdf';
+import { buildContractHtml, resolveTemplate, templateShowsDepartureState } from '../contract-pdf';
 import { sampleContract } from '../sample-contract';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
 
@@ -50,15 +50,25 @@ describe('annexe « État du véhicule au départ »', () => {
     expect(out.indexOf('<script>')).toBeGreaterThan(out.indexOf('annex'));
   });
 
-  it('est ajoutée à TOUS les contrats : modèle par défaut ET modèle personnalisé', () => {
+  it('n\'est PAS répétée quand le contrat montre déjà l\'état du véhicule (modèle par défaut) : une feuille de moins à imprimer', () => {
     const contract = { ...sampleContract(), snapshotValues: values };
     const standard = buildContractHtml(contract, { nom: 'Agence' }, { client: signature });
-    expect(standard).toContain('ANNEXE · État du véhicule au départ');
+    expect(standard).not.toContain('ANNEXE · État du véhicule au départ');
+    // L'information reste sur la première feuille du contrat.
     expect(standard).toContain('Cric : MANQUANT');
+    expect(standard.match(/<section class="sheet/g)).toHaveLength(2);
+  });
+  it('reste ajoutée à un modèle sur mesure qui ne montre pas l\'état du véhicule : l\'état est toujours signé avec le contrat', () => {
+    const contract = { ...sampleContract(), snapshotValues: values };
     const custom = { v: 1, direction: 'ltr', blocks: [{ type: 'paragraph', text: 'Contrat sur mesure' }] };
     const customHtml = buildContractHtml(contract, { nom: 'Agence' }, { client: signature }, custom);
     expect(customHtml).toContain('Contrat sur mesure');
     expect(customHtml).toContain('ANNEXE · État du véhicule au départ');
+    expect(customHtml).toContain('Cric : MANQUANT');
+  });
+  it('détecte si le modèle montre déjà l\'état du véhicule', () => {
+    expect(templateShowsDepartureState(resolveTemplate(sampleContract(), { nom: 'Agence' }))).toBe(true);
+    expect(templateShowsDepartureState({ v: 1, direction: 'ltr', blocks: [{ type: 'paragraph', text: 'x' }] } as never)).toBe(false);
   });
 });
 

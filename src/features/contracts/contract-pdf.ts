@@ -192,7 +192,16 @@ export function buildContractHtml(
   };
   // Deuxième annexe « Tarifs en cas de dommage » quand le contrat porte le barème signé (les contrats d'avant n'en ont pas).
   const tariffSheet = buildDamageTariffSheet(annexInput);
-  return appendAnnex(buildContractTemplateHtml(contract, agency, signatures, agencyTemplate, extras), buildDepartureAnnexSheet({ ...annexInput, last: !tariffSheet }), ...(tariffSheet ? [tariffSheet] : []));
+  // L'annexe « État du véhicule » n'est ajoutée que si le contrat ne montre pas DÉJÀ ces informations (dommages, équipements, propreté, kilométrage, carburant) :
+  // le modèle par défaut les contient sur la première feuille, une annexe les répéterait (une feuille de plus à imprimer pour rien).
+  const stateAnnex = templateShowsDepartureState(resolveTemplate(contract, info, agencyTemplate)) ? null : buildDepartureAnnexSheet({ ...annexInput, last: !tariffSheet });
+  return appendAnnex(buildContractTemplateHtml(contract, agency, signatures, agencyTemplate, extras), ...(stateAnnex ? [stateAnnex] : []), ...(tariffSheet ? [tariffSheet] : []));
+}
+
+/** Le modèle affiche-t-il déjà l'état du véhicule au départ (dommages et équipements constatés) ? */
+export function templateShowsDepartureState(template: ContractTemplate): boolean {
+  const json = JSON.stringify(template.blocks);
+  return json.includes('{{dommages_depart}}') && json.includes('{{equipements_depart}}');
 }
 
 export async function generateContractPdf(
