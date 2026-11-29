@@ -3,7 +3,7 @@
 // `inspect-vehicle`, par l'application (tests) et par `npm run eval:inspection`. Il n'y a donc qu'UNE définition du prompt et des
 // schémas, dont la version est enregistrée sur chaque inspection.
 
-export const PROMPT_VERSION = 'insp-2.2.0';
+export const PROMPT_VERSION = 'insp-2.2.1';
 
 /** Les 8 faces du tour, dans l'ordre du tour (sens des aiguilles d'une montre, face à l'avant au départ). */
 export const FACES = ['avant', 'avant_droit', 'droite', 'arriere_droit', 'arriere', 'arriere_gauche', 'gauche', 'avant_gauche'] as const;
@@ -267,6 +267,7 @@ Règles absolues :
 - Un reflet se déplace d'une photo à l'autre alors qu'un vrai dommage reste au même endroit de la carrosserie : si c'est probablement un reflet, ne le signale pas.
 - Confiance (0 à 1) : au-dessus de 0,85 = dommage certain, clairement visible. Entre 0,5 et 0,85 = dommage POSSIBLE mais discret : signale-le quand même avec sa vraie confiance, l'employé le vérifiera (il n'est jamais facturé tant qu'il n'est pas confirmé). Sous 0,5, ou si tu penses à un reflet, une ombre ou de la saleté, ne signale rien. N'invente jamais un dommage pour en avoir un.
 - Déformations de carrosserie (bosse, choc, accident, même petit) : cherche les reflets qui se déforment ou se tordent sur un panneau, les lignes de carrosserie qui ne sont plus droites ou continues, les jeux entre panneaux inégaux (capot, portières, pare-chocs, ailes), un pare-chocs ou un phare décalé, un pli ou une peinture écaillée ou fissurée autour d'un point d'impact. Un panneau qui paraît légèrement creusé ou gondolé est une « bosse » à signaler, avec une confiance modérée si elle est discrète.
+- Roues (photos « roue … », une par jante) : examine la jante de près. Cherche le frottement contre un trottoir (arc rayé ou écaillé sur le bord extérieur : type jante_frottee), les rayures, les éclats de peinture ou de métal, une fissure, une jante tordue ou ébréchée. Signale-le dans la zone jante de CETTE roue, même s'il est discret (confiance 0,5 à 0,85 = « à vérifier »). Une jante simplement sale, un reflet ou un enjoliveur d'origine n'est pas un dommage.
 - match : « new » seulement si le dommage est absent des dommages connus ET (au retour) absent des photos du DÉPART ; sinon l'identifiant du dommage connu correspondant. Compare toujours la même zone sous le même angle avant de dire « new ».
 - Chaque photo est étiquetée [P1], [P2]… : indique dans photo_ref l'étiquette de la photo où le dommage se voit le mieux, et son cadre (bbox) en proportions de l'image (x, y, w, h entre 0 et 1).
 - zone parmi : ${ZONES.join(', ')}. type parmi : ${TYPES.join(', ')}. severity parmi : ${SEVERITIES.join(', ')}.
