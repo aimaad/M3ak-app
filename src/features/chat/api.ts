@@ -7,9 +7,14 @@ import type { AvailabilityBlocker, AvailabilityItem, ChatAnswer, ChatCard, ChatC
 export type ChatErrorCode = 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
 
 export class ChatError extends Error {
-  constructor(public code: ChatErrorCode) {
+  constructor(public code: ChatErrorCode, public detail: string | null = null) {
     super(code);
   }
+}
+
+/** Début « sûr » du détail renvoyé par le serveur (ex. « provider_404 », « stage:chat ») : sert à comprendre un échec, jamais un texte libre. */
+export function detailCode(raw: unknown): string | null {
+  return typeof raw === 'string' ? (/^(?:provider_\d+|stage:[a-z]+|[a-z_]{3,30})/.exec(raw)?.[0] ?? null) : null;
 }
 
 const KNOWN: ChatErrorCode[] = ['chat_disabled', 'access_expired', 'ocr_not_configured', 'ocr_busy', 'ocr_quota', 'ocr_timeout', 'chat_limit', 'chat_no_answer'];
@@ -137,7 +142,7 @@ function answerFromBody(body: AnswerBody): ChatAnswer {
   if (body?.ok && typeof body.conversationId === 'string' && typeof body.answer === 'string') {
     return { conversationId: body.conversationId, answer: body.answer, sources: parseSources(body.sources), cards: parseCards(body.cards) };
   }
-  throw new ChatError(asCode(body?.error));
+  throw new ChatError(asCode(body?.error), detailCode((body as { detail?: unknown } | null)?.detail));
 }
 
 /**
@@ -234,11 +239,16 @@ export async function askChat(input: ChatInput): Promise<ChatAnswer> {
     if (error instanceof FunctionsHttpError) {
       if (error.context.status === 404) throw new ChatError('unavailable');
       const parsed = (await error.context.json().catch(() => null)) as { error?: unknown } | null;
-      throw new ChatError(asCode(parsed?.error));
+      throw new ChatError(asCode(parsed?.error), detailCode((parsed as { detail?: unknown } | null)?.detail));
     }
     throw new ChatError('unavailable');
   }
   return answerFromBody(data as AnswerBody);
+}
+
+/** Détail court de l'échec à afficher après le message (ex. « provider_404 » = modèle introuvable chez Google), pour les erreurs inattendues seulement. */
+export function chatErrorDetail(error: unknown): string | null {
+  return error instanceof ChatError && (error.code === 'ocr_failed' || error.code === 'unavailable') ? error.detail : null;
 }
 
 /** Clé de traduction du message d'erreur, jamais un code ou un texte technique. */

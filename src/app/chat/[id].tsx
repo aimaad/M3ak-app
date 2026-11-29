@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedView } from '@/components/themed-view';
 import { Brand, HomeFonts, Palette } from '@/constants/theme';
-import { chatErrorMessageKey } from '@/features/chat/api';
+import { chatErrorDetail, chatErrorMessageKey } from '@/features/chat/api';
 import { ActionPill, ChatAvatar, DataCardView, DateSeparator, SmallPill, StreamingBubble, TypingBubble, UserBubble, VoiceBubble } from '@/features/chat/chat-bubble';
 import { useAskChat, useChatMessages, useConversations, useDeleteConversation, useRenameConversation } from '@/features/chat/hooks';
 import { detectMessageLanguage, type MessageLanguage } from '@/features/chat/language';
@@ -61,7 +61,7 @@ function Conversation({ id, question }: { id: string; question?: string }) {
   const [draftId] = useState(() => newId());
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState<{ message: string; errorKey: string } | null>(null);
+  const [failed, setFailed] = useState<{ message: string; errorKey: string; detail: string | null } | null>(null);
   // Messages de cette séance : la réponse s'affiche tout de suite, sans attendre que l'historique soit relu en base.
   const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -115,7 +115,7 @@ function Conversation({ id, question }: { id: string; question?: string }) {
             ]);
             setConversationId(answer.conversationId);
           },
-          onError: (error) => setFailed({ message, errorKey: chatErrorMessageKey(error) }),
+          onError: (error) => setFailed({ message, errorKey: chatErrorMessageKey(error), detail: chatErrorDetail(error) }),
           onSettled: () => {
             setPending(null);
             setStreaming('');
@@ -289,7 +289,7 @@ function Conversation({ id, question }: { id: string; question?: string }) {
                 <UserBubble text={failed.message} />
                 <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', gap: 4, maxWidth: 300 }}>
                   <HText size={13} color={Palette.error}>
-                    {t(failed.errorKey)}
+                    {failed.detail ? `${t(failed.errorKey)} (${failed.detail})` : t(failed.errorKey)}
                   </HText>
                   <Pressable onPress={() => send(failed.message)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
                     <HText weight="semibold" size={13}>
