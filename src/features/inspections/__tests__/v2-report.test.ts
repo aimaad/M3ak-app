@@ -1,4 +1,4 @@
-import { groupFindings } from '../v2-report';
+import { groupFindings } from '../v2-report-groups';
 import type { FindingV2 } from '../v2-api';
 
 const f = (patch: Partial<FindingV2>): FindingV2 => ({ id: 'x', zone: 'capot', type: 'rayure', gravite: 'leger', confidence: 0.9, toVerify: false, photoId: null, matchesDamageId: null, closeupPhotoId: null, manual: false, decision: 'confirme', bbox: null, ...patch });
