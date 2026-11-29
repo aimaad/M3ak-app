@@ -4,6 +4,7 @@ import { AUTO_TORCH_MS, FORCE_BUTTON_MS, nextLowLightSince, nextNotGreenSince, s
 import { deriveView, initialSession, sessionReducer, torchIsOn, type SessionState } from '../session';
 import { buildMetadata, targetSize } from '../prepare';
 import { DEFAULT_THRESHOLDS, edgeDensity, laplacianVariance, measureFrame, meanLuminance, qualityIssues, type GrayImage } from '../quality';
+import { nextOverlayLevel, OVERLAY_LEVELS, pickReferencePhotos, type ReferencePhoto } from '../reference';
 import { computeCoverage } from '../coverage';
 import type { PendingEvidence } from '../../evidence-queue';
 import type { PhotoV2 } from '../../photo-progress';
@@ -210,5 +211,23 @@ describe('angles pris', () => {
     const z = computeCoverage([photo('detail_zoom', 1, 'valide', null, 'closeup'), photo('detail_zoom', 2, 'refusee', 'blurry', 'closeup')], [queued('detail_zoom', 3, 'i1', 'closeup')], 'i1');
     expect(z.zoomCount).toBe(2);
     expect(computeCoverage([], [1, 2, 3, 4, 5].map((n) => queued('detail_zoom', n, 'i1', 'closeup')), 'i1').zoomCount).toBe(3);
+  });
+});
+
+describe('calque de la photo de départ', () => {
+  const ref = (angle: string, seq: number, validation: ReferencePhoto['validation'], kind = 'face'): ReferencePhoto => ({ angle, kind, seq, validation, url: `${angle}-${seq}.jpg`, storageBucket: 'inspection-evidence' });
+  it('une photo par angle : validée d\'abord, puis la plus récente ; refusées, gros plans et angles hors parcours ignorés', () => {
+    const picked = pickReferencePhotos([ref('avant', 1, 'valide'), ref('avant', 2, 'non_verifiee'), ref('avant_droit', 1, 'refusee'), ref('arriere', 1, 'non_verifiee'), ref('arriere', 3, 'non_verifiee'), ref('detail_zoom', 1, 'valide', 'closeup'), ref('tableau_de_bord', 1, 'valide', 'interior')]);
+    expect(picked.avant?.seq).toBe(1);
+    expect(picked.avant_droit).toBeUndefined();
+    expect(picked.arriere?.seq).toBe(3);
+    expect(Object.keys(picked).sort()).toEqual(['arriere', 'avant']);
+  });
+  it('bouton rapide : parcourt les transparences puis masque, puis recommence', () => {
+    let level: number = OVERLAY_LEVELS[0];
+    const seen = [level];
+    for (let i = 0; i < OVERLAY_LEVELS.length; i++) { level = nextOverlayLevel(level); seen.push(level); }
+    expect(seen).toEqual([0.4, 0.65, 0.2, 0, 0.4]);
+    expect(nextOverlayLevel(0.123)).toBe(0.4);
   });
 });

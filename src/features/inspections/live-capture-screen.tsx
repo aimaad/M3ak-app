@@ -3,7 +3,7 @@
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +15,8 @@ import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles
 import { computeCoverage, MAX_ZOOM_PHOTOS, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
 import type { UseCameraEngine } from './live-capture/engine';
 import { SIMPLE_GUIDANCE } from './live-capture/guidance';
+import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
+import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
 import { deriveView, initialSession, sessionReducer } from './live-capture/session';
@@ -39,6 +41,10 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const [coverage, setCoverage] = useState<Coverage>({ covered: [], refused: {}, zoomCount: 0 });
   const [retaking, setRetaking] = useState<LiveAngle | null>(null);
   const [stage, setStage] = useState<'angles' | 'summary' | 'zoom'>('angles');
+  // Calque de la photo de départ (retour seulement) : absent hors ligne ou sans photo, l'écran fonctionne alors comme d'habitude.
+  const [references, setReferences] = useState<ReferenceUrls>({});
+  const [brokenRefs, setBrokenRefs] = useState<string[]>([]);
+  const [overlayLevel, setOverlayLevel] = useState<number>(DEFAULT_OVERLAY_LEVEL);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [session, dispatch] = useReducer(sessionReducer, initialSession);
@@ -84,6 +90,13 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void refresh(); }, [refresh]);
 
+  useEffect(() => {
+    if (type !== 'retour' || !rentalId) return;
+    let cancelled = false;
+    void fetchDepartureReferences(rentalId).then((urls) => { if (!cancelled) setReferences(urls); });
+    return () => { cancelled = true; };
+  }, [type, rentalId]);
+
   // Horloge : fait avancer l'état même si la caméra ne renvoie plus de mesure (garantit l'apparition du bouton « Forcer »).
   useEffect(() => {
     if (!cameraOn) return;
@@ -105,6 +118,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const target: LiveAngle | null = stage === 'angles' ? (retaking ?? progress.current) : null;
   const view = deriveView(session, hasTorch, thresholds);
   // Sans analyse en direct (Expo Go) : bouton toujours libre, pas de couleur de contrôle, le serveur juge la photo.
+  const referenceUri = stage === 'angles' && target && !brokenRefs.includes(target) ? (references[target] ?? null) : null;
   const guidance = engine.live ? view.guidance : SIMPLE_GUIDANCE;
 
   async function capture(forced: boolean) {
@@ -215,6 +229,9 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
       {engine.renderCamera({ torchOn: view.torchOn })}
+      {referenceUri && overlayLevel > 0 ? (
+        <Image testID="departure-overlay" source={{ uri: referenceUri }} resizeMode="cover" onError={() => setBrokenRefs((list) => [...list, target as string])} accessibilityIgnoresInvertColors pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: overlayLevel }} />
+      ) : null}
       <SafeAreaView style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'space-between' }} pointerEvents="box-none">
         <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 6, backgroundColor: PANEL, paddingBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -237,7 +254,14 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
               })}
             </View>
           ) : null}
-          <ThemedText type="smallBold" style={{ color: '#fff' }}>{stepLabel}</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <ThemedText type="smallBold" style={{ color: '#fff' }}>{stepLabel}</ThemedText>
+            {referenceUri ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('liveCapture.overlay.button')} hitSlop={8} onPress={() => setOverlayLevel(nextOverlayLevel(overlayLevel))} style={{ borderWidth: 1, borderColor: overlayLevel > 0 ? OUTLINE_COLORS.green : 'rgba(255,255,255,0.4)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <ThemedText type="smallBold" style={{ color: overlayLevel > 0 ? OUTLINE_COLORS.green : '#fff' }}>{overlayLevel > 0 ? t('liveCapture.overlay.on', { percent: Math.round(overlayLevel * 100) }) : t('liveCapture.overlay.off')}</ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         {stage === 'angles' && target ? (

@@ -7,7 +7,7 @@ import fr from '@/i18n/locales/fr.json';
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
 
-const mockState = { photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
+const mockState = { refs: {} as Record<string, string>, photos: [] as unknown[], queued: [] as unknown[], captured: jest.fn(), takePhoto: jest.fn() };
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: (key: string, o?: Record<string, unknown>) => mockTranslate(key, o) }) }));
@@ -18,6 +18,7 @@ jest.mock('react-native-svg', () => { const { View } = require('react-native'); 
 jest.mock('../v2-api', () => ({ startInspectionV2: async () => ({ id: 'insp1', manual: false }), listPhotosV2: async () => mockState.photos, setManualMode: jest.fn() }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
 jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: 0, blocked: 0, syncNow: async () => undefined, refresh: async () => undefined }) }));
+jest.mock('../live-capture/reference-api', () => ({ fetchDepartureReferences: async () => mockState.refs }));
 jest.mock('../evidence-sync', () => ({ captureAndQueue: (...a: unknown[]) => mockState.captured(...a) }));
 
 import type { CameraEngine, UseCameraEngine } from '../live-capture/engine';
@@ -30,13 +31,14 @@ const simpleEngine: UseCameraEngine = () => ({
   takePhoto: () => mockState.takePhoto(),
 }) as CameraEngine;
 
-const renderScreen = async (engine: UseCameraEngine = simpleEngine) => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type="depart" useEngine={engine} />);
+const renderScreen = async (engine: UseCameraEngine = simpleEngine, type: 'depart' | 'retour' = 'depart') => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type={type} useEngine={engine} />);
 
 describe('écran de prise de photos (caméra simplifiée, sans analyse en direct)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockState.photos = [];
     mockState.queued = [];
+    mockState.refs = {};
     mockState.takePhoto.mockResolvedValue({ uri: 'file:///p.jpg', width: 4000, height: 3000, orientation: 'right' });
     mockState.captured.mockResolvedValue({});
   });
@@ -84,5 +86,44 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     await fireEvent.press(await screen.findByText(fr.liveCapture.zoom.add));
     await act(async () => { await fireEvent.press(await screen.findByLabelText(fr.liveCapture.capture)); });
     expect(mockState.captured.mock.calls[0][0]).toMatchObject({ angle: 'detail_zoom', kind: 'closeup' });
+  });
+
+  describe('calque de la photo de départ (retour)', () => {
+    it('affiche la photo de départ de l\'angle courant, réglable puis masquable avec le bouton rapide', async () => {
+      mockState.refs = { avant: 'https://x/avant.jpg' };
+      await renderScreen(simpleEngine, 'retour');
+      const overlay = await screen.findByTestId('departure-overlay');
+      expect(overlay.props.source).toEqual({ uri: 'https://x/avant.jpg' });
+      expect(overlay.props.style.opacity).toBe(0.4);
+      expect(screen.getByText('Départ 40 %')).toBeTruthy();
+      await fireEvent.press(screen.getByLabelText(fr.liveCapture.overlay.button));
+      expect(screen.getByText('Départ 65 %')).toBeTruthy();
+      await fireEvent.press(screen.getByLabelText(fr.liveCapture.overlay.button));
+      await fireEvent.press(screen.getByLabelText(fr.liveCapture.overlay.button));
+      expect(screen.getByText(fr.liveCapture.overlay.off)).toBeTruthy();
+      expect(screen.queryByTestId('departure-overlay')).toBeNull();
+    });
+    it('hors ligne ou sans photo de départ : aucun calque ni bouton, l\'écran fonctionne normalement', async () => {
+      mockState.refs = {};
+      await renderScreen(simpleEngine, 'retour');
+      expect(await screen.findByText('Avant')).toBeTruthy();
+      expect(screen.queryByTestId('departure-overlay')).toBeNull();
+      expect(screen.queryByLabelText(fr.liveCapture.overlay.button)).toBeNull();
+      expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(false);
+    });
+    it('photo de départ qui ne charge pas : le calque et le bouton disparaissent', async () => {
+      mockState.refs = { avant: 'https://x/cassee.jpg' };
+      await renderScreen(simpleEngine, 'retour');
+      const overlay = await screen.findByTestId('departure-overlay');
+      await act(async () => { overlay.props.onError(); });
+      expect(screen.queryByTestId('departure-overlay')).toBeNull();
+      expect(screen.queryByLabelText(fr.liveCapture.overlay.button)).toBeNull();
+    });
+    it('au départ : jamais de calque', async () => {
+      mockState.refs = { avant: 'https://x/avant.jpg' };
+      await renderScreen(simpleEngine, 'depart');
+      await screen.findByText('Avant');
+      expect(screen.queryByTestId('departure-overlay')).toBeNull();
+    });
   });
 });

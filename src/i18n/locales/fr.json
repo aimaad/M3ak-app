@@ -4677,6 +4677,11 @@
     "close": "Fermer",
     "allDone": "Les {{total}} angles sont pris.",
     "continue": "Continuer",
+    "overlay": {
+      "button": "Photo de départ en transparence : changer ou masquer",
+      "on": "Départ {{percent}} %",
+      "off": "Départ masqué"
+    },
     "zoom": {
       "title": "Gros plans (facultatif)",
       "intro": "Une micro-rayure, un impact ou une jante abîmée difficile à voir de loin ? Ajoutez jusqu'à 3 gros plans.",
