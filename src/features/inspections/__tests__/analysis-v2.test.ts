@@ -194,6 +194,10 @@ describe('prompt anti-faux positifs', () => {
     for (const word of ['reflet', 'nuages', 'poteaux', 'bâtiments', 'goutte', 'poussière', 'saleté', '0,85', 'DÉPART']) expect(prompt).toContain(word);
     expect(prompt).not.toContain('0,75');
   });
+  it('les dommages discrets (0,5 à 0,85) sont signalés « à vérifier », avec des consignes sur les déformations de carrosserie', () => {
+    const prompt = inspectPrompt('retour', []);
+    for (const word of ['0,5', 'POSSIBLE', 'jamais facturé', 'Déformations', 'jeux entre panneaux', 'bosse']) expect(prompt).toContain(word);
+  });
   it('un dommage sous 85 % part « à vérifier »', () => {
     const refs = new Set(['P1']);
     const mk = (confidence: number) => ({ findings: [{ zone: 'portiere_arriere_droit', type: 'rayure', severity: 'grave', confidence, photo_ref: 'P1', bbox: null, match: 'new' }], quality: {} });

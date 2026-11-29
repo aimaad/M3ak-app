@@ -3,7 +3,7 @@
 // `inspect-vehicle`, par l'application (tests) et par `npm run eval:inspection`. Il n'y a donc qu'UNE définition du prompt et des
 // schémas, dont la version est enregistrée sur chaque inspection.
 
-export const PROMPT_VERSION = 'insp-2.1.0';
+export const PROMPT_VERSION = 'insp-2.2.0';
 
 /** Les 8 faces du tour, dans l'ordre du tour (sens des aiguilles d'une montre, face à l'avant au départ). */
 export const FACES = ['avant', 'avant_droit', 'droite', 'arriere_droit', 'arriere', 'arriere_gauche', 'gauche', 'avant_gauche'] as const;
@@ -264,8 +264,9 @@ export function inspectPrompt(mode: 'reference' | 'depart' | 'retour', known: Kn
   return `Tu es un expert en état des lieux de voitures de location. ${task}
 Règles absolues :
 - Ne signale JAMAIS comme dommage : un reflet (nuages, poteaux, arbres, bâtiments, autres voitures, ciel sur la carrosserie), une goutte ou une trace d'eau, de la poussière, de la saleté ou de la boue légère, une ombre, une rayure qui part avec un coup de chiffon, un défaut de la photo (flou, grain, compression), ni un élément normal de la voiture (joint, ligne de carrosserie, plaque, autocollant d'origine).
-- Un reflet se déplace d'une photo à l'autre alors qu'un vrai dommage reste au même endroit de la carrosserie : si tu n'es pas sûr que c'est un dommage réel, ne le signale pas.
-- Ne signale un dommage que si ta confiance (0 à 1) est supérieure à 0,85. En cas de doute, ne l'invente pas : il vaut mieux ne rien signaler. Un dommage entre 0,85 et 0,9 doit être visible clairement sur au moins une photo.
+- Un reflet se déplace d'une photo à l'autre alors qu'un vrai dommage reste au même endroit de la carrosserie : si c'est probablement un reflet, ne le signale pas.
+- Confiance (0 à 1) : au-dessus de 0,85 = dommage certain, clairement visible. Entre 0,5 et 0,85 = dommage POSSIBLE mais discret : signale-le quand même avec sa vraie confiance, l'employé le vérifiera (il n'est jamais facturé tant qu'il n'est pas confirmé). Sous 0,5, ou si tu penses à un reflet, une ombre ou de la saleté, ne signale rien. N'invente jamais un dommage pour en avoir un.
+- Déformations de carrosserie (bosse, choc, accident, même petit) : cherche les reflets qui se déforment ou se tordent sur un panneau, les lignes de carrosserie qui ne sont plus droites ou continues, les jeux entre panneaux inégaux (capot, portières, pare-chocs, ailes), un pare-chocs ou un phare décalé, un pli ou une peinture écaillée ou fissurée autour d'un point d'impact. Un panneau qui paraît légèrement creusé ou gondolé est une « bosse » à signaler, avec une confiance modérée si elle est discrète.
 - match : « new » seulement si le dommage est absent des dommages connus ET (au retour) absent des photos du DÉPART ; sinon l'identifiant du dommage connu correspondant. Compare toujours la même zone sous le même angle avant de dire « new ».
 - Chaque photo est étiquetée [P1], [P2]… : indique dans photo_ref l'étiquette de la photo où le dommage se voit le mieux, et son cadre (bbox) en proportions de l'image (x, y, w, h entre 0 et 1).
 - zone parmi : ${ZONES.join(', ')}. type parmi : ${TYPES.join(', ')}. severity parmi : ${SEVERITIES.join(', ')}.
