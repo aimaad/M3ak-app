@@ -303,6 +303,8 @@ describe('lectures sur la photo (tableau de bord, propreté)', () => {
   it('la consigne demande de lire le compteur et la propreté', () => {
     expect(VALIDATE_PROMPT).toContain('odometer et fuel_eighths');
     expect(VALIDATE_PROMPT).toContain('cleanliness');
+    expect(VALIDATE_PROMPT).toContain('tissu sombre');
+    expect(VALIDATE_PROMPT).toContain('En cas de doute entre « propre » et « sale »');
   });
 });
 
