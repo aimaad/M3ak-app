@@ -78,7 +78,11 @@ export type AnalysisOutcome = { ok: boolean; error?: string; costUsd?: number | 
 export async function analyseInspection(inspectionId: string): Promise<AnalysisOutcome> {
   try {
     const { data, error } = await getSupabase().functions.invoke('inspect-vehicle', { body: { inspectionId } });
-    if (error) return { ok: false, error: 'network' };
+    if (error) {
+      // Réponse d'erreur du serveur (fonction absente, plantée…) ≠ pas de réseau : le code HTTP permet de comprendre la cause.
+      const status = (error as { context?: { status?: number } }).context?.status;
+      return { ok: false, error: typeof status === 'number' ? `http_${status}` : 'network' };
+    }
     const d = data as { ok?: boolean; error?: string; costUsd?: number | null };
     return { ok: d.ok === true, error: d.error, costUsd: d.costUsd ?? null };
   } catch {

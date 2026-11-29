@@ -83,6 +83,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   const [saving, setSaving] = useState(false);
   const [analysisElapsed, setAnalysisElapsed] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [failCode, setFailCode] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
   // L'employé a demandé l'analyse avant la fin de l'envoi : elle démarre toute seule dès que tout est envoyé et qu'aucune photo n'est à refaire.
   const [autoAnalyse, setAutoAnalyse] = useState(false);
@@ -95,6 +96,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     setSaving(true);
     setAnalysisElapsed(0);
     setFailed(false);
+    setFailCode(null);
     setExpired(false);
     try {
       await syncNow();
@@ -106,11 +108,12 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
       if (manual) await setManualMode(inspectionId);
       else {
         const outcome = await analyseInspection(inspectionId);
-        if (!outcome.ok) { setFailed(true); setExpired(outcome.error === 'access_expired'); setAnalysing(false); return; }
+        if (!outcome.ok) { setFailed(true); setFailCode(outcome.error ?? null); setExpired(outcome.error === 'access_expired'); setAnalysing(false); return; }
       }
       router.replace({ pathname: '/inspection/carte', params: { inspectionId, type, ...(returnTo ? { returnTo } : {}) } });
     } catch {
       setFailed(true);
+      setFailCode('save');
       setAnalysing(false);
     }
   }
@@ -222,7 +225,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
         <ThemedText type="small">{t('inspectionInterior.smokeNote')}</ThemedText>
           </>
         ) : null}
-        {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : t('inspectionInterior.analyseFailed')}</ThemedText> : null}
+        {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : `${t('inspectionInterior.analyseFailed')}${failCode ? ` (${failCode})` : ''}`}</ThemedText> : null}
         {issues.length > 0 ? (
           <View className="gap-2 rounded-2xl border border-border bg-card p-4">
             <ThemedText type="smallBold" style={{ color: '#C0392B' }}>{t('inspectionInterior.review.title', { count: issues.length })}</ThemedText>

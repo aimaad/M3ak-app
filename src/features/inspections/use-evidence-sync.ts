@@ -36,5 +36,11 @@ export function useEvidenceSync(inspectionId: string | undefined, onSynced?: () 
     return () => { net(); app.remove(); };
   }, [syncNow]);
 
+  // L'envoi se fait aussi depuis d'autres écrans (la caméra) : le compteur de cet écran doit suivre la file, sinon « 1 restante » reste affiché alors que tout est parti.
+  useEffect(() => {
+    const timer = setInterval(() => { void refresh(); }, 2000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
   return { pending, blocked, online, syncNow, refresh };
 }
