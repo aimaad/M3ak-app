@@ -221,24 +221,34 @@ describe('cadrage jugé par le serveur (reculez / rapprochez-vous)', () => {
   });
 });
 
-describe('face déduite de trois réponses simples (vue, avant/arrière, côté)', () => {
+describe('face déduite de constats simples sur l\'image', () => {
   const base = { car_visible: true, sharp: true, sharpness: 0.9, lighting: 'ok', plate: null, dirty: false, framing: 'ok' };
   it('les 8 faces du tour', () => {
-    const cases: [string, string, string][] = [['avant', 'aucun', 'avant'], ['avant', 'droit', 'avant_droit'], ['avant', 'gauche', 'avant_gauche'], ['arriere', 'aucun', 'arriere'], ['arriere', 'droit', 'arriere_droit'], ['arriere', 'gauche', 'arriere_gauche'], ['aucun', 'droit', 'droite'], ['aucun', 'gauche', 'gauche']];
-    for (const [end, side, face] of cases) expect(faceFromView('exterieur', end, side)).toBe(face);
+    const cases: [string, string, string, string][] = [
+      ['avant', 'centre', 'aucun', 'avant'], ['avant', 'droite', 'aucun', 'avant_droit'], ['avant', 'gauche', 'aucun', 'avant_gauche'],
+      ['arriere', 'centre', 'aucun', 'arriere'], ['arriere', 'gauche', 'aucun', 'arriere_droit'], ['arriere', 'droite', 'aucun', 'arriere_gauche'],
+      ['aucun', 'centre', 'droite', 'droite'], ['aucun', 'centre', 'gauche', 'gauche'],
+    ];
+    for (const [end, pos, front, face] of cases) expect(faceFromView('exterieur', end, pos, front)).toBe(face);
+  });
+  it('arrière droit et arrière gauche ne se confondent pas : l\'arrière à GAUCHE de la photo = côté droit de la voiture', () => {
+    expect(faceFromView('exterieur', 'arriere', 'gauche', 'aucun')).toBe('arriere_droit');
+    expect(faceFromView('exterieur', 'arriere', 'droite', 'aucun')).toBe('arriere_gauche');
   });
   it('intérieur, roue, autre : tels quels ; incohérent ou inconnu : « inconnue »', () => {
-    expect(faceFromView('interieur', 'aucun', 'aucun')).toBe('interieur');
-    expect(faceFromView('roue', 'avant', 'droit')).toBe('roue');
-    expect(faceFromView('exterieur', 'aucun', 'aucun')).toBe('inconnue');
-    expect(faceFromView('bizarre', 'avant', 'droit')).toBe('inconnue');
+    expect(faceFromView('interieur', 'aucun', 'centre', 'aucun')).toBe('interieur');
+    expect(faceFromView('roue', 'avant', 'droite', 'aucun')).toBe('roue');
+    expect(faceFromView('exterieur', 'aucun', 'centre', 'aucun')).toBe('inconnue');
+    expect(faceFromView('exterieur', 'avant', 'milieu', 'aucun')).toBe('inconnue');
+    expect(faceFromView('bizarre', 'avant', 'droite', 'aucun')).toBe('inconnue');
   });
   it('réponse de l\'IA nettoyée : la face est déduite, une ancienne réponse « face » reste acceptée', () => {
-    expect(sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'avant', side: 'droit' })?.face).toBe('avant_droit');
-    expect(sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'zzz', side: 'droit' })?.face).toBe('inconnue');
+    expect(sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'arriere', end_in_photo: 'gauche', front_points: 'aucun' })?.face).toBe('arriere_droit');
+    expect(sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'zzz', end_in_photo: 'gauche', front_points: 'aucun' })?.face).toBe('inconnue');
     expect(sanitizePhotoCheck({ ...base, face: 'arriere_gauche' })?.face).toBe('arriere_gauche');
   });
-  it('le consigne explique le repère « avant vers la droite de la photo = côté droit »', () => {
-    expect(VALIDATE_PROMPT).toContain('pointe vers la DROITE de la photo, on voit son côté DROIT');
+  it('la consigne demande des constats sur l\'IMAGE (gauche/droite de la photo), pas dans le repère de la voiture', () => {
+    expect(VALIDATE_PROMPT).toContain('côté gauche ou côté droit de l\'IMAGE');
+    expect(VALIDATE_PROMPT).toContain('vers quel côté de la PHOTO pointe l\'AVANT');
   });
 });
