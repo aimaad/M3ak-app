@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
@@ -30,6 +31,8 @@ import {
   useUpdateDamage,
 } from './hooks';
 import { InspectionReportSection } from './inspection-report-section';
+import { InspectionV2Report } from './v2-report';
+import { inspectionSummary } from './v2-api';
 import type { InspectionType, PhotoAngle } from './types';
 
 type Props = { rentalId: string; agencyId: string; type: InspectionType };
@@ -78,6 +81,8 @@ export function InspectionAnalysisScreen({ rentalId, agencyId, type }: Props) {
   const inspectionQuery = useInspectionForRental(rentalId, type);
   const inspection = inspectionQuery.data;
   const departQuery = useInspectionForRental(rentalId, 'depart');
+  // Inspection v2 (analyse IA) : son rapport lit les constats (pas l'ancienne table de dommages, vide pour elle).
+  const summaryQuery = useQuery({ queryKey: ['inspection-summary', inspection?.id], queryFn: () => inspectionSummary(inspection?.id as string), enabled: !!inspection });
   const photosQuery = useInspectionPhotos(inspection?.id);
   const departPhotosQuery = useInspectionPhotos(type === 'retour' ? departQuery.data?.id : undefined);
   const damagesQuery = useInspectionDamages(inspection?.id);
@@ -150,6 +155,10 @@ export function InspectionAnalysisScreen({ rentalId, agencyId, type }: Props) {
   const pairs = hasDepart
     ? photos.map((photo) => ({ angle: photo.angle as PhotoAngle, retour: photo.url, depart: departPhotos.find((d) => d.angle === photo.angle)?.url }))
     : [];
+
+  if (inspection && !inspection.skipped && summaryQuery.data && summaryQuery.data.version === 2) {
+    return <InspectionV2Report inspectionId={inspection.id} type={type} summary={summaryQuery.data} departInspectionId={type === 'retour' && departQuery.data && !departQuery.data.skipped ? departQuery.data.id : null} />;
+  }
 
   return (
     <ThemedView className="flex-1">

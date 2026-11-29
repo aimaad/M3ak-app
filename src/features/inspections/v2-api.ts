@@ -164,6 +164,15 @@ export async function departureEquipment(rentalId: string): Promise<Record<strin
   return equipment && typeof equipment === 'object' && !Array.isArray(equipment) ? (equipment as Record<string, string>) : null;
 }
 
+export type InspectionSummary = { version: number; kilometrage: number | null; fuelEighths: number | null; cleanlinessInterior: string | null };
+/** Version et relevés d'une inspection (pour choisir le bon écran de rapport : v1 = ancienne table de dommages, v2 = analyse IA et constats). */
+export async function inspectionSummary(inspectionId: string): Promise<InspectionSummary | null> {
+  const { data, error } = await getSupabase().from('inspections').select('version, kilometrage, fuel_eighths, cleanliness_interior').eq('id', inspectionId).maybeSingle();
+  if (error) throw error;
+  const r = data as { version: number | null; kilometrage: number | null; fuel_eighths: number | null; cleanliness_interior: string | null } | null;
+  return r ? { version: r.version ?? 1, kilometrage: r.kilometrage, fuelEighths: r.fuel_eighths, cleanlinessInterior: r.cleanliness_interior } : null;
+}
+
 export async function inspectionRentalId(inspectionId: string): Promise<string | null> {
   const { data, error } = await getSupabase().from('inspections').select('rental_id').eq('id', inspectionId).maybeSingle();
   if (error) throw error;

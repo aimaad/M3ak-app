@@ -71,9 +71,6 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
   const legacyNew = (retourDamagesQuery.data ?? []).filter((damage) => damage.statut === 'confirme' && damage.nouveau).map((damage) => ({ id: damage.id, line: damageLine(damage, t), cost: damage.coutValide }));
   // Nouveau = confirmé par l'employé ET qui ne correspond à aucun dommage déjà connu de la voiture.
   const newDamages = legacyNew.length > 0 ? legacyNew : (retourFindingsQuery.data ?? []).filter((f) => f.decision === 'confirme' && f.matchesDamageId === null).map((f) => ({ id: f.id, line: findingLine(f, t), cost: null as number | null }));
-  // L'écran « Ouvrir l'inspection » lit l'ancienne table : pour une inspection v2 il afficherait « aucun dommage » à tort, on ne le propose donc pas.
-  const departIsV2 = (departFindingsQuery.data?.length ?? 0) > 0;
-  const retourIsV2 = (retourFindingsQuery.data?.length ?? 0) > 0;
   const kms = kmDriven(rental.kmDepart, rental.kmRetour);
   const delay = formatDelay(contract?.retardMinutes);
 
@@ -171,7 +168,7 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
                 </>
               )}
             </View>
-            {inspectionDepart && !inspectionDepart.skipped && !departIsV2 ? <LinkButton label={t('locations.dossier.openInspectionDepart')} onPress={() => openInspection('depart')} /> : null}
+            {inspectionDepart && !inspectionDepart.skipped ? <LinkButton label={t('locations.dossier.openInspectionDepart')} onPress={() => openInspection('depart')} /> : null}
           </>
         )}
       </CollapsibleSection>
@@ -209,7 +206,7 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
               ))
             )}
           </View>
-          {inspectionRetour && !inspectionRetour.skipped && !retourIsV2 ? <LinkButton label={t('locations.dossier.openInspectionRetour')} onPress={() => openInspection('retour')} /> : null}
+          {inspectionRetour && !inspectionRetour.skipped ? <LinkButton label={t('locations.dossier.openInspectionRetour')} onPress={() => openInspection('retour')} /> : null}
         </CollapsibleSection>
       ) : null}
     </View>
