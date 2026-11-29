@@ -4831,7 +4831,8 @@
     "modes": {
       "carrosserie": "Carrosserie",
       "jante": "Jante",
-      "interieur": "Intérieur"
+      "interieur": "Intérieur",
+      "comparaison": "Avant / après"
     },
     "pick": "Galerie",
     "take": "Photo",
@@ -4847,7 +4848,11 @@
     "unknown": "inconnu",
     "model": "Modèle",
     "error": "L'essai a échoué.",
-    "notAllowed": "Réservé au propriétaire et au responsable."
+    "notAllowed": "Réservé au propriétaire et au responsable.",
+    "beforePhoto": "1. Photo AVANT (sans dommage)",
+    "afterPhoto": "2. Photo APRÈS (avec le dommage)",
+    "isNew": "Nouveau",
+    "alreadyThere": "Déjà présent avant"
   },
   "inspectionReportV2": {
     "noneNew": "Aucun nouveau dommage",

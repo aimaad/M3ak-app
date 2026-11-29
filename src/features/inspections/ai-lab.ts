@@ -3,10 +3,10 @@ import { getSupabase } from '@/lib/supabase';
 
 import type { BBox } from '../../../supabase/functions/_shared/inspection-v2';
 
-export type LabMode = 'carrosserie' | 'jante' | 'interieur';
-export const LAB_MODES: LabMode[] = ['carrosserie', 'jante', 'interieur'];
+export type LabMode = 'carrosserie' | 'jante' | 'interieur' | 'comparaison';
+export const LAB_MODES: LabMode[] = ['carrosserie', 'jante', 'interieur', 'comparaison'];
 
-export type LabFinding = { zone: string; type: string; severity: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; bbox: BBox | null };
+export type LabFinding = { zone: string; type: string; severity: 'leger' | 'modere' | 'grave'; confidence: number; toVerify: boolean; isNew: boolean; bbox: BBox | null };
 export type LabResult = {
   mode: LabMode; model: string; promptVersion: string; costUsd: number | null;
   findings?: LabFinding[]; difficultConditions?: boolean; reason?: string | null;
@@ -27,7 +27,7 @@ export function parseLabResult(body: unknown): LabResult | null {
         if (typeof f.zone !== 'string' || typeof f.type !== 'string' || (f.severity !== 'leger' && f.severity !== 'modere' && f.severity !== 'grave')) return [];
         const raw = f.bbox as Record<string, unknown> | null;
         const bbox = raw && [raw.x, raw.y, raw.w, raw.h].every((n) => typeof n === 'number') ? ({ x: raw.x, y: raw.y, w: raw.w, h: raw.h } as BBox) : null;
-        return [{ zone: f.zone, type: f.type, severity: f.severity, confidence: Number(f.confidence) || 0, toVerify: f.toVerify === true, bbox }];
+        return [{ zone: f.zone, type: f.type, severity: f.severity, confidence: Number(f.confidence) || 0, toVerify: f.toVerify === true, isNew: f.isNew !== false, bbox }];
       })
     : undefined;
   const i = b.interior as Record<string, unknown> | undefined;
@@ -38,8 +38,8 @@ export function parseLabResult(body: unknown): LabResult | null {
   };
 }
 
-export async function runAiLab(agencyId: string, mode: LabMode, imageBase64: string): Promise<LabResult> {
-  const { data, error } = await getSupabase().functions.invoke('test-ai-photo', { body: { agencyId, mode, imageBase64 } });
+export async function runAiLab(agencyId: string, mode: LabMode, imageBase64: string, imageBeforeBase64?: string): Promise<LabResult> {
+  const { data, error } = await getSupabase().functions.invoke('test-ai-photo', { body: { agencyId, mode, imageBase64, ...(mode === 'comparaison' ? { imageBeforeBase64 } : {}) } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     throw new LabError(typeof status === 'number' ? `http_${status}` : 'network');

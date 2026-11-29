@@ -11,7 +11,7 @@ import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, isUuid, json } from '../_shared/inspection-server.ts';
 
 const MAX_BASE64_CHARS = 3_000_000; // ≈ 2,2 Mo : la photo de l'app est réduite à 1080 px avant l'envoi
-const MODES = ['carrosserie', 'jante', 'interieur'] as const;
+const MODES = ['carrosserie', 'jante', 'interieur', 'comparaison'] as const;
 type Mode = (typeof MODES)[number];
 
 Deno.serve(async (request) => {
@@ -29,6 +29,9 @@ Deno.serve(async (request) => {
   if (!isUuid(body.agencyId) || !MODES.includes(mode) || typeof body.imageBase64 !== 'string' || body.imageBase64.length < 100 || body.imageBase64.length > MAX_BASE64_CHARS) {
     return json({ ok: false, error: 'invalid_request' }, 400);
   }
+  // Comparaison : une photo « avant » (départ) en plus, comme au retour d'une vraie location.
+  const before = body.imageBeforeBase64;
+  if (mode === 'comparaison' && (typeof before !== 'string' || before.length < 100 || before.length > MAX_BASE64_CHARS)) return json({ ok: false, error: 'invalid_request' }, 400);
   const agencyId = body.agencyId;
 
   // Propriétaire ou responsable seulement (chaque essai coûte un appel IA).
@@ -52,12 +55,15 @@ Deno.serve(async (request) => {
     const picked = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
     const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash', picked.model, listGeminiModels) : picked.model;
     const label = mode === 'jante' ? 'roue avant_droit' : 'face avant';
-    const { json: raw, usage } = await callPinnedGemini(settings.key, model, inspectPrompt('depart', []), [{ text: `[P1] ${label}` }, part], INSPECT_SCHEMA, 60_000);
+    const parts = mode === 'comparaison'
+      ? [{ text: `[DÉPART D1] ${label}` }, { inlineData: { mimeType: 'image/jpeg', data: before as string } }, { text: `[P1] ${label}` }, part]
+      : [{ text: `[P1] ${label}` }, part];
+    const { json: raw, usage } = await callPinnedGemini(settings.key, model, inspectPrompt(mode === 'comparaison' ? 'retour' : 'depart', []), parts, INSPECT_SCHEMA, 60_000);
     const result = sanitizeInspection(raw, new Set(['P1']), new Set(), new Map());
     if (!result) return json({ ok: false, error: 'invalid_response', model });
     return json({
       ok: true, mode, model, promptVersion: PROMPT_VERSION, usage, costUsd: costUsd(model, usage, MODEL_PRICING_USD_PER_M),
-      findings: result.findings.map((f) => ({ zone: f.zone, type: f.type, severity: f.severity, confidence: f.confidence, toVerify: f.to_verify, bbox: f.bbox })),
+      findings: result.findings.map((f) => ({ zone: f.zone, type: f.type, severity: f.severity, confidence: f.confidence, toVerify: f.to_verify, isNew: f.isNew, bbox: f.bbox })),
       difficultConditions: result.difficultConditions, reason: result.qualityReason,
     });
   } catch (error) {

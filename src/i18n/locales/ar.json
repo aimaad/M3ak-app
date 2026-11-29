@@ -4975,7 +4975,8 @@
     "modes": {
       "carrosserie": "الهيكل",
       "jante": "الجنط",
-      "interieur": "الداخل"
+      "interieur": "الداخل",
+      "comparaison": "قبل / بعد"
     },
     "pick": "المعرض",
     "take": "صورة",
@@ -4991,7 +4992,11 @@
     "unknown": "غير معروف",
     "model": "النموذج",
     "error": "فشلات التجربة.",
-    "notAllowed": "خاص بالمالك والمسؤول."
+    "notAllowed": "خاص بالمالك والمسؤول.",
+    "beforePhoto": "1. صورة قبل (بلا ضرر)",
+    "afterPhoto": "2. صورة بعد (مع الضرر)",
+    "isNew": "جديد",
+    "alreadyThere": "كان موجود قبل"
   },
   "inspectionReportV2": {
     "noneNew": "ما كاين حتى ضرر جديد",

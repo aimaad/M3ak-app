@@ -25,11 +25,12 @@ export default function AiLabScreen() {
   const allowed = membership?.role === 'owner' || membership?.role === 'manager';
   const [mode, setMode] = useState<LabMode>('carrosserie');
   const [photo, setPhoto] = useState<{ uri: string; base64: string; width: number; height: number } | null>(null);
+  const [before, setBefore] = useState<{ uri: string; base64: string; width: number; height: number } | null>(null);
   const [result, setResult] = useState<LabResult | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function pick(camera: boolean) {
+  async function pick(camera: boolean, target: 'after' | 'before' = 'after') {
     setError(null);
     setResult(null);
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
@@ -38,16 +39,16 @@ export default function AiLabScreen() {
     const asset = picked.assets[0];
     const landscape = asset.width >= asset.height;
     const out = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: landscape ? { width: Math.min(MAX_SIDE, asset.width) } : { height: Math.min(MAX_SIDE, asset.height) } }], { compress: 0.85, format: ImageManipulator.SaveFormat.JPEG, base64: true });
-    if (out.base64) setPhoto({ uri: out.uri, base64: out.base64, width: out.width, height: out.height });
+    if (out.base64) (target === 'before' ? setBefore : setPhoto)({ uri: out.uri, base64: out.base64, width: out.width, height: out.height });
   }
 
   async function analyse() {
-    if (!photo || !membership) return;
+    if (!photo || !membership || (mode === 'comparaison' && !before)) return;
     setRunning(true);
     setError(null);
     setResult(null);
     try {
-      setResult(await runAiLab(membership.agencyId, mode, photo.base64));
+      setResult(await runAiLab(membership.agencyId, mode, photo.base64, before?.base64));
     } catch (cause) {
       setError(cause instanceof LabError ? cause.code : 'unknown');
     } finally {
@@ -64,13 +65,24 @@ export default function AiLabScreen() {
         {!allowed ? <ThemedText type="small" themeColor="textSecondary" className="px-6">{t('aiLab.notAllowed')}</ThemedText> : (
           <ScrollView contentContainerClassName="gap-4 px-6 pb-12">
             <ThemedText type="small" themeColor="textSecondary">{t('aiLab.intro')}</ThemedText>
-            <View className="flex-row gap-2">
+            <View className="flex-row flex-wrap gap-2">
               {LAB_MODES.map((key) => (
-                <Pressable key={key} onPress={() => { setMode(key); setResult(null); }} accessibilityRole="radio" accessibilityState={{ selected: mode === key }} className="flex-1 items-center rounded-2xl border px-2 py-3" style={{ borderColor: mode === key ? Brand.orange : Palette.border, backgroundColor: mode === key ? Palette.warningSoft : undefined }}>
+                <Pressable key={key} onPress={() => { setMode(key); setResult(null); }} accessibilityRole="radio" accessibilityState={{ selected: mode === key }} className="items-center rounded-2xl border px-3 py-3" style={{ borderColor: mode === key ? Brand.orange : Palette.border, backgroundColor: mode === key ? Palette.warningSoft : undefined }}>
                   <ThemedText type="smallBold">{t(`aiLab.modes.${key}`)}</ThemedText>
                 </Pressable>
               ))}
             </View>
+            {mode === 'comparaison' ? (
+              <View className="gap-2">
+                <ThemedText type="smallBold">{t('aiLab.beforePhoto')}</ThemedText>
+                <View className="flex-row gap-2">
+                  <View className="flex-1"><Button label={t('aiLab.pick')} variant="secondary" icon="images-outline" onPress={() => void pick(false, 'before')} /></View>
+                  <View className="flex-1"><Button label={t('aiLab.take')} variant="secondary" icon="camera-outline" onPress={() => void pick(true, 'before')} /></View>
+                </View>
+                {before ? <Image source={{ uri: before.uri }} style={{ width: '100%', aspectRatio: before.width / before.height, borderRadius: 16 }} resizeMode="cover" /> : null}
+                <ThemedText type="smallBold">{t('aiLab.afterPhoto')}</ThemedText>
+              </View>
+            ) : null}
             <View className="flex-row gap-2">
               <View className="flex-1"><Button label={t('aiLab.pick')} variant="secondary" icon="images-outline" onPress={() => void pick(false)} /></View>
               <View className="flex-1"><Button label={t('aiLab.take')} variant="secondary" icon="camera-outline" onPress={() => void pick(true)} /></View>
@@ -83,7 +95,7 @@ export default function AiLabScreen() {
                 ) : null)}
               </View>
             ) : null}
-            {photo ? <Button label={running ? t('aiLab.running') : t('aiLab.analyse')} icon="sparkles-outline" loading={running} disabled={running} onPress={analyse} /> : null}
+            {photo && (mode !== 'comparaison' || before) ? <Button label={running ? t('aiLab.running') : t('aiLab.analyse')} icon="sparkles-outline" loading={running} disabled={running} onPress={analyse} /> : null}
             {running ? <ActivityIndicator color={Palette.primary} /> : null}
             {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('aiLab.error')} (${error})`}</ThemedText> : null}
 
@@ -103,7 +115,7 @@ export default function AiLabScreen() {
                       <Card key={index} className="gap-1">
                         <ThemedText type="smallBold">{findingLine({ zone: finding.zone, type: finding.type, gravite: finding.severity }, t)}</ThemedText>
                         <ThemedText type="small" style={{ color: finding.toVerify ? Palette.warning : Palette.error }}>
-                          {`${finding.toVerify ? t('aiLab.toVerify') : t('aiLab.certain')} · ${t('inspectionReportV2.confidence', { value: Math.round(finding.confidence * 100) })}`}
+                          {`${result.mode === 'comparaison' ? `${finding.isNew ? t('aiLab.isNew') : t('aiLab.alreadyThere')} · ` : ''}${finding.toVerify ? t('aiLab.toVerify') : t('aiLab.certain')} · ${t('inspectionReportV2.confidence', { value: Math.round(finding.confidence * 100) })}`}
                         </ThemedText>
                       </Card>
                     ))}
