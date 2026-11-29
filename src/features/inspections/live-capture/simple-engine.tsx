@@ -13,6 +13,7 @@ export const useSimpleEngine: UseCameraEngine = (): CameraEngine => {
     hasPermission: permission?.granted ?? false,
     requestPermission,
     hasTorch: true,
+    detecting: false,
     metrics: null,
     renderCamera: ({ torchOn }) => <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" enableTorch={torchOn} />,
     takePhoto: async () => {

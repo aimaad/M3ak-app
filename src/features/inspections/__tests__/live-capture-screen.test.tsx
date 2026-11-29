@@ -26,10 +26,21 @@ import { LiveCaptureScreen } from '../live-capture-screen';
 
 const { View } = require('react-native');
 const simpleEngine: UseCameraEngine = () => ({
-  live: false, available: true, hasPermission: true, requestPermission: async () => true, hasTorch: true, metrics: null,
+  live: false, available: true, hasPermission: true, requestPermission: async () => true, hasTorch: true, detecting: false, metrics: null,
   renderCamera: () => <View testID="camera" />,
   takePhoto: () => mockState.takePhoto(),
 }) as CameraEngine;
+
+/** Moteur « natif » simulé : analyse en direct + voiture détectée. Les mesures sont créées UNE fois (comme l'état d'un vrai moteur). */
+const liveEngine = (carBox: { x: number; y: number; w: number; h: number } | null): UseCameraEngine => {
+  const metrics = { sharpness: 500, brightness: 120, edgeDensity: 0.3, carBox, at: Date.now() };
+  // Comme un vrai moteur : aucune mesure tant que la caméra n'est pas à l'écran (`analyze`).
+  return ({ analyze }) => ({
+    live: true, available: true, hasPermission: true, requestPermission: async () => true, hasTorch: true, detecting: true, metrics: analyze ? metrics : null,
+    renderCamera: () => <View testID="camera" />,
+    takePhoto: () => mockState.takePhoto(),
+  }) as CameraEngine;
+};
 
 const renderScreen = async (engine: UseCameraEngine = simpleEngine, type: 'depart' | 'retour' = 'depart') => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type={type} useEngine={engine} />);
 /** Passe du « tour libre » (par défaut) au mode guidé : silhouette et ordre imposés. */
@@ -161,6 +172,29 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
       await goGuided();
       await screen.findByText('Avant');
       expect(screen.queryByTestId('departure-overlay')).toBeNull();
+    });
+  });
+
+  describe('build natif : voiture détectée en direct', () => {
+    it('affiche un cadre qui suit la voiture et dit de reculer quand elle est coupée', async () => {
+      await renderScreen(liveEngine({ x: 0, y: 0.4, w: 0.95, h: 0.2 }));
+      expect(await screen.findByText(fr.liveCapture.msg.moveBack)).toBeTruthy();
+      expect(screen.getByTestId('car-box')).toBeTruthy();
+      expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(true);
+    });
+    it('voiture bien cadrée : message « maintenez », bouton libre', async () => {
+      await renderScreen(liveEngine({ x: 0.1, y: 0.4, w: 0.8, h: 0.2 }));
+      expect(await screen.findByText(fr.liveCapture.msg.hold)).toBeTruthy();
+      expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(false);
+    });
+    it('aucune voiture détectée : consigne « alignez la voiture », pas de cadre', async () => {
+      await renderScreen(liveEngine(null));
+      expect(await screen.findByText(fr.liveCapture.msg.noVehicle)).toBeTruthy();
+      expect(screen.queryByTestId('car-box')).toBeNull();
+    });
+    it('trop loin / décentrée', async () => {
+      await renderScreen(liveEngine({ x: 0.3, y: 0.4, w: 0.4, h: 0.2 }));
+      expect(await screen.findByText(fr.liveCapture.msg.moveCloser)).toBeTruthy();
     });
   });
 });

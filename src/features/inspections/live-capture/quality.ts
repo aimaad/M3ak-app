@@ -2,6 +2,9 @@
 // Logique PURE (tableaux d'octets en entrée), donc testable. Les fonctions portent la directive 'worklet' pour tourner
 // sur le fil de la caméra (Vision Camera) sans passer par le fil principal de l'app.
 
+import type { Box } from './detection';
+import { framingIssue } from './framing';
+
 /** Seuils réglables (valeurs de départ, à affiner sur de vraies photos). */
 export type QualityThresholds = {
   /** Variance du Laplacien minimale (en dessous = flou). */
@@ -14,6 +17,8 @@ export type QualityThresholds = {
   minEdgeDensity: number;
   /** Seuil de gradient (0-255) pour compter un pixel comme contour. */
   edgeGradient: number;
+  /** Exiger une voiture dans le cadre (faux pour les gros plans). */
+  requireVehicle: boolean;
 };
 
 export const DEFAULT_THRESHOLDS: QualityThresholds = {
@@ -22,6 +27,7 @@ export const DEFAULT_THRESHOLDS: QualityThresholds = {
   maxBrightness: 220,
   minEdgeDensity: 0.08,
   edgeGradient: 40,
+  requireVehicle: true,
 };
 
 /** Image en niveaux de gris (plan Y du format YUV) : `stride` = octets par ligne (≥ width). */
@@ -83,14 +89,15 @@ export function edgeDensity(img: GrayImage, roi: Roi = CENTER_ROI, gradient = DE
   return n === 0 ? 0 : edges / n;
 }
 
-export type QualityMetrics = { sharpness: number; brightness: number; edgeDensity: number };
+/** `carBox` : voiture détectée par le modèle (null = aucune) ; absent (undefined) = pas de détecteur, on se rabat sur la densité de contours. */
+export type QualityMetrics = { sharpness: number; brightness: number; edgeDensity: number; carBox?: Box | null };
 
 export function measureFrame(img: GrayImage, roi: Roi = CENTER_ROI, thresholds: QualityThresholds = DEFAULT_THRESHOLDS): QualityMetrics {
   'worklet';
   return { sharpness: laplacianVariance(img), brightness: meanLuminance(img), edgeDensity: edgeDensity(img, roi, thresholds.edgeGradient) };
 }
 
-export type QualityIssue = 'tooDark' | 'tooBright' | 'blurry' | 'noVehicle';
+export type QualityIssue = 'tooDark' | 'tooBright' | 'blurry' | 'noVehicle' | 'moveBack' | 'moveCloser' | 'center';
 
 /** Problèmes à corriger, par ordre d'importance (luminosité, puis flou, puis cadrage). Liste vide = image valide. */
 export function qualityIssues(m: QualityMetrics, t: QualityThresholds = DEFAULT_THRESHOLDS): QualityIssue[] {
@@ -99,6 +106,11 @@ export function qualityIssues(m: QualityMetrics, t: QualityThresholds = DEFAULT_
   if (m.brightness < t.minBrightness) issues.push('tooDark');
   else if (m.brightness > t.maxBrightness) issues.push('tooBright');
   if (m.sharpness <= t.minSharpness) issues.push('blurry');
-  if (m.edgeDensity < t.minEdgeDensity) issues.push('noVehicle');
+  if (t.requireVehicle) {
+    if (m.carBox !== undefined) {
+      const framing = framingIssue(m.carBox);
+      if (framing) issues.push(framing);
+    } else if (m.edgeDensity < t.minEdgeDensity) issues.push('noVehicle');
+  }
   return issues;
 }

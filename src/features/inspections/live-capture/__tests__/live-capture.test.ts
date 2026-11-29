@@ -250,3 +250,25 @@ describe('calque de la photo de départ', () => {
     expect(nextOverlayLevel(0.123)).toBe(0.4);
   });
 });
+
+describe('qualité avec détecteur de voiture', () => {
+  const ok = { sharpness: 500, brightness: 120, edgeDensity: 0 };
+  it('avec détecteur, la détection remplace la densité de contours', () => {
+    expect(qualityIssues({ ...ok, carBox: { x: 0.1, y: 0.4, w: 0.8, h: 0.2 } })).toEqual([]);
+    expect(qualityIssues({ ...ok, carBox: null })).toEqual(['noVehicle']);
+    expect(qualityIssues({ ...ok, carBox: { x: 0, y: 0.4, w: 0.95, h: 0.2 } })).toEqual(['moveBack']);
+    expect(qualityIssues({ ...ok, carBox: { x: 0.3, y: 0.4, w: 0.4, h: 0.2 } })).toEqual(['moveCloser']);
+  });
+  it('sans détecteur (carBox absent) : on se rabat sur la densité de contours', () => {
+    expect(qualityIssues(ok)).toEqual(['noVehicle']);
+    expect(qualityIssues({ ...ok, edgeDensity: 0.4 })).toEqual([]);
+  });
+  it('gros plan : aucune voiture exigée', () => {
+    expect(qualityIssues({ ...ok, carBox: null }, { ...DEFAULT_THRESHOLDS, requireVehicle: false })).toEqual([]);
+  });
+  it('messages de cadrage en direct', () => {
+    expect(liveGuidance({ ...ok, carBox: { x: 0, y: 0.4, w: 0.95, h: 0.2 } }, 0)).toMatchObject({ key: 'live.moveBack', canCapture: false });
+    expect(liveGuidance({ ...ok, carBox: { x: 0.3, y: 0.4, w: 0.4, h: 0.2 } }, 0)).toMatchObject({ key: 'live.moveCloser' });
+    expect(liveGuidance({ ...ok, carBox: { x: 0.34, y: 0.35, w: 0.64, h: 0.3 } }, 0)).toMatchObject({ key: 'live.center' });
+  });
+});

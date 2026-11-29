@@ -6,14 +6,14 @@ export const AUTO_CAPTURE_MS = 1000;
 /** Au-delà de ce délai sans image analysée, on considère l'analyse arrêtée (le bouton se verrouille). */
 export const STALE_MS = 1500;
 
-export type GuidanceKey = 'live.tooDark' | 'live.tooBright' | 'live.blurry' | 'live.noVehicle' | 'live.hold' | 'live.ready' | 'live.waiting' | 'live.simple';
+export type GuidanceKey = 'live.tooDark' | 'live.tooBright' | 'live.blurry' | 'live.noVehicle' | 'live.moveBack' | 'live.moveCloser' | 'live.center' | 'live.hold' | 'live.ready' | 'live.waiting' | 'live.simple';
 export type OutlineColor = 'red' | 'orange' | 'green' | 'white';
 export type LiveGuidance = { key: GuidanceKey; color: OutlineColor; canCapture: boolean; autoCapture: boolean };
 
 /** Sans analyse en direct (Expo Go) : contour neutre, bouton libre, pas de prise automatique. Le serveur contrôle la photo ensuite. */
 export const SIMPLE_GUIDANCE: LiveGuidance = { key: 'live.simple', color: 'white', canCapture: true, autoCapture: false };
 
-const KEY_BY_ISSUE = { tooDark: 'live.tooDark', tooBright: 'live.tooBright', blurry: 'live.blurry', noVehicle: 'live.noVehicle' } as const;
+const KEY_BY_ISSUE = { tooDark: 'live.tooDark', tooBright: 'live.tooBright', blurry: 'live.blurry', noVehicle: 'live.noVehicle', moveBack: 'live.moveBack', moveCloser: 'live.moveCloser', center: 'live.center' } as const;
 
 /**
  * `validSinceMs` : depuis combien de temps (ms) les 3 critères sont continuellement valides (0 si pas valide maintenant).

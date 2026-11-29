@@ -15,12 +15,13 @@ import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles
 import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
 import { CoverageDiagram } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
-import { SIMPLE_GUIDANCE } from './live-capture/guidance';
+import { SIMPLE_GUIDANCE, STALE_MS } from './live-capture/guidance';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
 import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
 import { deriveView, initialSession, sessionReducer } from './live-capture/session';
+import { boxToView } from './live-capture/detection';
 import { CarSilhouette, OUTLINE_COLORS } from './live-capture/silhouettes';
 import { useEvidenceSync } from './use-evidence-sync';
 import { listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
@@ -31,11 +32,11 @@ const BG = '#0B0D0E';
 const PANEL = 'rgba(11,13,14,0.72)';
 const MUTED = 'rgba(255,255,255,0.7)';
 /** Gros plans : pas de voiture à cadrer, mais netteté et luminosité contrôlées. */
-const ZOOM_THRESHOLDS: QualityThresholds = { ...DEFAULT_THRESHOLDS, minEdgeDensity: 0 };
+const ZOOM_THRESHOLDS: QualityThresholds = { ...DEFAULT_THRESHOLDS, minEdgeDensity: 0, requireVehicle: false };
 
 export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnTo, useEngine }: Props) {
   const { t } = useLanguage();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
@@ -109,7 +110,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   }, [cameraOn, stage]);
 
   const metrics = engine.metrics;
-  const lastMetrics = useRef(metrics);
+  const lastMetrics = useRef<typeof metrics>(null);
   useEffect(() => {
     if (!metrics || metrics === lastMetrics.current) return;
     lastMetrics.current = metrics;
@@ -231,10 +232,14 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
   const outline = OUTLINE_COLORS[guidance.color];
   const locked = !guidance.canCapture || busy;
+  // Cadre qui suit la voiture détectée (build natif) : à jour seulement si la mesure est récente.
+  const liveBox = stage === 'angles' && engine.detecting && session.metrics && session.now - session.metrics.at <= STALE_MS ? session.metrics.carBox : null;
+  const carRect = liveBox ? boxToView(liveBox, 480, 640, width, height) : null;
   const stepLabel = stage === 'zoom' ? t('liveCapture.zoom.title') : target ? t(`liveCapture.angles.${target}`) : '';
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
       {engine.renderCamera({ torchOn: view.torchOn })}
+      {carRect ? <View testID="car-box" pointerEvents="none" style={{ position: 'absolute', ...carRect, borderWidth: 3, borderRadius: 14, borderColor: outline }} /> : null}
       {referenceUri && overlayLevel > 0 ? (
         <Image testID="departure-overlay" source={{ uri: referenceUri }} resizeMode="cover" onError={() => setBrokenRefs((list) => [...list, target as string])} accessibilityIgnoresInvertColors pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: overlayLevel }} />
       ) : null}
@@ -285,7 +290,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           </View>
         </View>
 
-        {stage === 'angles' && target && !free ? (
+        {stage === 'angles' && target && !free && !engine.detecting ? (
           <View style={{ alignItems: 'center' }} pointerEvents="none">
             <CarSilhouette angle={target} color={guidance.color} width={Math.min(width - 24, 460)} />
           </View>

@@ -8,13 +8,14 @@ export const useNativeEngine: UseCameraEngine = ({ analyze }): CameraEngine => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('back');
   const photoOutput = usePhotoOutput({ targetResolution: CommonResolutions.FHD_4_3, quality: 0.9 });
-  const { frameOutput, metrics } = useLiveQuality(analyze);
+  const { frameOutput, metrics, detecting } = useLiveQuality(analyze);
   return {
     live: true,
     available: Boolean(device),
     hasPermission,
     requestPermission,
     hasTorch: device?.hasTorch ?? false,
+    detecting,
     metrics,
     renderCamera: ({ torchOn }) => (device ? <Camera style={{ flex: 1 }} device={device} isActive outputs={[photoOutput, frameOutput]} torchMode={torchOn ? 'on' : 'off'} resizeMode="cover" /> : null),
     takePhoto: async () => {

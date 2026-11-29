@@ -14,6 +14,8 @@ export type CameraEngine = {
   hasPermission: boolean;
   requestPermission: () => Promise<unknown>;
   hasTorch: boolean;
+  /** Une voiture est détectée en direct (cadre qui suit la voiture) : la silhouette fixe n'est alors plus utile. */
+  detecting: boolean;
   metrics: LiveMetrics | null;
   renderCamera: (options: { torchOn: boolean }) => ReactNode;
   takePhoto: () => Promise<CapturedPhoto>;
