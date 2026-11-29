@@ -4767,6 +4767,7 @@
       "grave": "Grave"
     },
     "closeupRequired": "Gros plan requis",
+    "suggestCloseup": "L'IA n'est pas sûre de cette détection. Un gros plan vous aidera à trancher : vous restez seul à décider.",
     "addCloseup": "Prendre le gros plan",
     "closeupDone": "Gros plan enregistré ✓",
     "closeupsMissing": "Prenez le gros plan de chaque dommage confirmé avant de valider.",
@@ -4786,6 +4787,8 @@
     "title": "Gros plan du dommage",
     "intro": "Gros plan : {{damage}}",
     "hint": "Approchez-vous (environ 30 cm) et centrez le dommage dans le cadre.",
+    "secondLabel": "Deuxième photo : décalez-vous",
+    "secondHint": "Faites un pas sur le côté (environ 30 cm) et reprenez la même zone : un reflet bouge, un vrai dommage reste au même endroit.",
     "where": "Où ?"
   },
   "inspectionManual": {

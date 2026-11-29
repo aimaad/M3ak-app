@@ -17,6 +17,7 @@ import { summarizeFindings } from '@/features/return/flow';
 
 import { decideFinding, getInspectionReadings, listFindings, listVehicleDamages, updateFindingSeverity, validateState, type FindingV2, type VehicleDamageV2 } from './v2-api';
 import { getSupabase } from '@/lib/supabase';
+import { closeupAdvice } from './closeup-advice';
 import { useEvidenceSync } from './use-evidence-sync';
 
 type Props = { inspectionId: string; type: string; returnTo?: string };
@@ -130,7 +131,13 @@ export function MapScreen({ inspectionId, type, returnTo }: Props) {
             ) : null}
             {f.decision !== 'propose' ? <ThemedText type="small">{f.decision === 'confirme' ? t('inspectionMap.confirm') : t('inspectionMap.dismiss')} ✓</ThemedText> : null}
             {f.decision === 'confirme' && !f.closeupPhotoId ? (
-              <Button variant="secondary" icon="camera-outline" label={t('inspectionMap.addCloseup')} onPress={() => router.push({ pathname: '/inspection/gros-plan', params: { inspectionId, agencyId, findingId: f.id } })} />
+              <Button variant="secondary" icon="camera-outline" label={t('inspectionMap.addCloseup')} onPress={() => router.push({ pathname: '/inspection/gros-plan', params: { inspectionId, agencyId, findingId: f.id, ...(f.toVerify ? { pair: '1' } : {}) } })} />
+            ) : null}
+            {closeupAdvice(f) === 'suggest' ? (
+              <View className="gap-2 rounded-xl p-3" style={{ backgroundColor: Palette.warningSoft }}>
+                <ThemedText type="small" style={{ color: Palette.warning }}>{t('inspectionMap.suggestCloseup')}</ThemedText>
+                <Button variant="secondary" icon="camera-outline" label={t('inspectionMap.addCloseup')} onPress={() => router.push({ pathname: '/inspection/gros-plan', params: { inspectionId, agencyId, findingId: f.id, pair: '1' } })} />
+              </View>
             ) : null}
             {f.decision === 'confirme' && f.closeupPhotoId ? <ThemedText type="small">{t('inspectionMap.closeupDone')}</ThemedText> : null}
           </View>

@@ -7,12 +7,13 @@ import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 import { getSupabase } from '@/lib/supabase';
 
+import { closeupShotCount } from './closeup-advice';
 import { ShotSequence } from './shot-sequence';
 import type { BBox } from '../../../supabase/functions/_shared/inspection-v2';
 
 type Info = { zone: string; type: string; bbox: BBox | null; width: number; height: number; thumb: string | null };
 
-export function CloseupScreen({ inspectionId, agencyId, findingId }: { inspectionId: string; agencyId: string; findingId: string }) {
+export function CloseupScreen({ inspectionId, agencyId, findingId, pair = false }: { inspectionId: string; agencyId: string; findingId: string; pair?: boolean }) {
   const { t } = useLanguage();
   const [info, setInfo] = useState<Info | null>(null);
 
@@ -51,7 +52,9 @@ export function CloseupScreen({ inspectionId, agencyId, findingId }: { inspectio
         frame={{ kind: 'box', aspect }}
         findingId={findingId}
         title={t('inspectionCloseup.title')}
-        shots={[{ key: 'closeup', angle: 'autre', label: t('inspectionCloseup.intro', { damage: `${label('inspection.analysis.types', info.type)} · ${label('inspection.analysis.zonesLabel', info.zone)}` }), hint: t('inspectionCloseup.hint') }]}
+        shots={[{ key: 'closeup', angle: 'autre', label: t('inspectionCloseup.intro', { damage: `${label('inspection.analysis.types', info.type)} · ${label('inspection.analysis.zonesLabel', info.zone)}` }), hint: t('inspectionCloseup.hint') },
+          ...(closeupShotCount(pair) === 2 ? [{ key: 'closeup2', angle: 'autre', label: t('inspectionCloseup.secondLabel'), hint: t('inspectionCloseup.secondHint') }] : []),
+        ]}
         onDone={() => router.back()}
       />
       {info.thumb ? (
