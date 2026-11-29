@@ -7,8 +7,10 @@ import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import type { Contract } from '@/features/contracts/types';
 import type { Deposit } from '@/features/deposits/types';
-import { damageLine } from '@/features/inspections/damage-text';
+import { damageLine, findingLine } from '@/features/inspections/damage-text';
+import { listFindings } from '@/features/inspections/v2-api';
 import { useInspectionDamages } from '@/features/inspections/hooks';
+import { useQuery } from '@tanstack/react-query';
 import type { Inspection } from '@/features/inspections/types';
 import type { Payment } from '@/features/payments/types';
 import type { Vehicle } from '@/features/vehicles/types';
@@ -48,6 +50,9 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
   const { t } = useLanguage();
   const departDamagesQuery = useInspectionDamages(inspectionDepart?.id);
   const retourDamagesQuery = useInspectionDamages(inspectionRetour?.id);
+  // Inspection v2 (analyse IA) : les dommages sont des « constats » décidés par l'employé, pas des lignes de l'ancienne table. Vide pour l'ancienne inspection.
+  const departFindingsQuery = useQuery({ queryKey: ['dossier-findings', inspectionDepart?.id], queryFn: () => listFindings(inspectionDepart?.id as string), enabled: !!inspectionDepart && !inspectionDepart.skipped });
+  const retourFindingsQuery = useQuery({ queryKey: ['dossier-findings', inspectionRetour?.id], queryFn: () => listFindings(inspectionRetour?.id as string), enabled: !!inspectionRetour && !inspectionRetour.skipped });
 
   const started = rental.statut === 'en_cours' || rental.statut === 'terminee';
   const finished = rental.statut === 'terminee';
@@ -60,9 +65,15 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
   const returnAccessories = (contract?.accessoiresRetour ?? []).map((key) => t(`contract.accessory.${key}`)).join(', ');
 
   // Dommages existants avant la location : ceux que l'employé a confirmés à l'inspection de départ.
-  const existingDamages = (departDamagesQuery.data ?? []).filter((damage) => damage.statut === 'confirme').map((damage) => damageLine(damage, t));
+  const legacyExisting = (departDamagesQuery.data ?? []).filter((damage) => damage.statut === 'confirme').map((damage) => damageLine(damage, t));
+  const existingDamages = legacyExisting.length > 0 ? legacyExisting : (departFindingsQuery.data ?? []).filter((f) => f.decision === 'confirme').map((f) => findingLine(f, t));
   const writtenExisting = contract?.snapshotValues?.dommages_depart;
-  const newDamages = (retourDamagesQuery.data ?? []).filter((damage) => damage.statut === 'confirme' && damage.nouveau);
+  const legacyNew = (retourDamagesQuery.data ?? []).filter((damage) => damage.statut === 'confirme' && damage.nouveau).map((damage) => ({ id: damage.id, line: damageLine(damage, t), cost: damage.coutValide }));
+  // Nouveau = confirmé par l'employé ET qui ne correspond à aucun dommage déjà connu de la voiture.
+  const newDamages = legacyNew.length > 0 ? legacyNew : (retourFindingsQuery.data ?? []).filter((f) => f.decision === 'confirme' && f.matchesDamageId === null).map((f) => ({ id: f.id, line: findingLine(f, t), cost: null as number | null }));
+  // L'écran « Ouvrir l'inspection » lit l'ancienne table : pour une inspection v2 il afficherait « aucun dommage » à tort, on ne le propose donc pas.
+  const departIsV2 = (departFindingsQuery.data?.length ?? 0) > 0;
+  const retourIsV2 = (retourFindingsQuery.data?.length ?? 0) > 0;
   const kms = kmDriven(rental.kmDepart, rental.kmRetour);
   const delay = formatDelay(contract?.retardMinutes);
 
@@ -160,7 +171,7 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
                 </>
               )}
             </View>
-            {inspectionDepart && !inspectionDepart.skipped ? <LinkButton label={t('locations.dossier.openInspectionDepart')} onPress={() => openInspection('depart')} /> : null}
+            {inspectionDepart && !inspectionDepart.skipped && !departIsV2 ? <LinkButton label={t('locations.dossier.openInspectionDepart')} onPress={() => openInspection('depart')} /> : null}
           </>
         )}
       </CollapsibleSection>
@@ -194,11 +205,11 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
               </ThemedText>
             ) : (
               newDamages.map((damage) => (
-                <ThemedText key={damage.id} type="small">{`• ${damageLine(damage, t)}${damage.coutValide != null ? ` — ${money(damage.coutValide)}` : ''}`}</ThemedText>
+                <ThemedText key={damage.id} type="small">{`• ${damage.line}${damage.cost != null ? ` — ${money(damage.cost)}` : ''}`}</ThemedText>
               ))
             )}
           </View>
-          {inspectionRetour && !inspectionRetour.skipped ? <LinkButton label={t('locations.dossier.openInspectionRetour')} onPress={() => openInspection('retour')} /> : null}
+          {inspectionRetour && !inspectionRetour.skipped && !retourIsV2 ? <LinkButton label={t('locations.dossier.openInspectionRetour')} onPress={() => openInspection('retour')} /> : null}
         </CollapsibleSection>
       ) : null}
     </View>

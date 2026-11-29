@@ -1,6 +1,6 @@
 import { departureSnapshotValues } from '@/features/contracts/snapshot';
 
-import { contractDamageCandidates, damageLine } from '../damage-text';
+import { contractDamageCandidates, damageLine, findingLine } from '../damage-text';
 
 const labels: Record<string, string> = {
   'inspection.analysis.zonesLabel.portiere_arriere_droit': 'Portière arrière droite',
@@ -35,5 +35,12 @@ describe('dommages inscrits au contrat', () => {
   it("un dommage écarté par l'employé n'entre pas dans le contrat", () => {
     const kept = departureSnapshotValues({ km: null, carburant: null, damages: [], written: '' });
     expect(kept.dommages_depart).toBeUndefined();
+  });
+});
+
+describe('libellé d\'un dommage de l\'inspection v2', () => {
+  it('zone — type (gravité), avec les mêmes clés de traduction que la retenue', () => {
+    const t = (key: string) => key;
+    expect(findingLine({ zone: 'portiere_avant_gauche', type: 'rayure', gravite: 'modere' }, t)).toBe('inspection.analysis.zonesLabel.portiere_avant_gauche — inspectionManual.types.rayure (retour.etat.severities.modere)');
   });
 });

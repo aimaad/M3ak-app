@@ -1,6 +1,7 @@
 import { useSectionScroll } from '@/features/vehicles/use-section-scroll';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +13,8 @@ import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useMyAgency } from '@/features/agency/hooks';
+import { endRentalNow } from '@/features/contracts/api';
+import { isEarlyReturn } from '@/features/contracts/fees';
 import { useContractForRental } from '@/features/contracts/hooks';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeposit } from '@/features/deposits/hooks';
@@ -52,6 +55,7 @@ export default function LocationDetailScreen() {
   const openExtend = prolonger === '1';
   const { scrollRef, onSectionLayout, onScrollBeginDrag } = useSectionScroll<'prolonger'>(openExtend ? 'prolonger' : null);
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
   const { data: rental, isLoading, isError } = useRental(id);
   const { data: vehicle } = useVehicle(rental?.vehicleId);
   const { data: customer } = useCustomer(rental?.customerId);
@@ -90,10 +94,36 @@ export default function LocationDetailScreen() {
   const settlement = useSettlement(rental?.id, retenueVisible && (rental?.statut === 'en_cours' || rental?.statut === 'terminee')).data ?? null;
   const rules = useReturnRules(visibility.figures && rental?.statut === 'en_cours' ? rental.agencyId : undefined).data;
   const retour = returnSteps({ role, employeesCanValidate, inspection: toInspectionState(retourInspection), rentalClosed: rental?.statut === 'terminee', settlementDone: !!settlement?.validatedAt || (rental?.cautionMontant ?? 0) <= 0 });
-  function startReturn() {
+  function openReturn() {
     if (!rental) return;
     const key = retour.currentKey ?? 'etat';
     router.push({ pathname: key === 'etat' ? '/retour/[id]/etat' : key === 'retenue' ? '/retour/[id]/retenue' : '/retour/[id]/cloture', params: { id: rental.id } });
+  }
+  /** Retour avant la date prévue : on demande tout de suite (avant l'inspection) de garder les dates et le prix, ou de passer à la date actuelle et recalculer le prix. */
+  function startReturn() {
+    if (!rental) return;
+    const nowISO = new Date().toISOString();
+    if (rental.statut === 'en_cours' && (retour.currentKey ?? 'etat') === 'etat' && isEarlyReturn(rental.dateFinPrevue, nowISO)) {
+      const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      Alert.alert(t('retour.early.title'), t('retour.early.body', { planned: fmt(rental.dateFinPrevue), now: fmt(nowISO) }), [
+        { text: t('retour.early.keep'), onPress: openReturn },
+        {
+          text: t('retour.early.recalc'),
+          onPress: async () => {
+            try {
+              await endRentalNow(rental.id);
+              await queryClient.invalidateQueries({ queryKey: ['rentals', rental.id] });
+              openReturn();
+            } catch {
+              Alert.alert(t('common.appName'), t('retour.early.error'));
+            }
+          },
+        },
+        { text: t('retour.early.cancel'), style: 'cancel' },
+      ]);
+      return;
+    }
+    openReturn();
   }
   const isDepartPhase = rental?.statut === 'confirmee' || rental?.statut === 'reservee';
   const startedAlready = depart.steps.some((step) => step.status === 'done');

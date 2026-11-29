@@ -33,6 +33,9 @@ insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_
   ('a1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '2 days 12 hours', now() + interval '4 days', 7, 300, 2100, 2100),
   ('a1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '5 days', now() - interval '1 day', 4, 300, 1200, 1200),
   ('a1000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'terminee', now() - interval '9 days', now() - interval '2 days', 7, 300, 2100, 2100);
+insert into agency_departure_policies (agency_id, inspection_depart_mode, inspection_retour_mode, employees_can_collect) values ('aaaaaaaa-0000-0000-0000-000000000001', 'facultative', 'facultative', true);
+insert into contracts (id, agency_id, rental_id, statut, customer_nom, vehicle_immatriculation, vehicle_marque, vehicle_modele, date_debut_prevue, date_fin_prevue) values
+  ('c0000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'en_cours', 'Client Un', '1-A-1', 'Dacia', 'Logan', now() - interval '2 days 12 hours', now() + interval '4 days');
 set session_replication_role = origin;
 
 set role authenticated;
@@ -47,6 +50,8 @@ select pg_temp.try('retour en avance : la fin devient maintenant', $$select publ
 select pg_temp.ck('la fin est ramenée à maintenant', (select date_fin_prevue between now() - interval '1 minute' and now() + interval '1 minute' from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('le prix est recalculé par le serveur (jour entamé = jour dû : 3 jours × 300 = 900, au lieu de 2100)', (select prix_total = 900 and duree_jours = 3 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.try('une 2e demande est refusée (la fin est déjà maintenant)', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000001')$$, 'rental_not_early');
+select pg_temp.try('puis la clôture du retour passe (voiture en location, location raccourcie)', $$select public.complete_rental_with_contract(p_rental_id => 'a1000000-0000-0000-0000-000000000001', p_contract_id => 'c0000000-0000-0000-0000-000000000001', p_km_retour => 1800, p_carburant_retour => 50, p_etat_retour => 'bon', p_accessoires_retour => '[]'::jsonb, p_observations_retour => null, p_retard_minutes => 0, p_frais_retard_propose => 0, p_frais_carburant_propose => 0, p_frais_justification => null, p_appliquer_frais => false)$$);
+select pg_temp.ck('la location est terminée et la voiture à inspecter', (select r.statut::text = 'terminee' and v.statut::text = 'a_inspecter' from rentals r join vehicles v on v.id = r.vehicle_id where r.id = 'a1000000-0000-0000-0000-000000000001'));
 reset role;
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

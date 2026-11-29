@@ -5219,6 +5219,14 @@
       "waiting": "En attente du constat de retour",
       "noRetour": "Faites d'abord l'état au retour."
     },
+    "early": {
+      "title": "Retour avant la date prévue",
+      "body": "La location devait se terminer le {{planned}}. Aujourd'hui, nous sommes le {{now}}. Sur quelle date faut-il faire le retour ?",
+      "keep": "Date prévue : garder les dates et le prix",
+      "recalc": "Date actuelle : recalculer le prix",
+      "cancel": "Annuler",
+      "error": "Impossible de recalculer le prix. Vérifiez la connexion et réessayez."
+    },
     "cloture": {
       "title": "Clôture du retour",
       "intro": "La location se termine : le véhicule redevient disponible.",
@@ -5228,13 +5236,6 @@
       "doneNote": "Le véhicule est de retour.",
       "blocked": "L'état au retour doit être validé d'abord.",
       "error": "La clôture a échoué. Vérifiez la connexion et réessayez.",
-      "early": {
-        "title": "Retour avant la date prévue",
-        "body": "La location devait se terminer le {{planned}}. Aujourd'hui, nous sommes le {{now}}. Sur quelle date faut-il clôturer ?",
-        "keep": "Date prévue : garder les dates et le prix",
-        "recalc": "Date actuelle : recalculer le prix",
-        "cancel": "Annuler"
-      },
       "home": "Voir le dossier"
     },
     "tariff": {
