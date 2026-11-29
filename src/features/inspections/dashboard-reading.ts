@@ -27,11 +27,21 @@ export function majorityCleanliness(levels: readonly (Cleanliness | null | undef
   return known.sort((a, b) => counts[b] - counts[a] || RANK[b] - RANK[a])[0];
 }
 
-/** Propreté suggérée d'après les photos : extérieur = faces du tour ; intérieur = photos de l'intérieur. À l'employé de confirmer ou corriger. */
+/** Niveau le plus sale vu sur l'une des photos. Null si aucune photo n'a donné d'avis. */
+export function dirtiestCleanliness(levels: readonly (Cleanliness | null | undefined)[]): Cleanliness | null {
+  let worst: Cleanliness | null = null;
+  for (const level of levels) if (level && (worst === null || RANK[level] > RANK[worst])) worst = level;
+  return worst;
+}
+
+/**
+ * Propreté suggérée d'après les photos : extérieur = faces du tour (niveau le plus fréquent) ; intérieur = photos de l'intérieur, où UNE seule photo sale suffit
+ * (un coussin taché sur 4 photos reste une saleté : la majorité l'aurait masquée). À l'employé de confirmer ou corriger.
+ */
 export function suggestCleanliness(photos: readonly PhotoV2[]): { exterior: Cleanliness | null; interior: Cleanliness | null } {
   const ok = photos.filter((p) => p.validation !== 'refusee');
   return {
     exterior: majorityCleanliness(ok.filter((p) => p.kind === 'face' && !p.angle.startsWith('jante_')).map((p) => p.readCleanliness)),
-    interior: majorityCleanliness(ok.filter((p) => p.kind === 'interior').map((p) => p.readCleanliness)),
+    interior: dirtiestCleanliness(ok.filter((p) => p.kind === 'interior').map((p) => p.readCleanliness)),
   };
 }

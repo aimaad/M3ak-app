@@ -1,4 +1,4 @@
-import { latestDashboardReading, majorityCleanliness, suggestCleanliness } from '../dashboard-reading';
+import { dirtiestCleanliness, latestDashboardReading, majorityCleanliness, suggestCleanliness } from '../dashboard-reading';
 import type { PhotoV2 } from '../photo-progress';
 
 const ph = (over: Partial<PhotoV2>): PhotoV2 => ({ id: 'x', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null, ...over });
@@ -29,5 +29,14 @@ describe('propreté suggérée', () => {
       ph({ angle: 'coffre_interieur', kind: 'interior', readCleanliness: 'propre' }),
     ]);
     expect(s).toEqual({ exterior: 'sale', interior: 'propre' });
+  });
+  it('intérieur : une seule photo sale suffit (coussin taché), la majorité propre ne la masque pas', () => {
+    const s = suggestCleanliness([
+      ph({ angle: 'tableau_de_bord', kind: 'interior', readCleanliness: 'propre' }), ph({ angle: 'sieges_avant', kind: 'interior', readCleanliness: 'propre' }),
+      ph({ angle: 'sieges_arriere', kind: 'interior', readCleanliness: 'sale' }), ph({ angle: 'coffre_interieur', kind: 'interior', readCleanliness: 'propre' }),
+    ]);
+    expect(s.interior).toBe('sale');
+    expect(dirtiestCleanliness(['propre', 'tres_sale', 'sale'])).toBe('tres_sale');
+    expect(dirtiestCleanliness([null, undefined])).toBeNull();
   });
 });

@@ -14,9 +14,9 @@ describe('preuves photo', () => {
     const buf = new Uint8Array(32).fill(15).buffer;
     expect(toHex(buf)).toBe('0f'.repeat(32));
   });
-  it('compresse à 2048 px (faces), 1600 px (intérieur, plus rapide à envoyer) et 3000 px (gros plans)', () => {
+  it('compresse à 2048 px (faces), 1600 px (intérieur, plus rapide à envoyer) et 2200 px (gros plans)', () => {
     expect(COMPRESSION.face).toEqual({ width: 2048, quality: 0.78 });
     expect(COMPRESSION.interior).toEqual({ width: 1600, quality: 0.75 });
-    expect(COMPRESSION.closeup).toEqual({ width: 3000, quality: 0.78 });
+    expect(COMPRESSION.closeup).toEqual({ width: 2200, quality: 0.75 });
   });
 });
