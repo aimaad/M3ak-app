@@ -21,15 +21,19 @@ export const COMPRESSION: Record<EvidenceKind, { width: number; quality: number 
 export const evidencePath = (agencyId: string, inspectionId: string, sha256: string): string => `${agencyId}/${inspectionId}/${sha256}.jpg`;
 export const toHex = (buffer: ArrayBuffer): string => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
 
-export type PreparedEvidence = { uri: string; sha256: string; width: number; height: number; bytes: number; deviceTime: string };
+/** `meta` : mesures faites sur le téléphone (netteté, luminosité, prise forcée) — contexte seulement. */
+export type CaptureMeta = Record<string, string | number | boolean>;
+export type PreparedEvidence = { uri: string; sha256: string; width: number; height: number; bytes: number; deviceTime: string; meta?: CaptureMeta | null };
 
 /** Réduit la photo, calcule son SHA-256 (sur les octets EXACTS qui seront envoyés) et retourne ses métadonnées. */
-export async function prepareEvidence(sourceUri: string, kind: EvidenceKind): Promise<PreparedEvidence> {
+export async function prepareEvidence(sourceUri: string, kind: EvidenceKind, override?: { resize: { width: number } | { height: number } | null; quality: number; meta?: CaptureMeta | null }): Promise<PreparedEvidence> {
   const { width: maxWidth, quality } = COMPRESSION[kind];
-  const out = await ImageManipulator.manipulateAsync(sourceUri, [{ resize: { width: maxWidth } }], { compress: quality, format: ImageManipulator.SaveFormat.JPEG });
+  // `override` : prise de vue en direct (1080 px max, JPEG 85 %, jamais d'agrandissement) ; sinon réglage par défaut du type de photo.
+  const actions = override ? (override.resize ? [{ resize: override.resize }] : []) : [{ resize: { width: maxWidth } }];
+  const out = await ImageManipulator.manipulateAsync(sourceUri, actions, { compress: override ? override.quality : quality, format: ImageManipulator.SaveFormat.JPEG });
   const data = await new File(out.uri).arrayBuffer();
   const sha256 = toHex(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, data));
-  return { uri: out.uri, sha256, width: out.width, height: out.height, bytes: data.byteLength, deviceTime: new Date().toISOString() };
+  return { uri: out.uri, sha256, width: out.width, height: out.height, bytes: data.byteLength, deviceTime: new Date().toISOString(), meta: override?.meta ?? null };
 }
 
 export type EvidenceVerdict = {
@@ -57,7 +61,7 @@ export async function uploadEvidence(input: RegisterInput): Promise<string> {
     .from('inspection_v2_photos')
     .insert({
       inspection_id: inspectionId, agency_id: agencyId, angle, kind, seq, url: path, storage_bucket: EVIDENCE_BUCKET, sha256: prepared.sha256,
-      device_time: prepared.deviceTime, width: prepared.width, height: prepared.height, bytes: prepared.bytes,
+      device_time: prepared.deviceTime, width: prepared.width, height: prepared.height, bytes: prepared.bytes, capture_meta: prepared.meta ?? null,
     })
     .select('id')
     .single();

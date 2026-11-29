@@ -18,10 +18,3 @@ export function nextNotGreenSince(prev: number | null, green: boolean, now: numb
   return green ? null : (prev ?? now);
 }
 export const showForceButton = (notGreenSince: number | null, now: number): boolean => notGreenSince !== null && now - notGreenSince >= FORCE_BUTTON_MS;
-
-/** Le flash a été allumé automatiquement : on ne le rallume pas contre la volonté de la personne qui l'a éteint à la main. */
-export type TorchState = { on: boolean; manualOff: boolean };
-export function torchAfterAuto(state: TorchState, auto: boolean): TorchState {
-  return auto && !state.manualOff && !state.on ? { ...state, on: true } : state;
-}
-export const torchAfterTap = (state: TorchState): TorchState => (state.on ? { on: false, manualOff: true } : { on: true, manualOff: false });

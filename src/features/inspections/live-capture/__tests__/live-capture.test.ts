@@ -1,6 +1,7 @@
 import { LIVE_ANGLES, liveProgress, retake } from '../angles';
 import { AUTO_CAPTURE_MS, liveGuidance, nextValidSince } from '../guidance';
-import { AUTO_TORCH_MS, FORCE_BUTTON_MS, nextLowLightSince, nextNotGreenSince, shouldAutoTorch, showForceButton, torchAfterAuto, torchAfterTap } from '../safety';
+import { AUTO_TORCH_MS, FORCE_BUTTON_MS, nextLowLightSince, nextNotGreenSince, shouldAutoTorch, showForceButton } from '../safety';
+import { deriveView, initialSession, sessionReducer, torchIsOn, type SessionState } from '../session';
 import { buildMetadata, targetSize } from '../prepare';
 import { DEFAULT_THRESHOLDS, edgeDensity, laplacianVariance, measureFrame, meanLuminance, qualityIssues, type GrayImage } from '../quality';
 
@@ -134,13 +135,50 @@ describe('sécurités anti-blocage', () => {
     expect(showForceButton(since, 99999)).toBe(false);
     expect(nextNotGreenSince(nextNotGreenSince(null, false, 10), false, 20)).toBe(10);
   });
-  it('flash : l\'extinction manuelle est respectée', () => {
-    const off = { on: false, manualOff: false };
-    const auto = torchAfterAuto(off, true);
-    expect(auto.on).toBe(true);
-    const tapped = torchAfterTap(auto);
-    expect(tapped).toEqual({ on: false, manualOff: true });
-    expect(torchAfterAuto(tapped, true).on).toBe(false);
-    expect(torchAfterTap(tapped)).toEqual({ on: true, manualOff: false });
+});
+
+describe('état de la prise de vue', () => {
+  const run = (actions: Parameters<typeof sessionReducer>[1][], from: SessionState = initialSession) => actions.reduce(sessionReducer, from);
+  const good = { sharpness: 500, brightness: 120, edgeDensity: 0.4 };
+  const dark = { sharpness: 500, brightness: 20, edgeDensity: 0.4 };
+  const m = (metrics: typeof good, at: number, hasTorch = true) => ({ type: 'metrics' as const, metrics, at, thresholds: DEFAULT_THRESHOLDS, hasTorch });
+
+  it('vert seulement après 1 s de stabilité, rouge/orange avant', () => {
+    let s = run([{ type: 'newShot', at: 0 }, m(good, 100)]);
+    expect(deriveView(s, true).guidance).toMatchObject({ key: 'live.hold', canCapture: true, autoCapture: false });
+    s = run([m(good, 1100)], s);
+    expect(deriveView(s, true).guidance).toMatchObject({ key: 'live.ready', color: 'green', autoCapture: true });
+    s = run([m({ ...good, sharpness: 5 }, 1200)], s);
+    expect(deriveView(s, true).guidance).toMatchObject({ key: 'live.blurry', canCapture: false });
+    s = run([m(good, 1300)], s);
+    expect(deriveView(s, true).guidance.autoCapture).toBe(false);
+  });
+  it('caméra figée : mesure périmée = bouton verrouillé', () => {
+    const s = run([{ type: 'newShot', at: 0 }, m(good, 100), { type: 'tick', at: 2000 }]);
+    expect(deriveView(s, true).guidance).toMatchObject({ key: 'live.waiting', canCapture: false });
+  });
+  it('« Forcer la capture » apparaît après 5 s, même sans aucune mesure', () => {
+    const s = run([{ type: 'newShot', at: 0 }, { type: 'tick', at: 4900 }]);
+    expect(deriveView(s, true).showForce).toBe(false);
+    expect(deriveView(run([{ type: 'tick', at: 5000 }], s), true).showForce).toBe(true);
+    const ok = run([m(good, 5100)], s);
+    expect(deriveView(ok, true).showForce).toBe(false);
+  });
+  it('flash automatique après 2 s dans le noir, qui reste allumé quand la lumière remonte', () => {
+    let s = run([{ type: 'newShot', at: 0 }, m(dark, 100), m(dark, 2000)]);
+    expect(deriveView(s, true).torchOn).toBe(false);
+    s = run([m(dark, 2100)], s);
+    expect(deriveView(s, true)).toMatchObject({ torchOn: true, torchJustAuto: true });
+    s = run([m(good, 2300)], s);
+    expect(deriveView(s, true).torchOn).toBe(true);
+    expect(deriveView(s, false).torchOn).toBe(false);
+  });
+  it('éteindre le flash à la main empêche de le rallumer automatiquement', () => {
+    let s = run([m(dark, 0), m(dark, 2500), { type: 'tapTorch', hasTorch: true }]);
+    expect(torchIsOn(s, true)).toBe(false);
+    s = run([m(dark, 6000)], s);
+    expect(torchIsOn(s, true)).toBe(false);
+    s = run([{ type: 'tapTorch', hasTorch: true }], s);
+    expect(torchIsOn(s, true)).toBe(true);
   });
 });

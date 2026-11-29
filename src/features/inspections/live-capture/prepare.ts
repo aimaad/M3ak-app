@@ -18,3 +18,14 @@ export type CaptureMetadata = { angle: LiveAngle | 'detail_zoom'; capturedAt: st
 export function buildMetadata(angle: LiveAngle | 'detail_zoom', metrics: QualityMetrics, now: Date = new Date(), forcedCapture = false): CaptureMetadata {
   return { angle, forcedCapture, capturedAt: now.toISOString(), sharpness: Math.round(metrics.sharpness * 10) / 10, brightness: Math.round(metrics.brightness * 10) / 10 };
 }
+
+/** Dimensions réellement affichées d'une photo : la caméra donne la taille du capteur et l'orientation (EXIF) à part. */
+export function orientedSize(width: number, height: number, orientation: 'up' | 'right' | 'down' | 'left'): { width: number; height: number } {
+  return orientation === 'left' || orientation === 'right' ? { width: height, height: width } : { width, height };
+}
+
+/** Réduction à appliquer (null = photo déjà assez petite) : on fixe le grand côté, l'autre suit les proportions. Jamais d'agrandissement. */
+export function resizeAction(width: number, height: number, maxSide = MAX_SIDE_PX): { width: number } | { height: number } | null {
+  if (Math.max(width, height) <= maxSide) return null;
+  return width >= height ? { width: maxSide } : { height: maxSide };
+}

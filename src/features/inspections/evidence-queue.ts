@@ -30,6 +30,8 @@ export type PendingEvidence = {
   blocked: boolean;
   /** Gros plan : détection à laquelle la photo doit être rattachée. */
   findingId: string | null;
+  /** Mesures de la prise de vue (netteté, luminosité, prise forcée). */
+  captureMeta?: Record<string, string | number | boolean> | null;
 };
 
 /** Ajoute une photo ; un même fichier (même empreinte, même inspection) n'est jamais ajouté deux fois. Aucun remplacement. */
