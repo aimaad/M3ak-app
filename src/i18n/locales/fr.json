@@ -4684,6 +4684,14 @@
       "on": "Départ {{percent}} %",
       "off": "Départ masqué"
     },
+    "free": {
+      "hint": "Photographiez la voiture sous l'angle de votre choix : BIBIP reconnaît le côté tout seul.",
+      "missing": "Il manque : {{list}}",
+      "analysing": "Analyse du côté en cours…",
+      "modeGuided": "Mode guidé",
+      "modeFree": "Tour libre"
+    },
+    "state": { "covered": "pris", "provisional": "en analyse", "missing": "à prendre" },
     "zoom": {
       "title": "Gros plans (facultatif)",
       "intro": "Une micro-rayure, un impact ou une jante abîmée difficile à voir de loin ? Ajoutez jusqu'à 3 gros plans.",

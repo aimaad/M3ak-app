@@ -5,7 +5,7 @@ import { deriveView, initialSession, sessionReducer, torchIsOn, type SessionStat
 import { buildMetadata, targetSize } from '../prepare';
 import { DEFAULT_THRESHOLDS, edgeDensity, laplacianVariance, measureFrame, meanLuminance, qualityIssues, type GrayImage } from '../quality';
 import { nextOverlayLevel, OVERLAY_LEVELS, pickReferencePhotos, type ReferencePhoto } from '../reference';
-import { computeCoverage } from '../coverage';
+import { computeCoverage, missingAngles, progressAngles } from '../coverage';
 import type { PendingEvidence } from '../../evidence-queue';
 import type { PhotoV2 } from '../../photo-progress';
 
@@ -191,21 +191,40 @@ describe('état de la prise de vue', () => {
   });
 });
 
-describe('angles pris', () => {
-  const photo = (angle: string, seq: number, validation: PhotoV2['validation'], rejectReason: string | null = null, kind = 'face'): PhotoV2 => ({ id: `${angle}${seq}`, angle, kind, seq, validation, detectedFace: null, rejectReason });
+describe('côtés pris (tour libre : c\'est la face reconnue qui compte)', () => {
+  const photo = (angle: string, seq: number, validation: PhotoV2['validation'], rejectReason: string | null = null, kind = 'face', detectedFace: string | null = null): PhotoV2 => ({ id: `${angle}${seq}`, angle, kind, seq, validation, detectedFace, rejectReason });
   const queued = (angle: string, seq: number, inspectionId = 'i1', kind: PendingEvidence['kind'] = 'face') => ({ inspectionId, angle, seq, kind }) as PendingEvidence;
-  it('valide ou pas encore jugée = prise ; refusée = à reprendre avec la raison', () => {
-    const c = computeCoverage([photo('avant', 1, 'valide'), photo('avant_droit', 1, 'refusee', 'blurry'), photo('arriere', 1, 'non_verifiee')], [], 'i1');
+  it('valide = prise ; refusée = à reprendre avec la raison', () => {
+    const c = computeCoverage([photo('avant', 1, 'valide', null, 'face', 'avant'), photo('avant_droit', 1, 'refusee', 'blurry'), photo('arriere', 1, 'non_verifiee')], [], 'i1');
     expect(c.covered).toEqual(['avant', 'arriere']);
     expect(c.refused).toEqual({ avant_droit: 'blurry' });
   });
-  it('seule la dernière photo compte (reprise après un refus, ou refus après une reprise)', () => {
-    expect(computeCoverage([photo('avant', 1, 'refusee', 'too_dark'), photo('avant', 2, 'valide')], [], 'i1').covered).toEqual(['avant']);
-    expect(computeCoverage([photo('avant', 1, 'valide'), photo('avant', 2, 'refusee', 'no_car')], [], 'i1').refused).toEqual({ avant: 'no_car' });
+  it('la face RECONNUE prime sur le côté visé : photographier l\'arrière alors que l\'app visait l\'avant couvre l\'arrière', () => {
+    const c = computeCoverage([photo('avant', 1, 'valide', null, 'face', 'arriere')], [], 'i1');
+    expect(c.covered).toEqual(['arriere']);
   });
-  it('photo en attente d\'envoi : angle pris, et elle prime sur un refus plus ancien ; autre inspection ignorée', () => {
-    expect(computeCoverage([photo('avant', 1, 'refusee')], [queued('avant', 2)], 'i1').covered).toEqual(['avant']);
-    expect(computeCoverage([], [queued('avant', 1, 'autre')], 'i1').covered).toEqual([]);
+  it('profils : la face « droite » du serveur correspond à l\'angle lateral_droit', () => {
+    expect(computeCoverage([photo('avant', 1, 'valide', null, 'face', 'droite'), photo('avant', 2, 'valide', null, 'face', 'gauche')], [], 'i1').covered).toEqual(['lateral_droit', 'lateral_gauche']);
+  });
+  it('plusieurs photos du même côté : un seul côté couvert', () => {
+    expect(computeCoverage([photo('avant', 1, 'valide', null, 'face', 'avant'), photo('avant', 2, 'valide', null, 'face', 'avant')], [], 'i1').covered).toEqual(['avant']);
+  });
+  it('photo en attente : côté provisoire (pas confirmé), compté pour l\'avancement ; autre inspection ignorée', () => {
+    const c = computeCoverage([], [queued('avant', 1), queued('arriere', 1, 'autre')], 'i1');
+    expect(c.covered).toEqual([]);
+    expect(c.provisional).toEqual(['avant']);
+    expect(progressAngles(c)).toEqual(['avant']);
+    expect(missingAngles(c)).toHaveLength(7);
+  });
+  it('un côté déjà confirmé n\'est plus provisoire', () => {
+    const c = computeCoverage([photo('avant', 1, 'valide', null, 'face', 'avant')], [queued('avant', 2)], 'i1');
+    expect(c.covered).toEqual(['avant']);
+    expect(c.provisional).toEqual([]);
+  });
+  it('dernière photo refusée : raison à afficher ; rien si une photo attend encore ou si la dernière est bonne', () => {
+    expect(computeCoverage([photo('avant', 1, 'valide', null, 'face', 'avant'), photo('avant_droit', 1, 'refusee', 'too_dark')], [], 'i1').latestRefusal).toBe('too_dark');
+    expect(computeCoverage([photo('avant', 1, 'refusee', 'too_dark')], [queued('avant', 2)], 'i1').latestRefusal).toBeNull();
+    expect(computeCoverage([photo('avant', 1, 'refusee', 'too_dark'), photo('avant', 2, 'valide', null, 'face', 'avant')], [], 'i1').latestRefusal).toBeNull();
   });
   it('gros plans : comptés (serveur + attente), refusés exclus, 3 maximum', () => {
     const z = computeCoverage([photo('detail_zoom', 1, 'valide', null, 'closeup'), photo('detail_zoom', 2, 'refusee', 'blurry', 'closeup')], [queued('detail_zoom', 3, 'i1', 'closeup')], 'i1');

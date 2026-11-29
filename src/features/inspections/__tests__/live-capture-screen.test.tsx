@@ -32,6 +32,8 @@ const simpleEngine: UseCameraEngine = () => ({
 }) as CameraEngine;
 
 const renderScreen = async (engine: UseCameraEngine = simpleEngine, type: 'depart' | 'retour' = 'depart') => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type={type} useEngine={engine} />);
+/** Passe du « tour libre » (par défaut) au mode guidé : silhouette et ordre imposés. */
+const goGuided = async () => { await fireEvent.press(await screen.findByLabelText(fr.liveCapture.free.modeGuided)); await screen.findByLabelText(fr.liveCapture.free.modeFree); };
 
 describe('écran de prise de photos (caméra simplifiée, sans analyse en direct)', () => {
   beforeEach(() => {
@@ -45,6 +47,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
 
   it('affiche l\'étape 1 sur 8, la consigne simplifiée, et un bouton libre', async () => {
     await renderScreen();
+    await goGuided();
     expect(await screen.findByText('Avant')).toBeTruthy();
     expect(screen.getByText('Étape 1 sur 8')).toBeTruthy();
     expect(screen.getByText(fr.liveCapture.msg.simple)).toBeTruthy();
@@ -54,7 +57,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
 
   it('prise de vue : photo réduite à 1080 px (orientation prise en compte), JPEG 85 %, métadonnées sans analyse en direct', async () => {
     await renderScreen();
-    await screen.findByText('Avant');
+    await screen.findByText(fr.liveCapture.free.hint);
     await act(async () => { await fireEvent.press(screen.getByLabelText(fr.liveCapture.capture)); });
     expect(mockState.captured).toHaveBeenCalledTimes(1);
     const call = mockState.captured.mock.calls[0][0];
@@ -67,8 +70,38 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
   it('un angle refusé par le serveur redevient l\'angle courant avec la raison', async () => {
     mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null }, { id: 'p2', angle: 'avant_droit', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'blurry' }];
     await renderScreen();
+    await goGuided();
     expect(await screen.findByText('Avant-droit (3/4)')).toBeTruthy();
     expect(screen.getByText(/Photo refusée : Photo floue/)).toBeTruthy();
+  });
+
+  it('tour libre par défaut : consigne, schéma de couverture et liste de ce qui manque', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'arriere', rejectReason: null }];
+    await renderScreen();
+    expect(await screen.findByText(fr.liveCapture.free.hint)).toBeTruthy();
+    // c'est la face reconnue (l'arrière) qui compte, pas le côté visé par l'app
+    expect(screen.getByLabelText('Arrière : pris')).toBeTruthy();
+    expect(screen.getByLabelText('Avant : à prendre')).toBeTruthy();
+    expect(screen.getByText(/Il manque : Avant, Avant-droit/)).toBeTruthy();
+    expect(screen.queryByText(/Arrière,/)).toBeNull();
+  });
+  it('tour libre : toucher une pastille reprend ce côté en mode guidé', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'avant', rejectReason: null }];
+    await renderScreen();
+    await fireEvent.press(await screen.findByLabelText('Avant : pris'));
+    expect(await screen.findByText('Avant')).toBeTruthy();
+    expect(screen.getByLabelText(fr.liveCapture.free.modeFree)).toBeTruthy();
+  });
+  it('tour libre : photo en attente = côté « en analyse »', async () => {
+    mockState.queued = [{ inspectionId: 'insp1', angle: 'avant', kind: 'face', seq: 1 }];
+    await renderScreen();
+    expect(await screen.findByLabelText('Avant : en analyse')).toBeTruthy();
+    expect(screen.getByText(fr.liveCapture.free.analysing)).toBeTruthy();
+  });
+  it('tour libre : la dernière photo refusée est expliquée', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'too_dark' }];
+    await renderScreen();
+    expect(await screen.findByText(/Photo refusée : Trop sombre/)).toBeTruthy();
   });
 
   it('les 8 angles pris : écran des gros plans facultatifs', async () => {
@@ -92,6 +125,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     it('affiche la photo de départ de l\'angle courant, réglable puis masquable avec le bouton rapide', async () => {
       mockState.refs = { avant: 'https://x/avant.jpg' };
       await renderScreen(simpleEngine, 'retour');
+      await goGuided();
       const overlay = await screen.findByTestId('departure-overlay');
       expect(overlay.props.source).toEqual({ uri: 'https://x/avant.jpg' });
       expect(overlay.props.style.opacity).toBe(0.4);
@@ -106,6 +140,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     it('hors ligne ou sans photo de départ : aucun calque ni bouton, l\'écran fonctionne normalement', async () => {
       mockState.refs = {};
       await renderScreen(simpleEngine, 'retour');
+      await goGuided();
       expect(await screen.findByText('Avant')).toBeTruthy();
       expect(screen.queryByTestId('departure-overlay')).toBeNull();
       expect(screen.queryByLabelText(fr.liveCapture.overlay.button)).toBeNull();
@@ -114,6 +149,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     it('photo de départ qui ne charge pas : le calque et le bouton disparaissent', async () => {
       mockState.refs = { avant: 'https://x/cassee.jpg' };
       await renderScreen(simpleEngine, 'retour');
+      await goGuided();
       const overlay = await screen.findByTestId('departure-overlay');
       await act(async () => { overlay.props.onError(); });
       expect(screen.queryByTestId('departure-overlay')).toBeNull();
@@ -122,6 +158,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     it('au départ : jamais de calque', async () => {
       mockState.refs = { avant: 'https://x/avant.jpg' };
       await renderScreen(simpleEngine, 'depart');
+      await goGuided();
       await screen.findByText('Avant');
       expect(screen.queryByTestId('departure-overlay')).toBeNull();
     });

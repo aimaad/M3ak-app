@@ -12,7 +12,8 @@ import { useLanguage } from '@/i18n/use-language';
 import { loadEvidenceQueue } from './evidence-queue-storage';
 import { captureAndQueue } from './evidence-sync';
 import { LIVE_ANGLES, liveProgress, type LiveAngle } from './live-capture/angles';
-import { computeCoverage, MAX_ZOOM_PHOTOS, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
+import { computeCoverage, MAX_ZOOM_PHOTOS, missingAngles, progressAngles, ZOOM_ANGLE, type Coverage } from './live-capture/coverage';
+import { CoverageDiagram } from './live-capture/coverage-diagram';
 import type { UseCameraEngine } from './live-capture/engine';
 import { SIMPLE_GUIDANCE } from './live-capture/guidance';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
@@ -38,8 +39,10 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
-  const [coverage, setCoverage] = useState<Coverage>({ covered: [], refused: {}, zoomCount: 0 });
+  const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRefusal: null, zoomCount: 0 });
   const [retaking, setRetaking] = useState<LiveAngle | null>(null);
+  // Tour libre (par défaut) : on photographie dans l'ordre qu'on veut, le serveur reconnaît le côté. Mode guidé : silhouette et ordre imposés.
+  const [guidedMode, setGuidedMode] = useState(false);
   const [stage, setStage] = useState<'angles' | 'summary' | 'zoom'>('angles');
   // Calque de la photo de départ (retour seulement) : absent hors ligne ou sans photo, l'écran fonctionne alors comme d'habitude.
   const [references, setReferences] = useState<ReferenceUrls>({});
@@ -114,11 +117,13 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   }, [metrics, thresholds, hasTorch]);
 
   const pickAngle = useCallback((angle: LiveAngle | null) => { setRetaking(angle); dispatch({ type: 'newShot', at: Date.now() }); }, []);
-  const progress = liveProgress(coverage.covered);
+  const progress = liveProgress(progressAngles(coverage));
+  const free = !guidedMode && retaking === null && !inspection?.manual;
+  const missing = missingAngles(coverage);
   const target: LiveAngle | null = stage === 'angles' ? (retaking ?? progress.current) : null;
   const view = deriveView(session, hasTorch, thresholds);
   // Sans analyse en direct (Expo Go) : bouton toujours libre, pas de couleur de contrôle, le serveur juge la photo.
-  const referenceUri = stage === 'angles' && target && !brokenRefs.includes(target) ? (references[target] ?? null) : null;
+  const referenceUri = stage === 'angles' && !free && target && !brokenRefs.includes(target) ? (references[target] ?? null) : null;
   const guidance = engine.live ? view.guidance : SIMPLE_GUIDANCE;
 
   async function capture(forced: boolean) {
@@ -170,7 +175,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
     if (allDone) setStage('summary');
   }, [allDone]);
 
-  const refusedReason = target && coverage.refused[target] ? t(`inspectionTour.reasons.${coverage.refused[target]}`) : null;
+  const refusalCode = free ? coverage.latestRefusal : target ? (coverage.refused[target] ?? null) : null;
+  const refusedReason = refusalCode ? t(`inspectionTour.reasons.${refusalCode}`) : null;
   const text = message
     ? message
     : refusedReason && !busy
@@ -241,7 +247,17 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.title')} · {t(`liveCapture.${mode}`)}</ThemedText>
             <ThemedText type="small" style={{ color: MUTED }}>{stage === 'zoom' ? t('liveCapture.zoom.count', { count: coverage.zoomCount, max: MAX_ZOOM_PHOTOS }) : t('liveCapture.step', { current: Math.min(progress.done + 1, progress.total), total: progress.total })}</ThemedText>
           </View>
-          {stage === 'angles' ? (
+          {stage === 'angles' && free ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <CoverageDiagram covered={coverage.covered} provisional={coverage.provisional} size={104} label={(angle, state) => `${t(`liveCapture.angles.${angle}`)} : ${t(`liveCapture.state.${state}`)}`} onPick={(angle) => { setGuidedMode(true); pickAngle(angle); }} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.free.hint')}</ThemedText>
+                {missing.length > 0 ? <ThemedText type="small" style={{ color: MUTED }}>{t('liveCapture.free.missing', { list: missing.map((a) => t(`liveCapture.angles.${a}`)).join(', ') })}</ThemedText> : null}
+                {coverage.provisional.length > 0 ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.orange }}>{t('liveCapture.free.analysing')}</ThemedText> : null}
+              </View>
+            </View>
+          ) : null}
+          {stage === 'angles' && !free ? (
             <View style={{ flexDirection: 'row', gap: 4 }}>
               {LIVE_ANGLES.map((a) => {
                 const done = coverage.covered.includes(a);
@@ -255,7 +271,12 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <ThemedText type="smallBold" style={{ color: '#fff' }}>{stepLabel}</ThemedText>
+            <ThemedText type="smallBold" style={{ color: '#fff' }}>{free ? '' : stepLabel}</ThemedText>
+            {stage === 'angles' && !inspection.manual ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={free ? t('liveCapture.free.modeGuided') : t('liveCapture.free.modeFree')} hitSlop={8} onPress={() => { setGuidedMode(free); pickAngle(null); }} style={{ borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <ThemedText type="smallBold" style={{ color: '#fff' }}>{free ? t('liveCapture.free.modeGuided') : t('liveCapture.free.modeFree')}</ThemedText>
+              </Pressable>
+            ) : null}
             {referenceUri ? (
               <Pressable accessibilityRole="button" accessibilityLabel={t('liveCapture.overlay.button')} hitSlop={8} onPress={() => setOverlayLevel(nextOverlayLevel(overlayLevel))} style={{ borderWidth: 1, borderColor: overlayLevel > 0 ? OUTLINE_COLORS.green : 'rgba(255,255,255,0.4)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
                 <ThemedText type="smallBold" style={{ color: overlayLevel > 0 ? OUTLINE_COLORS.green : '#fff' }}>{overlayLevel > 0 ? t('liveCapture.overlay.on', { percent: Math.round(overlayLevel * 100) }) : t('liveCapture.overlay.off')}</ThemedText>
@@ -264,7 +285,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           </View>
         </View>
 
-        {stage === 'angles' && target ? (
+        {stage === 'angles' && target && !free ? (
           <View style={{ alignItems: 'center' }} pointerEvents="none">
             <CarSilhouette angle={target} color={guidance.color} width={Math.min(width - 24, 460)} />
           </View>
