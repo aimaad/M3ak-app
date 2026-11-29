@@ -20,7 +20,7 @@ import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
 import { ALL_STAGES, nextStep, type StagePolicy } from './inspection-stages';
 import { plateBanner } from './live-capture/plate';
-import { canContinue, sendGate } from './live-capture/send-gate';
+import { sendGate } from './live-capture/send-gate';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
 import { fetchDepartureReferences, type ReferenceUrls } from './live-capture/reference-api';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
@@ -31,7 +31,9 @@ import { SendNotice } from './stations-screen';
 import { useEvidenceSync } from './use-evidence-sync';
 import { confirmPlateOverride, getVehiclePlate, listPhotosV2, setManualMode, startInspectionV2, type InspectionV2, type InspectionV2Type } from './v2-api';
 
-type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; returnTo?: string; useEngine: UseCameraEngine };
+type Props = { agencyId: string; vehicleId: string; rentalId: string | null; type: InspectionV2Type; returnTo?: string; useEngine: UseCameraEngine;
+  /** Refaire UNE photo depuis le bilan de fin : l'écran s'ouvre sur ce côté et revient au bilan juste après la prise. */
+  retake?: LiveAngle };
 
 const BG = '#0B0D0E';
 const PANEL = 'rgba(11,13,14,0.72)';
@@ -39,14 +41,14 @@ const MUTED = 'rgba(255,255,255,0.7)';
 /** Gros plans : pas de voiture à cadrer, mais netteté et luminosité contrôlées. */
 const ZOOM_THRESHOLDS: QualityThresholds = { ...DEFAULT_THRESHOLDS, minEdgeDensity: 0, requireVehicle: false };
 
-export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnTo, useEngine }: Props) {
+export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnTo, useEngine, retake }: Props) {
   const { t } = useLanguage();
   const { width, height } = useWindowDimensions();
 
   const [inspection, setInspection] = useState<InspectionV2 | null>(null);
   const [failed, setFailed] = useState(false);
   const [coverage, setCoverage] = useState<Coverage>({ covered: [], provisional: [], refused: {}, latestRecognized: null, unrecognized: 0, unrecognizedPhotoId: null, latestRefusal: null, zoomCount: 0, plate: null });
-  const [retaking, setRetaking] = useState<LiveAngle | null>(null);
+  const [retaking, setRetaking] = useState<LiveAngle | null>(retake ?? null);
   // Tour libre (par défaut) : on photographie dans l'ordre qu'on veut, le serveur reconnaît le côté. Mode guidé : silhouette et ordre imposés.
   const [guidedMode, setGuidedMode] = useState(false);
   const [stage, setStage] = useState<'angles' | 'summary' | 'zoom'>('angles');
@@ -95,7 +97,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
         let position: { latitude: number; longitude: number; accuracy: number | null } | null = null;
         // Position GPS : seulement si le propriétaire l'autorise (réglage de l'entreprise) ; en cas de doute (réglage illisible), on ne la demande pas.
         const policy = await getDeparturePolicy(agencyId).catch(() => null);
-        const gpsAllowed = policy?.captureGps ?? false;
+        // La position n'est demandée qu'au tout début de l'inspection, pas quand on refait une photo.
+        const gpsAllowed = !retake && (policy?.captureGps ?? false);
         if (policy) setStages(policy);
         try {
           if (gpsAllowed && (await Location.requestForegroundPermissionsAsync()).granted) {
@@ -108,7 +111,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           setInspection(created);
           setPlateOverridden(created.plateOverride);
           // Carrosserie désactivée par le propriétaire : on passe directement à l'étape suivante (l'inspection est créée ici, une seule fois).
-          if (policy && !policy.inspectBody) goNext(created.id, policy);
+          if (policy && !policy.inspectBody && !retake) goNext(created.id, policy);
         }
       } catch {
         if (!cancelled) setFailed(true);
@@ -192,6 +195,8 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
       setRetaking(null);
       void syncNow();
       await refresh();
+      // Photo refaite depuis le bilan de fin : retour immédiat au bilan.
+      if (retake) { router.back(); return; }
       if (stage === 'zoom') setStage('summary');
     } catch {
       setMessage(t('liveCapture.captureError'));
@@ -259,7 +264,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
           <Pressable accessibilityRole="button" disabled={left <= 0} onPress={() => setStage('zoom')} style={{ opacity: left <= 0 ? 0.4 : 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingVertical: 14, alignItems: 'center' }}>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{left <= 0 ? t('liveCapture.zoom.max') : t('liveCapture.zoom.add')}</ThemedText>
           </Pressable>
-          <Pressable accessibilityRole="button" disabled={banner === 'mismatch' || !canContinue(gate)} onPress={next} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center', opacity: banner === 'mismatch' || !canContinue(gate) ? 0.4 : 1 }}>
+          <Pressable accessibilityRole="button" disabled={banner === 'mismatch'} onPress={next} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center', opacity: banner === 'mismatch' ? 0.4 : 1 }}>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{coverage.zoomCount > 0 ? t('liveCapture.zoom.finish') : t('liveCapture.zoom.skip')}</ThemedText>
           </Pressable>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>

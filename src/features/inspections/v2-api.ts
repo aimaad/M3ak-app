@@ -144,6 +144,14 @@ export async function updateFindingSeverity(id: string, gravite: 'leger' | 'mode
 }
 
 /** La location d'une inspection (pour afficher aussi les accessoires loués dans la liste à contrôler). */
+/** Location et voiture de l'inspection (pour rouvrir un écran de prise de vue sur UNE photo à refaire). */
+export async function inspectionContext(inspectionId: string): Promise<{ rentalId: string | null; vehicleId: string } | null> {
+  const { data, error } = await getSupabase().from('inspections').select('rental_id, vehicle_id').eq('id', inspectionId).maybeSingle();
+  if (error) throw error;
+  const row = data as { rental_id: string | null; vehicle_id: string } | null;
+  return row ? { rentalId: row.rental_id, vehicleId: row.vehicle_id } : null;
+}
+
 export async function inspectionRentalId(inspectionId: string): Promise<string | null> {
   const { data, error } = await getSupabase().from('inspections').select('rental_id').eq('id', inspectionId).maybeSingle();
   if (error) throw error;

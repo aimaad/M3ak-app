@@ -35,7 +35,7 @@ const liveEngine = (sharpness: number): UseCameraEngine => {
     takePhoto: () => mockState.takePhoto(),
   }) as CameraEngine;
 };
-const renderScreen = async (engine: UseCameraEngine = simpleEngine) => render(<WheelsScreen inspectionId="insp1" agencyId="a1" type="depart" useEngine={engine} />);
+const renderScreen = async (engine: UseCameraEngine = simpleEngine, retake?: string) => render(<WheelsScreen inspectionId="insp1" agencyId="a1" type="depart" useEngine={engine} retake={retake} />);
 const ph = (angle: string, validation = 'valide', rejectReason: string | null = null, seq = 1) => ({ id: `${angle}${seq}`, angle, kind: 'face', seq, validation, detectedFace: null, rejectReason });
 
 describe('écran des roues', () => {
@@ -97,39 +97,39 @@ describe('écran des roues', () => {
     expect(screen.getByLabelText(fr.liveCapture.capture).props.accessibilityState.disabled).toBe(false);
   });
 
-  describe('on ne passe à la suite que quand toutes les photos sont envoyées', () => {
+  describe('l\'envoi des photos ne bloque jamais l\'employé', () => {
     const all = () => ['jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit', 'jante_arriere_gauche'].map((a) => ph(a));
-    it('photos en cours d\'envoi : bouton verrouillé et message', async () => {
+    it('photos en cours d\'envoi : message, et on peut continuer tout de suite', async () => {
       mockState.photos = all();
       mockState.pending = 2;
       await renderScreen();
-      expect(await screen.findByText(/Envoi des photos en cours \(2 restante\(s\)\)/)).toBeTruthy();
+      expect(await screen.findByText(/Envoi des photos en arrière-plan \(2 restante\(s\)\) : vous pouvez continuer/)).toBeTruthy();
       await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
-      expect(mockRouter.replace).not.toHaveBeenCalled();
+      expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/interieur' }));
     });
-    it('tout est envoyé : on peut continuer', async () => {
+    it('tout est envoyé : on continue', async () => {
       mockState.photos = all();
       await renderScreen();
       expect(await screen.findByText(fr.liveCapture.send.done)).toBeTruthy();
       await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
       expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/interieur' }));
     });
-    it('envoi bloqué : bouton « Réessayer », pas de passage à la suite', async () => {
+    it('envoi bloqué : bouton « Réessayer », et on peut quand même continuer', async () => {
       mockState.photos = all();
       mockState.pending = 1;
       mockState.blocked = 1;
       await renderScreen();
       expect(await screen.findByText(fr.liveCapture.send.retry)).toBeTruthy();
       await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
-      expect(mockRouter.replace).not.toHaveBeenCalled();
+      expect(mockRouter.replace).toHaveBeenCalled();
     });
-    it('sans réseau : on peut continuer (les photos partiront au retour du réseau)', async () => {
+    it('sans réseau : on continue, les photos partiront au retour du réseau', async () => {
       mockState.photos = all();
       mockState.pending = 3;
       mockState.online = false;
       await renderScreen();
       expect(await screen.findByText(/Pas de connexion : 3 photo\(s\) partiront dès le retour du réseau/)).toBeTruthy();
-      await fireEvent.press(screen.getByText(fr.liveCapture.send.continueOffline));
+      await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
       expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/interieur' }));
     });
   });
@@ -142,5 +142,15 @@ describe('écran des roues', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     await fireEvent.press(screen.getByText(fr.inspectionWheels.next));
     expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/inspection/interieur', params: expect.objectContaining({ photos: '0' }) });
+  });
+
+  it('refaire UNE roue depuis le bilan de fin : l\'écran s\'ouvre sur cette roue et revient au bilan juste après la prise', async () => {
+    mockState.photos = ['jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit'].map((a) => ph(a)).concat([ph('jante_arriere_gauche', 'refusee', 'too_dark')]);
+    await renderScreen(simpleEngine, 'jante_arriere_gauche');
+    expect((await screen.findAllByText('Roue arrière gauche')).length).toBeGreaterThan(0);
+    await act(async () => { await fireEvent.press(screen.getByLabelText(fr.liveCapture.capture)); });
+    expect(mockState.captured.mock.calls[0][0]).toMatchObject({ angle: 'jante_arriere_gauche', kind: 'face' });
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });

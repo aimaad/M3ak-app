@@ -44,7 +44,7 @@ const liveEngine = (carBox: { x: number; y: number; w: number; h: number } | nul
   }) as CameraEngine;
 };
 
-const renderScreen = async (engine: UseCameraEngine = simpleEngine, type: 'depart' | 'retour' = 'depart') => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type={type} useEngine={engine} />);
+const renderScreen = async (engine: UseCameraEngine = simpleEngine, type: 'depart' | 'retour' = 'depart', retake?: 'avant_droit') => render(<LiveCaptureScreen agencyId="a1" vehicleId="v1" rentalId="r1" type={type} useEngine={engine} retake={retake} />);
 /** Passe du « tour libre » (par défaut) au mode guidé : silhouette et ordre imposés. */
 const goGuided = async () => { await fireEvent.press(await screen.findByLabelText(fr.liveCapture.free.modeGuided)); await screen.findByLabelText(fr.liveCapture.free.modeFree); };
 
@@ -161,6 +161,17 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     });
   });
 
+  it('refaire UNE photo depuis le bilan de fin : s\'ouvre sur ce côté, sans redemander la position, et revient au bilan après la prise', async () => {
+    mockState.photos = [{ id: 'p1', angle: 'avant', kind: 'face', seq: 1, validation: 'valide', detectedFace: 'avant', rejectReason: null }, { id: 'p2', angle: 'avant_droit', kind: 'face', seq: 1, validation: 'refusee', detectedFace: null, rejectReason: 'blurry' }];
+    await renderScreen(simpleEngine, 'depart', 'avant_droit');
+    expect(await screen.findByText('Photographiez : Avant-droit (3/4)')).toBeTruthy();
+    expect(mockState.location).not.toHaveBeenCalled();
+    await act(async () => { await fireEvent.press(screen.getByLabelText(fr.liveCapture.capture)); });
+    expect(mockState.captured.mock.calls[0][0]).toMatchObject({ angle: 'avant_droit', kind: 'face' });
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
   describe('position GPS réglable par le propriétaire', () => {
     it('autorisée : la localisation est demandée au début de l\'inspection', async () => {
       await renderScreen();
@@ -225,13 +236,13 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     expect(await screen.findByText(fr.liveCapture.diagnosis.ocr_disabled)).toBeTruthy();
     expect(mockState.diagnose).toHaveBeenCalledWith('p1');
   });
-  it('tour terminé mais photos encore en route : on ne passe pas à la suite avant la fin de l\'envoi', async () => {
+  it('tour terminé, photos encore en route : on passe à la suite sans attendre (l\'envoi continue en arrière-plan)', async () => {
     mockState.photos = ['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((angle, i) => ({ id: `p${i}`, angle, kind: 'face', seq: 1, validation: 'valide', detectedFace: angle === 'lateral_droit' ? 'droite' : angle === 'lateral_gauche' ? 'gauche' : angle, rejectReason: null }));
     mockState.pending = 2;
     await renderScreen();
-    expect(await screen.findByText(/Envoi des photos en cours \(2 restante\(s\)\)/)).toBeTruthy();
+    expect(await screen.findByText(/Envoi des photos en arrière-plan \(2 restante\(s\)\)/)).toBeTruthy();
     await fireEvent.press(screen.getByText(fr.liveCapture.zoom.skip));
-    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(mockRouter.replace).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/inspection/roues' }));
     mockState.pending = 0;
   });
   it('tour libre : photo en attente = côté « en analyse »', async () => {

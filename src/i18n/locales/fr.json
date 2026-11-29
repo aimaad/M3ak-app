@@ -4739,12 +4739,11 @@
       "confirmError": "Impossible d'enregistrer votre confirmation. Réessayez."
     },
     "send": {
-      "sending": "Envoi des photos en cours ({{count}} restante(s)) : patientez pour continuer.",
+      "sending": "Envoi des photos en arrière-plan ({{count}} restante(s)) : vous pouvez continuer.",
       "done": "Toutes les photos sont envoyées.",
       "offline": "Pas de connexion : {{count}} photo(s) partiront dès le retour du réseau. Vous pouvez continuer.",
       "blocked": "{{count}} photo(s) n'arrivent pas à partir. Vérifiez la connexion.",
-      "retry": "Réessayer l'envoi",
-      "continueOffline": "Continuer sans réseau"
+      "retry": "Réessayer l'envoi"
     },
     "zoom": {
       "title": "Gros plans (facultatif)",
@@ -4777,6 +4776,18 @@
     "next": "Continuer : kilométrage et équipements",
     "readHint": "Lu sur la photo du tableau de bord : {{km}} km · carburant {{fuel}}. Vérifiez et corrigez si besoin.",
     "suggestedHint": "Propreté suggérée d'après vos photos : modifiez-la si besoin.",
+    "review": {
+      "title": "{{count}} photo(s) à refaire avant l'analyse",
+      "hint": "Le serveur a refusé ces photos (ou elles manquent). Refaites-les : l'écran de prise de vue s'ouvre directement dessus.",
+      "refused": "refusée : {{reason}}",
+      "missing": "manquante",
+      "redo": "Refaire",
+      "sending": "Envoi des photos en cours ({{count}} restante(s))…",
+      "willStart": "L'analyse démarrera dès que toutes les photos seront envoyées ({{count}} restante(s)).",
+      "analyseWhenReady": "Analyser dès que tout est envoyé",
+      "waiting": "L'analyse démarre à la fin de l'envoi…",
+      "analyseWithout": "Analyser sans ces photos"
+    },
     "shots": {
       "tableau_de_bord": "tableau de bord (compteur visible)",
       "sieges_avant": "sièges avant",

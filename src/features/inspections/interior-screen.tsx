@@ -1,12 +1,13 @@
 // Intérieur et équipements : 4 photos guidées (tableau de bord, sièges avant/arrière, coffre) + relevés, puis analyse.
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FormField, Segmented } from '@/components/form';
 import { Brand } from '@/constants/theme';
+import { getDeparturePolicy } from '@/features/rentals/departure-api';
 import { equipmentName } from '@/features/return/flow';
 import { useInspectionEquipment } from '@/features/return/settings-hooks';
 import { ThemedText } from '@/components/themed-text';
@@ -16,35 +17,49 @@ import { ANGLE_OF_INTERIOR, INTERIOR_SHOTS } from '../../../supabase/functions/_
 import type { UseCameraEngine } from './live-capture/engine';
 import { StationChips } from './live-capture/station-chips';
 import { StationsScreen } from './stations-screen';
+import { loadEvidenceQueue } from './evidence-queue-storage';
+import { ALL_STAGES } from './inspection-stages';
+import { inspectionIssues, redoRoute, stuckUploads, type PhotoIssue } from './photo-issues';
 import { useEvidenceSync } from './use-evidence-sync';
 import { latestDashboardReading, suggestCleanliness } from './dashboard-reading';
-import { analyseInspection, inspectionRentalId, listPhotosV2, saveReadings, setManualMode } from './v2-api';
+import { analyseInspection, inspectionContext, listPhotosV2, saveReadings, setManualMode } from './v2-api';
 
-type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine; withPhotos?: boolean };
+type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine; withPhotos?: boolean;
+  /** Refaire UNE photo depuis le bilan de fin : la série s'ouvre sur cette vue et revient au bilan juste après la prise. */
+  retake?: string };
 
 /** Les 4 vues de l'intérieur, dans l'ordre proposé (on peut les prendre dans l'ordre qu'on veut). */
 const INTERIOR_ANGLES = INTERIOR_SHOTS.map((shot) => ANGLE_OF_INTERIOR[shot]);
 const SHOT_OF_ANGLE = Object.fromEntries(INTERIOR_SHOTS.map((shot) => [ANGLE_OF_INTERIOR[shot], shot])) as Record<string, (typeof INTERIOR_SHOTS)[number]>;
 
-export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngine, withPhotos = true }: Props) {
+export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngine, withPhotos = true, retake }: Props) {
   const { t } = useLanguage();
   // Intérieur désactivé par le propriétaire : pas de photos d'intérieur, seulement kilométrage et carburant.
-  const [shooting, setShooting] = useState(withPhotos);
+  const [shooting, setShooting] = useState(withPhotos || retake !== undefined);
   const { pending, blocked, syncNow } = useEvidenceSync(inspectionId);
   // Les équipements à contrôler viennent de la liste de l'agence (noms seulement, jamais de prix) : par défaut les 8 essentiels.
-  const rentalQuery = useQuery({ queryKey: ['inspection-rental', inspectionId], queryFn: () => inspectionRentalId(inspectionId) });
-  const equipmentList = useInspectionEquipment(agencyId, rentalQuery.data).data ?? [];
+  const contextQuery = useQuery({ queryKey: ['inspection-context', inspectionId], queryFn: () => inspectionContext(inspectionId) });
+  const context = contextQuery.data ?? null;
+  const equipmentList = useInspectionEquipment(agencyId, context?.rentalId).data ?? [];
+  // Parties de l'inspection choisies par le propriétaire (pour savoir quelles photos attendre).
+  const stagesQuery = useQuery({ queryKey: ['inspection-stages', agencyId], queryFn: () => getDeparturePolicy(agencyId) });
+  const stages = stagesQuery.data ?? ALL_STAGES;
   const [km, setKm] = useState('');
   const [fuel, setFuel] = useState<string | null>(null);
   // Kilométrage et carburant lus par l'IA sur la photo du tableau de bord : ils PRÉREMPLISSENT le formulaire (l'employé vérifie et corrige).
   // Tant que la photo n'est pas analysée, on réessaie toutes les 3 secondes.
-  const readingQuery = useQuery({
-    queryKey: ['dashboard-reading', inspectionId],
-    queryFn: async () => { const photos = await listPhotosV2(inspectionId); return { reading: latestDashboardReading(photos), clean: suggestCleanliness(photos) }; },
-    refetchInterval: (query) => (query.state.data?.reading || pending === 0 ? false : 3000),
+  const reviewQuery = useQuery({
+    queryKey: ['inspection-review', inspectionId],
+    queryFn: async () => { const [photos, queue] = await Promise.all([listPhotosV2(inspectionId), loadEvidenceQueue()]); return { photos, queue, reading: latestDashboardReading(photos), clean: suggestCleanliness(photos) }; },
+    refetchInterval: 3000,
   });
-  const reading = readingQuery.data?.reading ?? null;
-  const suggested = readingQuery.data?.clean ?? { exterior: null, interior: null };
+  const review = reviewQuery.data ?? null;
+  const reading = review?.reading ?? null;
+  const suggested = review?.clean ?? { exterior: null, interior: null };
+  // Bilan des photos : refusées par le serveur ou manquantes, à refaire AVANT l'analyse (l'employé a pu enchaîner les étapes pendant l'envoi).
+  const issues: PhotoIssue[] = review ? inspectionIssues({ photos: review.photos, queue: review.queue, inspectionId, stages, withInteriorPhotos: withPhotos }) : [];
+  const stuck = review ? stuckUploads(review.queue, inspectionId) : 0;
+  const sending = pending > 0 || blocked > 0;
   const kmText = km !== '' ? km : reading?.km != null ? String(reading.km) : '';
   const fuelValue = fuel ?? (reading?.fuel != null ? String(reading.fuel) : null);
   const [clean, setClean] = useState<'propre' | 'sale' | 'tres_sale' | null>(null);
@@ -58,6 +73,8 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
   const [analysing, setAnalysing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [expired, setExpired] = useState(false);
+  // L'employé a demandé l'analyse avant la fin de l'envoi : elle démarre toute seule dès que tout est envoyé et qu'aucune photo n'est à refaire.
+  const [autoAnalyse, setAutoAnalyse] = useState(false);
 
   async function analyse(manual: boolean) {
     const kmValue = Number(kmText);
@@ -83,6 +100,30 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     }
   }
 
+  /** « Analyser » : tout de suite si tout est envoyé ; sinon l'analyse démarre dès la fin de l'envoi. */
+  function requestAnalyse() {
+    const kmValue = Number(kmText);
+    if (!kmText || Number.isNaN(kmValue)) { setShowError(true); return; }
+    if (sending) setAutoAnalyse(true);
+    else void analyse(false);
+  }
+
+  const readyToAnalyse = autoAnalyse && !sending && issues.length === 0 && !analysing && !failed && review !== null;
+  useEffect(() => {
+    if (!readyToAnalyse) return;
+    const timer = setTimeout(() => void analyse(false), 0);
+    return () => clearTimeout(timer);
+    // `analyse` est recréée à chaque rendu : seul le passage à « tout est envoyé » doit déclencher l'analyse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyToAnalyse]);
+
+  /** Refaire UNE photo : l'écran de prise de vue s'ouvre directement sur cet élément et revient ici juste après. */
+  function redo(issue: PhotoIssue) {
+    if (!context) return;
+    router.push({ pathname: redoRoute(issue), params: { inspectionId, agencyId, type, vehicleId: context.vehicleId, rentalId: context.rentalId ?? '', photos: '1', retake: issue.angle, ...(returnTo ? { returnTo } : {}) } });
+  }
+  const issueName = (issue: PhotoIssue) => (issue.stage === 'body' ? t(`liveCapture.angles.${issue.angle}`) : issue.stage === 'wheels' ? t(`inspectionWheels.wheels.${issue.angle}`) : t(`inspectionInterior.short.${SHOT_OF_ANGLE[issue.angle]}`));
+
   if (shooting) {
     const nameOf = (angle: string) => t(`inspectionInterior.short.${SHOT_OF_ANGLE[angle]}`);
     return (
@@ -104,6 +145,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
           <StationChips items={INTERIOR_ANGLES} covered={covered} provisional={provisional} current={current} nameOf={nameOf} width={size > 120 ? 220 : 150} onPick={onPick} stateLabel={(angle, state) => `${nameOf(angle)} : ${t(`inspectionInterior.state.${state}`)}`} />
         )}
         useEngine={useEngine}
+        retake={retake}
       />
     );
   }
@@ -155,9 +197,33 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
           </>
         ) : null}
         {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : t('inspectionInterior.analyseFailed')}</ThemedText> : null}
-        {pending > 0 ? <ThemedText type="small">{t('inspectionTour.pending', { count: pending })} · {t('inspectionTour.waitUpload')}</ThemedText> : null}
-        {blocked > 0 ? <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionTour.blocked', { count: blocked })}</ThemedText> : null}
-        <Button label={t('inspectionInterior.analyse')} loading={analysing} loadingLabel={t('inspectionInterior.analysing')} disabled={pending > 0} onPress={() => void analyse(false)} />
+        {issues.length > 0 ? (
+          <View className="gap-2 rounded-2xl border border-border bg-card p-4">
+            <ThemedText type="smallBold" style={{ color: '#C0392B' }}>{t('inspectionInterior.review.title', { count: issues.length })}</ThemedText>
+            <ThemedText type="small">{t('inspectionInterior.review.hint')}</ThemedText>
+            {issues.map((issue) => (
+              <View key={`${issue.stage}:${issue.angle}`} className="flex-row items-center justify-between gap-3">
+                <ThemedText type="small" style={{ flex: 1 }}>{issueName(issue)} · {issue.kind === 'refused' ? t('inspectionInterior.review.refused', { reason: t(`inspectionTour.reasons.${issue.reason ?? 'blurry'}`) }) : t('inspectionInterior.review.missing')}</ThemedText>
+                <Button variant="secondary" label={t('inspectionInterior.review.redo')} disabled={!context} onPress={() => redo(issue)} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {stuck > 0 ? (
+          <View className="gap-2 rounded-2xl border border-border bg-card p-4">
+            <ThemedText type="small" style={{ color: '#C0392B' }}>{t('inspectionTour.blocked', { count: stuck })}</ThemedText>
+            <Button variant="secondary" label={t('liveCapture.send.retry')} onPress={() => void syncNow()} />
+          </View>
+        ) : null}
+        {sending ? <ThemedText type="small" style={{ color: Brand.orange }}>{autoAnalyse ? t('inspectionInterior.review.willStart', { count: pending }) : t('inspectionInterior.review.sending', { count: pending })}</ThemedText> : null}
+        <Button
+          label={autoAnalyse && sending ? t('inspectionInterior.review.waiting') : sending ? t('inspectionInterior.review.analyseWhenReady') : t('inspectionInterior.analyse')}
+          loading={analysing}
+          loadingLabel={t('inspectionInterior.analysing')}
+          disabled={issues.length > 0 || (autoAnalyse && sending)}
+          onPress={requestAnalyse}
+        />
+        {issues.length > 0 && !sending ? <Button variant="secondary" label={t('inspectionInterior.review.analyseWithout')} onPress={() => void analyse(false)} /> : null}
         {failed ? <Button variant="secondary" label={t('inspectionInterior.manualContinue')} onPress={() => void analyse(true)} /> : null}
       </ScrollView>
     </SafeAreaView>

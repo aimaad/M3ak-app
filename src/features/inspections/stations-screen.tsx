@@ -17,7 +17,7 @@ import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS } from './live-capture/guidance';
 import { buildMetadata, JPEG_QUALITY, orientedSize, resizeAction } from './live-capture/prepare';
 import { DEFAULT_THRESHOLDS, type QualityThresholds } from './live-capture/quality';
-import { canContinue, sendGate } from './live-capture/send-gate';
+import { sendGate } from './live-capture/send-gate';
 import { computeStationCoverage, missingStations, nextStation, type StationCoverage } from './live-capture/stations';
 import { useCaptureSession } from './live-capture/use-capture-session';
 import { useEvidenceSync } from './use-evidence-sync';
@@ -44,6 +44,8 @@ type Props = {
   onNext: () => void;
   /** Moyen de choisir l'élément (schéma des roues, pastilles de l'intérieur). */
   renderPicker: (args: PickerArgs) => ReactNode;
+  /** Refaire UNE photo depuis le bilan de fin : l'écran s'ouvre sur cet élément et revient au bilan juste après la prise. */
+  retake?: string;
   /** Netteté et luminosité seulement : aucune voiture entière à cadrer. */
   thresholds?: QualityThresholds;
   useEngine: UseCameraEngine;
@@ -54,10 +56,10 @@ const PANEL = 'rgba(11,13,14,0.72)';
 const MUTED = 'rgba(255,255,255,0.7)';
 const STATION_THRESHOLDS: QualityThresholds = { ...DEFAULT_THRESHOLDS, minEdgeDensity: 0, requireVehicle: false };
 
-export function StationsScreen({ inspectionId, agencyId, kind, items, title, nameOf, hintOf, missingText, analysingText, allDoneTitle, allDoneHint, nextLabel, onNext, renderPicker, thresholds = STATION_THRESHOLDS, useEngine }: Props) {
+export function StationsScreen({ inspectionId, agencyId, kind, items, title, nameOf, hintOf, missingText, analysingText, allDoneTitle, allDoneHint, nextLabel, onNext, renderPicker, thresholds = STATION_THRESHOLDS, useEngine, retake }: Props) {
   const { t } = useLanguage();
   const [coverage, setCoverage] = useState<StationCoverage>({ covered: [], provisional: [], refused: {} });
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(retake ?? null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const busyRef = useRef(false);
@@ -95,6 +97,8 @@ export function StationsScreen({ inspectionId, agencyId, kind, items, title, nam
       setSelected(null);
       void syncNow();
       await refresh();
+      // Photo refaite depuis le bilan de fin : retour immédiat au bilan.
+      if (retake) { router.back(); return; }
     } catch {
       setMessage(t('liveCapture.captureError'));
     } finally {
@@ -136,8 +140,8 @@ export function StationsScreen({ inspectionId, agencyId, kind, items, title, nam
           <ThemedText type="small" style={{ color: MUTED }}>{allDoneHint}</ThemedText>
           <SendNotice gate={gate} pending={pending} blocked={blocked} onRetry={() => void syncNow()} />
         </View>
-        <Pressable accessibilityRole="button" disabled={!canContinue(gate)} onPress={onNext} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center', opacity: canContinue(gate) ? 1 : 0.4 }}>
-          <ThemedText type="smallBold" style={{ color: '#fff' }}>{gate === 'offline' ? t('liveCapture.send.continueOffline') : nextLabel}</ThemedText>
+        <Pressable accessibilityRole="button" onPress={onNext} className="rounded-full bg-primary" style={{ paddingVertical: 14, alignItems: 'center' }}>
+          <ThemedText type="smallBold" style={{ color: '#fff' }}>{nextLabel}</ThemedText>
         </Pressable>
       </SafeAreaView>
     );

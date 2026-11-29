@@ -11,9 +11,9 @@ import type { UseCameraEngine } from './live-capture/engine';
 import { WHEEL_ANGLES, WHEEL_POSITIONS, type WheelAngle } from './live-capture/wheels';
 import { StationsScreen } from './stations-screen';
 
-type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine };
+type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: string; useEngine: UseCameraEngine; retake?: string };
 
-export function WheelsScreen({ inspectionId, agencyId, type, returnTo, useEngine }: Props) {
+export function WheelsScreen({ inspectionId, agencyId, type, returnTo, useEngine, retake }: Props) {
   const { t } = useLanguage();
   const wheel = (item: string) => item as WheelAngle;
   // Parties de l'inspection choisies par le propriétaire : l'intérieur peut être sans photos.
@@ -42,6 +42,7 @@ export function WheelsScreen({ inspectionId, agencyId, type, returnTo, useEngine
         <CoverageDiagram positions={WHEEL_POSITIONS} covered={covered as WheelAngle[]} provisional={provisional as WheelAngle[]} current={current as WheelAngle | null} size={size} label={(id, state) => `${t(`inspectionWheels.wheels.${id}`)} : ${t(`inspectionWheels.state.${state}`)}`} onPick={(id) => onPick(id)} />
       )}
       useEngine={useEngine}
+      retake={retake}
     />
   );
 }
