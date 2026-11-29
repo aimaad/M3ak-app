@@ -1,5 +1,5 @@
 import {
-  aggregateScores, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
+  aggregateScores, inspectPrompt, CONFIDENCE_THRESHOLD, costUsd, effectiveFace, photoLabel, zoneCompatible, ZONES, TYPES, isStableModelName, judgePhoto, platesMatch, sanitizeInspection, sanitizePhotoCheck, scorePair, type Expected,
 } from '../../../../supabase/functions/_shared/inspection-v2';
 
 describe('contrôle d\'une photo', () => {
@@ -184,5 +184,20 @@ describe('vocabulaire des dommages manuels', () => {
     const list = (re: RegExp) => [...(re.exec(sql)?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
     expect(list(/p_zone not in \(([^)]*)\)/)).toEqual([...ZONES]);
     expect(list(/p_type not in \(([^)]*)\)/)).toEqual([...TYPES]);
+  });
+});
+
+describe('prompt anti-faux positifs', () => {
+  it('seuil de confiance à 85 % et règles sur les reflets, l\'eau et la saleté', () => {
+    expect(CONFIDENCE_THRESHOLD).toBe(0.85);
+    const prompt = inspectPrompt('retour', []);
+    for (const word of ['reflet', 'nuages', 'poteaux', 'bâtiments', 'goutte', 'poussière', 'saleté', '0,85', 'DÉPART']) expect(prompt).toContain(word);
+    expect(prompt).not.toContain('0,75');
+  });
+  it('un dommage sous 85 % part « à vérifier »', () => {
+    const refs = new Set(['P1']);
+    const mk = (confidence: number) => ({ findings: [{ zone: 'portiere_arriere_droit', type: 'rayure', severity: 'grave', confidence, photo_ref: 'P1', bbox: null, match: 'new' }], quality: {} });
+    expect(sanitizeInspection(mk(0.84), refs, new Set())!.findings[0].to_verify).toBe(true);
+    expect(sanitizeInspection(mk(0.9), refs, new Set())!.findings[0].to_verify).toBe(false);
   });
 });

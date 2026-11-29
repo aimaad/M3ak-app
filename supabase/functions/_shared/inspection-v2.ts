@@ -3,7 +3,7 @@
 // `inspect-vehicle`, par l'application (tests) et par `npm run eval:inspection`. Il n'y a donc qu'UNE définition du prompt et des
 // schémas, dont la version est enregistrée sur chaque inspection.
 
-export const PROMPT_VERSION = 'insp-2.0.0';
+export const PROMPT_VERSION = 'insp-2.1.0';
 
 /** Les 8 faces du tour, dans l'ordre du tour (sens des aiguilles d'une montre, face à l'avant au départ). */
 export const FACES = ['avant', 'avant_droit', 'droite', 'arriere_droit', 'arriere', 'arriere_gauche', 'gauche', 'avant_gauche'] as const;
@@ -75,7 +75,7 @@ export function zoneCompatible(zone: string, face: Face | null): boolean {
 export const TYPES = ['rayure', 'bosse', 'eclat', 'fissure', 'jante_frottee', 'tache', 'brulure', 'piece_manquante'] as const;
 export const SEVERITIES = ['leger', 'modere', 'grave'] as const;
 /** En dessous, la détection est marquée « à vérifier de vos yeux ». */
-export const CONFIDENCE_THRESHOLD = 0.75;
+export const CONFIDENCE_THRESHOLD = 0.85;
 export const LIGHTING = ['ok', 'sombre', 'surexposee'] as const;
 
 export type Severity = (typeof SEVERITIES)[number];
@@ -167,8 +167,10 @@ export function inspectPrompt(mode: 'reference' | 'depart' | 'retour', known: Kn
       : 'C\'est un DÉPART (ou une inspection de référence). Liste tous les dommages visibles ; ceux qui ne figurent pas dans la liste des dommages connus sont « new ».';
   return `Tu es un expert en état des lieux de voitures de location. ${task}
 Règles absolues :
-- Ne signale JAMAIS un reflet, une ombre, de la saleté légère, une trace de pluie ou un défaut de la photo comme un dommage.
-- Sois honnête sur la confiance (0 à 1) : en dessous de 0,75 le dommage sera revu par un humain.
+- Ne signale JAMAIS comme dommage : un reflet (nuages, poteaux, arbres, bâtiments, autres voitures, ciel sur la carrosserie), une goutte ou une trace d'eau, de la poussière, de la saleté ou de la boue légère, une ombre, une rayure qui part avec un coup de chiffon, un défaut de la photo (flou, grain, compression), ni un élément normal de la voiture (joint, ligne de carrosserie, plaque, autocollant d'origine).
+- Un reflet se déplace d'une photo à l'autre alors qu'un vrai dommage reste au même endroit de la carrosserie : si tu n'es pas sûr que c'est un dommage réel, ne le signale pas.
+- Ne signale un dommage que si ta confiance (0 à 1) est supérieure à 0,85. En cas de doute, ne l'invente pas : il vaut mieux ne rien signaler. Un dommage entre 0,85 et 0,9 doit être visible clairement sur au moins une photo.
+- match : « new » seulement si le dommage est absent des dommages connus ET (au retour) absent des photos du DÉPART ; sinon l'identifiant du dommage connu correspondant. Compare toujours la même zone sous le même angle avant de dire « new ».
 - Chaque photo est étiquetée [P1], [P2]… : indique dans photo_ref l'étiquette de la photo où le dommage se voit le mieux, et son cadre (bbox) en proportions de l'image (x, y, w, h entre 0 et 1).
 - zone parmi : ${ZONES.join(', ')}. type parmi : ${TYPES.join(', ')}. severity parmi : ${SEVERITIES.join(', ')}.
 - plate_read : la plaque lue sur les photos avant et arrière (null si illisible). N'invente rien.
