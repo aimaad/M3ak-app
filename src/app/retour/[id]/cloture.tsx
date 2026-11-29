@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Palette } from '@/constants/theme';
-import { computeRetardMinutes } from '@/features/contracts/fees';
+import { endRentalNow } from '@/features/contracts/api';
+import { computeRetardMinutes, isEarlyReturn } from '@/features/contracts/fees';
 import { useContractForRental, useRecordReturn } from '@/features/contracts/hooks';
 import { useCustomer } from '@/features/customers/hooks';
 import { toInspectionState } from '@/features/departure/api';
@@ -34,6 +35,7 @@ export default function ReturnCloseScreen() {
   const retour = useRetourInspection(id).data ?? null;
   const state = toInspectionState(retour);
   const recordReturn = useRecordReturn();
+  const queryClient = useQueryClient();
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const findingsQuery = useQuery({ queryKey: ['retour-findings', retour?.id], queryFn: () => listFindings(retour?.id as string), enabled: !!retour && retour.version === 2 && !retour.skipped });
@@ -44,11 +46,31 @@ export default function ReturnCloseScreen() {
   const closed = rental?.statut === 'terminee';
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
 
-  async function close() {
+  /** Retour avant la date prévue : on demande à l'employé sur quelle date clôturer (le prix n'est recalculé que s'il le choisit). */
+  function askClose() {
+    if (!rental) return;
+    const nowISO = new Date().toISOString();
+    if (isEarlyReturn(rental.dateFinPrevue, nowISO)) {
+      const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      Alert.alert(t('retour.cloture.early.title'), t('retour.cloture.early.body', { planned: fmt(rental.dateFinPrevue), now: fmt(nowISO) }), [
+        { text: t('retour.cloture.early.keep'), onPress: () => void close(false) },
+        { text: t('retour.cloture.early.recalc'), onPress: () => void close(true) },
+        { text: t('retour.cloture.early.cancel'), style: 'cancel' },
+      ]);
+      return;
+    }
+    void close(false);
+  }
+
+  async function close(recalculate: boolean) {
     if (!rental || !contract || !vehicle) return;
     setWorking(true);
     setError(null);
     try {
+      if (recalculate) {
+        await endRentalNow(rental.id);
+        await queryClient.invalidateQueries({ queryKey: ['rentals', rental.id] });
+      }
       const confirmed = (findingsQuery.data ?? []).filter((f) => f.decision === 'confirme');
       const present = toLegacyAccessories(retour?.equipment);
       await recordReturn.mutateAsync({
@@ -74,7 +96,7 @@ export default function ReturnCloseScreen() {
         <ThemedText type="small" themeColor="textSecondary">{closed ? t('retour.cloture.doneNote') : t('retour.cloture.intro')}</ThemedText>
         {blocked && !closed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
         {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('retour.cloture.error')} (${error})`}</ThemedText> : null}
-        {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.replace(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
+        {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.replace(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={askClose} />}
       </ScrollView>
     </SafeAreaView>
   );

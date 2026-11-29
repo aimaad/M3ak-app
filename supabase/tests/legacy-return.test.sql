@@ -33,6 +33,8 @@ insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour)
   ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '1-A-1', 'Dacia', 'Logan', 300),
   ('f1000000-0000-0000-0000-000000000011', 'aaaaaaaa-0000-0000-0000-000000000001', '11-A-1', 'Dacia', 'Sandero', 300),
   ('f2000000-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', '2-B-2', 'Renault', 'Clio', 300);
+-- Comme en vrai : une voiture partie en location a le statut « en_location » (le test d'avant la laissait « disponible » et ne voyait pas le verrou).
+update vehicles set statut = 'en_location' where id in ('f1000000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000011', 'f2000000-0000-0000-0000-000000000002');
 -- Trois locations EN COURS, parties avec l'ancienne inspection (version 1, 8 photos dans l'ancienne table), contrat en cours.
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, km_depart, carburant_depart) values
   ('a1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '5 days', now() + interval '1 day', 1000, 100),
@@ -64,6 +66,7 @@ select pg_temp.try('ancien parcours : envoi des photos (ancien upsert sur inspec
 select pg_temp.try('ancien parcours : dommage relevé à la main', $$insert into damages (inspection_id, agency_id, zone, type, gravite) values ('11000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'capot', 'rayure', 'leger')$$);
 select pg_temp.try('ancien parcours : inspection de retour terminée', $$update inspections set statut = 'terminee', kilometrage = 1800 where id = '11000000-0000-0000-0000-000000000003'$$);
 select pg_temp.try('ancien parcours : clôture par la fonction existante (complete_rental_with_contract)', $$select public.complete_rental_with_contract(p_rental_id => 'a1000000-0000-0000-0000-000000000001', p_contract_id => 'c0000000-0000-0000-0000-000000000001', p_km_retour => 1800, p_carburant_retour => 50, p_etat_retour => 'bon', p_accessoires_retour => '[]'::jsonb, p_observations_retour => null, p_retard_minutes => 0, p_frais_retard_propose => 0, p_frais_carburant_propose => 0, p_frais_justification => null, p_appliquer_frais => false)$$);
+select pg_temp.ck('la voiture « en location » passe à « à inspecter » sans être bloquée par le verrou de statut (bug vehicle_status_locked)', (select statut::text = 'a_inspecter' from vehicles where id = 'f1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('la location est clôturée', (select statut::text = 'terminee' from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('ancien parcours : l''employé ne voit pas la retenue du nouveau système', (select count(*) = 0 from deposit_settlements));
 

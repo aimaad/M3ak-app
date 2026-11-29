@@ -16,6 +16,11 @@ export function computeRetardMinutes(dateFinPrevueISO: string, dateRetourReelleI
   return Math.max(0, Math.round((reelle - prevue) / 60000));
 }
 
+/** Retour en avance : la date prévue de fin n'est pas encore atteinte (même à une minute près, on demande à l'employé sur quelle date clôturer). */
+export function isEarlyReturn(dateFinPrevueISO: string, nowISO: string): boolean {
+  return new Date(dateFinPrevueISO).getTime() - new Date(nowISO).getTime() > 60_000;
+}
+
 export function computeFraisRetard(retardMinutes: number): number {
   if (retardMinutes <= RETARD_TOLERANCE_MINUTES) return 0;
   const heures = Math.ceil(retardMinutes / 60);

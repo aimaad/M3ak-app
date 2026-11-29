@@ -296,6 +296,12 @@ export async function recordReturn(
   if (error) throw error;
 }
 
+/** Clôture avant la date prévue : ramène la fin de la location à maintenant ; le SERVEUR recalcule le prix (même barème qu'à la réservation). Le contrat signé n'est pas modifié. */
+export async function endRentalNow(rentalId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('end_rental_now', { p_rental_id: rentalId });
+  if (error) throw error;
+}
+
 export async function uploadContractPdf(agencyId: string, contractId: string, localUri: string): Promise<string> {
   const path = `${agencyId}/${contractId}/contrat-${Date.now()}.pdf`;
   await uploadFile(CONTRACT_PDFS_BUCKET, path, localUri, 'application/pdf');

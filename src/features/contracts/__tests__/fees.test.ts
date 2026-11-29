@@ -2,6 +2,7 @@ import {
   computeFraisCarburant,
   computeFraisRetard,
   computeRetardMinutes,
+  isEarlyReturn,
   RETARD_TOLERANCE_MINUTES,
 } from '../fees';
 
@@ -40,5 +41,14 @@ describe('computeFraisCarburant', () => {
     expect(computeFraisCarburant(100, 95)).toBe(50); // 5% manquant -> 1 tranche
     expect(computeFraisCarburant(100, 80)).toBe(100); // 20% manquant -> 2 tranches
     expect(computeFraisCarburant(100, 71)).toBe(150); // 29% manquant -> 3 tranches
+  });
+});
+
+describe('retour en avance', () => {
+  it('en avance de plus d\'une minute : on demande la date de clôture ; à l\'heure ou en retard : non', () => {
+    expect(isEarlyReturn('2026-12-05T12:00:00Z', '2026-12-03T09:00:00Z')).toBe(true);
+    expect(isEarlyReturn('2026-12-05T12:00:00Z', '2026-12-05T11:50:00Z')).toBe(true);
+    expect(isEarlyReturn('2026-12-05T12:00:00Z', '2026-12-05T11:59:30Z')).toBe(false);
+    expect(isEarlyReturn('2026-12-05T12:00:00Z', '2026-12-06T08:00:00Z')).toBe(false);
   });
 });
