@@ -4788,6 +4788,7 @@
       "waiting": "L'analyse démarre à la fin de l'envoi…",
       "analyseWithout": "Analyser sans ces photos"
     },
+    "lastRecognized": "Dernière photo reconnue : {{view}}",
     "shots": {
       "tableau_de_bord": "tableau de bord (compteur visible)",
       "sieges_avant": "sièges avant",

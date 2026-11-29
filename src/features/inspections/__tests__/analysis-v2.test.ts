@@ -6,7 +6,7 @@ describe('contrôle d\'une photo', () => {
   const good = { car_visible: true, face: 'avant_droit', sharp: true, sharpness: 0.9, lighting: 'ok', plate: '5002 | د | 25', dirty: false };
 
   it('accepte une photo nette, bien éclairée, avec la voiture visible', () => {
-    expect(judgePhoto(sanitizePhotoCheck(good)!, 'face')).toEqual({ validation: 'valide', reasons: [], detectedFace: 'avant_droit', plate: '5002 | د | 25', dirty: false });
+    expect(judgePhoto(sanitizePhotoCheck(good)!, 'face')).toEqual({ validation: 'valide', reasons: [], detectedFace: 'avant_droit', detectedInterior: null, plate: '5002 | د | 25', dirty: false });
   });
 
   it('refuse floue, sombre, surexposée, sans voiture, ou une vue de l\'intérieur pour une face', () => {
@@ -299,5 +299,31 @@ describe('lectures sur la photo (tableau de bord, propreté)', () => {
   it('la consigne demande de lire le compteur et la propreté', () => {
     expect(VALIDATE_PROMPT).toContain('odometer et fuel_eighths');
     expect(VALIDATE_PROMPT).toContain('cleanliness');
+  });
+});
+
+describe('vue de l\'intérieur reconnue par l\'IA', () => {
+  const base = { car_visible: true, view: 'interieur', end: 'aucun', end_in_photo: 'centre', front_points: 'aucun', sharp: true, sharpness: 0.9, lighting: 'ok', plate: null, dirty: false, framing: 'ok', cleanliness: 'propre', odometer: null, fuel_eighths: null };
+  it('les 4 vues : tableau de bord, sièges avant, sièges arrière, coffre', () => {
+    const cases: [string, string][] = [['tableau_de_bord', 'tableau_de_bord'], ['sieges_avant', 'siege_avant_gauche'], ['sieges_arriere', 'banquette_arriere'], ['coffre', 'coffre_interieur']];
+    for (const [view, angle] of cases) expect(judgePhoto(sanitizePhotoCheck({ ...base, interior_view: view })!, 'interior').detectedInterior).toBe(angle);
+  });
+  it('une photo de coffre n\'est pas rangée sous les sièges : seule la vue reconnue compte', () => {
+    expect(judgePhoto(sanitizePhotoCheck({ ...base, interior_view: 'coffre' })!, 'interior')).toMatchObject({ validation: 'valide', detectedInterior: 'coffre_interieur' });
+  });
+  it('vue inconnue, « autre » ou valeur invalide : aucune vue reconnue (on retombe sur la vue visée)', () => {
+    for (const v of ['inconnu', 'autre', 'garage', undefined]) expect(judgePhoto(sanitizePhotoCheck({ ...base, interior_view: v })!, 'interior').detectedInterior).toBeNull();
+  });
+  it('la vue d\'intérieur n\'est reconnue que pour une photo d\'intérieur', () => {
+    expect(judgePhoto(sanitizePhotoCheck({ ...base, interior_view: 'coffre' })!, 'closeup').detectedInterior).toBeNull();
+    expect(judgePhoto(sanitizePhotoCheck({ ...base, interior_view: 'coffre' })!, 'wheel').detectedInterior).toBeNull();
+  });
+  it('photo d\'intérieur qui montre en fait l\'extérieur : refusée (mauvaise vue)', () => {
+    const outside = sanitizePhotoCheck({ ...base, view: 'exterieur', end: 'avant', end_in_photo: 'centre', interior_view: 'inconnu' })!;
+    expect(judgePhoto(outside, 'interior')).toMatchObject({ validation: 'refusee', reasons: ['wrong_view'] });
+  });
+  it('la consigne explique les 4 vues', () => {
+    expect(VALIDATE_PROMPT).toContain('interior_view');
+    expect(VALIDATE_PROMPT).toContain('coffre');
   });
 });

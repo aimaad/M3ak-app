@@ -1,14 +1,14 @@
 // Bilan des photos à la FIN de l'inspection : lesquelles sont refusées par le serveur (ou manquent), pour les refaire rapidement avant de lancer l'analyse. Logique pure.
-import { ANGLE_OF_INTERIOR, INTERIOR_SHOTS } from '../../../supabase/functions/_shared/inspection-v2';
 import type { PendingEvidence } from './evidence-queue';
 import type { StagePolicy } from './inspection-stages';
+import { effectiveInteriorAngle, INTERIOR_ANGLES } from './interior-view';
 import { LIVE_ANGLES } from './live-capture/angles';
 import { computeCoverage } from './live-capture/coverage';
 import { computeStationCoverage } from './live-capture/stations';
 import { WHEEL_ANGLES } from './live-capture/wheels';
 import type { PhotoV2 } from './photo-progress';
 
-export const INTERIOR_ANGLES: readonly string[] = INTERIOR_SHOTS.map((shot) => ANGLE_OF_INTERIOR[shot]);
+export { INTERIOR_ANGLES };
 
 export type PhotoIssue = {
   stage: 'body' | 'wheels' | 'interior';
@@ -37,7 +37,7 @@ export function inspectionIssues({ photos, queue, inspectionId, stages, withInte
     }
   }
   if (stages.inspectInterior && withInteriorPhotos) {
-    const c = computeStationCoverage(photos, queue, inspectionId, INTERIOR_ANGLES, 'interior');
+    const c = computeStationCoverage(photos, queue, inspectionId, INTERIOR_ANGLES, 'interior', effectiveInteriorAngle);
     for (const angle of INTERIOR_ANGLES) {
       if (c.covered.includes(angle) || c.provisional.includes(angle)) continue;
       issues.push({ stage: 'interior', angle, kind: c.refused[angle] ? 'refused' : 'missing', reason: c.refused[angle] ?? null });

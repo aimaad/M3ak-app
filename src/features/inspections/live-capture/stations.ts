@@ -4,18 +4,21 @@ import type { PhotoV2 } from '../photo-progress';
 
 export type StationCoverage<T extends string = string> = { covered: T[]; provisional: T[]; refused: Partial<Record<T, string>> };
 
-/** Pour chaque station, seule la DERNIÈRE photo compte : refusée par le serveur = à reprendre ; en attente d'envoi = prise provisoirement. */
-export function computeStationCoverage<T extends string>(photos: readonly PhotoV2[], queue: readonly PendingEvidence[], inspectionId: string, angles: readonly T[], kind: string): StationCoverage<T> {
+/**
+ * Pour chaque station, seule la DERNIÈRE photo compte (dans l'ordre du serveur) : refusée = à reprendre ; en attente d'envoi = prise provisoirement.
+ * `effectiveAngle` : à quelle station la photo appartient VRAIMENT (vue reconnue par l'IA) ; par défaut, l'angle visé.
+ */
+export function computeStationCoverage<T extends string>(photos: readonly PhotoV2[], queue: readonly PendingEvidence[], inspectionId: string, angles: readonly T[], kind: string, effectiveAngle: (photo: PhotoV2) => string | null = (p) => p.angle): StationCoverage<T> {
   const mine = queue.filter((q) => q.inspectionId === inspectionId && q.kind === kind);
   const covered: T[] = [];
   const provisional: T[] = [];
   const refused: Partial<Record<T, string>> = {};
   for (const angle of angles) {
-    const server = photos.filter((p) => p.angle === angle && p.kind === kind);
-    const latest = server.reduce<PhotoV2 | null>((best, p) => (!best || p.seq > best.seq ? p : best), null);
-    const queuedSeq = mine.filter((q) => q.angle === angle).reduce((m, q) => Math.max(m, q.seq), 0);
-    if (queuedSeq > (latest?.seq ?? 0)) provisional.push(angle);
-    else if (latest && latest.validation !== 'refusee') covered.push(angle);
+    const server = photos.filter((p) => p.kind === kind && effectiveAngle(p) === angle);
+    const latest = server[server.length - 1] ?? null;
+    const queued = mine.some((q) => q.angle === angle);
+    if (latest && latest.validation !== 'refusee') covered.push(angle);
+    else if (queued) provisional.push(angle);
     else if (latest) refused[angle] = latest.rejectReason ?? 'blurry';
   }
   return { covered, provisional, refused };

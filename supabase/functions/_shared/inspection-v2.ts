@@ -84,6 +84,9 @@ export type BBox = { x: number; y: number; w: number; h: number };
 // ------------------------------------------------------------------ contrôle d'UNE photo (validate-photo)
 /** Cadrage jugé par l'IA : voiture coupée par un bord, trop petite dans l'image, ou correct. */
 export const FRAMINGS = ['ok', 'cut_off', 'too_far'] as const;
+/** Que montre une photo de l'INTÉRIEUR ? (reconnu par l'IA : l'app ne se fie pas à la vue que l'employé visait) */
+export const INTERIOR_VIEWS = ['tableau_de_bord', 'sieges_avant', 'sieges_arriere', 'coffre', 'autre', 'inconnu'] as const;
+
 /** Propreté lue sur une photo (sert à PRÉREMPLIR le formulaire, jamais à décider). */
 export const CLEANLINESS_LEVELS = ['propre', 'sale', 'tres_sale', 'inconnu'] as const;
 /** La face est DÉDUITE de trois réponses simples (vue, avant/arrière, côté) : bien plus fiable que choisir parmi 8 libellés composés. */
@@ -117,6 +120,7 @@ export const VALIDATE_PROMPT = `Tu contrôles UNE photo prise pendant l'inspecti
 - lighting : « ok », « sombre » (trop sombre pour voir les dommages) ou « surexposee » (reflets ou soleil qui cachent la carrosserie).
 - plate : le numéro de la plaque d'immatriculation si elle est lisible, sinon null. N'invente jamais un numéro.
 - dirty : true si la voiture est très sale (boue, poussière épaisse) au point de cacher des rayures.
+- interior_view (seulement si view = interieur) : ce que montre la photo : « tableau_de_bord » (volant, compteur, écran central, console), « sieges_avant » (sièges conducteur et passager), « sieges_arriere » (banquette arrière), « coffre » (espace de chargement à l'arrière), « autre » sinon ; « inconnu » si tu ne peux pas le dire. Pour toute photo hors intérieur : « inconnu ».
 - cleanliness : propreté de ce qui est visible sur la photo : « propre », « sale » (poussière, traces, quelques taches) ou « tres_sale » (boue épaisse, grosses taches, déchets) ; « inconnu » si tu ne peux pas le dire.
 - odometer et fuel_eighths : SEULEMENT pour une photo de tableau de bord (compteur) : odometer = le kilométrage total affiché (nombre entier, null si illisible) ; fuel_eighths = le niveau de carburant en huitièmes, de 0 (vide) à 8 (plein), null si illisible. N'invente rien. Pour toute autre photo : null.
 - framing : « cut_off » si la voiture est coupée par un bord de la photo (une partie du véhicule manque), « too_far » si la voiture occupe moins d'un tiers de la largeur de la photo, « ok » sinon. Pour une photo de roue, d'intérieur ou un gros plan, réponds toujours « ok ».`;
@@ -135,15 +139,16 @@ export const VALIDATE_SCHEMA = {
     plate: { type: 'STRING', nullable: true },
     dirty: { type: 'BOOLEAN' },
     framing: { type: 'STRING', enum: [...FRAMINGS] },
+    interior_view: { type: 'STRING', enum: [...INTERIOR_VIEWS] },
     cleanliness: { type: 'STRING', enum: [...CLEANLINESS_LEVELS] },
     odometer: { type: 'INTEGER', nullable: true },
     fuel_eighths: { type: 'INTEGER', nullable: true },
   },
-  required: ['car_visible', 'view', 'end', 'end_in_photo', 'front_points', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing', 'cleanliness', 'odometer', 'fuel_eighths'],
+  required: ['car_visible', 'view', 'end', 'end_in_photo', 'front_points', 'sharp', 'sharpness', 'lighting', 'plate', 'dirty', 'framing', 'interior_view', 'cleanliness', 'odometer', 'fuel_eighths'],
 } as const;
 
-export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean; framing?: string; cleanliness?: string; odometer?: number | null; fuel_eighths?: number | null };
-export type PhotoVerdict = { validation: 'valide' | 'refusee'; reasons: string[]; detectedFace: string | null; plate: string | null; dirty: boolean };
+export type PhotoCheck = { car_visible: boolean; face: string; sharp: boolean; sharpness: number; lighting: string; plate: string | null; dirty: boolean; framing?: string; view?: string; interior_view?: string; cleanliness?: string; odometer?: number | null; fuel_eighths?: number | null };
+export type PhotoVerdict = { validation: 'valide' | 'refusee'; reasons: string[]; detectedFace: string | null; detectedInterior: string | null; plate: string | null; dirty: boolean };
 
 const clamp = (value: unknown, min: number, max: number): number => {
   const n = typeof value === 'number' && Number.isFinite(value) ? value : min;
@@ -161,6 +166,8 @@ export function sanitizePhotoCheck(raw: unknown): PhotoCheck | null {
   return {
     car_visible: r.car_visible,
     face,
+    view: typeof r.view === 'string' && (VIEWS as readonly string[]).includes(r.view) ? r.view : undefined,
+    interior_view: typeof r.interior_view === 'string' && (INTERIOR_VIEWS as readonly string[]).includes(r.interior_view) ? r.interior_view : 'inconnu',
     sharp: r.sharp,
     sharpness: clamp(r.sharpness, 0, 1),
     lighting: typeof r.lighting === 'string' && (LIGHTING as readonly string[]).includes(r.lighting) ? r.lighting : 'ok',
@@ -184,11 +191,15 @@ export function judgePhoto(check: PhotoCheck, kind: 'face' | 'wheel' | 'interior
   if (check.lighting === 'sombre') reasons.push('too_dark');
   if (check.lighting === 'surexposee') reasons.push('overexposed');
   if (kind === 'face' && ['interieur', 'roue'].includes(check.face)) reasons.push('wrong_view');
+  // Photo d'intérieur qui montre en fait l'extérieur de la voiture : refusée (mauvaise vue).
+  if (kind === 'interior' && check.view === 'exterieur') reasons.push('wrong_view');
   // Cadrage (faces du tour seulement) : l'employé sait tout de suite s'il doit reculer ou se rapprocher.
   if (kind === 'face' && check.framing === 'cut_off') reasons.push('cut_off');
   if (kind === 'face' && check.framing === 'too_far') reasons.push('too_far');
   const detected = (FACES as readonly string[]).includes(check.face) ? check.face : null;
-  return { validation: reasons.length === 0 ? 'valide' : 'refusee', reasons, detectedFace: detected, plate: check.plate, dirty: check.dirty };
+  // Vue d'intérieur RECONNUE (tableau de bord, sièges avant, sièges arrière, coffre) : c'est elle qui compte, pas la vue visée par l'employé.
+  const detectedInterior = kind === 'interior' && (INTERIOR_SHOTS as readonly string[]).includes(check.interior_view ?? '') ? ANGLE_OF_INTERIOR[check.interior_view as InteriorShot] : null;
+  return { validation: reasons.length === 0 ? 'valide' : 'refusee', reasons, detectedFace: detected, detectedInterior, plate: check.plate, dirty: check.dirty };
 }
 
 /** Plaque comparée sans espaces, tirets, barres, ni majuscules ; les chiffres et la lettre arabe doivent correspondre. */

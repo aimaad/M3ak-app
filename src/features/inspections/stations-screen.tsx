@@ -21,6 +21,7 @@ import { sendGate } from './live-capture/send-gate';
 import { computeStationCoverage, missingStations, nextStation, type StationCoverage } from './live-capture/stations';
 import { useCaptureSession } from './live-capture/use-capture-session';
 import { useEvidenceSync } from './use-evidence-sync';
+import type { PhotoV2 } from './photo-progress';
 import { listPhotosV2 } from './v2-api';
 
 export type PickerArgs = { covered: readonly string[]; provisional: readonly string[]; current: string | null; size: number; onPick: (item: string) => void };
@@ -44,6 +45,11 @@ type Props = {
   onNext: () => void;
   /** Moyen de choisir l'élément (schéma des roues, pastilles de l'intérieur). */
   renderPicker: (args: PickerArgs) => ReactNode;
+  /** À quelle station une photo appartient VRAIMENT (vue reconnue par l'IA) ; par défaut, l'angle visé. */
+  effectiveAngle?: (photo: PhotoV2) => string | null;
+  /** Dernière station RECONNUE par l'IA, et le texte qui le dit à l'employé (« Dernière photo reconnue : Coffre »). */
+  recognizedAngle?: (photos: readonly PhotoV2[]) => string | null;
+  recognizedText?: (name: string) => string;
   /** Refaire UNE photo depuis le bilan de fin : l'écran s'ouvre sur cet élément et revient au bilan juste après la prise. */
   retake?: string;
   /** Netteté et luminosité seulement : aucune voiture entière à cadrer. */
@@ -56,10 +62,11 @@ const PANEL = 'rgba(11,13,14,0.72)';
 const MUTED = 'rgba(255,255,255,0.7)';
 const STATION_THRESHOLDS: QualityThresholds = { ...DEFAULT_THRESHOLDS, minEdgeDensity: 0, requireVehicle: false };
 
-export function StationsScreen({ inspectionId, agencyId, kind, items, title, nameOf, hintOf, missingText, analysingText, allDoneTitle, allDoneHint, nextLabel, onNext, renderPicker, thresholds = STATION_THRESHOLDS, useEngine, retake }: Props) {
+export function StationsScreen({ inspectionId, agencyId, kind, items, title, nameOf, hintOf, missingText, analysingText, allDoneTitle, allDoneHint, nextLabel, onNext, renderPicker, thresholds = STATION_THRESHOLDS, useEngine, retake, effectiveAngle, recognizedAngle, recognizedText }: Props) {
   const { t } = useLanguage();
   const [coverage, setCoverage] = useState<StationCoverage>({ covered: [], provisional: [], refused: {} });
   const [selected, setSelected] = useState<string | null>(retake ?? null);
+  const [recognized, setRecognized] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const busyRef = useRef(false);
@@ -71,8 +78,9 @@ export function StationsScreen({ inspectionId, agencyId, kind, items, title, nam
 
   const refresh = useCallback(async () => {
     const [server, queue] = await Promise.all([listPhotosV2(inspectionId), loadEvidenceQueue()]);
-    setCoverage(computeStationCoverage(server, queue, inspectionId, items, kind));
-  }, [inspectionId, items, kind]);
+    setCoverage(computeStationCoverage(server, queue, inspectionId, items, kind, effectiveAngle));
+    setRecognized(recognizedAngle ? recognizedAngle(server) : null);
+  }, [inspectionId, items, kind, effectiveAngle, recognizedAngle]);
   const { pending, blocked, online, syncNow } = useEvidenceSync(inspectionId, refresh);
   const gate = sendGate({ pending, blocked, online });
   // Lecture asynchrone du serveur : le setState a lieu après un await.
@@ -165,6 +173,7 @@ export function StationsScreen({ inspectionId, agencyId, kind, items, title, nam
             <View style={{ flex: 1, gap: 4 }}>
               <ThemedText type="smallBold" style={{ color: '#fff' }}>{nameOf(target)}</ThemedText>
               <ThemedText type="small" style={{ color: MUTED }}>{hintOf(target)}</ThemedText>
+              {recognized && recognizedText ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.green }}>{recognizedText(nameOf(recognized))}</ThemedText> : null}
               {missing.length > 0 ? <ThemedText type="small" style={{ color: MUTED }}>{missingText(missing.map(nameOf).join(', '))}</ThemedText> : null}
               {coverage.provisional.length > 0 ? <ThemedText type="small" style={{ color: OUTLINE_COLORS.orange }}>{analysingText}</ThemedText> : null}
             </View>

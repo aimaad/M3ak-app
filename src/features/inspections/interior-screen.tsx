@@ -19,6 +19,7 @@ import { StationChips } from './live-capture/station-chips';
 import { StationsScreen } from './stations-screen';
 import { loadEvidenceQueue } from './evidence-queue-storage';
 import { ALL_STAGES } from './inspection-stages';
+import { effectiveInteriorAngle, INTERIOR_ANGLES, latestRecognizedInterior } from './interior-view';
 import { inspectionIssues, redoRoute, stuckUploads, type PhotoIssue } from './photo-issues';
 import { useEvidenceSync } from './use-evidence-sync';
 import { latestDashboardReading, suggestCleanliness } from './dashboard-reading';
@@ -28,8 +29,7 @@ type Props = { inspectionId: string; agencyId: string; type: string; returnTo?: 
   /** Refaire UNE photo depuis le bilan de fin : la série s'ouvre sur cette vue et revient au bilan juste après la prise. */
   retake?: string };
 
-/** Les 4 vues de l'intérieur, dans l'ordre proposé (on peut les prendre dans l'ordre qu'on veut). */
-const INTERIOR_ANGLES = INTERIOR_SHOTS.map((shot) => ANGLE_OF_INTERIOR[shot]);
+/** Les 4 vues de l'intérieur, dans l'ordre proposé (on peut les prendre dans l'ordre qu'on veut) : voir interior-view.ts. */
 const SHOT_OF_ANGLE = Object.fromEntries(INTERIOR_SHOTS.map((shot) => [ANGLE_OF_INTERIOR[shot], shot])) as Record<string, (typeof INTERIOR_SHOTS)[number]>;
 
 export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngine, withPhotos = true, retake }: Props) {
@@ -146,6 +146,9 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
         )}
         useEngine={useEngine}
         retake={retake}
+        effectiveAngle={effectiveInteriorAngle}
+        recognizedAngle={latestRecognizedInterior}
+        recognizedText={(name) => t('inspectionInterior.lastRecognized', { view: name })}
       />
     );
   }
