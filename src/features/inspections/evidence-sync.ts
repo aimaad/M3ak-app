@@ -2,7 +2,7 @@
 import { deleteLocalPhoto, persistCapturedPhoto } from './local-photo-storage';
 import { prepareEvidence, attachCloseup, confirmEvidence, uploadEvidence, validateEvidence, type CaptureMeta, type EvidenceKind, type PreparedEvidence } from './evidence';
 import { enqueueEvidence, nextSeqWithQueue, syncEvidenceQueue, type PendingEvidence, type SyncDeps } from './evidence-queue';
-import { loadEvidenceQueue, saveEvidenceQueue } from './evidence-queue-storage';
+import { loadEvidenceQueue, mutateEvidenceQueue, saveEvidenceQueue } from './evidence-queue-storage';
 
 export const realSyncDeps: SyncDeps = {
   load: loadEvidenceQueue,
@@ -12,6 +12,7 @@ export const realSyncDeps: SyncDeps = {
   attach: (item, photoId) => attachCloseup(item.findingId as string, photoId),
   validate: async (photoId) => !(await validateEvidence(photoId)).retry,
   deleteLocal: deleteLocalPhoto,
+  mutate: mutateEvidenceQueue,
 };
 
 export const syncEvidenceNow = () => syncEvidenceQueue(realSyncDeps);
@@ -25,7 +26,7 @@ export async function queueEvidence(input: { agencyId: string; inspectionId: str
     localUri, sha256: prepared.sha256, width: prepared.width, height: prepared.height, bytes: prepared.bytes, deviceTime: prepared.deviceTime,
     createdAt: new Date().toISOString(), stage: 'queued', photoId: null, attempts: 0, blocked: false, findingId: input.findingId ?? null, captureMeta: input.meta ?? null,
   };
-  await saveEvidenceQueue(enqueueEvidence(await loadEvidenceQueue(), item));
+  await mutateEvidenceQueue((queue) => enqueueEvidence(queue, item));
   return item;
 }
 

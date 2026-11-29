@@ -133,4 +133,31 @@ describe('avancement à partir du serveur', () => {
   it('ignore les photos qui ne sont pas des faces (gros plans, intérieur)', () => {
     expect(progressFromPhotos([photo({ kind: 'closeup', angle: 'autre' }), photo({ kind: 'interior', angle: 'tableau_de_bord' })])).toEqual(emptyProgress());
   });
+
+  it('une photo prise PENDANT l\'envoi est reprise dans la même synchronisation, jamais perdue ni écrasée', async () => {
+    const { state, deps } = harness([item({ id: 'i1:aa', sha256: 'aa', createdAt: '2026-11-25T10:00:00.000Z' })]);
+    const base = deps.upload;
+    let added = false;
+    deps.upload = async (i) => {
+      if (!added) {
+        added = true;
+        // L'employé prend une 2e photo pendant que la 1re part : elle est ajoutée à la file « persistée ».
+        state.stored = [...state.stored, item({ id: 'i1:bb', sha256: 'bb', angle: 'arriere', createdAt: '2026-11-25T10:00:05.000Z' })];
+      }
+      return base(i);
+    };
+    expect(await syncEvidenceQueue(deps)).toEqual({ remaining: 0, blocked: 0 });
+    expect(state.uploads).toBe(2);
+    expect(state.validations).toBe(2);
+    expect(state.stored).toEqual([]);
+  });
+  it('les photos sont traitées une à une, dans l\'ordre de prise (la 2e attend la fin du contrôle de la 1re)', async () => {
+    const { state, deps } = harness([item({ id: 'i1:bb', sha256: 'bb', createdAt: '2026-11-25T10:00:05.000Z' }), item({ id: 'i1:aa', sha256: 'aa', createdAt: '2026-11-25T10:00:00.000Z' })]);
+    const order: string[] = [];
+    const up = deps.upload;
+    deps.upload = async (i) => { order.push(`upload:${i.sha256}`); return up(i); };
+    deps.validate = async (photoId) => { order.push(`validate:${photoId}`); state.validations += 1; return true; };
+    await syncEvidenceQueue(deps);
+    expect(order).toEqual(['upload:aa', 'validate:photo-aa', 'upload:bb', 'validate:photo-bb']);
+  });
 });
