@@ -1888,6 +1888,7 @@
     "cancelAction": "لغي العقد",
     "generatePdf": "صاوب PDF",
     "regeneratePdf": "رجع صاوب PDF",
+    "viewPdf": "شوف PDF ديال العقد",
     "pdfError": "تعذر صواب PDF.",
     "status": {
       "preparation": "فالتحضير",

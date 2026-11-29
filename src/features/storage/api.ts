@@ -190,6 +190,18 @@ async function loadImageForPdfWeb(signedUrl: string, path: string): Promise<stri
   }
 }
 
+/** Télécharge un fichier enregistré dans le téléphone (cache) pour l'ouvrir ou le partager. Renvoie null si le téléchargement échoue. */
+export async function downloadToCache(bucket: string, path: string, filename: string): Promise<string | null> {
+  if (Platform.OS === 'web') return null;
+  const target = `${LegacyFileSystem.cacheDirectory}${filename}`;
+  try {
+    const download = await LegacyFileSystem.downloadAsync(await getSignedUrl(bucket, path), target);
+    return download.status >= 200 && download.status < 300 ? download.uri : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadImageForPdf(bucket: string, path: string | null | undefined): Promise<string | null> {
   if (!path) return null;
   const signedUrl = await getSignedUrl(bucket, path);

@@ -19,7 +19,9 @@ import { useCancelContract, useContract, useMarkReadyToSign, useUploadContractPd
 import { usePaymentsForRental } from '@/features/payments/hooks';
 import { useRental } from '@/features/rentals/hooks';
 import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
-import { loadImageForPdf } from '@/features/storage/api';
+import { CONTRACT_PDFS_BUCKET } from '@/features/contracts/api';
+import { storedPdfIsCurrent } from '@/features/contracts/stored-pdf';
+import { downloadToCache, loadImageForPdf } from '@/features/storage/api';
 import { loadSignature } from '@/features/signatures/api';
 import { useSignature } from '@/features/signatures/hooks';
 import { SignatureView } from '@/features/signatures/signature-pad';
@@ -48,6 +50,25 @@ export default function ContratDetailScreen() {
   const uploadPdf = useUploadContractPdf();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+
+  /** PDF déjà généré et à jour : on l'affiche, sans le refaire. Si le téléchargement échoue, on le régénère. */
+  async function handleOpenPdf() {
+    if (!contract?.pdfPath) return;
+    setPdfError(null);
+    setIsGeneratingPdf(true);
+    try {
+      const uri = await downloadToCache(CONTRACT_PDFS_BUCKET, contract.pdfPath, `contrat-${contract.numero}.pdf`);
+      if (uri && (await Sharing.isAvailableAsync())) {
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+        setIsGeneratingPdf(false);
+        return;
+      }
+    } catch {
+      // on retombe sur la génération ci-dessous
+    }
+    setIsGeneratingPdf(false);
+    await handleGeneratePdf();
+  }
 
   async function handleGeneratePdf() {
     if (!contract || !agencyQuery.data) return;
@@ -136,6 +157,7 @@ export default function ContratDetailScreen() {
     );
   }
 
+  const hasCurrentPdf = storedPdfIsCurrent(contract);
   const canMarkReady = contract.statut === 'preparation';
   const canSign = contract.statut === 'pret_a_signer';
   const canStartRental = !!rental && (rental.statut === 'confirmee' || rental.statut === 'reservee');
@@ -240,9 +262,9 @@ export default function ContratDetailScreen() {
             ) : null}
 
             <Button
-              label={canPrintInBrowser ? t('contract.print') : contract.pdfPath ? t('contract.regeneratePdf') : t('contract.generatePdf')}
+              label={canPrintInBrowser ? t('contract.print') : hasCurrentPdf ? t('contract.viewPdf') : contract.pdfPath ? t('contract.regeneratePdf') : t('contract.generatePdf')}
               variant="secondary"
-              onPress={handleGeneratePdf}
+              onPress={hasCurrentPdf && !canPrintInBrowser ? handleOpenPdf : handleGeneratePdf}
               disabled={isGeneratingPdf}
               loading={isGeneratingPdf}
             />

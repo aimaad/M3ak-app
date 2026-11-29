@@ -1824,6 +1824,7 @@
     "cancelAction": "Annuler le contrat",
     "generatePdf": "Générer le PDF",
     "regeneratePdf": "Régénérer le PDF",
+    "viewPdf": "Voir le PDF du contrat",
     "pdfError": "Impossible de générer le PDF.",
     "status": {
       "preparation": "En préparation",
