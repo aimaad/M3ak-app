@@ -82,6 +82,8 @@ export type DepartureCheck = {
     confirmedByName: string | null;
     confirmedAt: string | null;
   };
+  /** Dérogation en vigueur : un membre a accepté le départ malgré des anomalies (raison obligatoire). Null si aucune, ou périmée. */
+  override: { reason: string; byName: string | null; at: string | null } | null;
   /** La politique de l'agence bloque réellement le départ (sinon la liste est informative). */
   enforced: boolean;
   /** Toutes les exigences sont satisfaites (documents + confirmation si requise). */
@@ -102,6 +104,7 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
   const source: Raw = isObject(raw) ? raw : {};
   const policy: Raw = isObject(source.policy) ? source.policy : {};
   const confirmation: Raw = isObject(source.confirmation) ? source.confirmation : {};
+  const override: Raw | null = isObject(source.override) ? source.override : null;
 
   const parties: DepartureParty[] = (Array.isArray(source.parties) ? source.parties : [])
     .filter(isObject)
@@ -152,6 +155,7 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
       confirmedByName: asString(confirmation.confirmed_by_name),
       confirmedAt: asString(confirmation.confirmed_at),
     },
+    override: override ? { reason: asString(override.reason) ?? '', byName: asString(override.by_name), at: asString(override.at) } : null,
     enforced: asBool(source.enforced),
     ok: asBool(source.ok),
     canDepart: asBool(source.can_depart),
@@ -174,10 +178,22 @@ export function canConfirmCheck(check: DepartureCheck, role: 'owner' | 'manager'
   return confirmationState(check) !== 'confirmed';
 }
 
+/** Peut-on proposer la dérogation ? Seulement s'il y a un blocage, qu'aucune dérogation n'est en vigueur, et que le rôle est autorisé à confirmer. */
+export function canOverrideCheck(check: DepartureCheck, role: 'owner' | 'manager' | 'employee' | null): boolean {
+  if (!role || check.blockingCount === 0 || check.override) return false;
+  return !(check.policy.confirmationRole === 'manager' && role === 'employee');
+}
+
+/** Longueur minimale de la raison d'une dérogation (la même règle est vérifiée par le serveur). */
+export const OVERRIDE_REASON_MIN = 5;
+export const overrideReasonValid = (reason: string): boolean => reason.trim().length >= OVERRIDE_REASON_MIN;
+
 /** Résumé pour l'en-tête de la liste de contrôle. */
 export type CheckSummary = 'blocked' | 'confirmation_needed' | 'ready' | 'ready_with_warnings';
 
 export function summarizeCheck(check: DepartureCheck): CheckSummary {
+  // Dérogation en vigueur : le départ est accepté, mais on le signale comme « avec avertissements ».
+  if (check.override) return 'ready_with_warnings';
   if (check.blockingCount > 0) return 'blocked';
   const state = confirmationState(check);
   if (state === 'pending' || state === 'stale') return 'confirmation_needed';
@@ -195,6 +211,7 @@ export function departureErrorKey(error: unknown): string {
   for (const code of [
     'departure_requirements_not_met',
     'confirmation_requires_manager',
+    'override_reason_required',
     'rental_not_ready_for_departure',
     'rental_not_found',
   ]) {

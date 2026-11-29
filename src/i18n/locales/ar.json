@@ -1646,6 +1646,7 @@
       "errors": {
         "generic": "ما يمكنش. عاود حاول.",
         "departure_requirements_not_met": "الشروط قبل الانطلاق ما تحققاتش.",
+        "override_reason_required": "اكتب سببًا (5 أحرف على الأقل).",
         "confirmation_requires_manager": "غير المسؤول لي يقدر يأكد.",
         "rental_not_ready_for_departure": "الكراء ماشي جاهز للانطلاق.",
         "rental_not_found": "الحجز ما تلقاش."
@@ -2978,6 +2979,7 @@
       "maintenance_completed": "{{actor}} سالا صيانة ({{maintenanceType}}) لـ {{target}} — التكلفة {{cost}}",
       "inspection_created": "{{actor}} بدا معاينة ({{inspectionType}}) ديال {{target}}",
       "inspection_completed": "{{actor}} سالا المعاينة ({{inspectionType}}) ديال {{target}}",
+      "departure_check_override": "{{actor}} قبل تسليم الكراء {{target}} رغم وثائق غير مطابقة",
       "departure_check_confirmed": "{{actor}} أكد الوثائق قبل الخروج ديال الكراء {{target}}",
       "ocr_cloud_toggled": "{{actor}} بدل القراءة الأوتوماتيكية للوثائق: {{state}}",
       "ai_inspection_toggled": "{{actor}} بدل تحليل الذكاء الاصطناعي للمعاينات: {{state}}",
@@ -4956,6 +4958,16 @@
       "signature": "التوقيع"
     },
     "documents": {
+      "override": {
+        "button": "المتابعة رغم ذلك (استثناء)",
+        "title": "القبول رغم الوثائق",
+        "warning": "أنت تقبل هذا التسليم رغم أن بعض الوثائق غير مطابقة. سيتم تسجيل اسمك والسبب ويمكن للمالك الاطلاع عليهما.",
+        "reasonLabel": "السبب (إجباري)",
+        "reasonPlaceholder": "مثال: الزبون سيحضر الرخصة المجددة غدًا",
+        "confirm": "القبول على أي حال",
+        "error": "تعذّر تسجيل الاستثناء.",
+        "active": "استثناء من {{name}}: {{reason}}"
+      },
       "backToDeparture": "العودة إلى الاستلام",
       "title": "تحقق من الوثائق الأصلية",
       "drivesHimself": "يقود بنفسه",

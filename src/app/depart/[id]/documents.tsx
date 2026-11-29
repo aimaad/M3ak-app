@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, DateField } from '@/components/form';
@@ -15,8 +15,8 @@ import { blockingIssues, documentVerdict } from '@/features/departure/document-c
 import { documentsDone } from '@/features/departure/flow';
 import { useSetDocumentExpiry } from '@/features/departure/hooks';
 import { WizardHeader } from '@/features/departure/wizard-header';
-import { canConfirmCheck, confirmationState, issueMessageKey, type DepartureParty } from '@/features/rentals/departure-check';
-import { useConfirmDepartureCheck, useDepartureCheck, useRental } from '@/features/rentals/hooks';
+import { canConfirmCheck, canOverrideCheck, confirmationState, issueMessageKey, overrideReasonValid, type DepartureParty } from '@/features/rentals/departure-check';
+import { useConfirmDepartureCheck, useDepartureCheck, useOverrideDepartureCheck, useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
@@ -35,6 +35,9 @@ export default function DepartDocumentsScreen() {
   const checkQuery = useDepartureCheck(id);
   const confirm = useConfirmDepartureCheck(id);
   const setExpiry = useSetDocumentExpiry(id);
+  const override = useOverrideDepartureCheck(id);
+  const [overrideOpen, setOverrideOpen] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
   const [dateFor, setDateFor] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [scanOwner, setScanOwner] = useState<DocumentOwner | null>(null);
@@ -43,6 +46,7 @@ export default function DepartDocumentsScreen() {
   const done = documentsDone(check);
   const state = check ? confirmationState(check) : 'pending';
   const canConfirm = check ? canConfirmCheck(check, role) : false;
+  const canOverride = check ? canOverrideCheck(check, role) : false;
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
 
   async function toggleOriginals() {
@@ -67,6 +71,13 @@ export default function DepartDocumentsScreen() {
   async function closeScan() {
     setScanOwner(null);
     await checkQuery.refetch();
+  }
+
+  /** Dérogation : le départ est accepté malgré des documents non conformes. Raison obligatoire, tracée au nom de la personne. */
+  async function saveOverride() {
+    if (!overrideReasonValid(overrideReason)) return;
+    try { await override.mutateAsync(overrideReason.trim()); setOverrideOpen(false); setOverrideReason(''); }
+    catch { Alert.alert(t('common.appName'), t('departure.documents.override.error')); }
   }
 
   async function saveDate() {
@@ -133,6 +144,16 @@ export default function DepartDocumentsScreen() {
               {state === 'confirmed' && check.confirmation.confirmedAt ? <ThemedText type="small" style={{ color: Palette.success }}>{t('departure.documents.confirmedBy', { name: check.confirmation.confirmedByName ?? '—', date: fmt(check.confirmation.confirmedAt, language) })}</ThemedText> : null}
             </View>
           </Pressable>
+          {check.override ? (
+            <View className="gap-1 rounded-2xl p-3" style={{ backgroundColor: Palette.warningSoft }}>
+              <ThemedText type="smallBold" style={{ color: Palette.warning }}>{t('departure.documents.override.active', { name: check.override.byName ?? '—', reason: check.override.reason })}</ThemedText>
+            </View>
+          ) : null}
+          {canOverride && state !== 'confirmed' ? (
+            <Pressable accessibilityRole="button" onPress={() => setOverrideOpen(true)} className="items-center rounded-full border border-border px-4 py-3">
+              <ThemedText type="smallBold">{t('departure.documents.override.button')}</ThemedText>
+            </Pressable>
+          ) : null}
           {!canConfirm && state !== 'confirmed' && check.blockingCount > 0 ? <ThemedText type="small" style={{ color: Palette.error }}>{t('departure.documents.fixFirst')}</ThemedText> : null}
           {!canConfirm && state !== 'confirmed' && check.blockingCount === 0 && check.policy.confirmationRole === 'manager' && role === 'employee' ? <ThemedText type="small" themeColor="textSecondary">{t('departure.documents.managerOnly')}</ThemedText> : null}
         </ScrollView>
@@ -150,6 +171,18 @@ export default function DepartDocumentsScreen() {
             {scanOwner && rental ? <CustomerDocumentsSection agencyId={rental.agencyId} owner={scanOwner} canDelete={false} /> : null}
           </ScrollView>
         </SafeAreaView>
+      </Modal>
+      <Modal visible={overrideOpen} transparent animationType="slide" onRequestClose={() => setOverrideOpen(false)}>
+        <View className="flex-1 justify-end bg-black/40">
+          <View className="gap-3 rounded-t-3xl bg-background p-5 pb-8">
+            <ThemedText type="subtitle">{t('departure.documents.override.title')}</ThemedText>
+            <View className="rounded-2xl p-3" style={{ backgroundColor: Palette.warningSoft }}><ThemedText type="small" style={{ color: Palette.warning }}>{t('departure.documents.override.warning')}</ThemedText></View>
+            <ThemedText type="smallBold">{t('departure.documents.override.reasonLabel')}</ThemedText>
+            <TextInput value={overrideReason} onChangeText={setOverrideReason} multiline maxLength={500} placeholder={t('departure.documents.override.reasonPlaceholder')} placeholderTextColor={Palette.textSecondary} className="min-h-[80px] rounded-xl border border-border px-3 py-3" />
+            <Button label={t('departure.documents.override.confirm')} disabled={!overrideReasonValid(overrideReason)} loading={override.isPending} onPress={saveOverride} />
+            <Button variant="secondary" label={t('common.cancel')} onPress={() => setOverrideOpen(false)} />
+          </View>
+        </View>
       </Modal>
       <Modal visible={dateFor !== null} transparent animationType="slide" onRequestClose={() => setDateFor(null)}>
         <View className="flex-1 justify-end bg-black/40">

@@ -11,7 +11,7 @@ import {
   listRentalsForVehicle,
   updateRentalDates,
 } from './api';
-import { confirmDepartureCheck, getDeparturePolicy, getDepartureCheck, saveDeparturePolicy } from './departure-api';
+import { confirmDepartureCheck, overrideDepartureCheck, getDeparturePolicy, getDepartureCheck, saveDeparturePolicy } from './departure-api';
 import type { DeparturePolicy } from './departure-check';
 import { listRentalAdditionalDrivers, saveRentalDrivers } from './drivers-api';
 import type { RentalDriversSelection } from './rental-drivers';
@@ -172,6 +172,17 @@ export function useConfirmDepartureCheck(rentalId: string) {
 
   return useMutation({
     mutationFn: () => confirmDepartureCheck(rentalId),
+    onSuccess: (check) => {
+      queryClient.setQueryData(['departure-check', rentalId], check);
+    },
+  });
+}
+
+export function useOverrideDepartureCheck(rentalId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (reason: string) => overrideDepartureCheck(rentalId, reason),
     onSuccess: (check) => {
       queryClient.setQueryData(['departure-check', rentalId], check);
     },

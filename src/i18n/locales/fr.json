@@ -1594,6 +1594,7 @@
       "errors": {
         "generic": "Action impossible. Réessayez.",
         "departure_requirements_not_met": "Exigences avant départ non satisfaites.",
+        "override_reason_required": "Indiquez une raison (5 caractères au moins).",
         "confirmation_requires_manager": "Seul un responsable peut confirmer.",
         "rental_not_ready_for_departure": "La location n'est pas prête pour le départ.",
         "rental_not_found": "Réservation introuvable."
@@ -2834,6 +2835,7 @@
       "maintenance_completed": "{{actor}} a terminé un entretien ({{maintenanceType}}) pour {{target}} — coût {{cost}}",
       "inspection_created": "{{actor}} a commencé une inspection ({{inspectionType}}) de {{target}}",
       "inspection_completed": "{{actor}} a terminé l'inspection ({{inspectionType}}) de {{target}}",
+      "departure_check_override": "{{actor}} a accepté le départ de la location {{target}} malgré des documents non conformes",
       "departure_check_confirmed": "{{actor}} a confirmé les documents avant départ de la location {{target}}",
       "ocr_cloud_toggled": "{{actor}} a modifié la lecture automatique des documents : {{state}}",
       "ai_inspection_toggled": "{{actor}} a modifié l'analyse IA des inspections : {{state}}",
@@ -4812,6 +4814,16 @@
       "signature": "Signature"
     },
     "documents": {
+      "override": {
+        "button": "Passer outre (dérogation)",
+        "title": "Accepter malgré les documents",
+        "warning": "Vous acceptez ce départ alors que des documents ne sont pas conformes. Votre nom et la raison seront enregistrés et visibles par le propriétaire.",
+        "reasonLabel": "Raison (obligatoire)",
+        "reasonPlaceholder": "Ex. : le client apporte le permis renouvelé demain",
+        "confirm": "Accepter quand même",
+        "error": "Impossible d'enregistrer la dérogation.",
+        "active": "Dérogation de {{name}} : {{reason}}"
+      },
       "backToDeparture": "Revenir au départ",
       "title": "Vérifiez les originaux",
       "drivesHimself": "Conduit lui-même",

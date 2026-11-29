@@ -21,6 +21,13 @@ export async function confirmDepartureCheck(rentalId: string): Promise<Departure
   return parseDepartureCheck(data);
 }
 
+/** Dérogation : accepter le départ malgré des documents non conformes. La raison est obligatoire (5 caractères au moins), tracée et signée. */
+export async function overrideDepartureCheck(rentalId: string, reason: string): Promise<DepartureCheck> {
+  const { data, error } = await getSupabase().rpc('override_rental_departure_check', { p_rental_id: rentalId, p_reason: reason });
+  if (error) throw new Error(error.message);
+  return parseDepartureCheck(data);
+}
+
 type PolicyRow = {
   block_departure: boolean;
   require_customer_id_document: boolean;

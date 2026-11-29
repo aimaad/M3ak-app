@@ -6,7 +6,7 @@ import {
 } from '../flow';
 
 const check = (over: Partial<DepartureCheck> = {}, confirmed = true): DepartureCheck => ({
-  rentalId: 'r1', policy: DEFAULT_DEPARTURE_POLICY, parties: [], blockingCount: 0, warningCount: 0,
+  rentalId: 'r1', policy: DEFAULT_DEPARTURE_POLICY, parties: [], blockingCount: 0, warningCount: 0, override: null,
   confirmation: { confirmed, stale: false, confirmedByName: 'Ahmed', confirmedAt: '2026-12-01T09:00:00Z' },
   enforced: true, ok: true, canDepart: true, ...over,
 });

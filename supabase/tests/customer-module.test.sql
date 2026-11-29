@@ -381,6 +381,66 @@ select pg_temp.try('confirmation réservée aux responsables : un employé est r
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
 select pg_temp.try('confirmation par un responsable', $$select public.confirm_rental_departure_check('b1000000-0000-0000-0000-000000000001')$$);
 
+-- ===== Dérogation et CIN bloquante (0113) =====
+reset role;
+set session_replication_role = replica;
+delete from rental_departure_confirmations;
+update customer_documents set expires_at = current_date + 2 where reference = 'AB1';      -- CIN valide aujourd'hui, expire avant la fin de la location
+update customer_documents set expires_at = current_date + 2000 where reference = 'P-OK';
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.ck('CIN qui expire avant la fin de la location : BLOQUANT',
+  (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') -> 'parties' -> 0 -> 'issues')::text like '%id_expires_before_end%blocking%'
+  and (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') ->> 'ok')::boolean = false,
+  (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') -> 'parties' -> 0 -> 'issues')::text);
+select pg_temp.try('dérogation refusée à un employé quand la confirmation est réservée aux responsables',
+  $$select public.override_rental_departure_check('b1000000-0000-0000-0000-000000000001', 'Le client apporte la nouvelle CIN demain')$$, 'confirmation_requires_manager');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.try('dérogation : raison trop courte refusée', $$select public.override_rental_departure_check('b1000000-0000-0000-0000-000000000001', 'ab')$$, 'override_reason_required');
+select pg_temp.try('dérogation : raison vide refusée', $$select public.override_rental_departure_check('b1000000-0000-0000-0000-000000000001', '   ')$$, 'override_reason_required');
+select pg_temp.try('dérogation : un responsable accepte malgré la CIN', $$select public.override_rental_departure_check('b1000000-0000-0000-0000-000000000001', 'Le client apporte la nouvelle CIN demain')$$);
+select pg_temp.ck('dérogation : le départ est autorisé, le blocage reste visible, la raison est conservée',
+  (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') ->> 'ok')::boolean and (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') ->> 'can_depart')::boolean
+  and (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') ->> 'blocking_count')::int >= 1
+  and (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') -> 'override' ->> 'reason') = 'Le client apporte la nouvelle CIN demain'
+  and (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') -> 'confirmation' ->> 'confirmed')::boolean, public.rental_departure_check('b1000000-0000-0000-0000-000000000001')::text);
+select pg_temp.ck('dérogation : enregistrée au nom de la personne',
+  (select override and confirmed_by = '00000000-0000-0000-0000-0000000000a2' from rental_departure_confirmations where rental_id = 'b1000000-0000-0000-0000-000000000001'), '');
+reset role;
+select pg_temp.ck('dérogation : inscrite au journal d''activité (sans copier la raison)',
+  exists (select 1 from agency_audit_log where action = 'departure_check_override' and agency_id = 'aaaaaaaa-0000-0000-0000-000000000001')
+  and not exists (select 1 from agency_audit_log where action = 'departure_check_override' and details::text like '%nouvelle CIN%'), '');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
+select pg_temp.try('isolation : une autre agence ne peut pas déroger', $$select public.override_rental_departure_check('b1000000-0000-0000-0000-000000000001', 'Tentative depuis une autre agence')$$, 'rental_not_found');
+reset role;
+set session_replication_role = replica;
+update customer_documents set expires_at = current_date + 3 where reference = 'AB1';    -- un document change : la dérogation devient périmée
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.ck('dérogation périmée dès qu''un document change : départ à nouveau bloqué',
+  (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') -> 'override') = 'null'::jsonb and not (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') ->> 'ok')::boolean, public.rental_departure_check('b1000000-0000-0000-0000-000000000001')::text);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.try('politique : confirmation de nouveau ouverte aux employés',
+  $$update agency_departure_policies set confirmation_role = 'employee' where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
+select pg_temp.try('un employé peut déroger (et reprendre la ligne d''un collègue)', $$select public.override_rental_departure_check('b1000000-0000-0000-0000-000000000001', 'Accord du gérant par téléphone')$$);
+select pg_temp.ck('la dérogation est bien au nom de l''employé',
+  (select override and confirmed_by = '00000000-0000-0000-0000-0000000000a3' and override_reason = 'Accord du gérant par téléphone' from rental_departure_confirmations where rental_id = 'b1000000-0000-0000-0000-000000000001'), '');
+reset role;
+set session_replication_role = replica;
+update customer_documents set expires_at = current_date + 2000 where reference = 'AB1';  -- documents corrigés
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.try('une confirmation normale par un collègue remplace la dérogation', $$select public.confirm_rental_departure_check('b1000000-0000-0000-0000-000000000001')$$);
+select pg_temp.ck('la dérogation est effacée par la confirmation normale',
+  (select not override and override_reason is null and confirmed_by = '00000000-0000-0000-0000-0000000000a2' from rental_departure_confirmations where rental_id = 'b1000000-0000-0000-0000-000000000001')
+  and (public.rental_departure_check('b1000000-0000-0000-0000-000000000001') -> 'override') = 'null'::jsonb, '');
+
 -- ================================================================= OCR sur option
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 do $$ declare n int; begin update agencies set customer_ocr_enabled = true where id = 'aaaaaaaa-0000-0000-0000-000000000001'; get diagnostics n = row_count;

@@ -1,5 +1,7 @@
 import {
   canConfirmCheck,
+  canOverrideCheck,
+  overrideReasonValid,
   confirmationState,
   DEFAULT_DEPARTURE_POLICY,
   departureErrorKey,
@@ -152,5 +154,39 @@ describe('politique par défaut et messages', () => {
     expect(departureErrorKey(new Error('departure_requirements_not_met'))).toBe('locations.departureCheck.errors.departure_requirements_not_met');
     expect(departureErrorKey(new Error('confirmation_requires_manager'))).toBe('locations.departureCheck.errors.confirmation_requires_manager');
     expect(departureErrorKey(new Error('boom'))).toBe('locations.departureCheck.errors.generic');
+  });
+});
+
+describe('dérogation (accepter malgré les documents)', () => {
+  const blocked = () => parseDepartureCheck(serverResponse());
+  const overridden = () => parseDepartureCheck(serverResponse({ ok: true, can_depart: true, confirmation: { confirmed: true, stale: false, confirmed_by_name: 'Sara', confirmed_at: '2026-12-01T09:00:00Z' }, override: { reason: 'Permis renouvelé demain', by_name: 'Sara', at: '2026-12-01T09:00:00Z' } }));
+
+  it('lit la dérogation renvoyée par le serveur (ou aucune)', () => {
+    expect(blocked().override).toBeNull();
+    expect(overridden().override).toEqual({ reason: 'Permis renouvelé demain', byName: 'Sara', at: '2026-12-01T09:00:00Z' });
+  });
+  it('proposée seulement s\'il y a un blocage et pas encore de dérogation', () => {
+    expect(canOverrideCheck(blocked(), 'employee')).toBe(true);
+    expect(canOverrideCheck(blocked(), 'owner')).toBe(true);
+    expect(canOverrideCheck(blocked(), null)).toBe(false);
+    expect(canOverrideCheck(overridden(), 'employee')).toBe(false);
+    expect(canOverrideCheck(parseDepartureCheck(serverResponse({ blocking_count: 0 })), 'employee')).toBe(false);
+  });
+  it('si l\'agence réserve la confirmation aux responsables, l\'employé ne peut pas déroger', () => {
+    const managerOnly = parseDepartureCheck(serverResponse({ policy: { ...serverResponse().policy, confirmation_role: 'manager' } }));
+    expect(canOverrideCheck(managerOnly, 'employee')).toBe(false);
+    expect(canOverrideCheck(managerOnly, 'manager')).toBe(true);
+  });
+  it('raison : 5 caractères utiles au moins', () => {
+    expect(overrideReasonValid('   ')).toBe(false);
+    expect(overrideReasonValid('abc')).toBe(false);
+    expect(overrideReasonValid('  ok ok  ')).toBe(true);
+  });
+  it('avec dérogation, la liste est « prête avec avertissements », jamais « bloquée »', () => {
+    expect(summarizeCheck(blocked())).toBe('blocked');
+    expect(summarizeCheck(overridden())).toBe('ready_with_warnings');
+  });
+  it('message d\'erreur de la raison manquante', () => {
+    expect(departureErrorKey(new Error('override_reason_required'))).toBe('locations.departureCheck.errors.override_reason_required');
   });
 });
