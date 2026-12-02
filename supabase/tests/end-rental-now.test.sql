@@ -20,14 +20,18 @@ grant execute on function pg_temp.ck(text, boolean) to authenticated;
 
 
 set session_replication_role = replica;
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'own@x.test'), ('00000000-0000-0000-0000-0000000000b1', 'other@x.test');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'own@x.test'), ('00000000-0000-0000-0000-0000000000b1', 'other@x.test'), ('00000000-0000-0000-0000-0000000000c1', 'empA@x.test'), ('00000000-0000-0000-0000-0000000000c2', 'empB@x.test');
 insert into agencies (id, nom, created_by) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Agence A', '00000000-0000-0000-0000-0000000000a1'), ('bbbbbbbb-0000-0000-0000-000000000002', 'Agence B', '00000000-0000-0000-0000-0000000000b1');
 insert into agency_members (agency_id, user_id, role, nom_complet) values ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'owner', 'Propriétaire A'), ('bbbbbbbb-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000b1', 'owner', 'Propriétaire B');
+insert into branches (id, agency_id, nom) values ('b1000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'Casa'), ('b2000000-0000-0000-0000-00000000000b', 'aaaaaaaa-0000-0000-0000-000000000001', 'Rabat');
+insert into agency_members (agency_id, user_id, role, nom_complet, branch_id) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c1', 'employee', 'Employé Casa', 'b1000000-0000-0000-0000-00000000000a'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c2', 'employee', 'Employé Rabat', 'b2000000-0000-0000-0000-00000000000b');
 insert into customers (id, agency_id, nom_complet, telephone) values ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Client Un', '0661000001');
-insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour, statut) values
-  ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '1-A-1', 'Dacia', 'Logan', 300, 'en_location'),
-  ('f2000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '2-A-2', 'Renault', 'Clio', 300, 'en_location'),
-  ('f3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '3-A-3', 'Kia', 'Rio', 300, 'disponible');
+insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour, statut, branch_id) values
+  ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '1-A-1', 'Dacia', 'Logan', 300, 'en_location', 'b1000000-0000-0000-0000-00000000000a'),
+  ('f2000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '2-A-2', 'Renault', 'Clio', 300, 'en_location', null),
+  ('f3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '3-A-3', 'Kia', 'Rio', 300, 'disponible', null);
 -- 1 : en cours, 2 jours et demi écoulés sur 7 prévus (le barème compte tout jour entamé : 3 jours). 2 : en cours mais DÉJÀ en retard. 3 : terminée.
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, duree_jours, prix_jour_applique, sous_total, prix_total) values
   ('a1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '2 days 12 hours', now() + interval '4 days', 7, 300, 2100, 2100),
@@ -41,7 +45,10 @@ set session_replication_role = origin;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.try('un membre d''une autre agence ne peut pas raccourcir la location', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000001')$$, 'rental_not_found');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2');
+select pg_temp.try('SÉCURITÉ : un employé d''une AUTRE filiale ne peut pas raccourcir la location', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000001')$$, 'rental_not_found');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.ck('rien n''a changé (prix toujours 2100)', (select prix_total = 2100 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.try('une location en retard n''est pas « en avance »', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000002')$$, 'rental_not_early');
 select pg_temp.try('une location terminée ne peut pas être raccourcie', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000003')$$, 'rental_not_in_progress');
 select pg_temp.try('une location inconnue est refusée', $$select public.end_rental_now('a9999999-0000-0000-0000-000000000009')$$, 'rental_not_found');
