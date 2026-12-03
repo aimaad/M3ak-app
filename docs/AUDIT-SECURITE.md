@@ -7,7 +7,7 @@ Audit du code du dépôt (application, base de données, fonctions serveur, cons
 | Niveau | Nombre | État |
 |---|---|---|
 | Élevé | 1 | **Corrigé** (migration 0122) |
-| Moyen | 4 | 1 corrigé, 3 attendent votre décision |
+| Moyen | 5 | **5 corrigés** (dont le plafond d'appels IA) |
 | Faible | 6 | recommandations |
 
 Rien d'exploitable par un visiteur non connecté n'a été trouvé. Les deux failles trouvées concernent un **employé malveillant** de votre propre agence qui contourne l'application (appels directs à l'API).
@@ -26,23 +26,27 @@ Rien d'exploitable par un visiteur non connecté n'a été trouvé. Les deux fai
 ### 3. [FAIBLE] Android : sauvegarde automatique des données de l'application
 - `allowBackup` était activé par défaut : les données de l'application (session, file des photos) pouvaient être extraites par sauvegarde. Désactivé dans `app.json`. Prend effet au **prochain build** de l'application. Permission caméra en double retirée.
 
-## Ce qui reste à décider (non corrigé)
+## Les quatre points ouverts : corrigés le 3 décembre 2026
 
-### 4. [MOYEN] Session stockée sans chiffrement sur le téléphone
-- Le jeton de connexion est dans `AsyncStorage` (fichier lisible sur un téléphone débloqué ou « rooté »). Pour une application qui manipule des CIN, il faudrait le coffre sécurisé du téléphone (`expo-secure-store`).
-- **Pourquoi je n'ai pas corrigé** : cela ajoute une dépendance, et vos règles demandent votre accord avant.
+### 4. [MOYEN] Session non chiffrée sur le téléphone — corrigé
+- La session de connexion est maintenant dans le coffre sécurisé du téléphone (`expo-secure-store` : Keychain iOS, Keystore Android), découpée en morceaux car le coffre limite la taille d'une valeur. Elle n'est plus copiée dans les sauvegardes ni vers un autre appareil.
+- Migration automatique : une session déjà enregistrée en clair est déplacée dans le coffre à la première ouverture, puis effacée de l'ancien stockage. Sur le web (qui n'a pas de coffre), l'ancien stockage est conservé.
+- **Il faut un nouveau build de l'application** (module natif ajouté). Expo Go l'inclut déjà.
 
-### 5. [MOYEN] Liens de 7 jours vers le contrat et le rapport
-- Le lien envoyé au client par WhatsApp donne accès, sans connexion, à un PDF contenant CIN, signature et photos. Valable 7 jours, il suffit qu'il soit transféré pour que quelqu'un d'autre le lise.
-- **Recommandation** : 48 heures, ou un lien à usage unique. C'est un choix métier (le client doit pouvoir rouvrir le lien plus tard).
+### 5. [MOYEN] Liens de 7 jours — corrigé : 48 heures
+- Le lien du contrat et celui du rapport de retour valent 48 heures (une seule constante côté serveur, `SHARE_LINK_SECONDS`) et les messages WhatsApp l'annoncent en français et en arabe. Un test vérifie la durée et les textes.
+- Un lien déjà envoyé reste valable jusqu'à sa date d'expiration d'origine (7 jours) : il faut renvoyer un nouveau lien si on veut qu'il expire plus tôt.
 
-### 6. [MOYEN] Console admin : code chargé depuis un CDN sans empreinte
-- `admin-web/app.js` charge `supabase-js` depuis `cdn.jsdelivr.net`, et la politique de sécurité (CSP) autorise ce CDN. Si ce CDN était compromis, le code malveillant s'exécuterait dans la console qui a le plus de droits.
-- **Recommandation** : copier le fichier dans `admin-web/` et retirer le CDN de la CSP.
+### 6. [MOYEN] Console admin et CDN — corrigé
+- `supabase-js` 2.45.4 est copié dans `admin-web/vendor/` (assemblé avec esbuild en un seul fichier). La console n'importe plus rien depuis internet ; la CSP n'autorise que `'self'` pour les scripts. Un test vérifie l'empreinte SHA-256 du fichier et l'absence de tout script extérieur. Procédure de mise à jour dans `admin-web/vendor/README.md`.
+- Vérifié dans un navigateur : la console se charge sans aucune requête extérieure ni erreur.
 
-### 7. [MOYEN → FAIBLE] Pas de plafond d'appels IA sur les inspections
-- `chat-m3ak`, `scan-document` et `generate-insights` ont des limites. `validate-photo`, `inspect-vehicle` et le nouveau banc d'essai `test-ai-photo` n'en ont pas : un compte employé compromis peut consommer le quota Google de l'agence. Le banc d'essai est réservé au propriétaire et au responsable.
-- **Recommandation** : un plafond journalier par agence, comme pour le chat.
+### 7. [MOYEN → FAIBLE] Plafond d'appels IA — corrigé, réglable dans la console admin (migration 0123)
+- Trois plafonds par agence sur 24 heures glissantes : contrôles de photos (800 par défaut), analyses d'inspection (60), essais du banc d'essai (40). Contrôlés par le serveur avant chaque appel à l'IA ; chaque appel est compté, réussi ou non.
+- Atteint : les photos restent enregistrées mais ne sont plus contrôlées par l'IA (le départ n'est jamais bloqué), l'analyse complète est refusée avec un message clair, l'employé peut continuer en mode manuel.
+- Console admin : section « Plafonds d'appels IA par jour » avec les valeurs par défaut de la plateforme, l'usage des dernières 24 h de chaque entreprise et un bouton « Modifier » pour fixer une valeur propre à une entreprise (vide = valeur par défaut). Valeurs de 1 à 100 000, jamais illimité. Seul un administrateur de la plateforme peut les changer (testé : un propriétaire d'agence ne peut pas relever son propre plafond).
+- Le tableau de bord compte ces appels dans une colonne à part (« Appels IA inspection ») et non plus comme des « documents lus ».
+- Si le compteur est illisible (migration non appliquée, panne), l'appel passe et l'incident est journalisé : la disponibilité de l'inspection prime.
 
 ## Recommandations (faibles)
 
