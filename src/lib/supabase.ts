@@ -1,6 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import 'react-native-url-polyfill/auto';
+
+import { sessionStorage } from './secure-session';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -47,7 +48,8 @@ export function getSupabase(): SupabaseClient {
     client = createClient(supabaseUrl, supabaseAnonKey, {
       global: { fetch: agencyFetch },
       auth: {
-        storage: AsyncStorage,
+        // Session dans le coffre sécurisé du téléphone (voir secure-session.ts), plus dans un fichier lisible.
+        storage: sessionStorage,
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
