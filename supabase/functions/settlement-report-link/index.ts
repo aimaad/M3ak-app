@@ -1,11 +1,10 @@
-// M3ak — lien sécurisé (7 jours) vers le rapport de retour (PDF : photos avant/après, lignes de retenue, signatures) et empreinte SHA-256 du PDF.
+// M3ak — lien sécurisé (48 heures) vers le rapport de retour (PDF : photos avant/après, lignes de retenue, signatures) et empreinte SHA-256 du PDF.
 // Réservé au propriétaire et au responsable (la retenue n'est lisible que par eux : la lecture se fait sous RLS avec leur session).
 // La première fois, le serveur lit le PDF, calcule son SHA-256 et le scelle ; ensuite il vérifie que le fichier scellé n'a pas changé.
 
-import { authenticate, json, pathUnder, sha256Hex } from '../_shared/inspection-server.ts';
+import { authenticate, json, pathUnder, SHARE_LINK_SECONDS, sha256Hex } from '../_shared/inspection-server.ts';
 
 const BUCKET = 'contract-pdfs';
-const SEVEN_DAYS = 7 * 24 * 60 * 60;
 const MAX_PDF_BYTES = 40 * 1024 * 1024;
 
 Deno.serve(async (request) => {
@@ -41,7 +40,7 @@ Deno.serve(async (request) => {
     if (error) return json({ ok: false, error: 'seal_failed' }, 500);
   }
 
-  const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrl(path, SEVEN_DAYS);
+  const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrl(path, SHARE_LINK_SECONDS);
   if (signError || !signed?.signedUrl) return json({ ok: false, error: 'link_failed' }, 500);
-  return json({ ok: true, url: signed.signedUrl, sha256: hash, expiresAt: new Date(Date.now() + SEVEN_DAYS * 1000).toISOString() });
+  return json({ ok: true, url: signed.signedUrl, sha256: hash, expiresAt: new Date(Date.now() + SHARE_LINK_SECONDS * 1000).toISOString() });
 });

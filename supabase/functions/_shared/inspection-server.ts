@@ -12,6 +12,8 @@ export const CORS_HEADERS = {
 };
 export const EVIDENCE_BUCKET = 'inspection-evidence';
 export const LEGACY_BUCKET = 'inspection-photos';
+/** Durée de validité des liens envoyés au client (contrat, rapport de retour) : ils donnent accès sans connexion à un PDF avec CIN et signatures, donc courte. */
+export const SHARE_LINK_SECONDS = 48 * 60 * 60;
 export const MAX_PHOTO_BYTES = 6 * 1024 * 1024;
 
 export type Admin = ReturnType<typeof createClient>;

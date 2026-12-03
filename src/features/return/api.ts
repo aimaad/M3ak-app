@@ -96,7 +96,7 @@ export async function setSettlementReport(settlementId: string, path: string): P
 }
 
 export type ReportLink = { url: string; sha256: string; expiresAt: string };
-/** Lien signé de 7 jours vers le rapport ; la première fois, le serveur scelle le PDF avec son SHA-256. */
+/** Lien signé de 48 heures vers le rapport ; la première fois, le serveur scelle le PDF avec son SHA-256. */
 export async function createReportLink(settlementId: string): Promise<ReportLink> {
   const { data, error } = await getSupabase().functions.invoke('settlement-report-link', { body: { settlementId } });
   const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string } | null;

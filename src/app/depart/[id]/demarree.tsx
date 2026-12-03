@@ -24,7 +24,7 @@ import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
 
-/** Location démarrée : « Bonne route ! », le retour prévu, l'état signé, et l'envoi du contrat au client par WhatsApp (lien valable 7 jours). */
+/** Location démarrée : « Bonne route ! », le retour prévu, l'état signé, et l'envoi du contrat au client par WhatsApp (lien valable 48 heures). */
 export default function DepartStartedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, language } = useLanguage();

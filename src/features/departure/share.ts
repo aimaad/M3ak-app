@@ -22,7 +22,7 @@ async function errorCode(error: unknown, data: unknown): Promise<string> {
   return 'link_failed';
 }
 
-/** Lien signé de 7 jours vers le PDF du contrat (et carte des dommages). La première fois, le serveur scelle le PDF avec son SHA-256. */
+/** Lien signé de 48 heures vers le PDF du contrat (et carte des dommages). La première fois, le serveur scelle le PDF avec son SHA-256. */
 export async function createContractLink(contractId: string): Promise<ContractLink> {
   const { data, error } = await getSupabase().functions.invoke('contract-link', { body: { contractId } });
   const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string } | null;

@@ -134,7 +134,7 @@ export default function ReturnSettlementScreen() {
     if (line.findingId) setProof({ title: lineTitle(line), findingId: line.findingId });
   }
   const reasonLabel = (code: string | null) => (code ? t(`retour.reasons.${code}`) : '');
-  /** Rapport PDF (photos avant/après, lignes, signature) → stockage → lien de 7 jours scellé par le serveur → WhatsApp. */
+  /** Rapport PDF (photos avant/après, lignes, signature) → stockage → lien de 48 heures scellé par le serveur → WhatsApp. */
   async function sendReport() {
     if (!settlement || !rental || !retour) return;
     setSending(true);

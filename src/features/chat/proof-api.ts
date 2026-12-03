@@ -26,7 +26,7 @@ async function customerOf(rentalId: string): Promise<{ phone: string | null; nam
 }
 
 /**
- * « Envoyer les preuves au client » : si le rapport de retour est déjà scellé par le serveur, lien sécurisé de 7 jours envoyé par WhatsApp.
+ * « Envoyer les preuves au client » : si le rapport de retour est déjà scellé par le serveur, lien sécurisé de 48 heures envoyé par WhatsApp.
  * Sinon on renvoie `needs_report` : l'écran de la retenue prépare le rapport (photos avant/après, signatures) puis l'envoie.
  */
 export async function sendProofs(item: { rentalId: string | null; settlementId: string | null; reportSealed: boolean }, message: (customer: string, link: string) => string): Promise<'sent' | 'needs_report'> {
