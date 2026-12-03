@@ -68,6 +68,28 @@
     </form>
   </dialog>
 
+  <dialog id="limits-dialog">
+    <form id="limits-form" autocomplete="off">
+      <h2>Plafonds d'appels IA de l'entreprise</h2>
+      <p class="muted" id="limits-agency"></p>
+      <p class="hint">Par jour (24 heures glissantes). Laissez vide pour utiliser la valeur par défaut de la plateforme.</p>
+      <label>Contrôles de photos pendant le tour <span class="hint" id="limits-photo-hint"></span>
+        <input id="limits-photo" inputmode="numeric" />
+      </label>
+      <label>Analyses complètes d'inspection <span class="hint" id="limits-inspection-hint"></span>
+        <input id="limits-inspection" inputmode="numeric" />
+      </label>
+      <label>Essais du banc d'essai <span class="hint" id="limits-lab-hint"></span>
+        <input id="limits-lab" inputmode="numeric" />
+      </label>
+      <p id="limits-error" class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="limits-cancel" class="btn ghost">Annuler</button>
+        <button type="submit" id="limits-save" class="btn">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>

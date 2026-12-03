@@ -12,6 +12,7 @@ import {
   photoLabel, plateCheck, PROMPT_VERSION, sanitizeInspection, type Face, type KnownDamage, WHEELS,
 } from '../_shared/inspection-v2.ts';
 import { agencyActive } from '../_shared/membership.ts';
+import { checkAiQuota, recordAiCall } from '../_shared/ai-quota.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, EVIDENCE_BUCKET, isUuid, json, LEGACY_BUCKET, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 import type { PinnedPart } from '../_shared/gemini-pinned.ts';
 
@@ -43,6 +44,9 @@ Deno.serve(async (request) => {
   if (!(await agencyActive(admin, row.agency_id as string))) return json({ ok: false, error: 'access_expired' });
   const settings = await agencyGeminiKey(admin, row.agency_id as string);
   if ('error' in settings) return json({ ok: false, error: settings.error });
+  // Plafond journalier d'analyses (réglé dans la console admin) : refusé AVANT de lire les photos et d'appeler l'IA.
+  const quota = await checkAiQuota(admin, row.agency_id as string, 'inspection');
+  if (!quota.allowed) return json({ ok: false, error: 'ai_limit', used: quota.used, limit: quota.limit });
   const picked = pickModel(settings.inspectionModel, Deno.env.get('INSPECT_MODEL'), FALLBACK_INSPECTION_MODEL);
   // Sans réglage : le plus récent modèle « flash » stable que CETTE clé peut utiliser (un nom figé peut être retiré par Google).
   const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash', picked.model, listGeminiModels) : picked.model;
@@ -113,6 +117,7 @@ Deno.serve(async (request) => {
   try {
     parts.push({ text: 'Voici les photos. Réponds au JSON demandé.' });
     const { json: raw, usage } = await callPinnedGemini(settings.key, model, inspectPrompt(mode, known), parts, INSPECT_SCHEMA, 60_000);
+    await recordAiCall(admin, row.agency_id as string, 'inspection', true, model, usage);
     const result = sanitizeInspection(raw, new Set(photoByRef.keys()), new Set(known.map((k) => k.id)), faceByRef);
     if (!result) throw new Error('invalid_response');
 
@@ -162,6 +167,7 @@ Deno.serve(async (request) => {
     });
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;
+    if (error instanceof PinnedModelError) await recordAiCall(admin, row.agency_id as string, 'inspection', false, model, undefined, `provider_${status}`);
     console.error("Échec de l'analyse v2 :", error instanceof Error ? error.message.slice(0, 160) : 'unknown');
     await admin.from('inspections').update({ analysis_status: 'echec' }).eq('id', row.id);
     return json({ ok: false, error: status === 429 || status === 503 ? 'ai_busy' : 'analysis_failed' });

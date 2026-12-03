@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { accessStatus, adminErrorMessage, costLabel, isValidCode, isValidEmail, normalizeCode, parseDecimal, periodRange, summarize, validateKey, validateNewPassword } = require('../format.js');
+const { MAX_AI_LIMIT, parseLimit, accessStatus, adminErrorMessage, costLabel, isValidCode, isValidEmail, normalizeCode, parseDecimal, periodRange, summarize, validateKey, validateNewPassword } = require('../format.js');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const squash = (text) => text.replace(/[\s  ]/g, ' ');
@@ -116,7 +116,7 @@ describe('garde-fous de sécurité de la console', () => {
   });
   it("n'appelle que les fonctions d'administration contrôlées côté serveur", () => {
     const rpcs = [...app.matchAll(/rpc\('([a-z_]+)'/g)].map((m) => m[1]).sort();
-    expect([...new Set(rpcs)]).toEqual(['admin_agency_ai_models', 'admin_clear_ocr_key', 'admin_create_agency', 'admin_list_agencies', 'admin_list_ai_models', 'admin_ocr_overview', 'admin_reissue_owner_code', 'admin_set_agency_access', 'admin_set_ai_models', 'admin_set_ocr_key', 'admin_set_ocr_key_tier', 'admin_set_ocr_pricing', 'is_platform_admin']);
+    expect([...new Set(rpcs)]).toEqual(['admin_agency_ai_models', 'admin_clear_ocr_key', 'admin_create_agency', 'admin_get_ai_limits', 'admin_list_agencies', 'admin_list_ai_models', 'admin_ocr_overview', 'admin_reissue_owner_code', 'admin_set_agency_access', 'admin_set_agency_ai_limits', 'admin_set_ai_limits', 'admin_set_ai_models', 'admin_set_ocr_key', 'admin_set_ocr_key_tier', 'admin_set_ocr_pricing', 'is_platform_admin']);
     expect(app).not.toMatch(/\.from\(/);
   });
 });
@@ -129,5 +129,19 @@ describe('accessStatus', () => {
   it('compte les jours restants, alerte à 2 jours', () => {
     expect(accessStatus({ access_until: '2030-01-15T11:00:00Z', suspended: false }, now)).toEqual({ kind: 'ok', label: 'Essai : 5 j restants' });
     expect(accessStatus({ access_until: '2030-01-11T11:00:00Z', suspended: false }, now).kind).toBe('warn');
+  });
+});
+
+describe('plafonds d\'appels IA saisis dans la console', () => {
+  it('un entier de 1 à 100 000 ; vide = valeur par défaut ; le reste est refusé (jamais illimité)', () => {
+    expect(parseLimit('800')).toBe(800);
+    expect(parseLimit(' 1 ')).toBe(1);
+    expect(parseLimit(String(MAX_AI_LIMIT))).toBe(100000);
+    expect(parseLimit('')).toBeNull();
+    expect(parseLimit('   ')).toBeNull();
+    for (const bad of ['0', '-5', '1.5', 'abc', '100001', '1e3', '10 000']) expect(Number.isNaN(parseLimit(bad))).toBe(true);
+  });
+  it('le message d\'erreur du serveur est en français', () => {
+    expect(adminErrorMessage({ message: 'invalid_limit' })).toMatch(/1 à 100 000/);
   });
 });

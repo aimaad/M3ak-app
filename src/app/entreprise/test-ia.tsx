@@ -97,7 +97,7 @@ export default function AiLabScreen() {
             ) : null}
             {photo && (mode !== 'comparaison' || before) ? <Button label={running ? t('aiLab.running') : t('aiLab.analyse')} icon="sparkles-outline" loading={running} disabled={running} onPress={analyse} /> : null}
             {running ? <ActivityIndicator color={Palette.primary} /> : null}
-            {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('aiLab.error')} (${error})`}</ThemedText> : null}
+            {error ? <ThemedText type="small" style={{ color: Palette.error }}>{error === 'ai_limit' ? t('aiLab.limit') : `${t('aiLab.error')} (${error})`}</ThemedText> : null}
 
             {result ? (
               <View className="gap-3">

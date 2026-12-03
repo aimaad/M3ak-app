@@ -225,7 +225,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
         <ThemedText type="small">{t('inspectionInterior.smokeNote')}</ThemedText>
           </>
         ) : null}
-        {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : `${t('inspectionInterior.analyseFailed')}${failCode ? ` (${failCode})` : ''}`}</ThemedText> : null}
+        {failed ? <ThemedText type="small" style={{ color: '#C0392B' }}>{expired ? t('common.accessExpired') : failCode === 'ai_limit' ? t('inspectionInterior.aiLimit') : `${t('inspectionInterior.analyseFailed')}${failCode ? ` (${failCode})` : ''}`}</ThemedText> : null}
         {issues.length > 0 ? (
           <View className="gap-2 rounded-2xl border border-border bg-card p-4">
             <ThemedText type="smallBold" style={{ color: '#C0392B' }}>{t('inspectionInterior.review.title', { count: issues.length })}</ThemedText>

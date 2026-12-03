@@ -2,7 +2,7 @@
 import { createClient } from './vendor/supabase-js-2.45.4.esm.js';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js';
-import { accessStatus, adminErrorMessage, costLabel, formatDate, formatInt, formatMad, formatUsd, inspectionChoices, evaluationLabel, isStableModel, isValidCode, isValidEmail, MODEL_STATUS_LABEL, normalizeCode, parseDecimal, periodRange, summarize, validateKey, validateNewPassword } from './format.js';
+import { accessStatus, adminErrorMessage, costLabel, formatDate, formatInt, formatMad, formatUsd, inspectionChoices, evaluationLabel, isStableModel, isValidCode, isValidEmail, MODEL_STATUS_LABEL, normalizeCode, parseDecimal, parseLimit, periodRange, summarize, validateKey, validateNewPassword } from './format.js';
 
 // Session conservée seulement pour l'onglet (sessionStorage) : fermer l'onglet déconnecte.
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -180,6 +180,9 @@ async function loadOverview() {
   // Tant que la migration d'accès (0057) n'est pas appliquée, la section « Accès » reste simplement vide.
   state.agencies = listError ? [] : list;
   state.accessReady = !listError;
+  // Plafonds d'appels IA (migration 0123) : si elle n'est pas appliquée, la section l'indique simplement.
+  const { data: limits, error: limitsError } = await supabase.rpc('admin_get_ai_limits');
+  state.limits = limitsError ? null : limits;
 }
 
 async function refresh() {
@@ -227,6 +230,7 @@ function renderDashboard(flash) {
       h('td', { class: 'num' }, formatInt(a.scans)),
       h('td', { class: 'num' }, formatInt(a.scans_failed)),
       h('td', { class: 'num' }, formatInt(a.insights_calls)),
+      h('td', { class: 'num' }, formatInt(a.inspection_calls)),
       h('td', { class: 'num' }, `${formatInt(a.input_tokens)} / ${formatInt(a.output_tokens)}`),
       h('td', {}, costLabel(a, rate)),
       h('td', {}, formatDate(a.last_scan_at)),
@@ -253,11 +257,12 @@ function renderDashboard(flash) {
     ),
     h('div', { class: 'card table-wrap' },
       h('table', {},
-        h('thead', {}, h('tr', {}, ...['Entreprise', 'Créée le', 'Membres', 'Clé', 'Lecture des documents', 'Recommandations IA', 'Documents lus', 'Échecs', 'Rapports IA', 'Tokens (entrée / sortie)', 'Coût estimé', 'Dernière analyse', ''].map((label, i) => h('th', { class: i === 2 || i === 6 || i === 7 || i === 8 ? 'num' : '' }, label)))),
-        h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { colspan: 13 }, 'Aucune entreprise.')))
+        h('thead', {}, h('tr', {}, ...['Entreprise', 'Créée le', 'Membres', 'Clé', 'Lecture des documents', 'Recommandations IA', 'Documents lus', 'Échecs', 'Rapports IA', 'Appels IA inspection', 'Tokens (entrée / sortie)', 'Coût estimé', 'Dernière analyse', ''].map((label, i) => h('th', { class: i === 2 || i === 6 || i === 7 || i === 8 || i === 9 ? 'num' : '' }, label)))),
+        h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { colspan: 14 }, 'Aucune entreprise.')))
       )
     ),
     state.accessReady ? accessSection() : h('p', { class: 'note' }, 'Exécutez la migration 0057 dans Supabase pour gérer la création des agences et la durée d’accès.'),
+    limitsSection(),
     pricingCard(pricing),
     h('p', { class: 'note' }, 'Les coûts sont des ESTIMATIONS : nombre de tokens × tarif saisi ci-dessus, uniquement pour les clés déclarées « payantes ». La facture réelle est celle de Google (console Google Cloud / AI Studio) ; vérifiez-y les montants avant de refacturer une entreprise.')
   );
@@ -304,6 +309,103 @@ function pricingCard(pricing) {
     h('div', { class: 'actions' }, save)
   );
 }
+
+// ---------- Plafonds d'appels IA ----------
+function limitsSection() {
+  if (!state.limits) return h('p', { class: 'note' }, 'Exécutez la migration 0123 dans Supabase pour régler les plafonds d’appels IA.');
+  const { defaults, agencies } = state.limits;
+  const photo = h('input', { inputmode: 'numeric', value: defaults.photo_check });
+  const inspection = h('input', { inputmode: 'numeric', value: defaults.inspection });
+  const lab = h('input', { inputmode: 'numeric', value: defaults.lab });
+  const message = h('p', { class: 'error', role: 'alert' });
+  const save = h('button', { class: 'btn', type: 'submit' }, 'Enregistrer les valeurs par défaut');
+  const usage = (used, own, fallback) => `${formatInt(used)} / ${formatInt(own ?? fallback)}${own === null || own === undefined ? '' : ' (propre)'}`;
+  return h(
+    'div',
+    { class: 'card' },
+    h('h2', {}, 'Plafonds d’appels IA par jour'),
+    h('p', { class: 'muted' }, 'Limite le nombre d’appels à l’IA de l’inspection pour chaque entreprise, sur les 24 dernières heures. Une fois la limite atteinte, les photos restent enregistrées mais ne sont plus contrôlées par l’IA, et l’analyse complète est refusée jusqu’à ce que le compteur redescende (l’employé peut continuer en mode manuel).'),
+    h(
+      'form',
+      {
+        onsubmit: async (event) => {
+          event.preventDefault();
+          const values = [parseLimit(photo.value), parseLimit(inspection.value), parseLimit(lab.value)];
+          if (values.some((v) => v === null || Number.isNaN(v))) {
+            message.className = 'error';
+            message.textContent = adminErrorMessage({ message: 'invalid_limit' });
+            return;
+          }
+          save.disabled = true;
+          const { error } = await supabase.rpc('admin_set_ai_limits', { p_photo_check: values[0], p_inspection: values[1], p_lab: values[2] });
+          save.disabled = false;
+          if (error) {
+            message.className = 'error';
+            message.textContent = adminErrorMessage(error);
+            return;
+          }
+          await loadOverview();
+          renderDashboard('Plafonds par défaut enregistrés.');
+        },
+      },
+      h('div', { class: 'grid2' },
+        h('label', {}, 'Contrôles de photos par jour (par défaut)', photo),
+        h('label', {}, 'Analyses d’inspection par jour (par défaut)', inspection),
+        h('label', {}, 'Essais du banc d’essai par jour (par défaut)', lab)
+      ),
+      message,
+      h('div', { class: 'actions' }, save)
+    ),
+    h('div', { class: 'table-wrap' },
+      h('table', { class: 'data' },
+        h('thead', {}, h('tr', {}, ...['Entreprise', 'Contrôles de photos (24 h)', 'Analyses (24 h)', 'Essais (24 h)', ''].map((c, i) => h('th', { class: i > 0 && i < 4 ? 'num' : '' }, c)))),
+        h('tbody', {}, ...(agencies.length ? agencies : []).map((a) => h('tr', {},
+          h('td', {}, a.nom),
+          h('td', { class: 'num' }, usage(a.used_photo_check, a.photo_check, defaults.photo_check)),
+          h('td', { class: 'num' }, usage(a.used_inspection, a.inspection, defaults.inspection)),
+          h('td', { class: 'num' }, usage(a.used_lab, a.lab, defaults.lab)),
+          h('td', { class: 'actions' }, h('button', { class: 'btn small', type: 'button', onclick: () => openLimitsDialog(a) }, 'Modifier'))
+        )))
+      )
+    )
+  );
+}
+
+const limitsDialog = document.getElementById('limits-dialog');
+const limitsError = document.getElementById('limits-error');
+
+function openLimitsDialog(agency) {
+  limitsError.hidden = true;
+  state.editing = agency;
+  const { defaults } = state.limits;
+  document.getElementById('limits-agency').textContent = agency.nom;
+  for (const [id, own, fallback] of [['photo', agency.photo_check, defaults.photo_check], ['inspection', agency.inspection, defaults.inspection], ['lab', agency.lab, defaults.lab]]) {
+    document.getElementById(`limits-${id}`).value = own ?? '';
+    document.getElementById(`limits-${id}`).placeholder = `Par défaut : ${fallback}`;
+    document.getElementById(`limits-${id}-hint`).textContent = '';
+  }
+  limitsDialog.showModal();
+}
+
+document.getElementById('limits-cancel').addEventListener('click', () => { state.editing = null; limitsDialog.close(); });
+
+document.getElementById('limits-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const agency = state.editing;
+  if (!agency) return;
+  const values = ['photo', 'inspection', 'lab'].map((id) => parseLimit(document.getElementById(`limits-${id}`).value));
+  const fail = (text) => { limitsError.textContent = text; limitsError.hidden = false; };
+  if (values.some((v) => Number.isNaN(v))) return fail(adminErrorMessage({ message: 'invalid_limit' }));
+  const save = document.getElementById('limits-save');
+  save.disabled = true;
+  const { error } = await supabase.rpc('admin_set_agency_ai_limits', { p_agency_id: agency.agency_id, p_photo_check: values[0], p_inspection: values[1], p_lab: values[2] });
+  save.disabled = false;
+  if (error) return fail(adminErrorMessage(error.message?.includes('agency_not_found') ? { message: 'agency_not_found' } : error));
+  state.editing = null;
+  limitsDialog.close();
+  await loadOverview();
+  renderDashboard(`Plafonds enregistrés pour ${agency.nom}.`);
+});
 
 // ---------- Création d'agences et durée d'accès ----------
 function accessSection() {

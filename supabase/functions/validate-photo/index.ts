@@ -9,6 +9,7 @@
 import { callPinnedGemini, listGeminiModels, PinnedModelError } from '../_shared/gemini-pinned.ts';
 import { CLEANLINESS_PROMPT, CLEANLINESS_SCHEMA, judgePhoto, plateCheck, sanitizeCleanliness, sanitizePhotoCheck, VALIDATE_PROMPT, VALIDATE_SCHEMA } from '../_shared/inspection-v2.ts';
 import { FALLBACK_INSPECTION_MODEL, FALLBACK_PHOTO_CHECK_MODEL, pickModel, resolveDefaultModel } from '../_shared/ai-models.ts';
+import { checkAiQuota, recordAiCall } from '../_shared/ai-quota.ts';
 import { agencyActive } from '../_shared/membership.ts';
 import { agencyGeminiKey, authenticate, downloadBytes, isUuid, json, sha256Hex, toBase64 } from '../_shared/inspection-server.ts';
 
@@ -45,12 +46,16 @@ Deno.serve(async (request) => {
     return json({ ok: true, validation: 'refusee', reasons: ['hash_mismatch'], detectedFace: null, plate: null, dirty: false });
   }
 
+  // Plafond journalier de contrôles de photos (réglé dans la console admin) : l'app continue alors sans l'IA (photo « non vérifiée »), le départ n'est jamais bloqué.
+  const quota = await checkAiQuota(admin, photo.agency_id as string, 'photo_check');
+  if (!quota.allowed) return json({ ok: false, error: 'ai_unavailable', detail: 'ai_limit' });
   const picked = pickModel(settings.photoCheckModel, Deno.env.get('VALIDATE_MODEL'), FALLBACK_PHOTO_CHECK_MODEL);
   // Sans réglage : le plus récent modèle « flash-lite » stable que CETTE clé peut utiliser (un nom figé peut être retiré par Google).
   const model = picked.source === 'default' ? await resolveDefaultModel(settings.key, 'flash-lite', picked.model, listGeminiModels) : picked.model;
   const hint = photo.kind === 'interior' ? 'Photo de l\'intérieur ou du coffre.' : photo.kind === 'closeup' ? 'Gros plan d\'un dommage.' : String(photo.angle).startsWith('jante_') ? 'Photo basse d\'une roue.' : 'Photo d\'une face extérieure de la voiture.';
   try {
     const { json: raw, usage } = await callPinnedGemini(settings.key, model, VALIDATE_PROMPT, [{ text: hint }, { inlineData: { mimeType: 'image/jpeg', data: toBase64(bytes) } }], VALIDATE_SCHEMA, 15_000);
+    await recordAiCall(admin, photo.agency_id as string, 'photo_check', true, model, usage);
     const check = sanitizePhotoCheck(raw);
     if (!check) return json({ ok: false, error: 'ai_unavailable', detail: 'invalid_response' });
     // Photo d'intérieur : la propreté vient d'une consigne dédiée avec le modèle de l'analyse (plus précis). Au moindre échec, on garde l'avis du contrôle rapide.
@@ -76,6 +81,7 @@ Deno.serve(async (request) => {
     return json({ ok: true, ...verdict, plateCheck: plate, model, usage });
   } catch (error) {
     const status = error instanceof PinnedModelError ? error.status : 0;
+    if (error instanceof PinnedModelError) await recordAiCall(admin, photo.agency_id as string, 'photo_check', false, model, undefined, `provider_${status}`);
     console.error('Échec du contrôle de photo :', error instanceof Error ? error.message.slice(0, 140) : 'unknown');
     if (status === 429 || status === 503) return json({ ok: false, error: 'ai_busy', model });
     // Cause précise pour l'écran « Pourquoi ? » : modèle retiré par Google (404), clé refusée (401/403, ou 400 « API key not valid »), réponse inutilisable (502).

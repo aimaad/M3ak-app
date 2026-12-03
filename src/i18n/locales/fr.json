@@ -4820,6 +4820,7 @@
     "no": "Non",
     "analyse": "Analyser",
     "analysing": "Analyse en cours…",
+    "aiLimit": "La limite quotidienne d'analyses IA de votre agence est atteinte. Continuez en mode manuel ou réessayez plus tard : l'administrateur de la plateforme peut relever cette limite.",
     "analyseFailed": "L'analyse n'a pas abouti. Vous pouvez continuer en mode manuel.",
     "manualContinue": "Continuer en mode manuel",
     "kmRequired": "Indiquez le kilométrage",
@@ -4852,7 +4853,8 @@
     "beforePhoto": "1. Photo AVANT (sans dommage)",
     "afterPhoto": "2. Photo APRÈS (avec le dommage)",
     "isNew": "Nouveau",
-    "alreadyThere": "Déjà présent avant"
+    "alreadyThere": "Déjà présent avant",
+    "limit": "La limite quotidienne d'essais est atteinte pour votre agence."
   },
   "inspectionReportV2": {
     "noneNew": "Aucun nouveau dommage",

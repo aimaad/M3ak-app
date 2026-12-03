@@ -78,6 +78,7 @@ export function adminErrorMessage(error) {
   if (message.includes('invalid_tier')) return "Offre inconnue (choisissez gratuite ou payante).";
   if (message.includes('key_not_set')) return "Aucune clé en place : saisissez une clé.";
   if (message.includes('invalid_pricing')) return 'Tarif invalide (nombres positifs).';
+  if (message.includes('invalid_limit')) return 'Plafond invalide : un nombre entier de 1 à 100 000 (jamais illimité).';
   if (message.includes('invalid_email')) return 'Adresse e-mail invalide.';
   if (message.includes('invalid_name')) return "Nom de l'agence invalide (2 à 120 caractères).";
   if (message.includes('invalid_days')) return 'Nombre de jours invalide (entre 1 et 3650).';
@@ -131,6 +132,16 @@ export function isStableModel(name) {
 export const MODEL_STATUS_LABEL = { passed: 'Seuils atteints', failed: 'Sous les seuils', unevaluated: 'Non évalué' };
 
 const percent = (value) => (value === null || value === undefined ? '—' : `${Math.round(Number(value) * 1000) / 10} %`);
+
+/** Plafond d'appels IA saisi : entier de 1 à 100 000. Vide = `null` (valeur par défaut de la plateforme) ; tout le reste (0, négatif, décimal, texte) = NaN (refusé). Jamais « illimité ». */
+export const MAX_AI_LIMIT = 100000;
+export function parseLimit(text) {
+  const trimmed = String(text ?? '').trim();
+  if (trimmed === '') return null;
+  if (!/^\d+$/.test(trimmed)) return Number.NaN;
+  const value = Number(trimmed);
+  return value >= 1 && value <= MAX_AI_LIMIT ? value : Number.NaN;
+}
 
 /** Résultat d'évaluation affiché à côté d'un modèle : rappel, précision, gravité, kilométrage, carburant, temps, coût. */
 export function evaluationLabel(model) {
