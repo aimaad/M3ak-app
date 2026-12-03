@@ -1,4 +1,5 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+// supabase-js est COPIÉ dans le dépôt (vendor/) : aucun code n'est chargé depuis un service extérieur dans la console qui a le plus de droits.
+import { createClient } from './vendor/supabase-js-2.45.4.esm.js';
 
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js';
 import { accessStatus, adminErrorMessage, costLabel, formatDate, formatInt, formatMad, formatUsd, inspectionChoices, evaluationLabel, isStableModel, isValidCode, isValidEmail, MODEL_STATUS_LABEL, normalizeCode, parseDecimal, periodRange, summarize, validateKey, validateNewPassword } from './format.js';

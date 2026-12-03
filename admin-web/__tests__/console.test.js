@@ -88,6 +88,20 @@ describe('garde-fous de sécurité de la console', () => {
     expect(html).not.toMatch(/<script(?![^>]*src=)/);
     expect(html).not.toMatch(/\son[a-z]+=/i);
   });
+  it("n'exécute aucun code venu d'internet : supabase-js est copié dans le dépôt, la CSP n'autorise que 'self' pour les scripts, l'empreinte du fichier est vérifiée", () => {
+    const crypto = require('node:crypto');
+    expect(app).not.toMatch(/from\s+['"]https?:/);
+    expect(app).toContain("from './vendor/supabase-js-2.45.4.esm.js'");
+    const csp = /Content-Security-Policy"\s+content="([^"]*)"/.exec(html)[1];
+    expect(csp).toMatch(/script-src 'self';/);
+    expect(csp).not.toMatch(/script-src[^;]*https?:/);
+    expect(html).not.toMatch(/<script[^>]*src="https?:/);
+    const file = fs.readFileSync(path.join(__dirname, '..', 'vendor', 'supabase-js-2.45.4.esm.js'));
+    const sha = crypto.createHash('sha256').update(file).digest('hex');
+    expect(sha).toBe('62e6b82bb05608fd25ae328aadb7b14af0384698f5acd945ae1d998dabca4695');
+    expect(read('vendor/README.md')).toContain(sha);
+    expect(file.toString('utf8')).not.toMatch(/https?:\/\/cdn\./);
+  });
   it('la clé est un champ mot de passe, jamais relue ni stockée', () => {
     expect(html).toMatch(/id="key-input" type="password"/);
     expect(app).not.toMatch(/localStorage/);
