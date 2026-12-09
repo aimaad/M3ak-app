@@ -148,7 +148,7 @@ export function InteriorScreen({ inspectionId, agencyId, type, returnTo, useEngi
     if (!context) return;
     router.push({ pathname: redoRoute(issue), params: { inspectionId, agencyId, type, vehicleId: context.vehicleId, rentalId: context.rentalId ?? '', photos: '1', retake: issue.angle, ...(returnTo ? { returnTo } : {}) } });
   }
-  const issueName = (issue: PhotoIssue) => (issue.stage === 'body' ? t(`liveCapture.angles.${issue.angle}`) : issue.stage === 'wheels' ? t(`inspectionWheels.wheels.${issue.angle}`) : t(`inspectionInterior.short.${SHOT_OF_ANGLE[issue.angle]}`));
+  const issueName = (issue: PhotoIssue) => (issue.stage === 'body' ? t(`liveCapture.angles.${issue.angle}`) : t(`inspectionInterior.short.${SHOT_OF_ANGLE[issue.angle]}`));
 
   if (shooting) {
     const nameOf = (angle: string) => t(`inspectionInterior.short.${SHOT_OF_ANGLE[angle]}`);

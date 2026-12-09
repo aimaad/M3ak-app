@@ -355,8 +355,7 @@
         "title": "Parties de l'inspection",
         "help": "Choisissez ce que l'employé photographie. Au moins une partie doit rester active.",
         "lastOne": "Au moins une partie de l'inspection doit rester active. Pour ne plus faire d'inspection, choisissez « Facultative » ci-dessus.",
-        "inspectBody": { "label": "Carrosserie (tour de la voiture)", "hint": "Les 8 côtés de la voiture. Désactivé : le serveur n'exige plus ces photos pour remettre les clés ou clôturer." },
-        "inspectWheels": { "label": "Roues et pneus", "hint": "Une photo par roue (jante et pneu)." },
+        "inspectBody": { "label": "Carrosserie (tour de la voiture)", "hint": "Les 8 côtés de la voiture ; les roues (jantes et pneus) y sont contrôlées aussi. Désactivé : le serveur n'exige plus ces photos pour remettre les clés ou clôturer." },
         "inspectInterior": { "label": "Intérieur", "hint": "Tableau de bord, sièges, coffre, propreté et équipements. Désactivé : il reste seulement le kilométrage et le carburant." }
       },
       "captureGps": {
@@ -4920,23 +4919,6 @@
     "closeupDone": "Gros plan enregistré ✓",
     "closeupsMissing": "Prenez le gros plan de chaque dommage confirmé avant de valider.",
     "uploadPending": "Envoi des photos en cours : patientez avant de valider."
-  },
-  "inspectionWheels": {
-    "title": "Pneus et jantes",
-    "crouch": "Baissez-vous : la roue entière (jante, pneu et flanc) dans l'image.",
-    "pickHint": "Touchez une roue sur le schéma pour la choisir, ou suivez l'ordre proposé.",
-    "missing": "Il manque : {{list}}",
-    "analysing": "Analyse en cours…",
-    "allDone": "Les 4 roues sont prises.",
-    "allDoneHint": "Touchez une roue pour la reprendre si besoin.",
-    "next": "Continuer vers l'intérieur",
-    "state": { "covered": "prise", "provisional": "en analyse", "missing": "à prendre" },
-    "wheels": {
-      "jante_avant_droit": "Roue avant droite",
-      "jante_avant_gauche": "Roue avant gauche",
-      "jante_arriere_droit": "Roue arrière droite",
-      "jante_arriere_gauche": "Roue arrière gauche"
-    }
   },
   "inspectionCloseup": {
     "title": "Gros plan du dommage",

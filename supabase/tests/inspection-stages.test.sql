@@ -33,21 +33,22 @@ set session_replication_role = origin;
 
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
-select pg_temp.ck('par défaut (pas de réglage) : les trois parties sont actives', (select (p).inspect_body and (p).inspect_wheels and (p).inspect_interior from (select public.get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001') as p) q));
+select pg_temp.ck('par défaut (pas de réglage) : carrosserie et intérieur actifs ; l''étape « roues » n''existe plus (jamais active)', (select (p).inspect_body and not (p).inspect_wheels and (p).inspect_interior from (select public.get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001') as p) q));
 select pg_temp.ck('par défaut : les 8 faces sont exigées', public.inspection_gate('a1000000-0000-0000-0000-000000000001', 'depart') = 'inspection_incomplete', coalesce(public.inspection_gate('a1000000-0000-0000-0000-000000000001', 'depart'), 'null'));
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('le propriétaire désactive la carrosserie', $$insert into agency_departure_policies (agency_id, inspect_body) values ('aaaaaaaa-0000-0000-0000-000000000001', false)$$);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.ck('carrosserie désactivée : les 8 faces ne sont plus exigées', public.inspection_gate('a1000000-0000-0000-0000-000000000001', 'depart') is null, coalesce(public.inspection_gate('a1000000-0000-0000-0000-000000000001', 'depart'), 'null'));
-select pg_temp.ck('le réglage est lu par les employés', (select not (p).inspect_body and (p).inspect_wheels from (select public.get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001') as p) q));
+select pg_temp.ck('le réglage est lu par les employés', (select not (p).inspect_body and (p).inspect_interior and not (p).inspect_wheels from (select public.get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001') as p) q));
 select pg_temp.try('un employé ne peut pas modifier le réglage', $$update agency_departure_policies set inspect_body = true where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$);
 select pg_temp.ck('… et le réglage n''a pas changé', (select not inspect_body from agency_departure_policies where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'));
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.try('au moins une partie doit rester active', $$update agency_departure_policies set inspect_wheels = false, inspect_interior = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'one_stage');
-select pg_temp.try('roues et intérieur seuls sont acceptés', $$update agency_departure_policies set inspect_wheels = true, inspect_interior = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$);
-select pg_temp.try('tout désactivé est refusé', $$update agency_departure_policies set inspect_wheels = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'one_stage');
+select pg_temp.try('au moins une partie doit rester active', $$update agency_departure_policies set inspect_interior = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'one_stage');
+select pg_temp.try('les roues seules ne suffisent plus (plus une étape) : refusé', $$update agency_departure_policies set inspect_wheels = true, inspect_interior = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'one_stage');
+select pg_temp.try('intérieur seul est accepté', $$update agency_departure_policies set inspect_interior = true where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$);
+select pg_temp.try('tout désactivé est refusé', $$update agency_departure_policies set inspect_interior = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'one_stage');
 
 select pg_temp.try('carrosserie réactivée', $$update agency_departure_policies set inspect_body = true where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$);
 select pg_temp.ck('carrosserie réactivée : les 8 faces sont de nouveau exigées', public.inspection_gate('a1000000-0000-0000-0000-000000000001', 'depart') = 'inspection_incomplete');

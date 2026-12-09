@@ -196,7 +196,7 @@ describe('prompt anti-faux positifs', () => {
   });
   it('les dommages discrets (0,5 à 0,85) sont signalés « à vérifier », avec des consignes sur les déformations de carrosserie', () => {
     const prompt = inspectPrompt('retour', []);
-    for (const word of ['0,5', 'POSSIBLE', 'jamais facturé', 'Déformations', 'jeux entre panneaux', 'bosse', 'jante_frottee', 'zone jante de CETTE roue']) expect(prompt).toContain(word);
+    for (const word of ['0,5', 'POSSIBLE', 'jamais facturé', 'Déformations', 'jeux entre panneaux', 'bosse', 'jante_frottee', 'zone jante de CETTE roue', 'sur chaque photo de FACE', 'hernie', 'jante_avant_gauche', 'BONNE roue']) expect(prompt).toContain(word);
   });
   it('un dommage sous 85 % part « à vérifier »', () => {
     const refs = new Set(['P1']);

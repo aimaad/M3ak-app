@@ -42,7 +42,6 @@ type PolicyRow = {
   allow_decline_ai?: boolean;
   capture_gps?: boolean;
   inspect_body?: boolean;
-  inspect_wheels?: boolean;
   inspect_interior?: boolean;
   inspection_depart_mode?: 'obligatoire' | 'facultative';
   inspection_retour_mode?: 'obligatoire' | 'facultative';
@@ -75,7 +74,6 @@ export async function getDeparturePolicy(agencyId: string): Promise<DeparturePol
     allowDeclineAi: row.allow_decline_ai ?? true,
     captureGps: row.capture_gps ?? true,
     inspectBody: row.inspect_body ?? true,
-    inspectWheels: row.inspect_wheels ?? true,
     inspectInterior: row.inspect_interior ?? true,
     inspectionDepartMode: row.inspection_depart_mode ?? 'facultative',
     inspectionRetourMode: row.inspection_retour_mode ?? 'facultative',
@@ -102,7 +100,6 @@ export async function saveDeparturePolicy(agencyId: string, policy: DeparturePol
     allow_decline_ai: policy.allowDeclineAi,
     capture_gps: policy.captureGps,
     inspect_body: policy.inspectBody,
-    inspect_wheels: policy.inspectWheels,
     inspect_interior: policy.inspectInterior,
     inspection_depart_mode: policy.inspectionDepartMode,
     inspection_retour_mode: policy.inspectionRetourMode,

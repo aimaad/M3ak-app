@@ -141,7 +141,7 @@ export default function PolitiqueDepartScreen() {
             <Card className="gap-1">
               <ThemedText type="smallBold">{t('entreprise.departurePolicy.stages.title')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">{t('entreprise.departurePolicy.stages.help')}</ThemedText>
-              {(['inspectBody', 'inspectWheels', 'inspectInterior'] as const).map((key) => (
+              {(['inspectBody', 'inspectInterior'] as const).map((key) => (
                 <Toggle
                   key={key}
                   label={t(`entreprise.departurePolicy.stages.${key}.label`)}

@@ -21,7 +21,7 @@ describe('vue de l\'intérieur : l\'IA décide, pas la vue visée', () => {
   });
   it('à la fin, les sièges avant sont signalés « manquants » (l\'employé voit tout de suite ce qui n\'est pas pris)', () => {
     const photos = [ph('tableau_de_bord', 'tableau_de_bord'), ph('siege_avant_gauche', 'coffre_interieur'), ph('banquette_arriere', 'banquette_arriere')];
-    const issues = inspectionIssues({ photos, queue: [], inspectionId: 'i1', stages: { inspectBody: false, inspectWheels: false, inspectInterior: true }, withInteriorPhotos: true });
+    const issues = inspectionIssues({ photos, queue: [], inspectionId: 'i1', stages: { inspectBody: false, inspectInterior: true }, withInteriorPhotos: true });
     expect(issues).toEqual([{ stage: 'interior', angle: 'siege_avant_gauche', kind: 'missing', reason: null }]);
   });
   it('le tableau de bord est reconnu même s\'il a été pris sous une autre vue : le compteur est lu', () => {

@@ -29,7 +29,7 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('@/features/return/settings-hooks', () => ({ useInspectionEquipment: () => ({ data: [] }) }));
 jest.mock('../evidence-queue-storage', () => ({ loadEvidenceQueue: async () => mockState.queued }));
-jest.mock('@/features/rentals/departure-api', () => ({ getDeparturePolicy: async () => ({ inspectBody: true, inspectWheels: true, inspectInterior: true }) }));
+jest.mock('@/features/rentals/departure-api', () => ({ getDeparturePolicy: async () => ({ inspectBody: true, inspectInterior: true }) }));
 jest.mock('../use-evidence-sync', () => ({ useEvidenceSync: () => ({ pending: mockState.pending, blocked: 0, online: mockState.online, syncNow: async () => undefined, refresh: async () => undefined }) }));
 // La série de photos (écran sombre) est testée à part : ici on passe directement au formulaire.
 jest.mock('../stations-screen', () => { const { Pressable, Text } = require('react-native'); return { StationsScreen: ({ onNext }: { onNext: () => void }) => <Pressable accessibilityRole="button" onPress={onNext}><Text>PHOTOS-FINIES</Text></Pressable>, SendNotice: () => null }; });
@@ -44,10 +44,9 @@ const renderForm = async () => {
   await fireEvent.press(await screen.findByText('PHOTOS-FINIES'));
 };
 const renderFormWithoutPhotos = async () => { await render(wrap(<InteriorScreen inspectionId="i1" agencyId="a1" type="depart" useEngine={engine} withPhotos={false} />)); };
-/** Toutes les photos de l'inspection (carrosserie, roues, intérieur), toutes valides. `noReading` : le compteur n'a rien donné. */
+/** Toutes les photos de l'inspection (carrosserie, intérieur), toutes valides. `noReading` : le compteur n'a rien donné. */
 const allPhotos = (noReading = false) => [
   ...['avant', 'avant_droit', 'lateral_droit', 'arriere_droit', 'arriere', 'arriere_gauche', 'lateral_gauche', 'avant_gauche'].map((a) => ({ id: a, angle: a, kind: 'face', seq: 1, validation: 'valide', detectedFace: a === 'lateral_droit' ? 'droite' : a === 'lateral_gauche' ? 'gauche' : a, rejectReason: null })),
-  ...['jante_avant_droit', 'jante_avant_gauche', 'jante_arriere_droit', 'jante_arriere_gauche'].map((a) => ({ id: a, angle: a, kind: 'face', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null })),
   ...['tableau_de_bord', 'siege_avant_gauche', 'banquette_arriere', 'coffre_interieur'].map((a) => ({ id: a, angle: a, kind: 'interior', seq: 1, validation: 'valide', detectedFace: null, rejectReason: null, readOdometer: a === 'tableau_de_bord' && !noReading ? 49470 : null, readFuel: a === 'tableau_de_bord' && !noReading ? 4 : null })),
 ];
 
@@ -149,13 +148,13 @@ describe('formulaire de l\'intérieur : kilométrage et carburant', () => {
   });
 
   describe('bilan de fin : photos à refaire, analyse après l\'envoi', () => {
-    it('une roue refusée est déclarée avec la raison et un bouton « Refaire » qui ouvre directement la prise de vue de CETTE roue', async () => {
-      mockState.photos = allPhotos().map((p) => (p.angle === 'jante_avant_droit' ? { ...p, validation: 'refusee', rejectReason: 'too_dark' } : p));
+    it('une photo de carrosserie refusée est déclarée avec la raison et un bouton « Refaire » qui ouvre directement la prise de vue de CE côté', async () => {
+      mockState.photos = allPhotos().map((p) => (p.angle === 'avant_droit' ? { ...p, validation: 'refusee', rejectReason: 'too_dark' } : p));
       await renderForm();
       expect(await screen.findByText(/1 photo\(s\) à refaire avant l'analyse/)).toBeTruthy();
-      expect(screen.getByText(/Roue avant droite · refusée : Trop sombre/)).toBeTruthy();
+      expect(screen.getByText(/refusée : Trop sombre/)).toBeTruthy();
       await fireEvent.press(screen.getByText(fr.inspectionInterior.review.redo));
-      expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/inspection/roues', params: expect.objectContaining({ inspectionId: 'i1', retake: 'jante_avant_droit', vehicleId: 'v1', rentalId: 'r1' }) });
+      expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/inspection/tour', params: expect.objectContaining({ inspectionId: 'i1', retake: 'avant_droit', vehicleId: 'v1', rentalId: 'r1' }) });
     });
     it('photo à refaire : l\'analyse normale est verrouillée, mais on peut analyser sans ces photos (l\'employé décide)', async () => {
       mockState.photos = allPhotos().map((p) => (p.angle === 'coffre_interieur' ? { ...p, validation: 'refusee', rejectReason: 'blurry' } : p));

@@ -58,9 +58,8 @@ export type DeparturePolicy = {
   allowDeclineAi: boolean;
   /** L'app demande la position GPS au début d'une inspection et l'enregistre comme preuve du lieu (désactivable par le propriétaire). */
   captureGps: boolean;
-  /** Parties de l'inspection que l'employé photographie : carrosserie (tour de la voiture), roues, intérieur. Au moins une reste active. */
+  /** Parties de l'inspection que l'employé photographie : carrosserie (tour de la voiture, roues comprises) et intérieur. Au moins une reste active. */
   inspectBody: boolean;
-  inspectWheels: boolean;
   inspectInterior: boolean;
   /** Inspection au départ / au retour : « obligatoire » (aucun contournement, serveur compris) ou « facultative » (raison tracée pour la passer). */
   inspectionDepartMode: InspectionMode;
@@ -147,7 +146,6 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
       allowDeclineAi: policy.allow_decline_ai === undefined ? true : asBool(policy.allow_decline_ai),
       captureGps: policy.capture_gps === undefined ? true : asBool(policy.capture_gps),
       inspectBody: policy.inspect_body === undefined ? true : asBool(policy.inspect_body),
-      inspectWheels: policy.inspect_wheels === undefined ? true : asBool(policy.inspect_wheels),
       inspectInterior: policy.inspect_interior === undefined ? true : asBool(policy.inspect_interior),
       // Absents de la liste de contrôle serveur : l'écran lit la politique complète (getDeparturePolicy) ; valeurs « d'avant » par défaut.
       inspectionDepartMode: policy.inspection_depart_mode === 'obligatoire' ? 'obligatoire' : 'facultative',
@@ -245,7 +243,6 @@ export const DEFAULT_DEPARTURE_POLICY: DeparturePolicy = {
   allowDeclineAi: true,
   captureGps: true,
   inspectBody: true,
-  inspectWheels: true,
   inspectInterior: true,
   // Valeurs d'une NOUVELLE agence (alignées sur get_departure_policy) ; les agences existantes gardent leur comportement d'avant.
   inspectionDepartMode: 'obligatoire',
