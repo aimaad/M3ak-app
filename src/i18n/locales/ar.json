@@ -1118,6 +1118,30 @@
     }
   },
   "locations": {
+    "fiche": {
+      "title": "تذكرة الكراء",
+      "share": "شارك التذكرة",
+      "shareMessage": "الكراء {{numero}} · {{customer}} · {{vehicle}} · من {{from}} إلى {{to}}",
+      "customer": "الزبون",
+      "pill": { "pending": "فالانتظار", "late": "متأخر", "today": "الرجوع اليوم", "run": "فالطريق", "close": "للإغلاق", "next": "جاي", "done": "منتهي", "cancelled": "ملغي" },
+      "start": "الانطلاق",
+      "end": "الرجوع",
+      "car": "الطوموبيل",
+      "plate": "اللوحة",
+      "place": "المكان",
+      "agency": "الوكالة",
+      "returnedOn": "تسلّمات نهار {{date}}",
+      "closedOn": "تقفلات نهار {{date}}",
+      "cancelled": "الحجز ملغي",
+      "info": { "day": "النهار {{day}} من {{total}}", "kmStart": "{{km}} كلم عند الانطلاق", "fuel": "الوقود {{level}}" },
+      "contract": { "signed": "العقد {{numero}} موقّع", "signedOn": "{{date}} · PDF مختوم", "toSign": "العقد {{numero}} خاصو التوقيع", "toSignHint": "الزبون مازال ما وقّعش" },
+      "actions": { "call": "اتصل", "whatsapp": "واتساب", "extend": "مدّد", "documents": "الوثائق" },
+      "payment": { "title": "الأداء", "due": "الباقي للأداء", "paid": "مؤدّى", "free": "بلا مبلغ", "onTotal": "درهم من أصل {{total}}", "base": "{{count}} أيام × {{price}} درهم", "extras": "مصاريف إضافية", "discount": "تخفيض", "accessories": "الإضافات والخيارات", "paidOn": "أُدّي نهار {{date}} · {{method}}", "collect": "قبض {{amount}} درهم", "deposit": "الضمانة {{amount}} درهم", "depositMode": "{{mode}} · كترجع عند الإغلاق", "collectNow": "للقبض دابا", "collectNowValue": "{{amount}} درهم" },
+      "state": { "title": "الحالة عند الانطلاق", "photos": "{{count}} صور · {{date}}", "already": "كانت", "none": "ما تسجّل حتى ضرر عند الانطلاق", "skipped": "ما تدارش فحص الحالة عند الانطلاق", "full": "شوف الحالة كاملة", "pending": "مازال ما تدارش فحص الحالة" },
+      "people": { "title": "السائقون والخيارات" },
+      "history": { "title": "السجل", "created": "تسجّل الحجز", "contractSigned": "الزبون وقّع العقد", "inspectionValidated": "تأكّد فحص الحالة · {{photos}} صور", "departed": "تسلّمات الطوموبيل · {{km}} كلم", "payment": "توصّلنا بأداء · {{amount}} درهم", "paymentHidden": "توصّلنا بأداء", "returned": "رجعات الطوموبيل", "closed": "تقفل الكراء", "cancelled": "تلغى الحجز", "serverTime": "توقيت الخادم" },
+      "footer": { "endEarly": "أنهِ قبل الوقت" }
+    },
     "tickets": {
       "title": "الكراءات",
       "tabs": { "rentals": "الكراءات", "contracts": "العقود", "calendar": "التقويم" },

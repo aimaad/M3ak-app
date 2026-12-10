@@ -1,48 +1,48 @@
-import { useSectionScroll } from '@/features/vehicles/use-section-scroll';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import type { ReactNode } from 'react';
+import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { CollapsibleSection } from '@/components/collapsible-section';
 import { ScreenHeader } from '@/components/screen-header';
-import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
 import { endRentalNow } from '@/features/contracts/api';
 import { isEarlyReturn } from '@/features/contracts/fees';
 import { useContractForRental } from '@/features/contracts/hooks';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeposit } from '@/features/deposits/hooks';
-import { useInspectionForRental } from '@/features/inspections/hooks';
+import { toInspectionState, listDamageMapLines } from '@/features/departure/api';
+import { departSteps, moneyVisibility } from '@/features/departure/flow';
+import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
+import { HText } from '@/features/dashboard/home-ui';
+import { useInspectionForRental, useInspectionPhotos } from '@/features/inspections/hooks';
 import { AddPaymentForm } from '@/features/payments/add-payment-form';
 import { usePaymentsForRental } from '@/features/payments/hooks';
-import { ExtendRentalForm } from '@/features/rentals/extend-rental-form';
 import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
+import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { overlappingRentalIds } from '@/features/rentals/availability';
+import { useRentalAccessories } from '@/features/rentals/accessories';
+import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, HistoryRow, MainActionCard, PaymentRow, PhotoThumb, QuickActions, TicketHero } from '@/features/rentals/fiche/fiche-ui';
+import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow } from '@/features/rentals/fiche/model';
 import { useCancelRental, useConfirmRental, useDepartureCheck, useDeparturePolicy, useRental, useVehicleRentals } from '@/features/rentals/hooks';
+import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
 import { RentalAccessoriesSection } from '@/features/rentals/rental-accessories-section';
 import { RentalDriversSection } from '@/features/rentals/rental-drivers-section';
-import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
-import { RentalDossier } from '@/features/rentals/rental-dossier';
 import { RentalJourney } from '@/features/rentals/rental-journey';
-import { useVehicle } from '@/features/vehicles/hooks';
-import { toInspectionState } from '@/features/departure/api';
-import { DepartCard, DossierHeader, FiguresRow, PeriodCard } from '@/features/departure/dossier-ui';
-import { departSteps, moneyVisibility } from '@/features/departure/flow';
-import { displayName } from '@/features/vehicles/detail/names';
-import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
-import { canValidateRetenue, returnSteps } from '@/features/return/flow';
-import { ReturnArea } from '@/features/return/return-area';
-import { useReturnRules } from '@/features/return/settings-hooks';
-import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
+import { dayOfRental, clockOf, kindOf, progressOf } from '@/features/rentals/tickets/model';
+import { useNowTicker } from '@/features/rentals/tickets/hooks';
+import { canValidateRetenue, returnSteps, usesNewReturnFlow } from '@/features/return/flow';
 import { useSettlement } from '@/features/return/hooks';
+import { useReturnRules } from '@/features/return/settings-hooks';
+import { useVehicle } from '@/features/vehicles/hooks';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
-import { Palette } from '@/constants/theme';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 /** La liste de contrôle n'a de sens que tant que le départ n'est pas enregistré. */
@@ -54,10 +54,7 @@ export default function LocationDetailScreen() {
   // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
   useRefreshOnFocus([['rentals'], ['vehicles'], ['payments'], ['deposits'], ['contracts']]);
   const { id, prolonger } = useLocalSearchParams<{ id: string; prolonger?: string }>();
-  // « Prolonger » depuis Ma Flotte : la section de prolongation s'ouvre d'elle-même et la page défile jusqu'à elle.
-  const openExtend = prolonger === '1';
-  const { scrollRef, onSectionLayout, onScrollBeginDrag } = useSectionScroll<'prolonger'>(openExtend ? 'prolonger' : null);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { data: rental, isLoading, isError } = useRental(id);
   const { data: vehicle } = useVehicle(rental?.vehicleId);
@@ -73,19 +70,15 @@ export default function LocationDetailScreen() {
   const policyQuery = useDeparturePolicy(rental?.agencyId);
   const departInspection = useDepartInspection(rental?.id).data ?? null;
   const retourInspection = useRetourInspection(rental?.id).data ?? null;
-  const [now] = useState(() => Date.now());
   const cancelRental = useCancelRental();
   const confirmRental = useConfirmRental();
 
-  const driversEditable =
-    rental?.statut === 'en_attente_confirmation' || rental?.statut === 'confirmee' || rental?.statut === 'reservee';
-  const canCancel = rental?.statut === 'en_attente_confirmation' || rental?.statut === 'confirmee' || rental?.statut === 'reservee';
-  const canExtend =
-    rental?.statut === 'en_attente_confirmation' ||
-    rental?.statut === 'confirmee' ||
-    rental?.statut === 'reservee' ||
-    rental?.statut === 'en_cours';
-  const soldeRestant = rental ? Math.max(0, (rental.prixTotal ?? 0) - rental.acomptePaye) : 0;
+  const driversEditable = !!rental && canCancelRental(rental.statut);
+  const canCancel = !!rental && canCancelRental(rental.statut);
+  const canExtend = !!rental && canExtendRental(rental.statut);
+  const departPhotos = useInspectionPhotos(departInspection && !departInspection.skipped ? departInspection.id : undefined).data ?? [];
+  const damagesQuery = useQuery({ queryKey: ['depart-damage-lines', departInspection?.id, rental?.vehicleId], queryFn: () => listDamageMapLines(departInspection?.id as string, rental?.vehicleId as string), enabled: !!departInspection && !departInspection.skipped && !!rental });
+  const accessories = useRentalAccessories(rental?.id).data ?? [];
   const role = agencyQuery.data?.role ?? null;
   const visibility = moneyVisibility(role, policyQuery.data?.employeesCanCollect ?? false);
   const inspectionState = toInspectionState(departInspection);
@@ -135,13 +128,6 @@ export default function LocationDetailScreen() {
     const key = depart.currentKey ?? 'signature';
     router.push({ pathname: key === 'documents' ? '/depart/[id]/documents' : key === 'etat' ? '/depart/[id]/etat' : '/depart/[id]/signature', params: { id: rental.id } });
   }
-  const skipNote = visibility.figures && departInspection?.skipped && departInspection.skipReasonCode
-    ? t('departure.dossier.skippedBy', { name: departInspection.skippedByName ?? '—', reason: departInspection.skipReasonCode === 'autre' ? (departInspection.skipReasonText ?? '') : t(`departure.etat.reasons.${departInspection.skipReasonCode}`) })
-    : null;
-  const statusLine = visibility.figures
-    ? `${t('departure.dossier.statusConfirmed')} · ${rental && rental.acomptePrevu > 0 ? t('departure.dossier.depositAsked', { amount: rental.acomptePrevu.toLocaleString('fr-FR') }) : t('departure.dossier.noDeposit')}`
-    : t('departure.dossier.statusConfirmed');
-
   async function handleCancel() {
     if (!rental) return;
     Alert.alert(t('locations.cancelAction'), undefined, [
@@ -167,6 +153,8 @@ export default function LocationDetailScreen() {
     });
   }
 
+  if (rental && prolonger === '1') return <Redirect href={{ pathname: '/locations/[id]/prolonger', params: { id: rental.id } }} />;
+
   if (isLoading || isError || !rental) {
     return (
       <ThemedView className="flex-1">
@@ -191,26 +179,86 @@ export default function LocationDetailScreen() {
     onConfirm: handleConfirm, confirming: confirmRental.isPending,
   };
 
+  const customerName = customer?.nomComplet ?? t('locations.tickets.unknownClient');
+  const vehicleLabel = vehicle ? displayName(vehicle) : t('locations.unknownVehicle');
+  const plate = vehicle?.immatriculation ?? '';
+  const ticketRow = rentalToTicketRow(rental, { customerName, customerPhone: customer?.telephone ?? null, vehicleLabel, plate });
+  const kind = kindOf(ticketRow.displayStatus);
+  const pill = pillOf(rental);
+  const locale = language === 'ar' ? 'ar' : 'fr-FR';
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' });
+  const fmtDateTime = (iso: string) => `${new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' })} · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })}`;
+  const money = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} MAD`;
+  const amountsVisible = rental.amountsVisible !== false;
+  const contractSignedAt = contract?.clientSignedAt ?? contract?.signedAt ?? null;
+  const startKm = rental.kmDepart ?? departInspection?.kilometrage ?? inspectionDepart?.kilometrage ?? null;
+  const fuel = fuelLabel(departInspection?.fuelEighths, rental.carburantDepart);
+  const phone = customer?.telephone ?? null;
+  const share = () => void Share.share({ message: t('locations.fiche.shareMessage', { numero: rental.numero, customer: customerName, vehicle: vehicleLabel, from: fmtDate(rental.dateDebutPrevue), to: fmtDate(rental.dateFinPrevue) }) });
+
+  const paid = rental.paidTotal ?? payments.filter((p) => p.statut === 'paye').reduce((sum, p) => sum + p.montant, 0);
+  const total = rental.prixTotal ?? 0;
+  const balance = rental.balanceDue ?? Math.max(0, total - paid);
+  const events = historyEvents({
+    createdAt: rental.createdAt,
+    contractSignedAt,
+    inspectionAt: departInspection && !departInspection.skipped && departInspection.etat === 'signee' ? inspectionDepart?.dateInspection ?? null : null,
+    inspectionPhotos: departPhotos.length,
+    departedAt: rental.dateDepartReel,
+    kmDepart: startKm,
+    returnedAt: rental.dateRetourReel,
+    closedAt: rental.statut === 'terminee' ? rental.updatedAt : null,
+    payments: payments.filter((p) => p.statut === 'paye').map((p) => ({ at: p.datePaiement, amount: amountsVisible ? p.montant : null })),
+    cancelledAt: rental.statut === 'annulee' ? rental.updatedAt : null,
+  });
+
+  const newReturnFlow = usesNewReturnFlow(departInspection);
+  const showMain = isDepartPhase || (rental.statut === 'en_cours' && newReturnFlow);
+  const mainSteps = isDepartPhase ? depart.steps.map((s) => ({ key: s.key, label: t(`departure.steps.${s.key}`), status: s.status })) : retour.steps.map((s) => ({ key: s.key, label: t(`retour.steps.${s.key}`), status: s.status }));
+
+  const ticketCard = (
+    <LiveTicket
+      row={ticketRow} pill={pill} kind={kind} focusedKey={rental.id}
+      place={rental.lieuDepart ?? t('locations.fiche.agency')}
+      infoRest={[
+        startKm !== null && rental.statut !== 'en_attente_confirmation' && rental.statut !== 'confirmee' ? t('locations.fiche.info.kmStart', { km: startKm.toLocaleString('fr-FR') }) : null,
+        fuel && rental.dateDepartReel ? t('locations.fiche.info.fuel', { level: fuel }) : null,
+      ].filter(Boolean).join(' · ')}
+      textClock={rental.statut === 'terminee' && rental.dateRetourReel ? t('locations.fiche.returnedOn', { date: fmtDate(rental.dateRetourReel) }) : rental.statut === 'annulee' ? t('locations.fiche.cancelled') : null}
+      contractRow={contract ? (
+        <ContractRow
+          ok={!!contractSignedAt}
+          title={t(contractSignedAt ? 'locations.fiche.contract.signed' : 'locations.fiche.contract.toSign', { numero: contract.numero })}
+          sub={contractSignedAt ? t('locations.fiche.contract.signedOn', { date: fmtDateTime(contractSignedAt) }) : t('locations.fiche.contract.toSignHint')}
+          onPress={() => router.push(`/contrats/${contract.id}`)}
+        />
+      ) : null}
+    />
+  );
+
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader
-          title={vehicle ? `${vehicle.marque} ${vehicle.modele}` : t('locations.unknownVehicle')}
-          showBack
-        />
+        <FicheHeader numero={rental.numero} onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))} onShare={share} />
 
-        <ScrollView ref={scrollRef} onScrollBeginDrag={onScrollBeginDrag} contentContainerClassName="gap-6 px-6 pb-10">
+        <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 }}>
           {overlappingRentalIds(vehicleRentalsQuery.data ?? []).has(rental.id) ? (
             <View className="gap-1 rounded-2xl border border-error/30 bg-error-soft p-4">
               <OverlapBadge />
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {t('locations.overlap.warning')}
-              </ThemedText>
+              <ThemedText type="small" style={{ color: Palette.error }}>{t('locations.overlap.warning')}</ThemedText>
             </View>
           ) : null}
 
-          <DossierHeader rental={rental} vehicle={vehicle} customerName={customer?.nomComplet ?? '—'} />
-          <PeriodCard rental={rental} />
+          {ticketCard}
+
+          <QuickActions
+            actions={[
+              { key: 'call', label: t('locations.fiche.actions.call'), icon: 'call-outline', color: Palette.textPrimary, disabled: !phone, onPress: () => void Linking.openURL(`tel:${phone}`) },
+              { key: 'wa', label: t('locations.fiche.actions.whatsapp'), icon: 'logo-whatsapp', color: Palette.success, disabled: !phone, onPress: () => void Linking.openURL(whatsappLink(phone, t('locations.tickets.whatsappMessage', { name: customerName, numero: rental.numero, vehicle: vehicleLabel }))) },
+              { key: 'extend', label: t('locations.fiche.actions.extend'), icon: 'calendar-outline', color: Palette.primary, disabled: !canExtend, onPress: () => router.push({ pathname: '/locations/[id]/prolonger', params: { id: rental.id } }) },
+              { key: 'docs', label: t('locations.fiche.actions.documents'), icon: 'document-text-outline', color: '#3B74C4', onPress: () => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } }) },
+            ]}
+          />
 
           {rental.statut === 'en_attente_confirmation' ? (
             <View className="gap-3 rounded-3xl border border-border bg-card p-4">
@@ -220,123 +268,134 @@ export default function LocationDetailScreen() {
             </View>
           ) : null}
 
-          {isDepartPhase ? <DepartCard rental={rental} steps={depart.steps} now={now} statusLine={statusLine} resume={startedAlready} onStart={startDepart} /> : null}
-          
-          {rental.statut === 'terminee' && visibility.figures && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection?.version === 2 ? (
+          {showMain ? (
+            <MainActionCard
+              title={t(isDepartPhase ? 'departure.dossier.departTitle' : 'departure.dossier.returnTitle')}
+              dateLabel={fmtDateTime(isDepartPhase ? rental.dateDebutPrevue : rental.dateFinPrevue)}
+              steps={mainSteps}
+              cta={isDepartPhase ? t(startedAlready ? 'departure.dossier.resumeDepart' : 'departure.dossier.start') : t(retour.steps.some((s) => s.status === 'done') ? 'retour.etat.resume' : 'departure.dossier.returnStart')}
+              onPress={isDepartPhase ? startDepart : startReturn}
+            />
+          ) : null}
+          {rental.statut === 'en_cours' && !newReturnFlow ? <RentalJourney {...journeyProps} /> : null}
+          {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
+          {rental.statut === 'terminee' && amountsVisible && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection?.version === 2 ? (
             <Button label={t('retour.retenue.validateAll')} onPress={() => router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } })} />
           ) : null}
-          {rental.statut === 'en_cours' && visibility.figures && rules?.lateMode === 'extend' ? (
+          {rental.statut === 'en_cours' && amountsVisible && rules?.lateMode === 'extend' ? (
             <Button variant="secondary" icon="logo-whatsapp" label={t('retour.rules.offerTitle')} onPress={() => void Linking.openURL(whatsappLink(customer?.telephone, t('retour.rules.offerWhatsapp', { customer: customer?.nomComplet ?? '', vehicle: vehicle ? displayName(vehicle) : '' })))} />
           ) : null}
-          {skipNote ? <ThemedText type="small" style={{ color: Palette.warning }}>{skipNote}</ThemedText> : null}
-
-          {visibility.figures ? <FiguresRow total={rental.prixTotal ?? 0} toCollect={soldeRestant} deposit={rental.cautionMontant} /> : null}
-
           {rental.reassignReason === 'late_return' ? <Card className="gap-1"><ReassignBadge /><ThemedText type="small">{t('locations.reassign.body')}</ThemedText></Card> : null}
 
-          <RentalAccessoriesSection rental={rental} canSeePrices={visibility.figures} money={(value) => `${value.toLocaleString('fr-FR')} MAD`} />
-
-          <ReturnArea
-            rental={rental}
-            departInspection={departInspection}
-            card={{ rental, steps: retour.steps, now, resume: retour.steps.some((s) => s.status === 'done'), onStart: startReturn }}
-            journey={journeyProps}
-          />
-          {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
-
-          {visibility.figures ? (
-          <View className="gap-3">
-            <ThemedText type="smallBold">{t('locations.dossier.title')}</ThemedText>
-            <RentalDossier
-              rental={rental}
-              vehicle={vehicle}
-              contract={contract}
-              inspectionDepart={inspectionDepart}
-              inspectionRetour={inspectionRetour}
-              deposit={deposit}
-              payments={payments}
-            />
-          </View>
+          {amountsVisible ? (
+            <FicheCard>
+              <CardTitle right={paymentState(paid, total) !== 'none' ? <View style={{ minHeight: 22, borderRadius: 11, backgroundColor: paymentState(paid, total) === 'paid' ? '#EAF6F0' : '#FFF6DB', paddingHorizontal: 9, justifyContent: 'center' }}><HText weight="bold" size={11} color={paymentState(paid, total) === 'paid' ? '#1A7F53' : '#7A5A00'}>{t(paymentState(paid, total) === 'paid' ? 'locations.fiche.payment.paid' : 'locations.fiche.payment.due')}</HText></View> : undefined}>{t('locations.fiche.payment.title')}</CardTitle>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                <HText font="display" weight="bold" size={30}>{Math.round(balance).toLocaleString('fr-FR')}</HText>
+                <HText weight="semibold" size={14} color={Palette.textSecondary}>{t('locations.fiche.payment.onTotal', { total: Math.round(total).toLocaleString('fr-FR') })}</HText>
+              </View>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: '#EEF0F0', overflow: 'hidden', flexDirection: 'row' }}><View style={{ width: `${paidPercent(paid, total)}%`, backgroundColor: '#1A7F53', borderRadius: 3 }} /></View>
+              <View>
+                {rental.sousTotal ? <PaymentRow label={t('locations.fiche.payment.base', { count: rental.dureeJours ?? 1, price: Math.round(rental.prixJourApplique ?? 0).toLocaleString('fr-FR') })} value={money(rental.sousTotal)} /> : null}
+                {accessories.filter((a) => a.lineTotal !== null).map((a) => <PaymentRow key={a.key} label={`${a.label ?? a.key}${a.quantity > 1 ? ` ×${a.quantity}` : ''}`} value={money(a.lineTotal ?? 0)} />)}
+                {rental.fraisSupplementaires > 0 ? <PaymentRow label={rental.fraisLibelle || t('locations.fiche.payment.extras')} value={money(rental.fraisSupplementaires)} /> : null}
+                {rental.remiseMontant > 0 ? <PaymentRow label={rental.remiseLibelle || t('locations.fiche.payment.discount')} value={`− ${money(rental.remiseMontant)}`} valueColor="#1A7F53" /> : null}
+                {payments.filter((p) => p.statut === 'paye').map((p, i, all) => <PaymentRow key={p.id} label={t('locations.fiche.payment.paidOn', { date: fmtDate(p.datePaiement), method: t(`locations.paymentMethods.${p.methode}`) })} value={`− ${money(p.montant)}`} valueColor="#1A7F53" last={i === all.length - 1} />)}
+              </View>
+              {rental.statut !== 'annulee' ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} /> : null}
+              {rental.cautionMontant > 0 ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, backgroundColor: Palette.surface, padding: 12 }}>
+                  <Ionicons name="shield-outline" size={18} color={Palette.textPrimary} />
+                  <View style={{ flex: 1 }}>
+                    <HText weight="bold" size={13}>{t('locations.fiche.payment.deposit', { amount: Math.round(deposit?.montantBloque ?? rental.cautionMontant).toLocaleString('fr-FR') })}</HText>
+                    <HText size={12} color={Palette.textSecondary}>{t('locations.fiche.payment.depositMode', { mode: t(`departure.signature.depositMode.${rental.cautionMode ?? 'carte'}`) })}</HText>
+                  </View>
+                </View>
+              ) : null}
+            </FicheCard>
+          ) : rental.collectNow && rental.collectNow > 0 ? (
+            <FicheCard>
+              <CardTitle>{t('locations.fiche.payment.title')}</CardTitle>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <HText size={13} color={Palette.textSecondary}>{t('locations.fiche.payment.collectNow')}</HText>
+                <HText font="display" weight="bold" size={24}>{t('locations.fiche.payment.collectNowValue', { amount: Math.round(rental.collectNow).toLocaleString('fr-FR') })}</HText>
+              </View>
+              <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} />
+            </FicheCard>
           ) : null}
 
-          <View className="gap-3">
-            <ThemedText type="smallBold">{t('locations.detailsSection')}</ThemedText>
-
-            <CollapsibleSection title={t('locations.drivers.sectionTitle')}>
-              <RentalDriversSection
-                rental={rental}
-                customer={customer ?? null}
-                maxAdditional={policyQuery.data?.maxAdditionalDrivers}
-                editable={driversEditable}
-              />
-            </CollapsibleSection>
-
-            {canExtend || (openExtend && rental.statut === 'terminee' && visibility.figures) ? (
-              <View onLayout={onSectionLayout('prolonger')}>
-                <CollapsibleSection title={t('locations.extend.title')} defaultOpen={openExtend}>
-                  <ExtendRentalForm rental={rental} />
-                </CollapsibleSection>
-              </View>
-            ) : null}
-
-            {deposit && visibility.paymentsAndDeposit ? (
-              <CollapsibleSection title={t('locations.cautionSection')}>
-                <Card padded={false} className="px-4">
-                  <InfoRow label={t('locations.cautionBlocked')} value={`${deposit.montantBloque.toLocaleString('fr-FR')} MAD`} />
-                  <InfoRow label={t('locations.cautionRetained')} value={`${deposit.montantRetenu.toLocaleString('fr-FR')} MAD`} />
-                  <View className="flex-row items-center justify-between py-3">
-                    <ThemedText type="default" themeColor="textSecondary">
-                      {t('locations.cautionReturned')}
-                    </ThemedText>
-                    <ThemedText type="smallBold">{`${deposit.montantRestitue.toLocaleString('fr-FR')} MAD`}</ThemedText>
+          <FicheCard>
+            <CardTitle right={departInspection && !departInspection.skipped && departPhotos.length > 0 ? <HText size={12} color={Palette.textSecondary}>{t('locations.fiche.state.photos', { count: departPhotos.length, date: inspectionDepart ? fmtDateTime(inspectionDepart.dateInspection) : '—' })}</HText> : undefined}>{t('locations.fiche.state.title')}</CardTitle>
+            {!departInspection ? <HText size={13} color={Palette.textSecondary}>{t('locations.fiche.state.pending')}</HText> : departInspection.skipped ? <HText size={13} color={Palette.textSecondary}>{t('locations.fiche.state.skipped')}</HText> : (
+              <>
+                {departPhotos.length > 0 ? (
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {departPhotos.slice(0, 4).map((photo, i) => <PhotoThumb key={photo.id} path={photo.url} more={i === 3 && departPhotos.length > 4 ? departPhotos.length - 4 : undefined} />)}
                   </View>
-                </Card>
-              </CollapsibleSection>
-            ) : null}
-
-            {visibility.paymentsAndDeposit ? (
-            <CollapsibleSection title={t('locations.paymentsSection')} badge={payments.length > 0 ? String(payments.length) : undefined}>
-              <View className="gap-3">
-                {payments.length === 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('locations.noPayments')}
-                  </ThemedText>
-                ) : (
-                  <View className="gap-2">
-                    {payments.map((payment) => (
-                      <Card key={payment.id} padded={false} className="flex-row items-center justify-between px-4 py-3">
-                        <ThemedText type="small">{t(`locations.paymentMethods.${payment.methode}`)}</ThemedText>
-                        <ThemedText type="smallBold">{`${payment.montant.toLocaleString('fr-FR')} MAD`}</ThemedText>
-                      </Card>
-                    ))}
+                ) : null}
+                {(damagesQuery.data ?? []).length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.fiche.state.none')}</HText> : (damagesQuery.data ?? []).slice(0, 4).map((d, i) => (
+                  <View key={`${d.zone}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFF1EA', alignItems: 'center', justifyContent: 'center' }}><HText weight="bold" size={11} color="#B5481A">{String(i + 1)}</HText></View>
+                    <HText size={13} style={{ flex: 1 }}>{`${t(`inspectionManual.types.${d.type}`)} (${t(`inspectionMap.gravite.${d.gravite}`)}) · ${t(`inspection.analysis.zonesLabel.${d.zone}`)}`}</HText>
+                    <HText size={12} color={Palette.textSecondary}>{t('locations.fiche.state.already')}</HText>
                   </View>
-                )}
-                <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} />
-              </View>
-            </CollapsibleSection>
+                ))}
+              </>
+            )}
+            {departInspection && !departInspection.skipped ? (
+              <Pressable onPress={() => router.push({ pathname: '/locations/[id]/inspection-depart', params: { id: rental.id } })} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 15, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
+                <HText weight="bold" size={13}>{t('locations.fiche.state.full')}</HText>
+              </Pressable>
             ) : null}
+          </FicheCard>
 
-            {rental.notes ? (
-              <CollapsibleSection title={t('locations.notes')}>
-                <ThemedText type="default">{rental.notes}</ThemedText>
-              </CollapsibleSection>
+          <FicheCard gap={10}>
+            <CardTitle>{t('locations.fiche.people.title')}</CardTitle>
+            <RentalDriversSection rental={rental} customer={customer ?? null} maxAdditional={policyQuery.data?.maxAdditionalDrivers} editable={driversEditable} />
+            <RentalAccessoriesSection rental={rental} canSeePrices={amountsVisible} money={money} />
+          </FicheCard>
+
+          <FicheCard gap={4}>
+            <View style={{ paddingBottom: 10 }}><CardTitle right={<HText size={11} color={Palette.textSecondary}>{t('locations.fiche.history.serverTime')}</HText>}>{t('locations.fiche.history.title')}</CardTitle></View>
+            {events.map((e, i) => (
+              <HistoryRow key={`${e.key}-${e.at}-${i}`} title={t(`locations.fiche.history.${e.key}`, e.params)} detail={fmtDateTime(e.at)} first={i === 0} last={i === events.length - 1} />
+            ))}
+          </FicheCard>
+
+          {rental.notes ? <Card><ThemedText type="small" themeColor="textSecondary">{rental.notes}</ThemedText></Card> : null}
+
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 22, paddingVertical: 4 }}>
+            {rental.statut === 'en_cours' ? (
+              <Pressable onPress={startReturn} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('locations.fiche.footer.endEarly')}</HText></Pressable>
+            ) : null}
+            {canCancel ? (
+              <Pressable onPress={handleCancel} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('departure.dossier.cancel')}</HText></Pressable>
             ) : null}
           </View>
-
-          {contract ? (
-            <Pressable onPress={() => router.push(`/contrats/${contract.id}`)} className="flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
-              <ThemedText type="smallBold">{t('departure.dossier.list.documents')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">›</ThemedText>
-            </Pressable>
-          ) : null}
-          {rental.statut === 'en_cours' && contract ? (
-            <Button variant="secondary" label={t('departure.dossier.newLink')} onPress={() => router.push({ pathname: '/depart/[id]/demarree', params: { id: rental.id } })} />
-          ) : null}
-          {canCancel ? (
-            <Pressable onPress={handleCancel} className="items-center py-2"><ThemedText type="smallBold" style={{ color: Palette.error }}>{t('departure.dossier.cancel')}</ThemedText></Pressable>
-          ) : null}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+/** Billet avec compte à rebours en direct : seul ce bloc se redessine chaque seconde (pas toute la fiche). */
+function LiveTicket({ row, pill, kind, focusedKey, place, infoRest, textClock, contractRow }: { row: ReturnType<typeof rentalToTicketRow>; pill: ReturnType<typeof pillOf>; kind: ReturnType<typeof kindOf>; focusedKey: string; place: string; infoRest: string; textClock: string | null; contractRow: ReactNode }) {
+  const { t } = useLanguage();
+  const focused = useIsFocused();
+  const nowMs = useNowTicker(focused && (kind === 'late' || kind === 'today' || kind === 'run' || kind === 'next'), 1000);
+  const clock = clockOf(row, nowMs);
+  const day = kind === 'run' || kind === 'today' || kind === 'late' ? dayOfRental(row, nowMs) : null;
+  const info = [day ? t('locations.fiche.info.day', { day: day.day, total: day.total }) : null, infoRest].filter(Boolean).join(' · ');
+  const strip = kind === 'run' || kind === 'today' || kind === 'late' || kind === 'next' ? dayStrip(row.days, kind === 'next' ? null : dayOfRental(row, nowMs).day) : null;
+  return (
+    <TicketHero
+      key={focusedKey}
+      customerName={row.customerName ?? t('locations.tickets.unknownClient')} pill={pill} kind={kind}
+      start={row.start} end={row.end} days={row.days} progress={progressOf(row, nowMs)}
+      vehicleLabel={row.vehicleLabel} plate={row.plate} place={place}
+      clock={textClock ? { mode: 'text', key: 'closedFile' } : clock} clockLabel={t(`locations.tickets.label.${kind}`)}
+      clockText={textClock ?? (clock.mode === 'text' ? t(`locations.tickets.clock.${clock.key}`) : null)}
+      strip={strip} info={info} contractRow={contractRow} nowMs={nowMs}
+    />
   );
 }

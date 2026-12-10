@@ -1110,6 +1110,30 @@
     }
   },
   "locations": {
+    "fiche": {
+      "title": "BILLET DE LOCATION",
+      "share": "Partager le billet",
+      "shareMessage": "Location {{numero}} · {{customer}} · {{vehicle}} · du {{from}} au {{to}}",
+      "customer": "CLIENT",
+      "pill": { "pending": "EN ATTENTE", "late": "EN RETARD", "today": "RETOUR AUJOURD'HUI", "run": "SUR LA ROUTE", "close": "À CLÔTURER", "next": "À VENIR", "done": "TERMINÉE", "cancelled": "ANNULÉE" },
+      "start": "DÉPART",
+      "end": "RETOUR",
+      "car": "VOITURE",
+      "plate": "PLAQUE",
+      "place": "LIEU",
+      "agency": "Agence",
+      "returnedOn": "Rendue le {{date}}",
+      "closedOn": "Clôturée le {{date}}",
+      "cancelled": "Réservation annulée",
+      "info": { "day": "Jour {{day}} sur {{total}}", "kmStart": "{{km}} km au départ", "fuel": "carburant {{level}}" },
+      "contract": { "signed": "Contrat {{numero}} signé", "signedOn": "{{date}} · PDF scellé", "toSign": "Contrat {{numero}} à signer", "toSignHint": "Pas encore signé par le client" },
+      "actions": { "call": "Appeler", "whatsapp": "WhatsApp", "extend": "Prolonger", "documents": "Documents" },
+      "payment": { "title": "PAIEMENT", "due": "Reste à payer", "paid": "Payé", "free": "Aucun montant", "onTotal": "MAD sur {{total}}", "base": "{{count}} jours × {{price}} MAD", "extras": "Frais supplémentaires", "discount": "Remise", "accessories": "Accessoires et options", "paidOn": "Payé le {{date}} · {{method}}", "collect": "Encaisser {{amount}} MAD", "deposit": "Caution {{amount}} MAD", "depositMode": "{{mode}} · rendue à la clôture", "collectNow": "À encaisser maintenant", "collectNowValue": "{{amount}} MAD" },
+      "state": { "title": "ÉTAT AU DÉPART", "photos": "{{count}} photos · {{date}}", "already": "déjà là", "none": "Aucun dommage noté au départ", "skipped": "État des lieux non réalisé au départ", "full": "Voir l'état complet", "pending": "Pas encore d'état des lieux" },
+      "people": { "title": "CONDUCTEURS ET OPTIONS" },
+      "history": { "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
+      "footer": { "endEarly": "Terminer plus tôt" }
+    },
     "tickets": {
       "title": "Locations",
       "tabs": { "rentals": "Locations", "contracts": "Contrats", "calendar": "Calendrier" },
