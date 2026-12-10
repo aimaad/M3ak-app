@@ -18,12 +18,12 @@ import { router } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
-import { finishWizard, safeBack } from '@/lib/navigation';
+import { finishWizard, leaveToLogin, safeBack } from '@/lib/navigation';
 import { staleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 const Page = (name: string) => function P() { return <Text>{name}</Text>; };
 const real = (file: string) => require(`../${file}`).default;
-const PAGES = ['depart-documents', 'depart-signature', 'demarree', 'inspection-tour', 'fiche-client-nouveau', 'nv-voiture', 'scan', 'succes', 'calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
+const PAGES = ['connexion', 'depart-documents', 'depart-signature', 'demarree', 'inspection-tour', 'fiche-client-nouveau', 'nv-voiture', 'scan', 'succes', 'calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
 const visible = () => PAGES.filter((name) => screen.queryByText(name));
 
 const files = () => ({
@@ -49,6 +49,7 @@ const files = () => ({
   'depart/[id]/signature': Page('depart-signature'),
   'depart/[id]/demarree': Page('demarree'),
   'inspection/tour': Page('inspection-tour'),
+  login: Page('connexion'),
   '(tabs)/locations/[id]/index': Page('fiche-location'),
   '(tabs)/locations/[id]/inspection-retour': real('(tabs)/locations/[id]/inspection-retour'),
   '(tabs)/locations/[id]/depart': real('(tabs)/locations/[id]/depart'),
@@ -129,6 +130,17 @@ describe('liens vers la liste d\'un onglet depuis un écran du même onglet', ()
     await go(() => router.navigate('/flotte'));
     await go(() => router.back());
     expect(visible()).toEqual(['locations']);
+  });
+});
+
+describe('déconnexion', () => {
+  it('on arrive sur la connexion SANS aucun écran de la session précédente dans la pile (pas de retour possible vers les données de l\'autre personne)', async () => {
+    await open('/locations/r1');
+    await go(() => router.push('/depart/r1/documents'));
+    await go(() => router.push('/inspection/tour'));
+    await go(() => leaveToLogin());
+    expect(visible()).toEqual(['connexion']);
+    expect(router.canGoBack()).toBe(false);
   });
 });
 

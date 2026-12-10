@@ -37,6 +37,8 @@ import { OpeningGate } from '@/features/opening/opening-gate';
 import { armOpening } from '@/features/opening/opening-store';
 import { useDesktopLayout } from '@/hooks/use-desktop-layout';
 import { NotificationsBootstrap } from '@/features/notifications/notifications-bootstrap';
+import { useClearCacheOnUserChange } from '@/features/auth/use-clear-cache-on-user-change';
+import { leaveToLogin } from '@/lib/navigation';
 import { STACK_SCREEN_OPTIONS } from '@/lib/stack-options';
 
 const PUBLIC_SEGMENTS = new Set(['login', 'signup', 'mot-de-passe-oublie']);
@@ -49,11 +51,14 @@ function AuthGate({ children }: { children: ReactNode }) {
   const { session, isLoading, configError } = useSession();
   const segments = useSegments();
 
+  // Données du compte précédent : jamais montrées à la personne qui se connecte ensuite sur le même téléphone.
+  useClearCacheOnUserChange(session?.user.id, isLoading);
+
   useEffect(() => {
     if (isLoading || configError) return;
     const onPublicScreen = PUBLIC_SEGMENTS.has(segments[0] ?? '');
     if (!session && !onPublicScreen) {
-      router.replace('/login');
+      leaveToLogin();
     }
   }, [session, isLoading, configError, segments]);
 
