@@ -14,6 +14,7 @@ import { getDriverById } from '@/features/rentals/drivers-api';
 import { blockingIssues, documentVerdict } from '@/features/departure/document-check';
 import { documentsDone } from '@/features/departure/flow';
 import { useSetDocumentExpiry } from '@/features/departure/hooks';
+import { DepartureDayGate } from '@/features/departure/day-gate';
 import { WizardHeader } from '@/features/departure/wizard-header';
 import { canConfirmCheck, canOverrideCheck, confirmationState, issueMessageKey, overrideReasonValid, type DepartureParty } from '@/features/rentals/departure-check';
 import { useConfirmDepartureCheck, useDepartureCheck, useOverrideDepartureCheck, useRental } from '@/features/rentals/hooks';
@@ -204,7 +205,9 @@ export default function Route() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <RentalGate id={id} allowed={['confirmee', 'reservee']}>
-      <DepartDocumentsScreen />
+      <DepartureDayGate id={id} current="documents">
+        <DepartDocumentsScreen />
+      </DepartureDayGate>
     </RentalGate>
   );
 }

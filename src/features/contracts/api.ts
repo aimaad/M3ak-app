@@ -272,9 +272,38 @@ export async function recordDeparture(
 }
 
 /** Avance le début prévu à maintenant, sans recalcul du prix (historique tenu par le serveur) — migration 0131. */
-export async function advanceRentalStartToToday(rentalId: string): Promise<void> {
-  const { error } = await getSupabase().rpc('advance_rental_start_to_today', { p_rental_id: rentalId });
+export type AdvanceStartResult = { dureeOld: number; dureeNew: number; review: boolean };
+
+export async function advanceRentalStartToToday(rentalId: string): Promise<AdvanceStartResult> {
+  const { data, error } = await getSupabase().rpc('advance_rental_start_to_today', { p_rental_id: rentalId });
   if (error) throw error;
+  const row = (data ?? {}) as { duree_old?: number; duree_new?: number; review?: boolean };
+  return { dureeOld: Number(row.duree_old ?? 0), dureeNew: Number(row.duree_new ?? 0), review: row.review === true };
+}
+
+/** Recalcul du prix par le serveur (droit « Modifier les montants ») ou conservation du prix actuel ; les deux sont notés dans l'historique. */
+export async function recalculateRentalPrice(rentalId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('recalculate_rental_price', { p_rental_id: rentalId });
+  if (error) throw error;
+}
+
+export async function keepRentalPrice(rentalId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('keep_rental_price', { p_rental_id: rentalId });
+  if (error) throw error;
+}
+
+/** Locations dont le prix est à revoir (départ avancé) — visibles seulement par qui peut modifier les montants (le serveur filtre). */
+export async function listPriceReviews(): Promise<{ rentalId: string; dureeOld: number | null; dureeNew: number | null }[]> {
+  const { data, error } = await getSupabase().from('rental_price_reviews').select('rental_id, duree_old, duree_new').order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((r) => ({ rentalId: r.rental_id as string, dureeOld: r.duree_old as number | null, dureeNew: r.duree_new as number | null }));
+}
+
+/** Analyse l'erreur « advance_conflict: client|début|fin » du serveur. */
+export function parseAdvanceConflict(error: unknown): { client: string; start: string; end: string } | null {
+  const raw = error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : '';
+  const m = /advance_conflict: ([^|]*)\|([^|]*)\|([0-9T:-]+)/.exec(raw);
+  return m ? { client: m[1].trim(), start: m[2], end: m[3] } : null;
 }
 
 /** Retour atomique, même principe — voir recordDeparture ci-dessus. */

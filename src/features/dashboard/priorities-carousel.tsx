@@ -15,6 +15,7 @@ const COLOR: Record<PriorityKind, string> = {
   late: Brand.errorOnDark,
   conflict: Brand.errorOnDark,
   regularize: Brand.errorOnDark,
+  priceReview: Brand.warningOnDark,
   unpaid: Brand.warningOnDark,
   documents: Brand.warningOnDark,
   maintenance: Brand.warningOnDark,

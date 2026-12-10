@@ -11,6 +11,16 @@ const base = {
 };
 
 describe('priorités de l’accueil', () => {
+  it('« prix à revoir » (départ avancé) apparaît avant les impayés et ouvre la location', () => {
+    const list = buildPriorities({ ...base, unpaid: { count: 2, total: 100 }, priceReviews: { count: 1, firstRentalId: 'r5' } });
+    expect(list.map((p) => p.kind)).toEqual(['priceReview', 'unpaid']);
+    expect(priorityHref(list[0])).toBe('/locations/r5');
+  });
+
+  it('aucun « prix à revoir » si la liste est vide (employé sans droit : le serveur ne renvoie rien)', () => {
+    expect(buildPriorities({ ...base, priceReviews: { count: 0, firstRentalId: null } })).toEqual([]);
+  });
+
   it('rien d’anormal : aucune priorité', () => {
     expect(buildPriorities(base)).toEqual([]);
   });

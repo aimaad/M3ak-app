@@ -20,7 +20,11 @@ import {
   type DepartureCheck,
   type DepartureParty,
 } from './departure-check';
-import { useConfirmDepartureCheck, useDepartureCheck } from './hooks';
+import { useState } from 'react';
+
+import { DepartureDayPanel } from '@/features/departure/day-gate';
+import { wrongDepartureDay } from '@/features/departure/day';
+import { useConfirmDepartureCheck, useDepartureCheck, useRental } from './hooks';
 
 const SUMMARY_COLORS: Record<CheckSummary, { bg: string; fg: string }> = {
   blocked: { bg: Palette.errorSoft, fg: Palette.error },
@@ -117,6 +121,15 @@ export function DepartureChecklist({
   const { t } = useLanguage();
   const checkQuery = useDepartureCheck(rentalId);
   const confirm = useConfirmDepartureCheck(rentalId);
+  const { data: rental } = useRental(rentalId);
+  const plannedDay = wrongDepartureDay(rental);
+  const [advancedHere, setAdvancedHere] = useState(false);
+  const [dayPassed, setDayPassed] = useState(false);
+
+  // Départ le mauvais jour : « Départ prévu le … » dès l'ouverture, avant toute vérification ou photo.
+  if ((plannedDay || advancedHere) && !dayPassed) {
+    return <DepartureDayPanel rentalId={rentalId} plannedDay={plannedDay} onContinue={() => setDayPassed(true)} onAdvanced={() => setAdvancedHere(true)} />;
+  }
 
   if (checkQuery.isLoading) {
     return (

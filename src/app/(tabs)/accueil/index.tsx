@@ -24,6 +24,7 @@ import type { RentalFocus } from '@/features/dashboard/kpis';
 import { ParcSection } from '@/features/dashboard/parc-section';
 import { buildPriorities } from '@/features/dashboard/priorities';
 import { ProfileSheet } from '@/features/dashboard/profile-sheet';
+import { usePriceReviews } from '@/features/contracts/hooks';
 import { PrioritiesSection } from '@/features/dashboard/priorities-carousel';
 import { canSeeMoney } from '@/features/dashboard/role-layout';
 import { usePersistedPeriod } from '@/features/dashboard/use-persisted-period';
@@ -71,6 +72,12 @@ export default function AccueilScreen() {
   const rentalsQuery = useRentals();
   const complianceQuery = useAllCompliance();
   const { session } = useSession();
+  // « Prix à revoir » (départ avancé) : le serveur ne renvoie ces lignes qu'à qui peut modifier les montants.
+  const priceReviewsQuery = usePriceReviews();
+  const priceReviews = useMemo(() => {
+    const rows = priceReviewsQuery.data ?? [];
+    return { count: rows.length, firstRentalId: rows[0]?.rentalId ?? null };
+  }, [priceReviewsQuery.data]);
   // Véhicules « À régulariser » (assurance ou visite technique expirée) : alerte rouge, sans rien bloquer.
   const toRegularize = useMemo(() => regularizationByVehicle(complianceQuery.data ?? [], vehicles, new Date()).size, [complianceQuery.data, vehicles]);
 
@@ -93,12 +100,13 @@ export default function AccueilScreen() {
         lateReturns: metrics.activity.lateReturns,
         conflicts: conflictSummary,
         unpaid: metrics.outstanding,
+        priceReviews,
         toRegularize,
         expiredDocuments,
         overdueMaintenance: metrics.maintenance.overdue,
         stoppedVehicles: metrics.stopped.length,
       }),
-    [showMoney, metrics, expiredDocuments, toRegularize, conflictSummary]
+    [showMoney, metrics, expiredDocuments, toRegularize, conflictSummary, priceReviews]
   );
 
   // Briefing du jour : phrase construite par des modèles à partir des mêmes chiffres que les blocs ci-dessous (aucune IA).

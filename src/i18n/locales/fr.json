@@ -2446,6 +2446,12 @@
           "desc_other": "véhicules à l'arrêt",
           "action": "Mettre en avant"
         },
+        "priceReview": {
+          "label": "PRIX À REVOIR",
+          "desc_one": "location : départ avancé",
+          "desc_other": "locations : départ avancé",
+          "action": "Revoir le prix"
+        },
         "a11y_one": "{{count}} {{label}}",
         "a11y_other": "{{count}} {{label}}",
         "conflict": {
@@ -4960,6 +4966,23 @@
     }
   },
   "departure": {
+    "dayGate": {
+      "title": "Départ prévu le {{date}}",
+      "body": "Le départ n'est possible que le jour prévu. Vous pouvez avancer le départ à aujourd'hui.",
+      "note": "Le début de la location passe à maintenant, la fin ne change pas. La voiture doit être libre sur la nouvelle période. L'opération est notée dans l'historique.",
+      "advance": "Avancer le départ à aujourd'hui",
+      "advanced": "Départ avancé à aujourd'hui.",
+      "duration": "Durée : {{from}} jours → {{to}} jours",
+      "priceQuestion": "La durée a changé. Que faire du prix ?",
+      "recalculate": "Recalculer le prix",
+      "keep": "Garder le prix",
+      "recalculated": "Prix recalculé par le serveur depuis vos tarifs.",
+      "kept": "Prix conservé.",
+      "reviewNote": "Prix gardé. Une note « Prix à revoir : départ avancé » est envoyée à qui peut modifier les montants.",
+      "continue": "Continuer le départ",
+      "conflict": "Voiture déjà réservée par {{client}} du {{start}} au {{end}}. Impossible d'avancer le départ.",
+      "error": "Action impossible. Vérifiez la connexion et réessayez."
+    },
     "title": "Départ",
     "steps": {
       "documents": "Documents",
@@ -5083,8 +5106,6 @@
         "inspection": "L'inspection de départ n'est pas valide côté serveur.",
         "wrongDay": "Départ prévu le {{date}}. Le départ n'est possible que le jour prévu."
       },
-      "advanceStart": "Avancer le départ à aujourd'hui",
-      "advanceStartNote": "Le début de la location passe à aujourd'hui, la fin et le prix ne changent pas. L'opération est notée dans l'historique.",
       "preparing": "Préparation du contrat…"
     },
     "started": {

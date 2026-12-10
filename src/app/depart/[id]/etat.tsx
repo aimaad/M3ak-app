@@ -11,6 +11,7 @@ import { toInspectionState } from '@/features/departure/api';
 import { canSkipInspection, etatDone, isFirstInspection, type SkipReason } from '@/features/departure/flow';
 import { SkipSheet, SkippedDashboard } from '@/features/departure/skip-ui';
 import { useDepartInspection, useSkipInspection, useVehicleInspectionStats } from '@/features/departure/hooks';
+import { DepartureDayGate } from '@/features/departure/day-gate';
 import { WizardHeader } from '@/features/departure/wizard-header';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
@@ -100,7 +101,9 @@ export default function Route() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <RentalGate id={id} allowed={['confirmee', 'reservee']}>
-      <DepartEtatScreen />
+      <DepartureDayGate id={id} current="etat">
+        <DepartEtatScreen />
+      </DepartureDayGate>
     </RentalGate>
   );
 }

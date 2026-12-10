@@ -13,7 +13,7 @@ import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/h
 import { getContractForRental } from '@/features/contracts/api';
 import { buildContractHtml } from '@/features/contracts/contract-pdf';
 import { ContractViewer } from '@/features/contracts/contract-viewer';
-import { useAdvanceRentalStart, useCreateContract, useMarkReadyToSign, useRecordDeparture, useReplaceContract, useSignContract } from '@/features/contracts/hooks';
+import { useCreateContract, useMarkReadyToSign, useRecordDeparture, useReplaceContract, useSignContract } from '@/features/contracts/hooks';
 import { buildSnapshotValues, departureSnapshotValues } from '@/features/contracts/snapshot';
 import { useContractTemplate } from '@/features/contracts/template-hooks';
 import type { Contract } from '@/features/contracts/types';
@@ -27,6 +27,7 @@ import { serializeDepartureTariff } from '@/features/return/tariff';
 import { useInspectionEquipment } from '@/features/return/settings-hooks';
 import { amountToCollect, defaultPayChoice, employeeCollectAmount, keysBlockReason, moneyVisibility, type PayChoice } from '@/features/departure/flow';
 import { useDepartInspection, useDepositReceived, useSetDepositReceived, useSignInspection } from '@/features/departure/hooks';
+import { DepartureDayGate } from '@/features/departure/day-gate';
 import { WizardHeader } from '@/features/departure/wizard-header';
 import { useDeposit } from '@/features/deposits/hooks';
 import { useCreatePayment, usePaymentsForRental } from '@/features/payments/hooks';
@@ -89,8 +90,6 @@ function DepartSignatureScreen() {
   const [working, setWorking] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [wrongDay, setWrongDay] = useState<string | null>(null);
-  const advanceStart = useAdvanceRentalStart();
 
   const handlePad = useCallback((next: string[], nextSize: { width: number; height: number }) => { setPaths(next); setSize(nextSize); }, []);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
@@ -217,7 +216,6 @@ function DepartSignatureScreen() {
     } catch (e) {
       const raw = e instanceof Error ? e.message : JSON.stringify(e);
       const day = /departure_wrong_day: (\d{4}-\d{2}-\d{2})/.exec(raw)?.[1] ?? null;
-      setWrongDay(day);
       if (day) { setError(t('departure.signature.errors.wrongDay', { date: day.split('-').reverse().join('/') })); return; }
       setError(t(/stamp_required/.test(raw) ? 'departure.signature.errors.stamp' : /logo_required/.test(raw) ? 'departure.signature.errors.logo' : /departure_inspection_required|inspection_not_signable/.test(raw) ? 'departure.signature.errors.inspection' : 'departure.signature.errors.generic'));
     } finally {
@@ -292,17 +290,6 @@ function DepartSignatureScreen() {
           <ThemedText type="small" themeColor="textSecondary">{t('departure.signature.approved', { name: customer.nomComplet })}</ThemedText>
         </View>
         {error ? <ThemedText type="small" style={{ color: Palette.error }}>{error}</ThemedText> : null}
-        {wrongDay ? (
-          <View className="gap-2">
-            <ThemedText type="small" themeColor="textSecondary">{t('departure.signature.advanceStartNote')}</ThemedText>
-            <Button
-              label={t('departure.signature.advanceStart')}
-              variant="secondary"
-              loading={advanceStart.isPending}
-              onPress={() => advanceStart.mutate(rental!.id, { onSuccess: () => { setWrongDay(null); setError(null); }, onError: () => setError(t('departure.signature.errors.generic')) })}
-            />
-          </View>
-        ) : null}
       </ScrollView>
 
       <View className="absolute bottom-0 left-0 right-0 gap-2 border-t border-border bg-background px-4 pb-6 pt-3">
@@ -331,7 +318,9 @@ export default function Route() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <RentalGate id={id} allowed={['confirmee', 'reservee', 'en_cours']}>
-      <DepartSignatureScreen />
+      <DepartureDayGate id={id} current="signature">
+        <DepartSignatureScreen />
+      </DepartureDayGate>
     </RentalGate>
   );
 }

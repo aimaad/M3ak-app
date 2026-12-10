@@ -12,6 +12,9 @@ import {
   listContracts,
   markReadyToSign,
   advanceRentalStartToToday,
+  keepRentalPrice,
+  listPriceReviews,
+  recalculateRentalPrice,
   recordDeparture,
   recordReturn,
   signContract,
@@ -198,6 +201,23 @@ export function useAdvanceRentalStart() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rentals'] });
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['price-reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['departure-check'] });
     },
   });
+}
+
+export function usePriceDecision() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rentalId, recalculate }: { rentalId: string; recalculate: boolean }) => (recalculate ? recalculateRentalPrice(rentalId) : keepRentalPrice(rentalId)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['rentals'] });
+      queryClient.invalidateQueries({ queryKey: ['price-reviews'] });
+    },
+  });
+}
+
+export function usePriceReviews() {
+  return useQuery({ queryKey: ['price-reviews'], queryFn: listPriceReviews });
 }
