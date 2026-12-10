@@ -39,6 +39,7 @@ import { useCreateVehicle, useUpdateVehicleDocuments, useUpdateVehiclePhotos, us
 import { FUEL_TYPES, VEHICLE_CATEGORIES, VEHICLE_TRANSMISSIONS, type FuelType, type PendingVehicleDocument, type VehicleCategory, type VehicleDocument, type VehiclePhoto, type VehicleTransmission } from '@/features/vehicles/types';
 import { duplicateVehicleField, toIsoDate, toVehicleInput, type VehicleFormValues } from '@/features/vehicles/validation';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 async function pickPhotos(source: 'camera' | 'library', multiple = false): Promise<string[] | 'denied'> {
   const permission = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -227,7 +228,7 @@ export default function FinaliserVehiculeScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>
           <AddHeader radius={36} photo gap={16}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <BackButton onPress={() => (fromCard ? router.replace('/flotte/nouveau/carte-lue') : router.back())} />
+              <BackButton onPress={() => (fromCard ? router.replace('/flotte/nouveau/carte-lue') : safeBack())} />
               <ProgressRing done={progress.done} total={progress.total} />
             </View>
             <View style={{ height: fromCard ? 70 : 20 }} />

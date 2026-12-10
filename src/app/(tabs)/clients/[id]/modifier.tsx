@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import type { CustomerInput } from '@/features/customers/types';
 import { splitFullName, type CustomerFormValues } from '@/features/customers/validation';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
+import { safeBack } from '@/lib/navigation';
 
 export default function ModifierClientScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,7 +30,7 @@ export default function ModifierClientScreen() {
 
     try {
       await updateCustomer.mutateAsync({ id: customer.id, input });
-      router.back();
+      safeBack();
     } catch {
       setSubmitError(t('customer.form.updateError'));
     } finally {

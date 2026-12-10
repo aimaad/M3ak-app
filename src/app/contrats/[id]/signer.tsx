@@ -22,6 +22,7 @@ import { buildSignature, isSignatureDrawn } from '@/features/signatures/signatur
 import { SignaturePad, SignatureView } from '@/features/signatures/signature-pad';
 import { useLanguage } from '@/i18n/use-language';
 import { friendlyErrorKey } from '@/lib/user-errors';
+import { safeBack } from '@/lib/navigation';
 
 type Lang = 'fr' | 'ar';
 
@@ -89,7 +90,7 @@ export default function SignerContratScreen() {
             <ThemedText themeColor="textSecondary" className="text-center">
               {t('contract.sign.notReady')}
             </ThemedText>
-            <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+            <Button label={t('common.back')} variant="secondary" onPress={() => safeBack()} />
           </View>
         </SafeAreaView>
       </ThemedView>

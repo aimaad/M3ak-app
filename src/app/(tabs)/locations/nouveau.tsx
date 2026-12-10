@@ -45,6 +45,7 @@ import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 const SCROLL_SPACE = 150;
 const money = (value: number) => `${Math.round(value).toLocaleString('fr-FR')} MAD`;
@@ -218,7 +219,7 @@ export default function NouvelleReservationScreen() {
   }, []);
   const goBack = useCallback(() => {
     if (stepIndex > 0) goTo(BOOKING_STEPS[stepIndex - 1]);
-    else router.back();
+    else safeBack();
   }, [stepIndex, goTo]);
 
   // Le bouton « retour » du téléphone recule d'une étape ; il ne quitte que depuis la première.
@@ -335,7 +336,7 @@ export default function NouvelleReservationScreen() {
   function abandon() {
     allowLeave.current = true;
     setLeaveOpen(false);
-    router.back();
+    safeBack();
   }
 
   // ---- Barre du bas : résumé du choix, bouton, et la raison quand il est désactivé
@@ -457,7 +458,7 @@ export default function NouvelleReservationScreen() {
   return (
     <ThemedView style={{ flex: 1, backgroundColor: Palette.surface }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <BookingHeader step={step} onLeave={() => router.back()} onBack={goBack} onGoTo={goTo} />
+        <BookingHeader step={step} onLeave={() => safeBack()} onBack={goBack} onGoTo={goTo} />
         <View style={{ height: 14 }} />
         <RecapChips chips={recap} />
         <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: step === 'confirmer' ? 190 : SCROLL_SPACE, gap: 16 }}>

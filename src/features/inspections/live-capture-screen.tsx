@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { getDeparturePolicy } from '@/features/rentals/departure-api';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 import { loadEvidenceQueue } from './evidence-queue-storage';
 import { diagnoseAi } from './evidence';
@@ -151,7 +152,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
       {banner === 'mismatch' ? (
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void confirmPlate()}><ThemedText type="smallBold" style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('liveCapture.plate.confirmButton')}</ThemedText></Pressable>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()}><ThemedText type="small" style={{ color: MUTED, textDecorationLine: 'underline' }}>{t('liveCapture.plate.leave')}</ThemedText></Pressable>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => safeBack()}><ThemedText type="small" style={{ color: MUTED, textDecorationLine: 'underline' }}>{t('liveCapture.plate.leave')}</ThemedText></Pressable>
         </View>
       ) : null}
     </View>
@@ -196,7 +197,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
       void syncNow();
       await refresh();
       // Photo refaite depuis le bilan de fin : retour immédiat au bilan.
-      if (retake) { router.back(); return; }
+      if (retake) { safeBack(); return; }
       if (stage === 'zoom') setStage('summary');
     } catch {
       setMessage(t('liveCapture.captureError'));
@@ -295,7 +296,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
       <SafeAreaView style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'space-between' }} pointerEvents="box-none">
         <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 6, backgroundColor: PANEL, paddingBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('liveCapture.close')} hitSlop={12} onPress={() => (stage === 'zoom' ? setStage('summary') : router.back())}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('liveCapture.close')} hitSlop={12} onPress={() => (stage === 'zoom' ? setStage('summary') : safeBack())}>
               <ThemedText type="smallBold" style={{ color: '#fff' }}>✕</ThemedText>
             </Pressable>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{t('liveCapture.title')} · {t(`liveCapture.${mode}`)}</ThemedText>

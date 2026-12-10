@@ -18,7 +18,7 @@ import { router } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
-import { finishWizard } from '@/lib/navigation';
+import { finishWizard, safeBack } from '@/lib/navigation';
 import { staleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 const Page = (name: string) => function P() { return <Text>{name}</Text>; };
@@ -129,6 +129,21 @@ describe('liens vers la liste d\'un onglet depuis un écran du même onglet', ()
     await go(() => router.navigate('/flotte'));
     await go(() => router.back());
     expect(visible()).toEqual(['locations']);
+  });
+});
+
+describe('bouton « retour » sur un écran ouvert directement (notification, lien) : jamais bloqué', () => {
+  it('sans écran précédent, « retour » mène à l\'Accueil au lieu de ne rien faire', async () => {
+    await open('/locations/r1');
+    expect(visible()).toEqual(['fiche-location']);
+    await go(() => safeBack());
+    expect(visible()).toEqual(['accueil']);
+  });
+  it('avec un écran précédent, « retour » revient simplement en arrière', async () => {
+    await open('/flotte');
+    await go(() => router.push('/flotte/v1'));
+    await go(() => safeBack());
+    expect(visible()).toEqual(['flotte']);
   });
 });
 

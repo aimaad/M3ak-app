@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +15,7 @@ import { isInviteFormValid, validateInviteForm, type InviteFormValues } from '@/
 import { INVITABLE_ROLES, type AgencyRole, type InviteResult } from '@/features/agency/types';
 import { useBranches } from '@/features/branches/hooks';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 const EMPTY_VALUES: InviteFormValues = { prenom: '', nom: '', email: '', role: 'employee' };
 
@@ -106,7 +106,7 @@ export default function InviterScreen() {
         <ScreenHeader title={t('equipe.invite.title')} subtitle={t('equipe.invite.subtitle')} showBack />
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10" keyboardShouldPersistTaps="handled">
           {result ? (
-            <InviteResultCard result={result} onDone={() => router.back()} />
+            <InviteResultCard result={result} onDone={() => safeBack()} />
           ) : (
             <>
               <TextField

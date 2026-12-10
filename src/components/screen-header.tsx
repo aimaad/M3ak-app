@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { isRTL } from '@/i18n';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 type ScreenHeaderProps = {
   title: string;
@@ -22,7 +22,7 @@ export function ScreenHeader({ title, subtitle, showBack, right }: ScreenHeaderP
         <View className="flex-1 flex-row items-center gap-3">
           {showBack ? (
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => safeBack()}
               hitSlop={12}
               accessibilityLabel={t('common.back')}
               className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card"

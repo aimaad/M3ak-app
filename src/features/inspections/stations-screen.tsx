@@ -1,7 +1,6 @@
 // Série de photos à faire dans l'ordre qu'on veut (les 4 roues, les 4 vues de l'intérieur) : écran sombre, contrôle de qualité en direct (build natif),
 // flash, « Forcer la capture », refus expliqués par le serveur. On choisit la station (ordre libre) ou on suit l'ordre proposé.
 // On ne passe à la suite que lorsque toutes les photos sont ENVOYÉES.
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
@@ -9,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 import type { EvidenceKind } from './evidence';
 import { loadEvidenceQueue } from './evidence-queue-storage';
@@ -106,7 +106,7 @@ export function StationsScreen({ inspectionId, agencyId, kind, items, title, nam
       void syncNow();
       await refresh();
       // Photo refaite depuis le bilan de fin : retour immédiat au bilan.
-      if (retake) { router.back(); return; }
+      if (retake) { safeBack(); return; }
     } catch {
       setMessage(t('liveCapture.captureError'));
     } finally {
@@ -164,7 +164,7 @@ export function StationsScreen({ inspectionId, agencyId, kind, items, title, nam
       <SafeAreaView style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'space-between' }} pointerEvents="box-none">
         <View style={{ gap: 8, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 10, backgroundColor: PANEL }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('liveCapture.close')} hitSlop={12} onPress={() => router.back()}><ThemedText type="smallBold" style={{ color: '#fff' }}>✕</ThemedText></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('liveCapture.close')} hitSlop={12} onPress={() => safeBack()}><ThemedText type="smallBold" style={{ color: '#fff' }}>✕</ThemedText></Pressable>
             <ThemedText type="smallBold" style={{ color: '#fff' }}>{title}</ThemedText>
             <ThemedText type="small" style={{ color: MUTED }}>{coverage.covered.length + coverage.provisional.length}/{items.length}</ThemedText>
           </View>

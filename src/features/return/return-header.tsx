@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Palette } from '@/constants/theme';
 import { isRTL } from '@/i18n';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 import type { ReturnStepKey } from './flow';
 
@@ -17,7 +17,7 @@ export function ReturnHeader({ current, subtitle }: { current: ReturnStepKey; su
   return (
     <View className="gap-3 px-5 pb-2 pt-2">
       <View className="flex-row items-center gap-3">
-        <Pressable onPress={() => router.back()} accessibilityLabel={t('common.back')} className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card">
+        <Pressable onPress={() => safeBack()} accessibilityLabel={t('common.back')} className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card">
           <ThemedText type="smallBold">{isRTL(language) ? '>' : '<'}</ThemedText>
         </Pressable>
         <View className="flex-1">

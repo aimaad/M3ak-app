@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +12,7 @@ import { useMyAgency } from '@/features/agency/hooks';
 import { useCreateBranch } from '@/features/branches/hooks';
 import { isBranchFormValid, validateBranchForm, type BranchFormValues } from '@/features/branches/validation';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 const EMPTY_VALUES: BranchFormValues = { nom: '', ville: '', adresse: '' };
 
@@ -42,7 +42,7 @@ export default function NouvelleFilialeScreen() {
         ville: values.ville.trim() || null,
         adresse: values.adresse.trim() || null,
       });
-      router.back();
+      safeBack();
     } catch {
       setSubmitError(t('filiales.createError'));
     }

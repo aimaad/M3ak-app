@@ -31,6 +31,7 @@ import { loadImageForPdf } from '@/features/storage/api';
 import { useContractTemplate, useRemoveContractTemplate, useSaveContractOptions } from '@/features/contracts/template-hooks';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 
 function SwitchRow({ label, help, value, onChange }: { label: string; help?: string; value: boolean; onChange: (value: boolean) => void }) {
@@ -244,7 +245,7 @@ function Settings({ agencyId, agencyName, initial }: { agencyId: string; agencyN
     try {
       await save.mutateAsync(options);
       setDirty(false);
-      Alert.alert(t('common.appName'), t('contractTemplate.saved'), [{ text: t('profil.signature.ok'), onPress: () => router.back() }]);
+      Alert.alert(t('common.appName'), t('contractTemplate.saved'), [{ text: t('profil.signature.ok'), onPress: () => safeBack() }]);
     } catch {
       setError(t('contractTemplate.saveError'));
     }

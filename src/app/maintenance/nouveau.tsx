@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +21,7 @@ import { useVehicles } from '@/features/vehicles/hooks';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette, Brand } from '@/constants/theme';
+import { safeBack } from '@/lib/navigation';
 
 const EMPTY_VALUES: MaintenanceFormValues = {
   vehicleId: '',
@@ -64,7 +64,7 @@ export default function NouvelleMaintenanceScreen() {
           notes: values.notes.trim() || null,
         },
       });
-      router.back();
+      safeBack();
     } catch {
       setSubmitError(t('maintenance.form.createError'));
     }

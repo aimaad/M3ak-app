@@ -45,6 +45,7 @@ import { mergeDocuments } from '@/features/storage/documents';
 import { useSignedUrl } from '@/features/storage/hooks';
 import { availabilityAlertList, availabilityAlerts, isStatusLockedError, statusBlockText, statusChangeBlocked } from './status-guard';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 import { prepareVehiclePhoto, uploadVehicleDocument, VEHICLE_DOCUMENTS_BUCKET } from './api';
 import { archiveBlock } from './archive-guard';
@@ -142,7 +143,7 @@ export function VehicleForm({ vehicle, scrollToField = null, initialTab = 'fiche
     if (leaving) navigation.dispatch(leaving.action);
   }, [leaving, navigation]);
   useEffect(() => {
-    if (exit === 'back') router.back();
+    if (exit === 'back') safeBack();
     else if (exit === 'list') router.dismissTo('/flotte');
   }, [exit]);
   useEffect(() => {
@@ -296,7 +297,7 @@ export function VehicleForm({ vehicle, scrollToField = null, initialTab = 'fiche
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: SAVE_BAR_SPACE + keyboard, gap: 22 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('vehicleForm.edit.close')} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: Palette.border, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={() => safeBack()} accessibilityRole="button" accessibilityLabel={t('vehicleForm.edit.close')} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: Palette.border, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="close" size={18} color={Brand.graphite} />
           </Pressable>
           <View style={{ flex: 1 }}>

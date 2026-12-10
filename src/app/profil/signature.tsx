@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, BackHandler, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { useSaveMySignature } from '@/features/signatures/hooks';
 import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
 import { SignaturePad } from '@/features/signatures/signature-pad';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 /** Petit écran pour tracer sa signature au doigt ; elle est ensuite collée automatiquement sur les contrats. */
 export default function MaSignatureScreen() {
@@ -48,7 +49,7 @@ export default function MaSignatureScreen() {
     setError(null);
     try {
       await save.mutateAsync({ memberId: profileQuery.data.id, signature: buildSignature(paths, size.width, size.height) });
-      Alert.alert(t('common.appName'), t('profil.signature.saved'), [{ text: t('profil.signature.ok'), onPress: () => router.back() }]);
+      Alert.alert(t('common.appName'), t('profil.signature.saved'), [{ text: t('profil.signature.ok'), onPress: () => safeBack() }]);
     } catch {
       setError(t('profil.signature.saveError'));
     }

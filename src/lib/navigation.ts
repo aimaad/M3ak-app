@@ -9,3 +9,13 @@ export function finishWizard(list: Href, then?: Href): void {
   router.dismissTo(list);
   if (then) router.push(then);
 }
+
+/**
+ * « Retour » sûr : revient en arrière s'il y a un écran précédent ; sinon (écran ouvert directement depuis une notification, après un redémarrage…) va à l'Accueil
+ * au lieu de ne rien faire, ce qui laissait l'utilisateur bloqué sur l'écran sans aucun moyen d'en sortir.
+ */
+export function safeBack(fallback: Href = '/accueil'): void {
+  const canGoBack = typeof router.canGoBack === 'function' ? router.canGoBack() : true;
+  if (canGoBack) router.back();
+  else router.replace(fallback);
+}

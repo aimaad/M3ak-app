@@ -22,6 +22,7 @@ import { setVehicleCreationDraft } from '@/features/vehicles/creation-draft';
 import { withAlpha } from '@/features/vehicles/fleet-style';
 import { filledCount, scanVehicleDocuments, type ScanErrorCode } from '@/features/vehicles/ocr';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 type Phase = 'capture' | 'analyzing' | 'error';
 const CARD_RATIO = 54 / 85.6;
@@ -214,7 +215,7 @@ export default function ScannerCarteGriseScreen() {
       </View>
 
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <RoundButton icon="close" label={t('vehicleAdd.scan.closeScan')} onPress={() => router.back()} />
+        <RoundButton icon="close" label={t('vehicleAdd.scan.closeScan')} onPress={() => safeBack()} />
         <View style={{ alignItems: 'center', gap: 2 }}>
           <HText font="display" weight="bold" size={16} color={Brand.white} accessibilityRole="header">
             {title}
@@ -323,7 +324,7 @@ function PlainScreen({ children, closeLabel }: { children: React.ReactNode; clos
     <View style={{ flex: 1, backgroundColor: Brand.scannerBackground }}>
       <StatusBar style="light" />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, flexDirection: 'row' }}>
-        <RoundButton icon="close" label={closeLabel} onPress={() => router.back()} />
+        <RoundButton icon="close" label={closeLabel} onPress={() => safeBack()} />
       </View>
       <View style={{ flex: 1, padding: 24, justifyContent: 'center', gap: 16 }}>{children}</View>
     </View>

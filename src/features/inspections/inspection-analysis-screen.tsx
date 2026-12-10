@@ -14,6 +14,7 @@ import { ZoomableImage } from '@/components/zoomable-image';
 import { Palette } from '@/constants/theme';
 import { useInspectionPermissions } from '@/features/inspections/permissions';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 import { analysisErrorMessageKey } from './analysis-api';
 import { DamageCard } from './damage-card';
@@ -174,7 +175,7 @@ export function InspectionAnalysisScreen({ rentalId, agencyId, type }: Props) {
                 {t('inspection.decision.skippedBody')}
               </ThemedText>
               <Button label={t('locations.journey.skip.doItAnyway')} variant="secondary" loading={resume.isPending} onPress={() => resume.mutate(inspection.id, { onSuccess: () => router.replace({ pathname: type === 'depart' ? '/locations/[id]/inspection-depart' : '/locations/[id]/inspection-retour', params: { id: rentalId } }) })} />
-              <Button label={t('inspection.analysis.inspectionDone')} onPress={() => router.back()} />
+              <Button label={t('inspection.analysis.inspectionDone')} onPress={() => safeBack()} />
             </Card>
           ) : null}
 
@@ -338,7 +339,7 @@ export function InspectionAnalysisScreen({ rentalId, agencyId, type }: Props) {
               {inspection.analysisStatus !== 'aucune' && photos.length > 0 ? (
                 <Button label={t('inspection.analysis.relaunch')} variant="ghost" onPress={relaunch} />
               ) : null}
-              <Button label={t('inspection.analysis.inspectionDone')} onPress={() => router.back()} />
+              <Button label={t('inspection.analysis.inspectionDone')} onPress={() => safeBack()} />
             </>
           ) : null}
         </ScrollView>

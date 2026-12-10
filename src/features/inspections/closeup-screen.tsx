@@ -1,11 +1,11 @@
 // Gros plan d'un dommage (demandé par l'app) : caméra seulement, 3 000 px, avec le cadre du dommage et un rappel d'où il se trouve.
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 import { getSupabase } from '@/lib/supabase';
+import { safeBack } from '@/lib/navigation';
 
 import { closeupShotCount } from './closeup-advice';
 import { ShotSequence } from './shot-sequence';
@@ -55,7 +55,7 @@ export function CloseupScreen({ inspectionId, agencyId, findingId, pair = false 
         shots={[{ key: 'closeup', angle: 'autre', label: t('inspectionCloseup.intro', { damage: `${label('inspection.analysis.types', info.type)} · ${label('inspection.analysis.zonesLabel', info.zone)}` }), hint: t('inspectionCloseup.hint') },
           ...(closeupShotCount(pair) === 2 ? [{ key: 'closeup2', angle: 'autre', label: t('inspectionCloseup.secondLabel'), hint: t('inspectionCloseup.secondHint') }] : []),
         ]}
-        onDone={() => router.back()}
+        onDone={() => safeBack()}
       />
       {info.thumb ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 70, right: 14, width: 120, aspectRatio: info.width / info.height, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: '#fff' }}>
