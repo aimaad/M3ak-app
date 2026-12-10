@@ -37,6 +37,7 @@ import { OpeningGate } from '@/features/opening/opening-gate';
 import { armOpening } from '@/features/opening/opening-store';
 import { useDesktopLayout } from '@/hooks/use-desktop-layout';
 import { NotificationsBootstrap } from '@/features/notifications/notifications-bootstrap';
+import { STACK_SCREEN_OPTIONS } from '@/lib/stack-options';
 
 const PUBLIC_SEGMENTS = new Set(['login', 'signup', 'mot-de-passe-oublie']);
 
@@ -131,7 +132,7 @@ export default function RootLayout() {
               <UndoProvider>
                 <OpeningGate>
                   <DesktopShell>
-                    <Stack screenOptions={{ headerShown: false }} />
+                    <Stack screenOptions={STACK_SCREEN_OPTIONS} />
                   </DesktopShell>
                 </OpeningGate>
                 <NotificationsBootstrap />
