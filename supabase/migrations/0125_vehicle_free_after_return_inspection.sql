@@ -120,6 +120,7 @@ begin
   return NEW;
 end;
 $$;
+revoke all on function public.free_vehicle_after_return_inspection() from public, anon, authenticated;
 drop trigger if exists trg_free_vehicle_after_return_inspection on public.inspections;
 create trigger trg_free_vehicle_after_return_inspection
   after insert or update of etat, statut, skipped on public.inspections
