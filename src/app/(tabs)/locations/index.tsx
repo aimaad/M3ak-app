@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,10 +27,16 @@ import { Palette } from '@/constants/theme';
 import { DASHBOARD_PERIODS, filterRentalsByFocus, RENTAL_FOCUSES, type DashboardPeriod, type RentalFocus } from '@/features/dashboard/kpis';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { Ionicons } from '@expo/vector-icons';
+import { HText, MicroLabel } from '@/features/dashboard/home-ui';
+import { headerDate } from '@/features/rentals/tickets/format';
+import { useNowTicker, useTicketCounts, useTicketPage } from '@/features/rentals/tickets/hooks';
+import { CHIP_ORDER, EMPTY_COUNTS, pageCountOf, type TicketFilter } from '@/features/rentals/tickets/model';
+import { TicketCard } from '@/features/rentals/tickets/ticket-card';
+import { TicketPager } from '@/features/rentals/tickets/ticket-pager';
 
 const EMPTY_RENTALS: Rental[] = [];
 
-export default function LocationsScreen() {
+function LocationsTable() {
   // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
   useRefreshOnFocus([['rentals'], ['vehicles']]);
   const { t } = useLanguage();
@@ -213,4 +219,125 @@ export default function LocationsScreen() {
       </SafeAreaView>
     </ThemedView>
   );
+}
+
+const COUNTER_FILTERS: { filter: TicketFilter; key: 'route' | 'today' | 'late'; countKey: TicketFilter }[] = [
+  { filter: 'route', key: 'route', countKey: 'route' },
+  { filter: 'aujourdhui', key: 'today', countKey: 'aujourdhui' },
+  { filter: 'retard', key: 'late', countKey: 'retard' },
+];
+
+/** Liste mobile : billets, trois compteurs, filtres avec chiffres du serveur, 10 par page. */
+function LocationsTickets() {
+  useRefreshOnFocus([['rentals']]);
+  const { t, language } = useLanguage();
+  const tabInset = useTabBarInset();
+  const [filter, setFilter] = useState<TicketFilter>('toutes');
+  const [page, setPage] = useState(1);
+  const focused = useIsFocused();
+  const nowMs = useNowTicker(focused, 1000);
+  const counts = useTicketCounts();
+  const list = useTicketPage(filter, page);
+  const c = counts.data ?? EMPTY_COUNTS;
+  const total = list.data?.total ?? 0;
+  const pageCount = pageCountOf(total);
+
+  const choose = (next: TicketFilter) => { setFilter(next); setPage(1); };
+
+  const header = (
+    <View style={{ paddingHorizontal: 24, paddingTop: 8, gap: 14, paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ gap: 2 }}>
+          <MicroLabel color={Palette.textSecondary} size={10}>{headerDate(nowMs, language)}</MicroLabel>
+          <HText font="display" weight="semibold" size={28} accessibilityRole="header">{t('locations.tickets.title')}</HText>
+        </View>
+        <Pressable onPress={() => router.push('/locations/calendrier')} accessibilityRole="button" accessibilityLabel={t('locations.tickets.planning')} style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="calendar-outline" size={20} color={Palette.textPrimary} />
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={t('locations.tickets.sections')}>
+        {(['rentals', 'contracts', 'calendar'] as const).map((tab) => {
+          const active = tab === 'rentals';
+          return (
+            <Pressable
+              key={tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => { if (tab === 'contracts') router.push('/contrats'); else if (tab === 'calendar') router.push('/locations/calendrier'); }}
+              style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? Palette.textPrimary : Palette.card, borderWidth: 1, borderColor: active ? Palette.textPrimary : Palette.border }}
+            >
+              <HText weight="semibold" size={13} color={active ? '#FFFFFF' : Palette.textPrimary}>{t(`locations.tickets.tabs.${tab}`)}</HText>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {COUNTER_FILTERS.map(({ filter: f, key, countKey }) => (
+          <Pressable key={key} onPress={() => choose(f)} accessibilityRole="button" accessibilityLabel={`${t(`locations.tickets.counters.${key}`)} : ${c[countKey]}`} style={{ flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1, borderColor: f === filter ? Palette.textPrimary : Palette.border, backgroundColor: Palette.card, padding: 10, justifyContent: 'space-between' }}>
+            <HText font="display" weight="semibold" size={22} color={key === 'late' && c.retard > 0 ? '#C42B4B' : Palette.textPrimary}>{String(c[countKey])}</HText>
+            <HText size={11} color={Palette.textSecondary} numberOfLines={1}>{t(`locations.tickets.counters.${key}`)}</HText>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {CHIP_ORDER.map((f) => {
+          const active = f === filter;
+          return (
+            <Pressable key={f} onPress={() => choose(f)} accessibilityRole="button" accessibilityState={{ selected: active }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: active ? Palette.textPrimary : Palette.border, backgroundColor: active ? Palette.textPrimary : Palette.card }}>
+              <HText weight="semibold" size={13} color={active ? '#FFFFFF' : Palette.textPrimary}>{t(`locations.tickets.chips.${f}`)}</HText>
+              <View style={{ minWidth: 22, paddingHorizontal: 6, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? '#FFFFFF33' : Palette.surfaceAlt }}>
+                <HText size={11} weight="semibold" color={active ? '#FFFFFF' : Palette.textPrimary}>{String(c[f])}</HText>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+
+  return (
+    <ThemedView className="flex-1">
+      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
+        <FlatList
+          data={list.data?.rows ?? []}
+          keyExtractor={(item) => item.id}
+          ListHeaderComponent={header}
+          contentContainerStyle={{ paddingBottom: tabInset }}
+          refreshControl={<RefreshControl refreshing={list.isFetching && !list.isLoading} onRefresh={() => { void list.refetch(); void counts.refetch(); }} tintColor={Palette.primary} />}
+          renderItem={({ item }) => (
+            <View style={{ paddingHorizontal: 24 }}>
+              <TicketCard row={item} nowMs={nowMs} />
+            </View>
+          )}
+          ListFooterComponent={<View style={{ paddingHorizontal: 24 }}><TicketPager page={page} pageCount={pageCount} total={total} onChange={setPage} /></View>}
+          ListEmptyComponent={
+            list.isLoading ? (
+              <View style={{ alignItems: 'center', paddingTop: 40 }}><ActivityIndicator color={Palette.primary} /></View>
+            ) : list.isError ? (
+              <View style={{ alignItems: 'center', paddingTop: 40, gap: 12 }}>
+                <HText color={Palette.textSecondary}>{t('locations.tickets.loadError')}</HText>
+                <Pressable onPress={() => void list.refetch()} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: Palette.border, justifyContent: 'center' }}>
+                  <HText weight="semibold">{t('locations.tickets.retry')}</HText>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={{ marginHorizontal: 24, padding: 24, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Palette.border, alignItems: 'center', gap: 12 }}>
+                <HText weight="semibold">{t('locations.tickets.empty')}</HText>
+                {filter !== 'toutes' ? (
+                  <Pressable onPress={() => choose('toutes')} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: Palette.textPrimary, justifyContent: 'center' }}>
+                    <HText weight="semibold" color="#FFFFFF">{t('locations.tickets.seeAll')}</HText>
+                  </Pressable>
+                ) : null}
+              </View>
+            )
+          }
+        />
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+export default function LocationsScreen() {
+  const isDesktop = useDesktopLayout();
+  return isDesktop ? <LocationsTable /> : <LocationsTickets />;
 }
