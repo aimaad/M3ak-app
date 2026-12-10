@@ -5,7 +5,7 @@
 export type Locale = 'fr' | 'ar';
 export type PushParams = Record<string, unknown>;
 
-type Template = { title: string; body: string };
+type Template = { title: string; body: string; /** Variante sans montant : utilisée quand le serveur a retiré `amount` (destinataire sans le droit de voir les montants). */ bodyNoAmount?: string };
 
 const MAINTENANCE: Record<Locale, Record<string, string>> = {
   fr: { vidange: 'la vidange', assurance: "l'assurance", visite_technique: 'la visite technique', freins: 'les freins', pneus: 'les pneus', autre: "l'entretien", vignette: 'la vignette' },
@@ -50,12 +50,12 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     ar: { title: 'لم يتم تسجيل التمديد', body: 'لم يتم تسجيل التمديد للحجز {rental} ({vehicle}، {plate}): يجب القيام به يدويًا من ملف الكراء.' },
   },
   settlement_validated: {
-    fr: { title: 'Retenue validée par {name}', body: '{customer} · {vehicle} ({plate}) : {amount} MAD retenus, {count} ligne(s) modifiée(s) (−{delta} MAD : {reason}).' },
-    ar: { title: 'تم تأكيد الخصم من طرف {name}', body: '{customer} · {vehicle} ({plate}): تم خصم {amount} درهم، {count} سطر(أسطر) معدّلة (−{delta} درهم: {reason}).' },
+    fr: { title: 'Retenue validée par {name}', body: '{customer} · {vehicle} ({plate}) : {amount} MAD retenus, {count} ligne(s) modifiée(s) (−{delta} MAD : {reason}).', bodyNoAmount: '{customer} · {vehicle} ({plate}) : retenue validée, {count} ligne(s) modifiée(s).' },
+    ar: { title: 'تم تأكيد الخصم من طرف {name}', body: '{customer} · {vehicle} ({plate}): تم خصم {amount} درهم، {count} سطر(أسطر) معدّلة (−{delta} درهم: {reason}).', bodyNoAmount: '{customer} · {vehicle} ({plate}): تم تأكيد الخصم، {count} سطر(أسطر) معدّلة.' },
   },
   settlement_validated_clean: {
-    fr: { title: 'Retenue validée par {name}', body: '{customer} · {vehicle} ({plate}) : {amount} MAD retenus, aucune modification.' },
-    ar: { title: 'تم تأكيد الخصم من طرف {name}', body: '{customer} · {vehicle} ({plate}): تم خصم {amount} درهم، بدون أي تعديل.' },
+    fr: { title: 'Retenue validée par {name}', body: '{customer} · {vehicle} ({plate}) : {amount} MAD retenus, aucune modification.', bodyNoAmount: '{customer} · {vehicle} ({plate}) : retenue validée, aucune modification.' },
+    ar: { title: 'تم تأكيد الخصم من طرف {name}', body: '{customer} · {vehicle} ({plate}): تم خصم {amount} درهم، بدون أي تعديل.', bodyNoAmount: '{customer} · {vehicle} ({plate}): تم تأكيد الخصم، بدون أي تعديل.' },
   },
   late_return_conflict: {
     fr: { title: 'Retour en retard : prochaine location touchée', body: '{vehicle} ({plate}) est attendue pour {rental} à {time}, mais elle a été rendue en retard et la location prolongée. Voitures libres : {cars}.' },
@@ -150,12 +150,12 @@ const TEMPLATES: Record<string, Record<Locale, Template>> = {
     ar: { title: 'تم تمديد الكراء', body: 'يحتفظ {customer} بـ {vehicle} ({plate}) إلى غاية {end}.' },
   },
   payment_received: {
-    fr: { title: 'Paiement reçu', body: '{amount} MAD de {customer} ({vehicle}).' },
-    ar: { title: 'تم استلام دفعة', body: '{amount} درهم من {customer} ({vehicle}).' },
+    fr: { title: 'Paiement reçu', body: '{amount} MAD de {customer} ({vehicle}).', bodyNoAmount: 'Paiement de {customer} ({vehicle}).' },
+    ar: { title: 'تم استلام دفعة', body: '{amount} درهم من {customer} ({vehicle}).', bodyNoAmount: 'دفعة من {customer} ({vehicle}).' },
   },
   deposit_retained: {
-    fr: { title: 'Retenue sur caution', body: '{amount} MAD retenus sur la caution de {customer}.' },
-    ar: { title: 'اقتطاع من الضمانة', body: 'تم اقتطاع {amount} درهم من ضمانة {customer}.' },
+    fr: { title: 'Retenue sur caution', body: '{amount} MAD retenus sur la caution de {customer}.', bodyNoAmount: 'Retenue sur la caution de {customer}.' },
+    ar: { title: 'اقتطاع من الضمانة', body: 'تم اقتطاع {amount} درهم من ضمانة {customer}.', bodyNoAmount: 'اقتطاع من ضمانة {customer}.' },
   },
   contract_signed: {
     fr: { title: 'Contrat signé', body: '{contract} · {customer} · {vehicle}' },
@@ -224,7 +224,9 @@ export function renderPush(kind: string, rawParams: PushParams, locale: Locale):
   }
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? '—');
   const branch = typeof rawParams?.branch === 'string' && rawParams.branch.trim() ? `\n${BRANCH_LABEL[locale]} : ${rawParams.branch}` : '';
-  return { title: fill(template.title), body: fill(template.body) + branch };
+  // Sans `amount` (retiré par le serveur pour un destinataire sans le droit de voir les montants) : texte sans montant, jamais « — MAD ».
+  const body = template.bodyNoAmount && rawParams?.amount == null ? template.bodyNoAmount : template.body;
+  return { title: fill(template.title), body: fill(body) + branch };
 }
 
 export const PUSH_KINDS = Object.keys(TEMPLATES);

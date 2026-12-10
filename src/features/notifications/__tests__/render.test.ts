@@ -166,3 +166,17 @@ describe('notifications de planification', () => {
     expect(notificationView({ kind: 'maintenance_conflict', params }, t, 'fr').body).toContain('Karim Alami');
   });
 });
+
+describe('notifications sans montant (destinataire sans le droit de voir les montants)', () => {
+  const base = { customer: 'Karim Alami', vehicle: 'Dacia Logan', plate: '1-A-1', count: 2, name: 'Ahmed' };
+  it.each(['payment_received', 'deposit_retained', 'settlement_validated', 'settlement_validated_clean'])('%s : texte sans montant quand `amount` est absent (fr et ar)', (kind) => {
+    for (const [t, lang] of [[tFr, 'fr'], [tAr, 'ar']] as const) {
+      const body = notificationView({ kind, params: base } as never, t, lang).body;
+      expect(body).not.toMatch(/MAD|درهم|—/);
+      expect(body).toContain('Karim Alami');
+    }
+  });
+  it('avec le montant, le texte habituel est conservé', () => {
+    expect(notificationView({ kind: 'payment_received', params: { ...base, amount: 300 } } as never, tFr, 'fr').body).toBe('300 MAD de Karim Alami (Dacia Logan).');
+  });
+});

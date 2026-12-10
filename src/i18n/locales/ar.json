@@ -3250,11 +3250,13 @@
       },
       "settlement_validated": {
         "title": "تم تأكيد الخصم من طرف {{name}}",
-        "body": "{{customer}} · {{vehicle}} ({{plate}}): تم خصم {{amount}} درهم، {{count}} سطر(أسطر) معدّلة (−{{delta}} درهم: {{reason}})."
+        "body": "{{customer}} · {{vehicle}} ({{plate}}): تم خصم {{amount}} درهم، {{count}} سطر(أسطر) معدّلة (−{{delta}} درهم: {{reason}}).",
+        "bodyNoAmount": "{{customer}} · {{vehicle}} ({{plate}}): تم تأكيد الخصم، {{count}} سطر(أسطر) معدّلة."
       },
       "settlement_validated_clean": {
         "title": "تم تأكيد الخصم من طرف {{name}}",
-        "body": "{{customer}} · {{vehicle}} ({{plate}}): تم خصم {{amount}} درهم، بدون أي تعديل."
+        "body": "{{customer}} · {{vehicle}} ({{plate}}): تم خصم {{amount}} درهم، بدون أي تعديل.",
+        "bodyNoAmount": "{{customer}} · {{vehicle}} ({{plate}}): تم تأكيد الخصم، بدون أي تعديل."
       },
       "late_return_conflict": {
         "title": "إرجاع متأخر: الحجز الموالي متأثر",
@@ -3306,11 +3308,13 @@
       },
       "payment_received": {
         "title": "تم استلام دفعة",
-        "body": "{{amount}} درهم من {{customer}} ({{vehicle}})."
+        "body": "{{amount}} درهم من {{customer}} ({{vehicle}}).",
+        "bodyNoAmount": "دفعة من {{customer}} ({{vehicle}})."
       },
       "deposit_retained": {
         "title": "اقتطاع من الضمانة",
-        "body": "تم اقتطاع {{amount}} درهم من ضمانة {{customer}}."
+        "body": "تم اقتطاع {{amount}} درهم من ضمانة {{customer}}.",
+        "bodyNoAmount": "اقتطاع من ضمانة {{customer}}."
       },
       "contract_signed": {
         "title": "تم توقيع العقد",

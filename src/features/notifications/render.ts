@@ -53,9 +53,12 @@ export function notificationView(item: Pick<AppNotification, 'kind' | 'params'>,
   }
   const variables = { ...Object.fromEntries(VARIABLES.map((name) => [name, '—'])), ...params };
   const fill = (key: string) => translateOr(t, `notifications.kinds.${item.kind}.${key}`, `notifications.fallback.${key}`, variables);
+  // Sans `amount` (retiré par le serveur pour qui ne voit pas les montants) : texte sans montant quand il existe, jamais « — MAD ».
+  const noAmountBody = item.params?.amount == null ? t(`notifications.kinds.${item.kind}.bodyNoAmount`, variables) : null;
+  const hasNoAmountBody = noAmountBody !== null && noAmountBody !== `notifications.kinds.${item.kind}.bodyNoAmount`;
   const branch = typeof item.params?.branch === 'string' && item.params.branch.trim() ? item.params.branch : null;
   const phone = typeof item.params?.phone === 'string' && item.params.phone.trim() ? item.params.phone : null;
-  return { title: fill('title'), body: fill('body'), branch, phone };
+  return { title: fill('title'), body: hasNoAmountBody ? (noAmountBody as string) : fill('body'), branch, phone };
 }
 
 /** Écran à ouvrir quand on touche la notification. */

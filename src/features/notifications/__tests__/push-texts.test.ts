@@ -94,4 +94,15 @@ describe('push : planification et conflits', () => {
     expect(renderPush('maintenance_conflict', params, 'fr').body).toContain('Karim Alami');
     expect(renderPush('maintenance_planned_eve', params, 'fr').body).toContain('10:00');
   });
+
+  it('destinataire sans le droit de voir les montants : le push ne contient aucun montant (fr et ar)', () => {
+    const noAmount = { customer: 'Karim Alami', vehicle: 'Dacia Logan', plate: '1-A-1', count: 1, name: 'Ahmed' };
+    for (const kind of ['payment_received', 'deposit_retained', 'settlement_validated', 'settlement_validated_clean']) {
+      for (const locale of ['fr', 'ar'] as const) {
+        const text = renderPush(kind, noAmount, locale);
+        expect(`${text.title} ${text.body}`).not.toMatch(/MAD|درهم|—/);
+      }
+    }
+    expect(renderPush('payment_received', { ...noAmount, amount: 300 }, 'fr').body).toBe('300 MAD de Karim Alami (Dacia Logan).');
+  });
 });

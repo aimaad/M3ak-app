@@ -3106,11 +3106,13 @@
       },
       "settlement_validated": {
         "title": "Retenue validée par {{name}}",
-        "body": "{{customer}} · {{vehicle}} ({{plate}}) : {{amount}} MAD retenus, {{count}} ligne(s) modifiée(s) (−{{delta}} MAD : {{reason}})."
+        "body": "{{customer}} · {{vehicle}} ({{plate}}) : {{amount}} MAD retenus, {{count}} ligne(s) modifiée(s) (−{{delta}} MAD : {{reason}}).",
+        "bodyNoAmount": "{{customer}} · {{vehicle}} ({{plate}}) : retenue validée, {{count}} ligne(s) modifiée(s)."
       },
       "settlement_validated_clean": {
         "title": "Retenue validée par {{name}}",
-        "body": "{{customer}} · {{vehicle}} ({{plate}}) : {{amount}} MAD retenus, aucune modification."
+        "body": "{{customer}} · {{vehicle}} ({{plate}}) : {{amount}} MAD retenus, aucune modification.",
+        "bodyNoAmount": "{{customer}} · {{vehicle}} ({{plate}}) : retenue validée, aucune modification."
       },
       "late_return_conflict": {
         "title": "Retour en retard : prochaine location touchée",
@@ -3162,11 +3164,13 @@
       },
       "payment_received": {
         "title": "Paiement reçu",
-        "body": "{{amount}} MAD de {{customer}} ({{vehicle}})."
+        "body": "{{amount}} MAD de {{customer}} ({{vehicle}}).",
+        "bodyNoAmount": "Paiement de {{customer}} ({{vehicle}})."
       },
       "deposit_retained": {
         "title": "Retenue sur caution",
-        "body": "{{amount}} MAD retenus sur la caution de {{customer}}."
+        "body": "{{amount}} MAD retenus sur la caution de {{customer}}.",
+        "bodyNoAmount": "Retenue sur la caution de {{customer}}."
       },
       "contract_signed": {
         "title": "Contrat signé",

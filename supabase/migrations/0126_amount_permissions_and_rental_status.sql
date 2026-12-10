@@ -60,6 +60,24 @@ end;
 $function$;
 
 -- ------------------------------------------------------------------ les deux fonctions uniques
+-- Version « pour un utilisateur donné » (notifications : on décide par destinataire). Usage interne, non exécutable par les utilisateurs.
+create or replace function public.user_can_see_amounts(p_user_id uuid, p_agency_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((
+    select case m.role
+      when 'owner' then true
+      when 'manager' then coalesce((select p.managers_can_see_amounts from public.agency_departure_policies p where p.agency_id = p_agency_id), true)
+      when 'employee' then coalesce((select p.employees_can_see_amounts from public.agency_departure_policies p where p.agency_id = p_agency_id), false)
+      else false end
+    from public.agency_members m where m.agency_id = p_agency_id and m.user_id = p_user_id limit 1), false);
+$$;
+revoke all on function public.user_can_see_amounts(uuid, uuid) from public, anon, authenticated;
+
 create or replace function public.can_see_amounts(p_agency_id uuid)
 returns boolean
 language sql
@@ -67,11 +85,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select coalesce(case public.agency_role_of(p_agency_id)
-    when 'owner' then true
-    when 'manager' then coalesce((select p.managers_can_see_amounts from public.agency_departure_policies p where p.agency_id = p_agency_id), true)
-    when 'employee' then coalesce((select p.employees_can_see_amounts from public.agency_departure_policies p where p.agency_id = p_agency_id), false)
-    else false end, false);
+  select coalesce(public.agency_has_access(p_agency_id) and public.user_can_see_amounts(auth.uid(), p_agency_id), false);
 $$;
 
 create or replace function public.can_edit_amounts(p_agency_id uuid)
