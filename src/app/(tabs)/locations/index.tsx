@@ -25,11 +25,14 @@ import { usePagination } from '@/lib/pagination';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
 import { DASHBOARD_PERIODS, filterRentalsByFocus, RENTAL_FOCUSES, type DashboardPeriod, type RentalFocus } from '@/features/dashboard/kpis';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { Ionicons } from '@expo/vector-icons';
 
 const EMPTY_RENTALS: Rental[] = [];
 
 export default function LocationsScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['rentals'], ['vehicles']]);
   const { t } = useLanguage();
   const isDesktop = useDesktopLayout();
   const tabInset = useTabBarInset();

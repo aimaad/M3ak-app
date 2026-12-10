@@ -80,6 +80,7 @@ jest.mock('@/features/compliance/paper-ocr', () => ({
 }));
 jest.mock('@/components/form/photo-check', () => ({ checkPhoto: async () => ({ ok: true }) }));
 jest.mock('@/features/due-rules/hooks', () => ({ useDueRules: () => ({ rows: mockState.ruleRows, rules: [], isLoading: false }) }));
+jest.mock('@/hooks/use-refresh-on-focus', () => ({ useRefreshOnFocus: () => undefined }));
 jest.mock('expo-router', () => ({
   get router() {
     return mockRouter;
@@ -282,7 +283,7 @@ describe('fiche véhicule', () => {
     expect(screen.getByText(/^Rendue .* par Fouad B\.$/)).toBeTruthy();
     expect(screen.getByText(/En attente d'inspection depuis 2 jours/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Démarrer l'inspection : Dacia Logan"));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/locations/[id]/inspection-retour', params: { id: 'old' } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/retour/[id]/etat', params: { id: 'old' } });
     expect(screen.queryByText('Signaler un dommage')).toBeNull(); // aucun écran existant : bouton non affiché
   });
 

@@ -39,8 +39,11 @@ import { documentListAlerts, vehicleDocumentAlerts } from '@/features/vehicles/d
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 import { getInitials } from '@/lib/initials';
 import { useLanguage } from '@/i18n/use-language';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 export default function AccueilScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['vehicles'], ['rentals'], ['payments'], ['maintenance'], ['customers']]);
   const { t, language } = useLanguage();
   const insets = useSafeAreaInsets();
   const tabInset = useTabBarInset();

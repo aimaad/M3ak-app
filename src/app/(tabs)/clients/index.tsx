@@ -27,6 +27,7 @@ import { useDesktopLayout } from '@/hooks/use-desktop-layout';
 import { usePagination } from '@/lib/pagination';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette, Brand } from '@/constants/theme';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 const EMPTY_CUSTOMERS: Customer[] = [];
 
@@ -44,6 +45,8 @@ function KpiTile({ label, value }: { label: string; value: number }) {
 }
 
 export default function ClientsScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['customers']]);
   const { t } = useLanguage();
   const isDesktop = useDesktopLayout();
   const tabInset = useTabBarInset();

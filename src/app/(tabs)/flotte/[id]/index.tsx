@@ -40,8 +40,11 @@ import { useVehicleDetail } from '@/features/vehicles/detail/use-vehicle-detail'
 import { parseVehicleSection, useSectionScroll } from '@/features/vehicles/use-section-scroll';
 import { availabilityAlertList, availabilityAlerts, isStatusLockedError, statusBlockText, statusChangeBlocked } from '@/features/vehicles/status-guard';
 import { useLanguage } from '@/i18n/use-language';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 export default function VehicleDetailScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['vehicles'], ['rentals'], ['maintenance']]);
   const { id, section: sectionParam, edit: editParam, regulariser } = useLocalSearchParams<{ id: string; section?: string; edit?: string; regulariser?: string }>();
   const { t, language } = useLanguage();
   // Anciens liens « ?edit=… » : l'édition se fait maintenant dans « Modifier la fiche technique ».

@@ -176,7 +176,7 @@ describe('bouton d’action', () => {
     expect(action('louee', null)).toBeNull();
   });
   it('à inspecter : Inspecter (inspection de retour de la dernière location, sinon la fiche) ; entretien : Voir l’entretien', () => {
-    expect(action('insp', 'employee')).toEqual({ kind: 'inspect', href: { pathname: '/locations/[id]/inspection-retour', params: { id: 'r0' } } });
+    expect(action('insp', 'employee')).toEqual({ kind: 'inspect', href: { pathname: '/retour/[id]/etat', params: { id: 'r0' } } });
     expect(action('prepa', 'employee')).toEqual({ kind: 'inspect', href: { pathname: '/flotte/[id]', params: { id: 'prepa' } } });
     expect(action('garage', 'employee')).toEqual({ kind: 'maintenance', href: { pathname: '/flotte/[id]', params: { id: 'garage', section: 'entretien' } } });
   });

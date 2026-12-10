@@ -46,6 +46,7 @@ jest.mock('@/features/storage/hooks', () => ({ useSignedUrl: () => ({ data: unde
 jest.mock('@/features/vehicles/api', () => ({ VEHICLE_PHOTOS_BUCKET: 'vehicle-photos' }));
 jest.mock('@/hooks/use-tab-bar-inset', () => ({ useTabBarInset: () => 0 }));
 jest.mock('@/hooks/use-desktop-layout', () => ({ useDesktopLayout: () => false }));
+jest.mock('@/hooks/use-refresh-on-focus', () => ({ useRefreshOnFocus: () => undefined }));
 jest.mock('expo-router', () => ({
   get router() {
     return mockRouter;

@@ -94,7 +94,7 @@ export function RentalJourney({ rental, role, contract, inspectionDepart, inspec
   const allDone = doneCount === total;
 
   const goInspection = (type: 'depart' | 'retour') =>
-    router.push({ pathname: type === 'depart' ? '/locations/[id]/inspection-depart' : '/locations/[id]/inspection-retour', params: { id: rental.id } });
+    router.push({ pathname: type === 'depart' ? '/depart/[id]/etat' : '/retour/[id]/etat', params: { id: rental.id } });
   const goReport = (type: 'depart' | 'retour') => router.push({ pathname: '/locations/[id]/inspection-analyse', params: { id: rental.id, type } });
   const previousTitle = (index: number) => t(`locations.journey.steps.${journey.steps[Math.max(0, index - 1)].key}.title`);
 
@@ -216,7 +216,7 @@ export function RentalJourney({ rental, role, contract, inspectionDepart, inspec
             <ThemedText type="small" themeColor="textSecondary">{t('locations.journey.steps.start.help')}</ThemedText>
             <Button
               label={t('locations.startAction')}
-              onPress={() => router.push({ pathname: '/locations/[id]/depart', params: { id: rental.id, vehicleId: rental.vehicleId } })}
+              onPress={() => router.push({ pathname: '/locations/[id]', params: { id: rental.id } })}
             />
           </>
         );
@@ -254,7 +254,7 @@ export function RentalJourney({ rental, role, contract, inspectionDepart, inspec
             <ThemedText type="small" themeColor="textSecondary">{t('locations.journey.steps.return.help')}</ThemedText>
             <Button
               label={t('locations.completeAction')}
-              onPress={() => router.push({ pathname: '/locations/[id]/retour', params: { id: rental.id, vehicleId: rental.vehicleId } })}
+              onPress={() => router.push({ pathname: '/retour/[id]/etat', params: { id: rental.id } })}
             />
           </>
         );

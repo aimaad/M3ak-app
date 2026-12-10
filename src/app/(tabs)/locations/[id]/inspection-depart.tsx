@@ -1,29 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { ThemedView } from '@/components/themed-view';
-import { InspectionCaptureScreen } from '@/features/inspections/inspection-capture-screen';
-import { useRental } from '@/features/rentals/hooks';
-import { Palette } from '@/constants/theme';
-
-export default function InspectionDepartScreen() {
+/** Ancienne inspection de départ (8 photos, ancien rapport) : remplacée par l'inspection actuelle du parcours de départ. Cette adresse est gardée pour qu'un ancien lien ou une ancienne notification n'ouvre jamais l'ancien écran. */
+export default function LegacyRedirect() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: rental } = useRental(id);
-
-  if (!rental) {
-    return (
-      <ThemedView className="flex-1 items-center justify-center">
-        <ActivityIndicator color={Palette.primary} />
-      </ThemedView>
-    );
-  }
-
-  return (
-    <InspectionCaptureScreen
-      rentalId={rental.id}
-      vehicleId={rental.vehicleId}
-      agencyId={rental.agencyId}
-      type="depart"
-    />
-  );
+  return <Redirect href={{ pathname: '/depart/[id]/etat', params: { id } }} />;
 }

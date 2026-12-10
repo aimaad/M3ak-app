@@ -249,7 +249,8 @@ export default function ContratDetailScreen() {
                     </ThemedText>
                     <Button
                       label={t('locations.startAction')}
-                      onPress={() => router.push({ pathname: '/locations/[id]/depart', params: { id: rental.id, vehicleId: rental.vehicleId } })}
+                      // Le départ se fait dans le nouveau parcours (documents, état, signature) : la fiche de la location propose toujours la bonne étape.
+                      onPress={() => router.push({ pathname: '/locations/[id]', params: { id: rental.id } })}
                     />
                   </>
                 ) : null}

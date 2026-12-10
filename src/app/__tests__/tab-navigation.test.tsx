@@ -22,7 +22,7 @@ import { staleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 const Page = (name: string) => function P() { return <Text>{name}</Text>; };
 const real = (file: string) => require(`../${file}`).default;
-const PAGES = ['accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
+const PAGES = ['calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
 const visible = () => PAGES.filter((name) => screen.queryByText(name));
 
 const files = () => ({
@@ -38,8 +38,14 @@ const files = () => ({
   '(tabs)/clients/[id]/index': Page('fiche-client'),
   '(tabs)/locations/_layout': real('(tabs)/locations/_layout'),
   '(tabs)/locations/index': Page('locations'),
+  '(tabs)/locations/calendrier': Page('calendrier'),
   '(tabs)/locations/[id]/index': Page('fiche-location'),
-  '(tabs)/locations/[id]/inspection-retour': Page('inspection-retour'),
+  '(tabs)/locations/[id]/inspection-retour': real('(tabs)/locations/[id]/inspection-retour'),
+  '(tabs)/locations/[id]/depart': real('(tabs)/locations/[id]/depart'),
+  '(tabs)/locations/[id]/retour': real('(tabs)/locations/[id]/retour'),
+  '(tabs)/locations/[id]/inspection-depart': real('(tabs)/locations/[id]/inspection-depart'),
+  'depart/[id]/etat': Page('depart-etat'),
+  'retour/[id]/etat': Page('retour-etat'),
   '(tabs)/locations/[id]/inspection-analyse': Page('inspection-analyse'),
 });
 
@@ -59,8 +65,8 @@ describe('retour après l\'ouverture d\'un écran d\'un AUTRE onglet', () => {
   it('Flotte → fiche voiture → inspection (onglet Locations) → retour : on retrouve la fiche voiture, pas l\'Accueil', async () => {
     await open('/flotte');
     await go(() => router.push('/flotte/v1'));
-    await go(() => router.push('/locations/r1/inspection-retour'));
-    expect(visible()).toEqual(['inspection-retour']);
+    await go(() => router.push('/locations/r1/inspection-analyse'));
+    expect(visible()).toEqual(['inspection-analyse']);
     await go(() => router.back());
     expect(visible()).toEqual(['fiche-voiture']);
     await go(() => router.back());
@@ -69,8 +75,7 @@ describe('retour après l\'ouverture d\'un écran d\'un AUTRE onglet', () => {
 
   it('l\'onglet Locations est nettoyé quand on le quitte : on y retrouve sa LISTE, jamais la page d\'inspection oubliée', async () => {
     await open('/flotte');
-    await go(() => router.push('/locations/r1/inspection-retour'));
-    await go(() => router.replace('/locations/r1/inspection-analyse'));
+    await go(() => router.push('/locations/r1/inspection-analyse'));
     await go(() => router.back());
     expect(visible()).toEqual(['flotte']);
     await go(() => router.navigate('/locations'));
@@ -101,6 +106,39 @@ describe('retour après l\'ouverture d\'un écran d\'un AUTRE onglet', () => {
     await go(() => router.navigate('/flotte'));
     await go(() => router.back());
     expect(visible()).toEqual(['clients']);
+  });
+});
+
+describe('liens vers la liste d\'un onglet depuis un écran du même onglet', () => {
+  it('Locations → calendrier → « voir la liste » : on revient à la liste existante, sans l\'empiler une 2e fois', async () => {
+    await open('/locations');
+    await go(() => router.push('/locations/calendrier'));
+    expect(visible()).toEqual(['calendrier']);
+    await go(() => router.dismissTo('/locations'));
+    expect(visible()).toEqual(['locations']);
+    await go(() => router.navigate('/flotte'));
+    await go(() => router.back());
+    expect(visible()).toEqual(['locations']);
+  });
+});
+
+describe('anciens écrans d\'inspection, de départ et de retour : jamais ouverts, on arrive dans le parcours actuel', () => {
+  it('ancienne inspection de retour (depuis Flotte) → parcours de retour, étape « état »', async () => {
+    await open('/flotte');
+    await go(() => router.push('/locations/r1/inspection-retour'));
+    expect(visible()).toEqual(['retour-etat']);
+  });
+  it('ancienne inspection de départ → parcours de départ, étape « état »', async () => {
+    await open('/flotte');
+    await go(() => router.push('/locations/r1/inspection-depart'));
+    expect(visible()).toEqual(['depart-etat']);
+  });
+  it('ancien départ / ancien retour → la fiche de la location, qui propose la bonne étape', async () => {
+    await open('/flotte');
+    await go(() => router.push('/locations/r1/depart'));
+    expect(visible()).toEqual(['fiche-location']);
+    await go(() => router.push('/locations/r1/retour'));
+    expect(visible()).toEqual(['fiche-location']);
   });
 });
 

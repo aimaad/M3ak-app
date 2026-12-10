@@ -26,12 +26,15 @@ import { useCustomerRentals } from '@/features/rentals/hooks';
 import { RentalStatusBadge } from '@/features/rentals/rental-status-badge';
 import { useAllPayments } from '@/features/payments/hooks';
 import { useLanguage } from '@/i18n/use-language';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export default function ClientDetailScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['customers'], ['rentals']]);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const agencyQuery = useMyAgency();

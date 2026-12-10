@@ -194,7 +194,7 @@ export default function NouveauContratScreen() {
                   <Button
                     label={t('locations.departInspectionRequired.action')}
                     size="sm"
-                    onPress={() => router.push({ pathname: '/locations/[id]/inspection-depart', params: { id: rental.id } })}
+                    onPress={() => router.push({ pathname: '/depart/[id]/etat', params: { id: rental.id } })}
                   />
                 </View>
               ) : null}

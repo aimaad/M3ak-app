@@ -123,7 +123,7 @@ export default function CalendrierScreen() {
           title={t('locations.calendar.title')}
           showBack
           right={
-            <Pressable onPress={() => router.push('/locations')} hitSlop={8}>
+            <Pressable onPress={() => router.dismissTo('/locations')} hitSlop={8}>
               <ThemedText type="small" themeColor="primary">
                 {t('locations.calendar.viewList')}
               </ThemedText>

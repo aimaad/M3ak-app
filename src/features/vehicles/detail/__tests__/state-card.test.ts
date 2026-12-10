@@ -105,7 +105,7 @@ describe('carte d’état : à inspecter, en préparation', () => {
     expect(c.kind).toBe('inspect');
     expect(c.title).toEqual({ key: 'vehicleDetail.state.inspectTitle', params: { date: 'J(2030-06-09)', name: 'Fouad B.' } });
     expect(c.detail).toEqual({ key: 'vehicleDetail.state.inspectDetailOne', params: { days: 1 } });
-    expect(c.actions).toEqual([expect.objectContaining({ id: 'inspect', tone: 'orange', href: { pathname: '/locations/[id]/inspection-retour', params: { id: 'old' } } })]);
+    expect(c.actions).toEqual([expect.objectContaining({ id: 'inspect', tone: 'orange', href: { pathname: '/retour/[id]/etat', params: { id: 'old' } } })]);
   });
   it('« Signaler un dommage » n’est pas proposé (aucun écran pour ça) ; sans location rendue, pas d’action', () => {
     expect(ids(card(vehicle('a_inspecter'), [back]))).not.toContain('reportDamage');

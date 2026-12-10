@@ -43,6 +43,7 @@ import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useSettlement } from '@/features/return/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette } from '@/constants/theme';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 /** La liste de contrôle n'a de sens que tant que le départ n'est pas enregistré. */
 function rentalConfirmedId(rental: { id: string; statut: string } | null | undefined): string | undefined {
@@ -50,6 +51,8 @@ function rentalConfirmedId(rental: { id: string; statut: string } | null | undef
 }
 
 export default function LocationDetailScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['rentals'], ['vehicles'], ['payments'], ['deposits'], ['contracts']]);
   const { id, prolonger } = useLocalSearchParams<{ id: string; prolonger?: string }>();
   // « Prolonger » depuis Ma Flotte : la section de prolongation s'ouvre d'elle-même et la page défile jusqu'à elle.
   const openExtend = prolonger === '1';

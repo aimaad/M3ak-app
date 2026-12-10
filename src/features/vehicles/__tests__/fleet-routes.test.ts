@@ -14,7 +14,7 @@ describe('« Inspecter » : où aller', () => {
 
   it('prend la dernière location terminée du véhicule (retour réel le plus récent)', () => {
     expect(lastReturnedRental('v1', rentals)?.id).toBe('recente');
-    expect(inspectionHref('v1', rentals)).toEqual({ pathname: '/locations/[id]/inspection-retour', params: { id: 'recente' } });
+    expect(inspectionHref('v1', rentals)).toEqual({ pathname: '/retour/[id]/etat', params: { id: 'recente' } });
   });
 
   it('sans location terminée : la fiche du véhicule', () => {

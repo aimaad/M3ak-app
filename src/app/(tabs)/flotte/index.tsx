@@ -44,6 +44,7 @@ import type { Vehicle } from '@/features/vehicles/types';
 import { Palette } from '@/constants/theme';
 import { useAllCompliance } from '@/features/compliance/hooks';
 import { regularizationByVehicle } from '@/features/compliance/logic';
+import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 const EMPTY_VEHICLES: Vehicle[] = [];
 const EMPTY_RENTALS: Rental[] = [];
@@ -51,6 +52,8 @@ const EMPTY_MAINTENANCE: MaintenanceItem[] = [];
 const EMPTY_CUSTOMERS: Customer[] = [];
 
 export default function FlotteScreen() {
+  // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
+  useRefreshOnFocus([['vehicles'], ['rentals'], ['maintenance']]);
   const { t } = useLanguage();
   const isDesktop = useDesktopLayout();
   const tabInset = useTabBarInset();
