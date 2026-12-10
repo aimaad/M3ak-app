@@ -119,16 +119,17 @@ grant execute on function public.set_amount_permissions(uuid, text, boolean, boo
 -- Valeurs : a_venir, sur_la_route, retour_aujourdhui, en_retard, a_cloturer, terminee, annulee.
 --  * « en cours » stocké mais retour prévu dépassé → en_retard (la liste affichait « En cours » pour toujours).
 --  * « en cours » stocké mais le jour de début prévu n'est pas encore arrivé (départ enregistré en avance, ou sans date de départ réelle) → a_venir.
---  * « terminée » stockée mais la caution n'est pas encore résolue (bloquée) → a_cloturer.
+--  * « terminée » stockée (retour fait) mais le dossier n'est pas clôturé → a_cloturer. Dossier non clôturé = retenue pas validée, OU caution pas rendue,
+--    OU il reste un montant à encaisser (p_closure_pending, calculé par rentals_v). Les trois réglés → terminee.
 create or replace function public.rental_display_status(
-  p_statut text, p_debut timestamptz, p_fin timestamptz, p_depart_reel timestamptz, p_deposit_open boolean, p_now timestamptz default now()
+  p_statut text, p_debut timestamptz, p_fin timestamptz, p_depart_reel timestamptz, p_closure_pending boolean, p_now timestamptz default now()
 ) returns text
 language sql
 immutable
 as $$
   select case
     when p_statut = 'annulee' then 'annulee'
-    when p_statut = 'terminee' then case when coalesce(p_deposit_open, false) then 'a_cloturer' else 'terminee' end
+    when p_statut = 'terminee' then case when coalesce(p_closure_pending, false) then 'a_cloturer' else 'terminee' end
     when p_statut = 'en_cours' then case
       when p_depart_reel is null or (p_debut at time zone 'Africa/Casablanca')::date > (p_now at time zone 'Africa/Casablanca')::date then 'a_venir'
       when p_fin < p_now then 'en_retard'

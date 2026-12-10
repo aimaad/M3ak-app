@@ -71,6 +71,9 @@ export type Rental = {
   amountsVisible?: boolean;
   /** « À encaisser maintenant » : renseigné si l'utilisateur voit les montants ou peut encaisser ; null sinon. */
   collectNow?: number | null;
+  /** Payé réel et reste à payer (somme des paiements) : null si les montants sont masqués. */
+  paidTotal?: number | null;
+  balanceDue?: number | null;
   displayStatus?: RentalDisplayStatus;
 };
 

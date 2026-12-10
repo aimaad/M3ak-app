@@ -44,6 +44,8 @@ type RentalRow = {
   /** Colonnes de la vue rentals_v (migration 0127) : le serveur masque les montants et calcule le statut affiché. */
   amounts_visible?: boolean;
   collect_now?: number | null;
+  paid_total?: number | null;
+  balance_due?: number | null;
   display_status?: Rental['displayStatus'];
 };
 
@@ -89,6 +91,8 @@ function fromRow(row: RentalRow): Rental {
     updatedAt: row.updated_at,
     amountsVisible: row.amounts_visible ?? true,
     collectNow: row.collect_now != null ? Number(row.collect_now) : null,
+    paidTotal: row.paid_total != null ? Number(row.paid_total) : null,
+    balanceDue: row.balance_due != null ? Number(row.balance_due) : null,
     displayStatus: row.display_status,
   };
 }

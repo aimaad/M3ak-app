@@ -81,6 +81,30 @@ select pg_temp.ck('étranger : aucune location, aucun paiement, aucune caution d
 -- Les écritures non liées aux montants passent toujours (ex. noter une location) et la vue le reflète.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select pg_temp.try('employé : modifier les notes reste permis', $$update rentals set notes = 'ok' where id = 'a1000000-0000-0000-0000-000000000001'$$);
+
+-- Statut « à clôturer » : retour fait ET (retenue non validée OU caution non rendue OU reste à encaisser). Les trois réglés → terminée.
+reset role;
+set session_replication_role = replica;
+insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, date_depart_reel, date_retour_reel, duree_jours, prix_total, caution_montant) values
+  ('a3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'terminee', timestamptz '2031-03-01 10:00+00', timestamptz '2031-03-04 10:00+00', timestamptz '2031-03-01 10:05+00', timestamptz '2031-03-04 09:50+00', 3, 900, 1000);
+insert into payments (agency_id, rental_id, montant, methode, statut) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000003', 900, 'especes', 'paye');
+insert into deposits (id, agency_id, rental_id, montant_bloque, statut) values ('d3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000003', 1000, 'bloquee');
+set session_replication_role = origin;
+select pg_temp.ck('terminée, payée, mais caution encore bloquée → à clôturer', (select display_status = 'a_cloturer' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+update deposits set statut = 'restituee', montant_restitue = 1000 where id = 'd3000000-0000-0000-0000-000000000003';
+select pg_temp.ck('caution rendue, payée, pas de retenue en attente → terminée', (select display_status = 'terminee' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+delete from payments where rental_id = 'a3000000-0000-0000-0000-000000000003';
+insert into payments (agency_id, rental_id, montant, methode, statut) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000003', 400, 'especes', 'paye');
+select pg_temp.ck('caution rendue mais il reste 500 à encaisser → à clôturer', (select display_status = 'a_cloturer' and balance_due = 500 and paid_total = 400 from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+update payments set montant = 900 where rental_id = 'a3000000-0000-0000-0000-000000000003';
+select pg_temp.ck('tout encaissé → terminée', (select display_status = 'terminee' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+insert into deposit_settlements (agency_id, rental_id, deposit_id, total_retained, total_returned, amount_due) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000003', 'd3000000-0000-0000-0000-000000000003', 0, 1000, 0);
+select pg_temp.ck('retenue pas encore validée → à clôturer', (select display_status = 'a_cloturer' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+update deposit_settlements set validated_at = now() where rental_id = 'a3000000-0000-0000-0000-000000000003';
+select pg_temp.ck('retenue validée, caution rendue, tout encaissé → terminée', (select display_status = 'terminee' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+-- Un employé sans le droit voit le même statut, sans aucun montant.
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select pg_temp.try('anonyme : aucune vue', $$reset role; set role anon; select * from rentals_v$$, 'permission denied');
 reset role;
 

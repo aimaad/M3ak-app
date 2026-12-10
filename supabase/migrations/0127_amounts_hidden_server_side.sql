@@ -29,6 +29,40 @@ $$;
 revoke all on function public.amount_to_collect_now(uuid, numeric, numeric, numeric) from public, anon;
 grant execute on function public.amount_to_collect_now(uuid, numeric, numeric, numeric) to authenticated, service_role;
 
+-- ------------------------------------------------------------------ payé réel et dossier à clôturer (fonctions internes, non exposées)
+-- `acompte_paye` n'est jamais tenu à jour par la base : le payé réel est la somme des paiements « payé » (au moins l'acompte déclaré).
+-- Cette fonction n'est PAS exécutable par les utilisateurs (usage interne) ; rentals_v calcule le même total directement.
+create or replace function public.rental_paid_total(p_rental_id uuid)
+returns numeric
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select greatest(
+    coalesce((select sum(p.montant) from public.payments p where p.rental_id = p_rental_id and p.statut::text = 'paye'), 0),
+    coalesce((select r.acompte_paye from public.rentals r where r.id = p_rental_id), 0));
+$$;
+revoke all on function public.rental_paid_total(uuid) from public, anon, authenticated;
+
+-- Location terminée (retour fait) dont le dossier n'est pas clôturé : retenue non validée, OU caution non rendue, OU montant restant à encaisser.
+create or replace function public.rental_closure_pending(p_rental_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case when not public.can_access_rental(r.id) then null else r.statut::text = 'terminee' and (
+    exists (select 1 from public.deposit_settlements s where s.rental_id = r.id and s.validated_at is null)
+    or exists (select 1 from public.deposits d where d.rental_id = r.id and d.montant_bloque > 0 and d.statut::text in ('bloquee', 'partiellement_retenue'))
+    or coalesce(r.prix_total, 0) - public.rental_paid_total(r.id) > 0) end
+  from public.rentals r where r.id = p_rental_id;
+$$;
+-- Appelée depuis rentals_v : les droits d'exécution d'une fonction utilisée dans une vue sont ceux de celui qui lit la vue. Elle ne renvoie qu'un statut, et seulement pour une location accessible.
+revoke all on function public.rental_closure_pending(uuid) from public, anon;
+grant execute on function public.rental_closure_pending(uuid) to authenticated;
+
 -- ------------------------------------------------------------------ vues
 create or replace view public.rentals_v with (security_barrier = true) as
 select
@@ -47,10 +81,13 @@ select
   case when public.can_see_amounts(r.agency_id) then r.acompte_prevu end as acompte_prevu,
   case when public.can_see_amounts(r.agency_id) then r.acompte_paye end as acompte_paye,
   case when public.can_see_amounts(r.agency_id) then r.caution_montant end as caution_montant,
-  public.amount_to_collect_now(r.agency_id, r.prix_total, r.acompte_prevu, r.acompte_paye) as collect_now,
+  case when public.can_see_amounts(r.agency_id) then greatest(pt.paid, r.acompte_paye) end as paid_total,
+  case when public.can_see_amounts(r.agency_id) then greatest(0, coalesce(r.prix_total, 0) - greatest(pt.paid, r.acompte_paye)) end as balance_due,
+  public.amount_to_collect_now(r.agency_id, r.prix_total, r.acompte_prevu, greatest(pt.paid, r.acompte_paye)) as collect_now,
   public.rental_display_status(r.statut::text, r.date_debut_prevue, r.date_fin_prevue, r.date_depart_reel,
-    exists (select 1 from public.deposits d where d.rental_id = r.id and d.statut::text in ('bloquee', 'partiellement_retenue') and r.statut::text = 'terminee'), now()) as display_status
+    public.rental_closure_pending(r.id), now()) as display_status
 from public.rentals r
+left join lateral (select coalesce(sum(p.montant), 0) as paid from public.payments p where p.rental_id = r.id and p.statut::text = 'paye') pt on true
 where public.can_access_rental(r.id);
 
 create or replace view public.payments_v with (security_barrier = true) as
