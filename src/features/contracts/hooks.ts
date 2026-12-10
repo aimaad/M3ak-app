@@ -11,6 +11,7 @@ import {
   getContractForRental,
   listContracts,
   markReadyToSign,
+  advanceRentalStartToToday,
   recordDeparture,
   recordReturn,
   signContract,
@@ -186,6 +187,17 @@ export function useUploadContractPdf() {
       uploadContractPdf(agencyId, contractId, localUri),
     onSuccess: (_path, variables) => {
       queryClient.invalidateQueries({ queryKey: contractKey(variables.contractId) });
+    },
+  });
+}
+
+export function useAdvanceRentalStart() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rentalId: string) => advanceRentalStartToToday(rentalId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['rentals'] });
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
     },
   });
 }

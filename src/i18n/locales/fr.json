@@ -5080,8 +5080,11 @@
         "logo": "Le logo de l'agence est requis pour signer (Mon entreprise).",
         "staff": "Créez d'abord votre signature (Profil).",
         "generic": "La remise des clés a échoué. Vérifiez la connexion et réessayez.",
-        "inspection": "L'inspection de départ n'est pas valide côté serveur."
+        "inspection": "L'inspection de départ n'est pas valide côté serveur.",
+        "wrongDay": "Départ prévu le {{date}}. Le départ n'est possible que le jour prévu."
       },
+      "advanceStart": "Avancer le départ à aujourd'hui",
+      "advanceStartNote": "Le début de la location passe à aujourd'hui, la fin et le prix ne changent pas. L'opération est notée dans l'historique.",
       "preparing": "Préparation du contrat…"
     },
     "started": {

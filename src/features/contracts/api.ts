@@ -271,6 +271,12 @@ export async function recordDeparture(
   if (error) throw error;
 }
 
+/** Avance le début prévu à maintenant, sans recalcul du prix (historique tenu par le serveur) — migration 0131. */
+export async function advanceRentalStartToToday(rentalId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('advance_rental_start_to_today', { p_rental_id: rentalId });
+  if (error) throw error;
+}
+
 /** Retour atomique, même principe — voir recordDeparture ci-dessus. */
 export async function recordReturn(
   rentalId: string,

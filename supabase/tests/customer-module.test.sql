@@ -209,7 +209,7 @@ select pg_temp.try('conducteur lié : un client d''une autre agence est introuva
 -- ================================================================= RÉSERVATIONS
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, caution_montant, created_by)
 values ('b1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001',
-        'c1000000-0000-0000-0000-000000000001', 'confirmee', now() + interval '2 day', now() + interval '5 day', 2000, '00000000-0000-0000-0000-0000000000a3');
+        'c1000000-0000-0000-0000-000000000001', 'confirmee', now(), now() + interval '5 day', 2000, '00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('réservation SANS conducteur supplémentaire',
   $$select public.set_rental_drivers('b1000000-0000-0000-0000-000000000001', null, '{}')$$);
 select pg_temp.ck('réservation sans conducteur : aucun supplémentaire, principal = client',

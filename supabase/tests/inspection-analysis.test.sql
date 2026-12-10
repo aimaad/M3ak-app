@@ -177,6 +177,13 @@ select pg_temp.try('ignorer : l''employé ignore l''inspection de départ (aucun
   $$insert into inspections (id, agency_id, rental_id, vehicle_id, type, statut, skipped) values ('e3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000001', 'depart', 'terminee', true)$$);
 select pg_temp.ck('ignorer : qui et quand sont enregistrés par le serveur',
   (select skipped_by = '00000000-0000-0000-0000-0000000000a3' and skipped_at is not null from inspections where id = 'e3000000-0000-0000-0000-000000000003'), '');
+reset role;
+set session_replication_role = replica;
+update rentals set statut = 'terminee' where id = 'a2000000-0000-0000-0000-000000000002';
+update rentals set date_debut_prevue = now() where id = 'a3000000-0000-0000-0000-000000000003';
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('ignorer : le départ est accepté sans photos quand l''inspection est ignorée',
   $$select public.start_rental_with_contract('a3000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-0000000000c3', 1000, 100, 'bon', '[]'::jsonb, null)$$);
 select pg_temp.ck('ignorer : la location est bien en cours', (select statut = 'en_cours' from rentals where id = 'a3000000-0000-0000-0000-000000000003'), '');
