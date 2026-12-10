@@ -57,7 +57,7 @@ describe('chat : aucun montant pour un non-propriétaire', () => {
   });
 
   it('filet de sécurité : un montant écrit dans la réponse est masqué (hors propriétaire)', () => {
-    expect(redactMoneyText('Le Tucson coûte 650 MAD par jour.', 'employee')).toBe('Le Tucson coûte — (réservé au propriétaire) par jour.');
+    expect(redactMoneyText('Le Tucson coûte 650 MAD par jour.', 'employee')).toBe('Le Tucson coûte — (montants masqués pour votre compte) par jour.');
     expect(redactMoneyText('Reste 1 200,50 DH et 300 dirhams.', 'manager')).not.toMatch(/\d/);
     expect(redactMoneyText('Il y a 3 voitures libres.', 'employee')).toBe('Il y a 3 voitures libres.');
     expect(redactMoneyText('Le Tucson coûte 650 MAD par jour.', 'owner')).toBe('Le Tucson coûte 650 MAD par jour.');
@@ -119,5 +119,14 @@ describe('chat : cartes de données construites à partir des résultats réels'
   it('le choix du modèle (« show ») est lu dans sa réponse', () => {
     const step = parseModelStep({ action: 'answer', answer: 'Trois voitures libres.', show: 'available_vehicles' });
     expect(step.kind === 'answer' && step.show).toBe('available_vehicles');
+  });
+});
+
+describe('droit de voir les montants : la consigne donnée au modèle', () => {
+  it('sans le droit : phrase exacte à répondre (français et arabe) ; avec le droit : aucune restriction', () => {
+    const prompt = systemPrompt(new Date('2030-06-10T10:00:00Z'), 'fr', 'employee');
+    expect(prompt).toContain('Je ne peux pas afficher les montants pour votre compte.');
+    expect(prompt).toContain('لا يمكنني عرض المبالغ لحسابك.');
+    expect(systemPrompt(new Date('2030-06-10T10:00:00Z'), 'fr', 'owner')).not.toContain('Je ne peux pas afficher les montants');
   });
 });

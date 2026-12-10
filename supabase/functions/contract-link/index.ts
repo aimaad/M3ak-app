@@ -49,5 +49,7 @@ Deno.serve(async (request) => {
 
   const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrl(path, SHARE_LINK_SECONDS);
   if (signError || !signed?.signedUrl) return json({ ok: false, error: 'link_failed' }, 500);
-  return json({ ok: true, url: signed.signedUrl, sha256: hash, expiresAt: new Date(Date.now() + SHARE_LINK_SECONDS * 1000).toISOString() });
+  // Le PDF contient des montants : sans le droit de les voir, l'app peut l'ENVOYER au client mais ne l'ouvre ni ne l'affiche (canOpen = false).
+  const { data: canOpen } = await supabase.rpc('can_see_amounts', { p_agency_id: contract.agency_id });
+  return json({ ok: true, canOpen: canOpen === true, url: signed.signedUrl, sha256: hash, expiresAt: new Date(Date.now() + SHARE_LINK_SECONDS * 1000).toISOString() });
 });

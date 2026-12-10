@@ -129,6 +129,9 @@ Deno.serve(async (request: Request) => {
     agencyId = membership.agency_id;
     // Rôle inconnu = le plus restrictif : jamais de montants pour un non-propriétaire.
     role = membership.role === 'owner' || membership.role === 'manager' ? (membership.role as Role) : 'employee';
+    // Les montants ne circulent que si le serveur dit que cet utilisateur peut les voir (réglage du propriétaire) ; sinon : aucun montant, jamais.
+    const { data: seesAmounts } = await withTimeout('amounts', supabase.rpc('can_see_amounts', { p_agency_id: agencyId }));
+    role = seesAmounts === true ? 'owner' : membership.role === 'manager' ? 'manager' : 'employee';
 
     const { data: settings } = await withTimeout('settings', admin.from('agency_ocr_settings').select('chat_enabled, gemini_api_key').eq('agency_id', agencyId).maybeSingle());
     if (!settings?.gemini_api_key) return json({ ok: false, error: 'ocr_not_configured' });

@@ -192,8 +192,11 @@ Deno.serve(async (request: Request) => {
     if ('error' in resolved) return json({ ok: false, error: resolved.error }, resolved.status);
     const membership = { agency_id: resolved.agencyId, role: resolved.role };
     if (membership.role !== 'owner' && membership.role !== 'manager') return json({ ok: false, error: 'not_allowed' }, 403);
-    role = membership.role;
     agencyId = membership.agency_id;
+    // « owner » signifie ici « peut voir les montants » (réglage du propriétaire, décidé par la fonction SQL can_see_amounts) : sans ce droit,
+    // aucun chiffre d'argent n'est envoyé au modèle ni renvoyé, quel que soit le rôle.
+    const { data: seesAmounts } = await withTimeout('amounts', supabase.rpc('can_see_amounts', { p_agency_id: agencyId }));
+    role = seesAmounts === true ? 'owner' : 'manager';
 
     const { data: settings } = await withTimeout(
       'settings',

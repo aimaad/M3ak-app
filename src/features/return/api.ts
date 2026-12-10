@@ -95,16 +95,17 @@ export async function setSettlementReport(settlementId: string, path: string): P
   if (error) throw error;
 }
 
-export type ReportLink = { url: string; sha256: string; expiresAt: string };
+/** `canOpen` faux : le rapport contient des montants que cet utilisateur ne peut pas voir ; l'app l'envoie au client mais ne l'ouvre pas. */
+export type ReportLink = { url: string; sha256: string; expiresAt: string; canOpen: boolean };
 /** Lien signé de 48 heures vers le rapport ; la première fois, le serveur scelle le PDF avec son SHA-256. */
 export async function createReportLink(settlementId: string): Promise<ReportLink> {
   const { data, error } = await getSupabase().functions.invoke('settlement-report-link', { body: { settlementId } });
-  const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string } | null;
+  const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string; canOpen?: boolean } | null;
   if (error) {
     // Réponse d'erreur du serveur (fonction absente ou plantée) : le code HTTP dit ce qui ne va pas (404 = fonction non déployée).
     const status = (error as { context?: { status?: number } }).context?.status;
     throw new Error(typeof status === 'number' ? `http_${status}` : 'network');
   }
   if (!d || d.ok !== true || !d.url) throw new Error(d?.error ?? 'link_failed');
-  return { url: d.url, sha256: d.sha256 as string, expiresAt: d.expiresAt as string };
+  return { url: d.url, sha256: d.sha256 as string, expiresAt: d.expiresAt as string, canOpen: d.canOpen !== false };
 }

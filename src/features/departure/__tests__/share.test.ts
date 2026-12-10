@@ -9,7 +9,11 @@ describe('envoi du contrat au client : la cause exacte de l\'échec', () => {
 
   it('lien créé', async () => {
     mockInvoke.mockResolvedValue({ data: { ok: true, url: 'https://x/l', sha256: 'abc', expiresAt: '2026-12-01' }, error: null });
-    await expect(createContractLink('c1')).resolves.toEqual({ url: 'https://x/l', sha256: 'abc', expiresAt: '2026-12-01' });
+    await expect(createContractLink('c1')).resolves.toEqual({ url: 'https://x/l', sha256: 'abc', expiresAt: '2026-12-01', canOpen: true });
+  });
+  it('sans le droit de voir les montants : le serveur dit canOpen = false (envoi seulement, jamais ouvert dans l\'app)', async () => {
+    mockInvoke.mockResolvedValue({ data: { ok: true, canOpen: false, url: 'https://x/l', sha256: 'abc', expiresAt: '2026-12-01' }, error: null });
+    await expect(createContractLink('c1')).resolves.toMatchObject({ canOpen: false });
   });
   it('erreur HTTP de la fonction : le code du corps est lu (avant : tout devenait « link_failed »)', async () => {
     mockInvoke.mockResolvedValue({ data: null, error: { name: 'FunctionsHttpError', context: { status: 409, json: async () => ({ ok: false, error: 'pdf_missing' }) } } });

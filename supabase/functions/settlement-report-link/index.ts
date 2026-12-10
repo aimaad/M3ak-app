@@ -42,5 +42,10 @@ Deno.serve(async (request) => {
 
   const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrl(path, SHARE_LINK_SECONDS);
   if (signError || !signed?.signedUrl) return json({ ok: false, error: 'link_failed' }, 500);
-  return json({ ok: true, url: signed.signedUrl, sha256: hash, expiresAt: new Date(Date.now() + SHARE_LINK_SECONDS * 1000).toISOString() });
+  // Le rapport contient les montants retenus : on peut l'ouvrir si on voit les montants OU si on peut valider la retenue (exception prévue) ; sinon, envoi seulement.
+  const [{ data: sees }, { data: validates }] = await Promise.all([
+    supabase.rpc('can_see_amounts', { p_agency_id: settlement.agency_id }),
+    supabase.rpc('can_validate_settlement', { p_agency_id: settlement.agency_id }),
+  ]);
+  return json({ ok: true, canOpen: sees === true || validates === true, url: signed.signedUrl, sha256: hash, expiresAt: new Date(Date.now() + SHARE_LINK_SECONDS * 1000).toISOString() });
 });

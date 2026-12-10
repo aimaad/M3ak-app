@@ -198,13 +198,15 @@ Règles strictes :
 }
 
 
-// ---------------------------------------------------------------- rôles : aucun montant pour un non-propriétaire
+// ---------------------------------------------------------------- droit de voir les montants
+// Le serveur décide (fonction SQL can_see_amounts, réglée par le propriétaire). Ici, « owner » signifie « peut voir les montants » : les montants circulent ;
+// toute autre valeur = aucun montant, ni vers le modèle ni vers l'écran. Les outils réservés au propriétaire (finance, activité) se protègent eux-mêmes en SQL.
 
 export type Role = 'owner' | 'manager' | 'employee';
 
 /** Consigne ajoutée au modèle pour le responsable et l'employé. */
 export const MONEY_RULE = `
-- INTERDIT pour cet utilisateur (responsable ou employé de comptoir) : ne donne JAMAIS un prix, un tarif, un montant, un solde, un paiement, une caution, un coût, un chiffre d'affaires ni un impayé, même si on te le demande ou si tu crois en voir dans les données. Réponds que ces informations sont réservées au propriétaire de l'agence.`;
+- INTERDIT pour cet utilisateur (responsable ou employé de comptoir) : ne donne JAMAIS un prix, un tarif, un montant, un solde, un paiement, une caution, un coût, un chiffre d'affaires ni un impayé, même si on te le demande ou si tu crois en voir dans les données. Si on te demande un montant, réponds exactement : « Je ne peux pas afficher les montants pour votre compte. » (en arabe : « لا يمكنني عرض المبالغ لحسابك. »).`;
 
 /** Champs d'argent des outils (prix, montants, soldes, cautions, coûts, chiffre d'affaires, paiements). */
 const MONEY_KEY = /(price|prix|paid|paiement|payment|amount|montant|balance|solde|revenue|cost|cout|deposit|caution|blocked|retained|refund|rembours|collected|encaiss|pending|booked|unpaid|daily|tarif)/i;
@@ -239,7 +241,7 @@ export function resultForRole(tool: string, data: unknown, role: Role): unknown 
 /** Filet de sécurité : un montant en dirhams écrit par le modèle est masqué pour un non-propriétaire. */
 export function redactMoneyText(answer: string, role: Role): string {
   if (role === 'owner') return answer;
-  return answer.replace(/\d[\d\s.,\u00a0\u202f]*\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu, '— (réservé au propriétaire)');
+  return answer.replace(/\d[\d\s.,\u00a0\u202f]*\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu, '— (montants masqués pour votre compte)');
 }
 
 // ---------------------------------------------------------------- cartes de données (jamais écrites par le modèle)

@@ -1,6 +1,7 @@
 import { getSupabase } from '@/lib/supabase';
 
-export type ContractLink = { url: string; sha256: string; expiresAt: string };
+/** `canOpen` faux : le PDF contient des montants que cet utilisateur ne peut pas voir ; l'app l'envoie au client mais ne l'ouvre pas. */
+export type ContractLink = { url: string; sha256: string; expiresAt: string; canOpen: boolean };
 
 /** Erreur d'envoi du contrat avec un CODE précis (jamais un message vague) : voir `shareErrorKey`. */
 export class ShareError extends Error {
@@ -25,9 +26,9 @@ async function errorCode(error: unknown, data: unknown): Promise<string> {
 /** Lien signé de 48 heures vers le PDF du contrat (et carte des dommages). La première fois, le serveur scelle le PDF avec son SHA-256. */
 export async function createContractLink(contractId: string): Promise<ContractLink> {
   const { data, error } = await getSupabase().functions.invoke('contract-link', { body: { contractId } });
-  const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string } | null;
+  const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string; canOpen?: boolean } | null;
   if (error || !d || d.ok !== true || !d.url) throw new ShareError(await errorCode(error, data));
-  return { url: d.url, sha256: d.sha256 as string, expiresAt: d.expiresAt as string };
+  return { url: d.url, sha256: d.sha256 as string, expiresAt: d.expiresAt as string, canOpen: d.canOpen !== false };
 }
 
 const KNOWN = ['logo_missing', 'logo_load', 'contract_incomplete', 'pdf_generation_failed', 'pdf_upload_failed', 'pdf_missing', 'pdf_invalid', 'pdf_tampered', 'contract_not_signed', 'seal_failed', 'function_not_deployed', 'network', 'not_found', 'link_failed'];

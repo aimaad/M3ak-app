@@ -114,7 +114,7 @@ describe('flux de la réponse', () => {
     expect(streamableText('Le loyer est de 12', 'owner')).toBe('Le loyer est de 12');
     expect(streamableText('Le loyer est de 12', 'employee')).toBe('');
     expect(streamableText('Bonjour. Le loyer est de 1200', 'employee')).toBe('Bonjour.');
-    expect(streamableText('Total 1200 MAD. Autre phrase', 'manager')).toBe('Total — (réservé au propriétaire).');
+    expect(streamableText('Total 1200 MAD. Autre phrase', 'manager')).toBe('Total — (montants masqués pour votre compte).');
     expect(streamableText('Prix 12.5', 'employee')).toBe('');
   });
 });
