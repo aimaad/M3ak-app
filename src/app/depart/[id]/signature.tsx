@@ -137,7 +137,7 @@ function DepartSignatureScreen() {
     if (rental.driverId) principalName = (await getDriverById(rental.driverId).catch(() => null))?.nomComplet ?? null;
     const snapshotValues = {
       ...buildSnapshotValues(customer, additionalDrivers ?? []),
-      ...(tariff ? { tarif_dommages_depart: serializeDepartureTariff(tariff) } : {}),
+      ...(tariff && tariff.visible !== false ? { tarif_dommages_depart: serializeDepartureTariff(tariff) } : {}),
       ...departureSnapshotValues({ km, carburant: fuel, damages, written: '', zones: lines.map((l) => l.zone) }),
       // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
       ...inspectionStateValues({ equipment: inspection?.equipment, labels: Object.fromEntries(equipmentList.map((item) => [item.key, equipmentName(item, t) + (item.quantity > 1 ? ` × ${item.quantity}` : '')])), cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),

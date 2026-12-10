@@ -117,7 +117,16 @@ select pg_temp.ck('employé : le coefficient n''a pas bougé', (select 1) = 1);
 
 -- ----- « Partir du barème de référence » : propriétaire seulement, ancien barème gardé
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
-select pg_temp.try('responsable : ne peut pas appliquer la référence (propriétaire seulement)', $$select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
+-- depuis 0135 : la référence est réservée à qui peut modifier les montants (le propriétaire toujours ; le responsable seulement si le réglage le permet)
+reset role;
+insert into agency_departure_policies select (get_departure_policy('aaaaaaaa-0000-0000-0000-000000000001')).* on conflict do nothing;
+update agency_departure_policies set managers_can_edit_amounts = false where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.try('responsable sans le droit « modifier les montants » : ne peut pas appliquer la référence', $$select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001')$$, 'amounts_edit_not_allowed');
+reset role;
+update agency_departure_policies set managers_can_edit_amounts = true where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 update damage_tariff set amount = 700 where zone_group = 'portiere' and family = 'rayure' and severity = 'grave';
 create temp table applied (n int);

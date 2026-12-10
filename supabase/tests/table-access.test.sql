@@ -215,7 +215,7 @@ select pg_temp.ck('règles : chaque règle cite l''appartenance (is_agency_*, ca
 -- ----- l'employé de l'agence A sur les tables RÉSERVÉES au propriétaire/responsable (toutes leurs règles exigent is_agency_manager)
 create temp table manager_tables as
   select tablename as tbl from pg_policies where schemaname = 'public' group by tablename
-  having bool_and(coalesce(qual, '') || coalesce(with_check, '') ~ 'is_agency_manager' and coalesce(qual, '') || coalesce(with_check, '') !~ '(is_agency_member|can_access_|auth\.uid)');
+  having bool_and((coalesce(qual, '') || coalesce(with_check, '') ~ 'is_agency_manager' and coalesce(qual, '') || coalesce(with_check, '') !~ '(is_agency_member|can_access_|auth\.uid)') or coalesce(qual, '') || coalesce(with_check, '') ~ '(can_edit_amounts|can_view_tariff_settings)');
 select pg_temp.ck('l''audit reconnaît des tables réservées au propriétaire / responsable', (select count(*) >= 8 from manager_tables), (select string_agg(tbl, ', ' order by tbl) from manager_tables));
 create temp table emp_out (tbl text, op text, verdict text, detail text);
 grant all on emp_out to authenticated, anon;

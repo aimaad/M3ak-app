@@ -1,3 +1,4 @@
+import { useAmountRights } from '@/features/agency/amount-rights';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
@@ -301,6 +302,7 @@ function EntrepriseForm({
 }) {
   const { t } = useLanguage();
   const role = useMyAgency().data?.role;
+  const amountRights = useAmountRights();
   const updateDetails = useUpdateAgencyDetails();
 
   const [values, setValues] = useState<AgencyDetailsFormValues>(() => valuesFromDetails(details));
@@ -450,10 +452,10 @@ function EntrepriseForm({
       ) : null}
 
       {isOwner ? (
-        <>
-          <Button label={t('retour.rules.open')} variant="secondary" icon="time-outline" onPress={() => router.push('/entreprise/retour')} />
-          <Button label={t('retour.equipmentSettings.open')} variant="secondary" icon="pricetags-outline" onPress={() => router.push('/entreprise/equipements')} />
-        </>
+        <Button label={t('retour.rules.open')} variant="secondary" icon="time-outline" onPress={() => router.push('/entreprise/retour')} />
+      ) : null}
+      {amountRights.canSee ? (
+        <Button label={t('retour.equipmentSettings.open')} variant="secondary" icon="pricetags-outline" onPress={() => router.push('/entreprise/equipements')} />
       ) : null}
 
       {!isOwner ? (

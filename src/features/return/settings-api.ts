@@ -137,9 +137,9 @@ export async function hasPreviousTariff(agencyId: string): Promise<boolean> {
 export async function getDepartureTariff(rentalId: string): Promise<DepartureTariff> {
   const { data, error } = await getSupabase().rpc('get_departure_tariff', { p_rental_id: rentalId });
   if (error) throw error;
-  const j = data as { category: string | null; coefficient: number; sha256: string; locked: boolean; rows: Record<string, unknown>[] };
+  const j = data as { category: string | null; coefficient: number; sha256: string; locked: boolean; visible?: boolean; rows: Record<string, unknown>[] };
   return {
-    category: j.category ?? null, coefficient: num(j.coefficient), sha256: j.sha256, locked: j.locked === true,
+    category: j.category ?? null, coefficient: num(j.coefficient), sha256: j.sha256, locked: j.locked === true, visible: j.visible !== false,
     rows: (j.rows ?? []).map((r) => ({ zone: r.zone_group as ZoneGroup, family: r.family as Family, severity: r.severity as Severity, base: num(r.base), amount: num(r.amount) })),
   };
 }

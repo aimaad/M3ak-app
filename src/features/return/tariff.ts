@@ -45,7 +45,7 @@ export function monthLabel(iso: string, language: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
-export type DepartureTariff = { category: string | null; coefficient: number; sha256: string; locked: boolean; rows: { zone: ZoneGroup; family: Family; severity: Severity; base: number; amount: number }[] };
+export type DepartureTariff = { category: string | null; coefficient: number; sha256: string; locked: boolean; /** false : montants masqués par le serveur (ni droit de voir les montants, ni droit de valider la retenue). */ visible?: boolean; rows: { zone: ZoneGroup; family: Family; severity: Severity; base: number; amount: number }[] };
 
 /** Valeur stockée dans le contrat (clé `tarif_dommages_depart`) : JSON compact, relu à l'identique pour l'annexe. */
 export function serializeDepartureTariff(tariff: DepartureTariff): string {
