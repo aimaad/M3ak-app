@@ -12,8 +12,12 @@ export function lastReturnedRental(vehicleId: string, rentals: Rental[]): Rental
   return best;
 }
 
-/** « Inspecter » : l'inspection de retour de la dernière location terminée (parcours de retour, étape « état ») ; sans location, la fiche du véhicule. */
-export function inspectionHref(vehicleId: string, rentals: Rental[]): FleetHref {
+/**
+ * « Inspecter » : lance DIRECTEMENT l'inspection de l'application (celle du départ et du retour : tour de la voiture, intérieur, carte des dommages) sur la dernière
+ * location terminée, comme inspection de retour. À la fin, on revient à `returnTo` (la liste ou la fiche d'où l'on vient). Sans location, la fiche du véhicule.
+ */
+export function inspectionHref(vehicleId: string, rentals: Rental[], returnTo?: string): FleetHref {
   const last = lastReturnedRental(vehicleId, rentals);
-  return last ? { pathname: '/retour/[id]/etat', params: { id: last.id } } : { pathname: '/flotte/[id]', params: { id: vehicleId } };
+  if (!last) return { pathname: '/flotte/[id]', params: { id: vehicleId } };
+  return { pathname: '/inspection/tour', params: { agencyId: last.agencyId, vehicleId, rentalId: last.id, type: 'retour', ...(returnTo ? { returnTo } : {}) } };
 }

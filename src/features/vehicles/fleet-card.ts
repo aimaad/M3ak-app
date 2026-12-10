@@ -205,7 +205,7 @@ export function actionFor(
       if ((role !== 'owner' && role !== 'manager') || !item.today.rentalId) return null;
       return { kind: 'extend', href: { pathname: '/locations/[id]', params: { id: item.today.rentalId, prolonger: '1' } } };
     case 'inspect':
-      return { kind: 'inspect', href: inspectionHref(item.vehicle.id, rentals) };
+      return { kind: 'inspect', href: inspectionHref(item.vehicle.id, rentals, '/flotte') };
     case 'maintenance':
       return { kind: 'maintenance', href: { pathname: '/flotte/[id]', params: { id: item.vehicle.id, section: 'entretien' } } };
     case 'unavailable':

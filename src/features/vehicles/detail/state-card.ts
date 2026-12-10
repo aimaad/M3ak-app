@@ -150,7 +150,7 @@ export function buildStateCard(input: StateInput): StateCard {
         detail: waiting === null ? null : { key: waiting === 0 ? 'vehicleDetail.state.inspectDetailToday' : waiting === 1 ? 'vehicleDetail.state.inspectDetailOne' : 'vehicleDetail.state.inspectDetailMany', params: { days: waiting } },
         progress: null,
         // « Signaler un dommage » : aucun écran existant, le bouton n'est pas affiché
-        actions: pick(last ? action('inspect', 'orange', { href: inspectionHref(vehicle.id, rentals) }) : null),
+        actions: pick(last ? action('inspect', 'orange', { href: inspectionHref(vehicle.id, rentals, `/flotte/${vehicle.id}`) }) : null),
       };
     }
 

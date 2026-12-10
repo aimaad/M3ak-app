@@ -99,13 +99,13 @@ describe('carte d’état : en retard', () => {
 });
 
 describe('carte d’état : à inspecter, en préparation', () => {
-  const back = rental('old', 'terminee', -8, -1, { dateRetourReel: at(-1) });
+  const back = rental('old', 'terminee', -8, -1, { dateRetourReel: at(-1), agencyId: 'a1' });
   it('« Rendue lun. 9 par Fouad B. », attente depuis N jours, « Démarrer l’inspection » vers l’inspection de retour', () => {
     const c = card(vehicle('a_inspecter'), [back]);
     expect(c.kind).toBe('inspect');
     expect(c.title).toEqual({ key: 'vehicleDetail.state.inspectTitle', params: { date: 'J(2030-06-09)', name: 'Fouad B.' } });
     expect(c.detail).toEqual({ key: 'vehicleDetail.state.inspectDetailOne', params: { days: 1 } });
-    expect(c.actions).toEqual([expect.objectContaining({ id: 'inspect', tone: 'orange', href: { pathname: '/retour/[id]/etat', params: { id: 'old' } } })]);
+    expect(c.actions).toEqual([expect.objectContaining({ id: 'inspect', tone: 'orange', href: { pathname: '/inspection/tour', params: expect.objectContaining({ rentalId: 'old', type: 'retour', returnTo: expect.stringMatching(/^\/flotte\//) }) } })]);
   });
   it('« Signaler un dommage » n’est pas proposé (aucun écran pour ça) ; sans location rendue, pas d’action', () => {
     expect(ids(card(vehicle('a_inspecter'), [back]))).not.toContain('reportDamage');

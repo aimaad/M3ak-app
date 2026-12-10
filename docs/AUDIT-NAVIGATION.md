@@ -8,7 +8,7 @@ Trois causes se cumulaient, toutes corrigées.
 
 1. **La voiture restait « à inspecter » après son inspection.** Le parcours de retour exige l'inspection AVANT la clôture, mais la clôture remettait toujours la voiture « à inspecter », et rien ne la libérait ensuite. La carte « À inspecter » et le bouton « Inspecter » revenaient donc à chaque ouverture de Flotte. *Correction (migration 0125)* : inspection de retour faite → la voiture est « disponible » ; inspection faite après coup (depuis Flotte) → elle est libérée ; les voitures déjà dans ce cas sont libérées une fois.
 2. **« Retour » ne ramenait pas à l'écran d'origine.** Ouvrir un écran d'un autre onglet (la location depuis Flotte) puis revenir envoyait sur l'Accueil, et l'autre onglet gardait l'écran ouvert : on le retrouvait plus tard à la place de sa liste. *Correction* : les onglets reviennent à l'écran d'où l'on vient, et les piles laissées dans l'autre onglet sont nettoyées.
-3. **Le bouton « Inspecter » ouvrait l'ancien écran d'inspection** (8 photos, ancien rapport) au lieu du parcours actuel.
+3. **Le bouton « Inspecter » ouvrait l'ancien écran d'inspection** (8 photos, ancien rapport). Il lance maintenant directement les mêmes modules que l'inspection de départ et de retour (tour → intérieur → carte), en inspection de « retour » de la dernière location terminée, et revient à la liste (ou à la fiche) à la fin.
 
 ## Autres défauts du même type, corrigés
 

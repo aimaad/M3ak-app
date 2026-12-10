@@ -195,7 +195,7 @@ export default function FlotteScreen() {
           onAct={() => {
             if (advice.kind === 'noBooking') setOfferVehicleId(advice.vehicleId);
             else if (advice.kind === 'late') callOrOpen(advice.phone, { pathname: '/locations/[id]', params: { id: advice.late.rentalId } });
-            else router.push(inspectionHref(advice.vehicleId, rentals) as Parameters<typeof router.push>[0]);
+            else router.push(inspectionHref(advice.vehicleId, rentals, '/flotte') as Parameters<typeof router.push>[0]);
           }}
         />
       ) : null}

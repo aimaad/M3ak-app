@@ -283,7 +283,8 @@ describe('fiche véhicule', () => {
     expect(screen.getByText(/^Rendue .* par Fouad B\.$/)).toBeTruthy();
     expect(screen.getByText(/En attente d'inspection depuis 2 jours/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Démarrer l'inspection : Dacia Logan"));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/retour/[id]/etat', params: { id: 'old' } });
+    // Même inspection que le départ et le retour : on arrive sur la prise de photos du tour, et on revient sur la fiche à la fin.
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/inspection/tour', params: expect.objectContaining({ vehicleId: 'v1', rentalId: 'old', type: 'retour', returnTo: '/flotte/v1' }) });
     expect(screen.queryByText('Signaler un dommage')).toBeNull(); // aucun écran existant : bouton non affiché
   });
 

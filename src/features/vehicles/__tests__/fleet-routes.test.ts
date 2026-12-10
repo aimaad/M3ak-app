@@ -2,7 +2,7 @@ import type { Rental } from '@/features/rentals/types';
 
 import { inspectionHref, lastReturnedRental } from '../fleet-routes';
 
-const rental = (id: string, vehicleId: string, statut: Rental['statut'], retour: string | null) => ({ id, vehicleId, statut, dateRetourReel: retour }) as Rental;
+const rental = (id: string, vehicleId: string, statut: Rental['statut'], retour: string | null) => ({ id, vehicleId, agencyId: 'a1', statut, dateRetourReel: retour }) as Rental;
 
 describe('« Inspecter » : où aller', () => {
   const rentals = [
@@ -14,7 +14,10 @@ describe('« Inspecter » : où aller', () => {
 
   it('prend la dernière location terminée du véhicule (retour réel le plus récent)', () => {
     expect(lastReturnedRental('v1', rentals)?.id).toBe('recente');
-    expect(inspectionHref('v1', rentals)).toEqual({ pathname: '/retour/[id]/etat', params: { id: 'recente' } });
+    // « Inspecter » ouvre DIRECTEMENT l'inspection de l'application (tour, intérieur, carte) sur la dernière location terminée, comme inspection de RETOUR.
+    expect(inspectionHref('v1', rentals)).toEqual({ pathname: '/inspection/tour', params: { agencyId: 'a1', vehicleId: 'v1', rentalId: 'recente', type: 'retour' } });
+    // … et revient à l'écran d'où l'on vient à la fin.
+    expect(inspectionHref('v1', rentals, '/flotte')).toEqual({ pathname: '/inspection/tour', params: { agencyId: 'a1', vehicleId: 'v1', rentalId: 'recente', type: 'retour', returnTo: '/flotte' } });
   });
 
   it('sans location terminée : la fiche du véhicule', () => {
