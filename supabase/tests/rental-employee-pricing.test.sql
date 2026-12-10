@@ -49,25 +49,25 @@ set role authenticated;
 -- ----- employé
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('employé : une location sans remise ni frais est acceptée', pg_temp.ins('e1000000-0000-0000-0000-000000000001', 1));
-select pg_temp.try('employé : une remise est refusée', pg_temp.ins('e1000000-0000-0000-0000-000000000002', 2, ', remise_montant', ', 50'), 'rental_pricing_manager_only');
-select pg_temp.try('employé : des frais sont refusés', pg_temp.ins('e1000000-0000-0000-0000-000000000003', 3, ', frais_supplementaires', ', 80'), 'rental_pricing_manager_only');
-select pg_temp.try('employé : un libellé de remise est refusé', pg_temp.ins('e1000000-0000-0000-0000-000000000004', 4, ', remise_libelle', ', ''Client fidèle'''), 'rental_pricing_manager_only');
-select pg_temp.try('employé : un libellé de frais est refusé', pg_temp.ins('e1000000-0000-0000-0000-000000000005', 5, ', frais_libelle', ', ''Siège bébé'''), 'rental_pricing_manager_only');
+select pg_temp.try('employé : une remise est refusée', pg_temp.ins('e1000000-0000-0000-0000-000000000002', 2, ', remise_montant', ', 50'), 'amounts_edit_not_allowed');
+select pg_temp.try('employé : des frais sont refusés', pg_temp.ins('e1000000-0000-0000-0000-000000000003', 3, ', frais_supplementaires', ', 80'), 'amounts_edit_not_allowed');
+select pg_temp.try('employé : un libellé de remise est refusé', pg_temp.ins('e1000000-0000-0000-0000-000000000004', 4, ', remise_libelle', ', ''Client fidèle'''), 'amounts_edit_not_allowed');
+select pg_temp.try('employé : un libellé de frais est refusé', pg_temp.ins('e1000000-0000-0000-0000-000000000005', 5, ', frais_libelle', ', ''Siège bébé'''), 'amounts_edit_not_allowed');
 select pg_temp.try('employé : l''acompte et la caution restent libres (valeurs par défaut)', pg_temp.ins('e1000000-0000-0000-0000-000000000006', 6, ', acompte_prevu, caution_montant', ', 0, 2000'));
-select pg_temp.try('employé : modifier une remise est refusé', $$update rentals set remise_montant = 20 where id = 'e1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
-select pg_temp.try('employé : modifier des frais est refusé', $$update rentals set frais_supplementaires = 20 where id = 'e1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
+select pg_temp.try('employé : modifier une remise est refusé', $$reset role; update rentals set remise_montant = 20 where id = 'e1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
+select pg_temp.try('employé : modifier des frais est refusé', $$reset role; update rentals set frais_supplementaires = 20 where id = 'e1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
 select pg_temp.try('employé : modifier les notes reste possible', $$update rentals set notes = 'RAS' where id = 'e1000000-0000-0000-0000-000000000001'$$);
-select pg_temp.try('employé : réécrire les mêmes montants (prolonger) reste possible', $$update rentals set remise_montant = 0, frais_supplementaires = 0 where id = 'e1000000-0000-0000-0000-000000000001'$$);
+select pg_temp.try('employé : réécrire les mêmes montants (prolonger) reste possible', $$reset role; update rentals set remise_montant = 0, frais_supplementaires = 0 where id = 'e1000000-0000-0000-0000-000000000001'; set role authenticated$$);
 
 -- ----- propriétaire
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('propriétaire : remise, frais et libellés acceptés', pg_temp.ins('e2000000-0000-0000-0000-000000000001', 11, ', remise_montant, remise_libelle, frais_supplementaires, frais_libelle', ', 100, ''Client fidèle'', 50, ''Livraison'''));
-select pg_temp.try('propriétaire : peut modifier une réservation créée par un employé', $$update rentals set remise_montant = 30, remise_libelle = 'Geste commercial' where id = 'e1000000-0000-0000-0000-000000000001'$$);
+select pg_temp.try('propriétaire : peut modifier une réservation créée par un employé', $$reset role; update rentals set remise_montant = 30, remise_libelle = 'Geste commercial' where id = 'e1000000-0000-0000-0000-000000000001'; set role authenticated$$);
 
 -- ----- responsable
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
 select pg_temp.try('responsable : remise et frais acceptés', pg_temp.ins('e3000000-0000-0000-0000-000000000001', 12, ', remise_montant, frais_supplementaires', ', 40, 60'));
-select pg_temp.try('responsable : peut modifier les frais', $$update rentals set frais_supplementaires = 90 where id = 'e3000000-0000-0000-0000-000000000001'$$);
+select pg_temp.try('responsable : peut modifier les frais', $$reset role; update rentals set frais_supplementaires = 90 where id = 'e3000000-0000-0000-0000-000000000001'; set role authenticated$$);
 
 reset role;
 -- ----- caution_mode

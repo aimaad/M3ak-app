@@ -39,20 +39,15 @@ export async function resolveDepositRecord(
   id: string,
   values: { montantRetenu: number; montantRestitue: number; statut: Deposit['statut'] }
 ): Promise<Deposit> {
-  const { data, error } = await getSupabase()
-    .from('deposits')
-    .update({
-      montant_retenu: values.montantRetenu,
-      montant_restitue: values.montantRestitue,
-      statut: values.statut,
-    })
-    .eq('id', id)
-    .select('id')
-    .single();
-
+  const { error } = await getSupabase().rpc('resolve_deposit_manual', {
+    p_deposit_id: id,
+    p_retenu: values.montantRetenu,
+    p_restitue: values.montantRestitue,
+    p_statut: values.statut,
+  });
   if (error) throw error;
   // Relecture par la vue : les montants sont masqués côté serveur pour qui n'a pas le droit de les voir.
-  const { data: row, error: readError } = await getSupabase().from('deposits_v').select('*').eq('id', (data as { id: string }).id).single();
+  const { data: row, error: readError } = await getSupabase().from('deposits_v').select('*').eq('id', id).single();
   if (readError) throw readError;
   return fromRow(row as DepositRow);
 }

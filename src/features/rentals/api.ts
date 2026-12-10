@@ -269,14 +269,10 @@ export async function updateRentalDates(
   fraisSupplementaires: number,
   remiseMontant: number
 ): Promise<Rental> {
-  const { data, error } = await getSupabase()
+  const supabase = getSupabase();
+  const { data, error } = await supabase
     .from('rentals')
-    .update({
-      date_debut_prevue: dateDebutPrevue,
-      date_fin_prevue: dateFinPrevue,
-      frais_supplementaires: fraisSupplementaires,
-      remise_montant: remiseMontant,
-    })
+    .update({ date_debut_prevue: dateDebutPrevue, date_fin_prevue: dateFinPrevue })
     .eq('id', id)
     .select('id')
     .single();
@@ -285,7 +281,21 @@ export async function updateRentalDates(
     if (isExclusionViolation(error)) throw new Error(RENTAL_CONFLICT_ERROR);
     throw error;
   }
-  return readRental((data as { id: string }).id);
+
+  // Les montants (frais, remise) ne s'écrivent plus directement : fonction serveur qui vérifie le droit et note l'historique.
+  const current = await readRental((data as { id: string }).id);
+  if (current.amountsVisible && (current.fraisSupplementaires !== fraisSupplementaires || current.remiseMontant !== remiseMontant)) {
+    const { error: adjustError } = await supabase.rpc('set_rental_adjustments', {
+      p_rental_id: id,
+      p_frais: fraisSupplementaires,
+      p_frais_libelle: current.fraisLibelle ?? null,
+      p_remise: remiseMontant,
+      p_remise_libelle: current.remiseLibelle ?? null,
+    });
+    if (adjustError) throw adjustError;
+    return readRental(id);
+  }
+  return current;
 }
 
 export async function confirmRental(id: string): Promise<Rental> {

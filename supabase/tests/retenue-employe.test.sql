@@ -82,7 +82,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.ck('même le propriétaire ne modifie pas un montant directement (sans raison ni trace)', pg_temp.rows_changed($$update deposit_settlement_lines set amount = 1$$, '00000000-0000-0000-0000-0000000000a1') in ('n=0', 'refusé'));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 -- la caution : l'employé ne peut pas la gonfler avant la validation
-select pg_temp.try('employé : gonfler la caution avant la validation est refusé', $$update deposits set montant_bloque = 9000 where rental_id = 'a1000000-0000-0000-0000-000000000001'$$, 'deposit_locked');
+select pg_temp.try('employé : gonfler la caution avant la validation est refusé', $$reset role; update deposits set montant_bloque = 9000 where rental_id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'deposit_locked');
 reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('employé : le montant de la caution n''a pas bougé', (select montant_bloque = 1000 from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'), (select montant_bloque::text from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'));
 set role authenticated;
@@ -150,10 +150,10 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('définitif : le propriétaire ne modifie plus une ligne', $$select public.settlement_line_action((select id from lines_of where n = 1 and kind = 'dommage'), 'adjust', 100, 'geste_commercial', null)$$, 'settlement_validated');
 select pg_temp.try('définitif : le propriétaire ne retire plus une ligne', $$select public.settlement_line_action((select id from lines_of where n = 1 and kind = 'dommage'), 'remove', null, 'client_fidele', null)$$, 'settlement_validated');
 select pg_temp.try('définitif : l''ancienne fonction d''ajustement est elle aussi refusée', $$select public.adjust_settlement_line((select id from lines_of where n = 1 and kind = 'dommage'), 100, 'trop tard')$$, 'settlement_validated');
-select pg_temp.try('définitif : la caution ne se modifie plus (propriétaire)', $$update deposits set montant_retenu = 0, statut = 'restituee' where rental_id = 'a1000000-0000-0000-0000-000000000001'$$, 'deposit_final');
-select pg_temp.try('définitif : le montant bloqué ne se modifie plus', $$update deposits set montant_bloque = 5000 where rental_id = 'a1000000-0000-0000-0000-000000000001'$$, 'deposit_final');
+select pg_temp.try('définitif : la caution ne se modifie plus (propriétaire)', $$reset role; update deposits set montant_retenu = 0, statut = 'restituee' where rental_id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'deposit_final');
+select pg_temp.try('définitif : le montant bloqué ne se modifie plus', $$reset role; update deposits set montant_bloque = 5000 where rental_id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'deposit_final');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
-select pg_temp.try('définitif : la caution ne se modifie plus (employé)', $$update deposits set montant_restitue = 1000 where rental_id = 'a1000000-0000-0000-0000-000000000001'$$, 'deposit_final');
+select pg_temp.try('définitif : la caution ne se modifie plus (employé)', $$reset role; update deposits set montant_restitue = 1000 where rental_id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'deposit_final');
 reset role;
 select pg_temp.try('définitif : même avec tous les droits, une ligne validée ne change pas', $$update deposit_settlement_lines set amount = 1 where id = (select id from lines_of where n = 1 and kind = 'dommage')$$, 'settlement_validated');
 select pg_temp.try('définitif : même avec tous les droits, la retenue validée ne change pas', $$update deposit_settlements set total_retained = 1 where id = (select id from sid where n = 1)$$, 'settlement_validated');

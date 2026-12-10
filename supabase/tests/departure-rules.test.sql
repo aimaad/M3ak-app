@@ -111,7 +111,7 @@ select pg_temp.ck('la référence complète compte comme inspection de départ',
 
 -- ----- encaissement par les employés
 select pg_temp.try('employés non autorisés : un paiement enregistré par un employé est refusé', $$insert into payments (agency_id, rental_id, montant, methode, statut) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 100, 'especes', 'paye')$$, 'employee_collect_not_allowed');
-select pg_temp.try('employés non autorisés : modifier le montant de la caution est refusé', $$update deposits set montant_restitue = 2000, statut = 'restituee' where id = 'd0000000-0000-0000-0000-000000000001'$$, 'employee_collect_not_allowed');
+select pg_temp.try('employés non autorisés : modifier le montant de la caution est refusé', $$reset role; update deposits set montant_restitue = 2000, statut = 'restituee' where id = 'd0000000-0000-0000-0000-000000000001'; set role authenticated$$, 'employee_collect_not_allowed');
 select pg_temp.try('employés non autorisés : indiquer « caution reçue » reste possible (sans montant)', $$select public.set_deposit_received('a1000000-0000-0000-0000-000000000001', true)$$);
 select pg_temp.ck('« caution reçue » : qui et quand sont enregistrés', (select received_at is not null and received_by = '00000000-0000-0000-0000-0000000000a3' from deposits where id = 'd0000000-0000-0000-0000-000000000001'));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');

@@ -317,7 +317,7 @@ export default function NouvelleReservationScreen() {
       setSubmitError(
         message === RENTAL_CONFLICT_ERROR
           ? t('locations.form.errors.conflict')
-          : message.includes('rental_pricing_manager_only')
+          : message.includes('amounts_edit_not_allowed') || message.includes('rental_pricing_manager_only')
             ? t('locations.booking.errors.pricingManagerOnly')
             : message.includes('customer_id_required')
               ? t('locations.wizard.identityRequiredBody', { name: customer.nomComplet })

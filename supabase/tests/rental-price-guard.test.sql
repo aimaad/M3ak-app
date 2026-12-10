@@ -31,12 +31,12 @@ set session_replication_role = origin;
 
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
-select pg_temp.try('employé : prix_total := 1 refusé', $$update rentals set prix_total = 1 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
-select pg_temp.try('employé : sous_total := 1 refusé', $$update rentals set sous_total = 1 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
-select pg_temp.try('employé : prix_jour_applique := 1 refusé', $$update rentals set prix_jour_applique = 1 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
-select pg_temp.try('employé : duree_jours := 1 refusé', $$update rentals set duree_jours = 1 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
-select pg_temp.try('employé : accessoires_total := 0 refusé (écriture directe)', $$update rentals set accessoires_total = 0 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
-select pg_temp.try('employé : remise toujours refusée (0087)', $$update rentals set remise_montant = 500 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
+select pg_temp.try('employé : prix_total := 1 refusé', $$reset role; update rentals set prix_total = 1 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
+select pg_temp.try('employé : sous_total := 1 refusé', $$reset role; update rentals set sous_total = 1 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
+select pg_temp.try('employé : prix_jour_applique := 1 refusé', $$reset role; update rentals set prix_jour_applique = 1 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
+select pg_temp.try('employé : duree_jours := 1 refusé', $$reset role; update rentals set duree_jours = 1 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
+select pg_temp.try('employé : accessoires_total := 0 refusé (écriture directe)', $$reset role; update rentals set accessoires_total = 0 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
+select pg_temp.try('employé : remise toujours refusée (0087)', $$reset role; update rentals set remise_montant = 500 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$, 'amounts_edit_not_allowed');
 select pg_temp.try('employé : modifier les dates reste permis (le serveur recalcule le prix)', $$update rentals set date_fin_prevue = timestamptz '2032-01-13 10:00+00' where id = 'a1000000-0000-0000-0000-000000000001'$$);
 reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('le prix a été recalculé par le serveur (3 jours × 300 + 100 d''accessoires = 1000), pas écrit par l''employé', (select prix_total = 1000 and duree_jours = 3 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
@@ -46,7 +46,7 @@ reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants 
 select pg_temp.ck('le prix saisi à la création est ignoré : 2 jours × 300 = 600', (select prix_total = 600 from rentals where id = 'a2000000-0000-0000-0000-000000000002'));
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.try('propriétaire : peut accorder une remise', $$update rentals set remise_montant = 100 where id = 'a1000000-0000-0000-0000-000000000001'$$);
+select pg_temp.try('propriétaire : peut accorder une remise', $$reset role; update rentals set remise_montant = 100 where id = 'a1000000-0000-0000-0000-000000000001'; set role authenticated$$);
 select pg_temp.ck('propriétaire : le prix tient compte de la remise (1000 - 100 = 900)', (select prix_total = 900 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 reset role;
 
