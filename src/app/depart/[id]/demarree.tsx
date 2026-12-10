@@ -23,9 +23,10 @@ import { loadImageForPdf } from '@/features/storage/api';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
+import { RentalGate } from '@/features/rentals/rental-gate';
 
 /** Location démarrée : « Bonne route ! », le retour prévu, l'état signé, et l'envoi du contrat au client par WhatsApp (lien valable 48 heures). */
-export default function DepartStartedScreen() {
+function DepartStartedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, language } = useLanguage();
   const agencyQuery = useMyAgency();
@@ -116,5 +117,15 @@ export default function DepartStartedScreen() {
         <Button variant="link" label={t('departure.started.home')} onPress={() => router.dismissTo('/accueil')} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Écran du parcours : n'est montré que pour une location dans le bon état (sinon retour à la fiche de la location). */
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RentalGate id={id} allowed={['en_cours', 'terminee']}>
+      <DepartStartedScreen />
+    </RentalGate>
   );
 }

@@ -17,9 +17,10 @@ import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
+import { RentalGate } from '@/features/rentals/rental-gate';
 
 /** Départ 2/3 : l'état de la voiture. Inspection complète (tour, roues, intérieur, carte des dommages) ou, si l'agence le permet, passée avec une raison. */
-export default function DepartEtatScreen() {
+function DepartEtatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const { data: rental } = useRental(id);
@@ -91,5 +92,15 @@ export default function DepartEtatScreen() {
 
       <SkipSheet visible={sheet} onClose={() => setSheet(false)} pending={skip.isPending} onConfirm={confirmSkip} />
     </SafeAreaView>
+  );
+}
+
+/** Écran du parcours : n'est montré que pour une location dans le bon état (sinon retour à la fiche de la location). */
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RentalGate id={id} allowed={['confirmee', 'reservee']}>
+      <DepartEtatScreen />
+    </RentalGate>
   );
 }

@@ -21,9 +21,10 @@ import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
+import { RentalGate } from '@/features/rentals/rental-gate';
 
 /** Retour 3/3 : clôture. Le serveur refuse aussi la clôture si l'inspection exigée par l'agence n'est pas faite. */
-export default function ReturnCloseScreen() {
+function ReturnCloseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const { data: rental } = useRental(id);
@@ -77,5 +78,15 @@ export default function ReturnCloseScreen() {
         {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.dismissTo(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Écran du parcours : n'est montré que pour une location dans le bon état (sinon retour à la fiche de la location). */
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RentalGate id={id} allowed={['en_cours', 'terminee']}>
+      <ReturnCloseScreen />
+    </RentalGate>
   );
 }

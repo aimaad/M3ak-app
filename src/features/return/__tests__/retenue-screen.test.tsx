@@ -23,7 +23,7 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ t: (key: string, options?: Record<string, unknown>) => (options ? `${key}${JSON.stringify(options)}` : key), language: 'fr' }) }));
 jest.mock('@/features/agency/hooks', () => ({ useMyAgency: () => ({ data: { role: mockState.role, agencyId: 'a1', agencyName: 'Agence' } }) }));
 jest.mock('@/features/rentals/hooks', () => ({
-  useRental: () => ({ data: { id: 'r1', agencyId: 'a1', numero: 'RES-1', vehicleId: 'v1', customerId: 'c1', cautionMontant: 1000, dateDebutPrevue: '2026-11-01', dateFinPrevue: '2026-11-05' } }),
+  useRental: () => ({ isFetched: true, data: { id: 'r1', statut: 'en_cours', agencyId: 'a1', numero: 'RES-1', vehicleId: 'v1', customerId: 'c1', cautionMontant: 1000, dateDebutPrevue: '2026-11-01', dateFinPrevue: '2026-11-05' } }),
   useDeparturePolicy: () => ({ data: { employeesCanValidateRetenue: mockState.employeesCanValidate } }),
 }));
 jest.mock('@/features/vehicles/hooks', () => ({ useVehicle: () => ({ data: { marque: 'Dacia', modele: 'Logan', immatriculation: '1-A-1' } }) }));

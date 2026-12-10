@@ -32,6 +32,7 @@ import { SignaturePad } from '@/features/signatures/signature-pad';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
+import { RentalGate } from '@/features/rentals/rental-gate';
 
 const money = (n: number) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} MAD`;
 
@@ -39,7 +40,7 @@ const money = (n: number) => `${n.toLocaleString('fr-FR', { maximumFractionDigit
  * Retour 2/3 : retenue sur la caution, calculée par le serveur. Propriétaire, responsable et — par défaut — l'employé : une ligne par élément avec sa base de calcul et sa preuve ;
  * pour chaque ligne : Accepter (par défaut), Modifier (jamais au-dessus du calculé) ou Retirer, avec une raison obligatoire ; puis signature du client et validation DÉFINITIVE.
  */
-export default function ReturnSettlementScreen() {
+function ReturnSettlementScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const role = useMyAgency().data?.role ?? null;
@@ -321,5 +322,15 @@ export default function ReturnSettlementScreen() {
 
       {proof ? <ProofSheet title={proof.title} findingId={proof.findingId} departInspectionId={departInspection && !departInspection.skipped ? departInspection.id : null} onClose={() => setProof(null)} /> : null}
     </SafeAreaView>
+  );
+}
+
+/** Écran du parcours : n'est montré que pour une location dans le bon état (sinon retour à la fiche de la location). */
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RentalGate id={id} allowed={['en_cours', 'terminee']}>
+      <ReturnSettlementScreen />
+    </RentalGate>
   );
 }

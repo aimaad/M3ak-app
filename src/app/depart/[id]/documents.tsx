@@ -20,11 +20,12 @@ import { useConfirmDepartureCheck, useDepartureCheck, useOverrideDepartureCheck,
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
+import { RentalGate } from '@/features/rentals/rental-gate';
 
 const fmt = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** Départ 1/3 : on vérifie les originaux. Une seule case à cocher ; les anomalies (permis expiré…) suivent la règle de l'agence. */
-export default function DepartDocumentsScreen() {
+function DepartDocumentsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, language } = useLanguage();
   const { data: rental } = useRental(id);
@@ -195,5 +196,15 @@ export default function DepartDocumentsScreen() {
         </View>
       </Modal>
     </SafeAreaView>
+  );
+}
+
+/** Écran du parcours : n'est montré que pour une location dans le bon état (sinon retour à la fiche de la location). */
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RentalGate id={id} allowed={['confirmee', 'reservee']}>
+      <DepartDocumentsScreen />
+    </RentalGate>
   );
 }

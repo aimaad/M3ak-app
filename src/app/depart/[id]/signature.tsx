@@ -38,6 +38,7 @@ import { loadImageForPdf } from '@/features/storage/api';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
+import { RentalGate } from '@/features/rentals/rental-gate';
 import { useQuery } from '@tanstack/react-query';
 
 const METHODS = ['especes', 'carte', 'virement', 'cheque'] as const;
@@ -45,7 +46,7 @@ type Method = (typeof METHODS)[number];
 const money = (n: number) => `${n.toLocaleString('fr-FR')} MAD`;
 
 /** Départ 3/3 : contrat rempli automatiquement, encaissement (selon le rôle), caution, signature du client, puis « Remettre les clés ». */
-export default function DepartSignatureScreen() {
+function DepartSignatureScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const agencyQuery = useMyAgency();
@@ -306,5 +307,15 @@ function DepositRow({ label, sub, value, onChange }: { label: string; sub?: stri
       </View>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={label} />
     </View>
+  );
+}
+
+/** Écran du parcours : n'est montré que pour une location dans le bon état (sinon retour à la fiche de la location). */
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RentalGate id={id} allowed={['confirmee', 'reservee', 'en_cours']}>
+      <DepartSignatureScreen />
+    </RentalGate>
   );
 }
