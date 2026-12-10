@@ -74,7 +74,7 @@ export default function ReturnCloseScreen() {
         <ThemedText type="small" themeColor="textSecondary">{closed ? t('retour.cloture.doneNote') : t('retour.cloture.intro')}</ThemedText>
         {blocked && !closed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
         {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('retour.cloture.error')} (${error})`}</ThemedText> : null}
-        {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.replace(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
+        {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.dismissTo(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
       </ScrollView>
     </SafeAreaView>
   );

@@ -143,7 +143,7 @@ export function VehicleForm({ vehicle, scrollToField = null, initialTab = 'fiche
   }, [leaving, navigation]);
   useEffect(() => {
     if (exit === 'back') router.back();
-    else if (exit === 'list') router.replace('/flotte');
+    else if (exit === 'list') router.dismissTo('/flotte');
   }, [exit]);
   useEffect(() => {
     if (scrollToField) {

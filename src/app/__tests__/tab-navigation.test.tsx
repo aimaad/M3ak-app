@@ -18,11 +18,12 @@ import { router } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
+import { finishWizard } from '@/lib/navigation';
 import { staleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 const Page = (name: string) => function P() { return <Text>{name}</Text>; };
 const real = (file: string) => require(`../${file}`).default;
-const PAGES = ['calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
+const PAGES = ['depart-documents', 'depart-signature', 'demarree', 'inspection-tour', 'fiche-client-nouveau', 'nv-voiture', 'scan', 'succes', 'calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
 const visible = () => PAGES.filter((name) => screen.queryByText(name));
 
 const files = () => ({
@@ -39,6 +40,15 @@ const files = () => ({
   '(tabs)/locations/_layout': real('(tabs)/locations/_layout'),
   '(tabs)/locations/index': Page('locations'),
   '(tabs)/locations/calendrier': Page('calendrier'),
+  '(tabs)/flotte/nouveau/index': Page('nv-voiture'),
+  '(tabs)/flotte/nouveau/scan': Page('scan'),
+  '(tabs)/flotte/nouveau/succes': Page('succes'),
+  '(tabs)/clients/nouveau/index': Page('fiche-client-nouveau'),
+  '(tabs)/clients/nouveau/formulaire': Page('fiche-client-nouveau'),
+  'depart/[id]/documents': Page('depart-documents'),
+  'depart/[id]/signature': Page('depart-signature'),
+  'depart/[id]/demarree': Page('demarree'),
+  'inspection/tour': Page('inspection-tour'),
   '(tabs)/locations/[id]/index': Page('fiche-location'),
   '(tabs)/locations/[id]/inspection-retour': real('(tabs)/locations/[id]/inspection-retour'),
   '(tabs)/locations/[id]/depart': real('(tabs)/locations/[id]/depart'),
@@ -122,6 +132,57 @@ describe('liens vers la liste d\'un onglet depuis un écran du même onglet', ()
   });
 });
 
+describe('fin d\'un assistant : plus aucun écran de l\'assistant ne reste dans la pile', () => {
+  it('ajout d\'une voiture : « voir la flotte » → la liste, et « retour » ne rouvre PAS le début de l\'assistant', async () => {
+    await open('/flotte');
+    await go(() => router.push('/flotte/nouveau'));
+    await go(() => router.push('/flotte/nouveau/scan'));
+    await go(() => router.replace('/flotte/nouveau/succes'));
+    await go(() => router.dismissTo('/flotte'));
+    expect(visible()).toEqual(['flotte']);
+    await go(() => router.navigate('/clients'));
+    await go(() => router.back());
+    expect(visible()).toEqual(['flotte']);
+  });
+  it('ajout d\'une voiture : « ouvrir la fiche » → la fiche, et « retour » ramène à la liste (pas à l\'assistant)', async () => {
+    await open('/flotte');
+    await go(() => router.push('/flotte/nouveau'));
+    await go(() => router.replace('/flotte/nouveau/succes'));
+    await go(() => finishWizard('/flotte', '/flotte/v1'));
+    expect(visible()).toEqual(['fiche-voiture']);
+    await go(() => router.back());
+    expect(visible()).toEqual(['flotte']);
+  });
+  it('nouveau client : fiche du client créé, « retour » ramène à la liste des clients (pas au formulaire)', async () => {
+    await open('/clients');
+    await go(() => router.push('/clients/nouveau'));
+    await go(() => router.push('/clients/nouveau/formulaire'));
+    await go(() => finishWizard('/clients', '/clients/c1'));
+    expect(visible()).toEqual(['fiche-client']);
+    await go(() => router.back());
+    expect(visible()).toEqual(['clients']);
+  });
+  it('inspection terminée : on revient à l\'écran « état » existant, sans en ajouter une 2e copie (un seul « retour » suffit)', async () => {
+    await open('/locations/r1');
+    await go(() => router.push('/depart/r1/documents'));
+    await go(() => router.push('/inspection/tour'));
+    await go(() => router.dismissTo('/depart/r1/documents'));
+    expect(visible()).toEqual(['depart-documents']);
+    await go(() => router.back());
+    expect(visible()).toEqual(['fiche-location']);
+  });
+  it('départ terminé (« voir le dossier ») : la fiche de la location, sans pouvoir revenir dans le départ déjà fait', async () => {
+    await open('/locations/r1');
+    await go(() => router.push('/depart/r1/documents'));
+    await go(() => router.push('/depart/r1/signature'));
+    await go(() => router.replace('/depart/r1/demarree'));
+    await go(() => router.dismissTo('/locations/r1'));
+    expect(visible()).toEqual(['fiche-location']);
+    await go(() => router.back());
+    expect(visible()).toEqual(['fiche-location']);
+  });
+});
+
 describe('anciens écrans d\'inspection, de départ et de retour : jamais ouverts, on arrive dans le parcours actuel', () => {
   it('ancienne inspection de retour (depuis Flotte) → parcours de retour, étape « état »', async () => {
     await open('/flotte');
@@ -155,6 +216,19 @@ describe('piles orphelines des onglets (logique pure)', () => {
 });
 
 describe('branchements dans l\'application', () => {
+  const sources = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry: { name: string; isDirectory(): boolean }) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? (entry.name === '__tests__' ? [] : sources(full)) : /\.tsx?$/.test(entry.name) ? [full] : [];
+    });
+  it('les fins d\'assistant et de parcours n\'utilisent plus « replace » vers une liste ou une fiche déjà dans la pile', () => {
+    const root = path.resolve(__dirname, '../..');
+    const offenders = sources(root)
+      .flatMap((file: string) => fs.readFileSync(file, 'utf8').split('\n').map((line: string, i: number) => ({ file, line, n: i + 1 })))
+      .filter(({ line }: { line: string }) => /router\.replace\((?:`\/locations\/\$\{id\}`|`\/clients\/\$\{customer\.id\}`|'\/flotte'\)|'\/flotte\/nouveau'\))/.test(line) && !/canGoBack/.test(line))
+      .map(({ file, n }: { file: string; n: number }) => `${path.relative(root, file)}:${n}`);
+    expect(offenders).toEqual([]);
+  });
   const read = (file: string): string => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
   it('les onglets reviennent à l\'écran d\'origine (history) et la vraie barre d\'onglets nettoie les piles orphelines', () => {
     expect(read('app/(tabs)/_layout.tsx')).toContain('backBehavior="history"');

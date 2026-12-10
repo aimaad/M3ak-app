@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +11,7 @@ import { addPendingDocuments } from '@/features/customers/documents-api';
 import { useCreateCustomer, useCustomers } from '@/features/customers/hooks';
 import type { CustomerInput, PendingDocument } from '@/features/customers/types';
 import { useLanguage } from '@/i18n/use-language';
+import { finishWizard } from '@/lib/navigation';
 
 /** Formulaire de création, prérempli par le scan du permis (modifiable) ou vide en saisie manuelle. */
 export default function FormulaireNouveauClientScreen() {
@@ -42,7 +42,7 @@ export default function FormulaireNouveauClientScreen() {
         }
       }
 
-      router.replace(`/clients/${customer.id}`);
+      finishWizard('/clients', `/clients/${customer.id}`);
     } catch {
       setSubmitError(t('customer.form.createError'));
     } finally {

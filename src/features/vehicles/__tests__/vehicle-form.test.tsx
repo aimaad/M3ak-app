@@ -28,7 +28,7 @@ const mockState = {
   dispatched: [] as unknown[],
   guardOnDispatch: [] as boolean[],
 };
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn() }));
 jest.mock('expo-router', () => ({
@@ -242,7 +242,7 @@ describe('« Modifier la fiche technique »', () => {
     expect(mockState.archived).toEqual([]);
     (alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]).find((button) => button.text === 'Archiver')?.onPress?.();
     expect(mockState.archived).toEqual(['v1']);
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/flotte'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/flotte'));
   });
 
   it('archiver impossible : la raison est écrite et le lien est désactivé', async () => {

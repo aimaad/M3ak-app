@@ -15,6 +15,7 @@ import { plateText } from '@/features/vehicles/fleet-card';
 import { withAlpha } from '@/features/vehicles/fleet-style';
 import { DEFAULT_VEHICLE_IMAGE, VehicleImage, vehicleName } from '@/features/vehicles/vehicle-image';
 import { useLanguage } from '@/i18n/use-language';
+import { finishWizard } from '@/lib/navigation';
 
 /**
  * Véhicule ajouté : confirmation, carte du véhicule, ce qui reste à compléter, puis « Louer maintenant » (seulement si le véhicule est
@@ -104,7 +105,7 @@ export default function VehiculeAjouteScreen() {
                 </HText>
               ))}
             </HText>
-            <Pressable onPress={() => router.push(`/flotte/${vehicle.id}`)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Pressable onPress={() => finishWizard('/flotte', `/flotte/${vehicle.id}`)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
               <HText weight="semibold" size={12} color={Brand.orangeLight}>
                 {t('vehicleAdd.success.complete')}
               </HText>
@@ -116,7 +117,7 @@ export default function VehiculeAjouteScreen() {
       <View style={{ position: 'absolute', start: 20, end: 20, bottom: insets.bottom + 18, gap: 10 }}>
         {rentable ? (
           <Pressable
-            onPress={() => router.replace({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: dayKey(new Date()) } })}
+            onPress={() => finishWizard('/flotte', { pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: dayKey(new Date()) } })}
             accessibilityRole="button"
             style={{ height: 54, borderRadius: 27, backgroundColor: Brand.orange, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: Brand.orange, shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 8 } }}
           >
@@ -128,8 +129,8 @@ export default function VehiculeAjouteScreen() {
         ) : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[
-            { label: t('vehicleAdd.success.addAnother'), onPress: () => router.replace('/flotte/nouveau') },
-            { label: t('vehicleAdd.success.seeInFleet'), onPress: () => router.replace('/flotte') },
+            { label: t('vehicleAdd.success.addAnother'), onPress: () => finishWizard('/flotte', '/flotte/nouveau') },
+            { label: t('vehicleAdd.success.seeInFleet'), onPress: () => router.dismissTo('/flotte') },
           ].map((button) => (
             <Pressable key={button.label} onPress={button.onPress} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: Brand.strokeOnDark, backgroundColor: Brand.surfaceOnDark, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
               <HText weight="semibold" size={13} color={Brand.white} numberOfLines={1}>

@@ -81,7 +81,8 @@ export function MapScreen({ inspectionId, type, returnTo }: Props) {
     setError(false);
     try {
       await validateState(inspectionId);
-      if (returnTo) router.replace(returnTo as never);
+      // `dismissTo` revient à l'écran d'origine déjà dans la pile (« état » du départ ou du retour) au lieu d'en ajouter une 2e copie.
+      if (returnTo) router.dismissTo(returnTo as never);
       else router.dismissAll();
     } catch {
       setError(true);

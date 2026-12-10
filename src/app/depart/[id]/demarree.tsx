@@ -112,8 +112,8 @@ export default function DepartStartedScreen() {
         {error ? <ThemedText type="small" className="text-center" style={{ color: Palette.error }}>{error}</ThemedText> : null}
 
         <Button icon="logo-whatsapp" label={t('departure.started.send')} loadingLabel={t('departure.started.sending')} loading={sending} disabled={!contract} onPress={send} />
-        <Button variant="secondary" label={t('departure.started.viewDossier')} onPress={() => router.replace(`/locations/${id}`)} />
-        <Button variant="link" label={t('departure.started.home')} onPress={() => router.replace('/accueil')} />
+        <Button variant="secondary" label={t('departure.started.viewDossier')} onPress={() => router.dismissTo(`/locations/${id}`)} />
+        <Button variant="link" label={t('departure.started.home')} onPress={() => router.dismissTo('/accueil')} />
       </ScrollView>
     </SafeAreaView>
   );

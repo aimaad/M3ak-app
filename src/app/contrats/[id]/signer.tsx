@@ -137,7 +137,7 @@ export default function SignerContratScreen() {
         agencySignature: staffSignature,
         terms: customTemplate,
       });
-      router.replace({ pathname: '/contrats/[id]', params: { id: contract.id } });
+      router.dismissTo({ pathname: '/contrats/[id]', params: { id: contract.id } });
     } catch (e) {
       const raw = e instanceof Error ? e.message : JSON.stringify(e);
       setError(

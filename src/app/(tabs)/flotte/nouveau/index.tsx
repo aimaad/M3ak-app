@@ -40,7 +40,7 @@ export default function ChoixAjoutScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
         <AddHeader photo>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <BackButton onPress={() => router.replace('/flotte')} />
+            <BackButton onPress={() => router.dismissTo('/flotte')} />
           </View>
           <View style={{ gap: 8, paddingEnd: 90 }}>
             <HText font="display" weight="bold" size={30} color={Brand.white} style={{ lineHeight: 33 }} accessibilityRole="header">

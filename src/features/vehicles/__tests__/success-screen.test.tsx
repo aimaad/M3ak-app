@@ -6,7 +6,7 @@ import fr from '@/i18n/locales/fr.json';
 
 const mockLookup = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], fr) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn() };
 
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn() }));
 jest.mock('expo-router', () => ({
@@ -52,7 +52,9 @@ describe('écran « Véhicule ajouté »', () => {
     expect(screen.getByText('Disponible')).toBeTruthy();
     expect(screen.queryByText(/À compléter/)).toBeNull();
     await fireEvent.press(screen.getByText('Louer maintenant'));
-    expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/locations/nouveau', params: { vehicleId: 'v1', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } });
+    // Fin d'assistant : on retire l'assistant de la pile (retour à la liste), puis on ouvre la nouvelle location par-dessus.
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/flotte');
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/locations/nouveau', params: { vehicleId: 'v1', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } });
   });
 
   it('« À compléter plus tard » liste ce qui manque et « Compléter » ouvre la fiche', async () => {
@@ -84,9 +86,10 @@ describe('écran « Véhicule ajouté »', () => {
     open(vehicle(), []);
     await render(<VehiculeAjouteScreen />);
     await fireEvent.press(screen.getByText('Ajouter un autre'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/flotte/nouveau');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/flotte');
+    expect(mockRouter.push).toHaveBeenCalledWith('/flotte/nouveau');
     await fireEvent.press(screen.getByText('Voir dans Ma flotte'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/flotte');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/flotte');
   });
 
   it('ouvert sans véhicule ajouté : retour à Ma Flotte', async () => {
