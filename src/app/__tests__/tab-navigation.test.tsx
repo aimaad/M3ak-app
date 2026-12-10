@@ -23,7 +23,7 @@ import { staleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 const Page = (name: string) => function P() { return <Text>{name}</Text>; };
 const real = (file: string) => require(`../${file}`).default;
-const PAGES = ['connexion', 'depart-documents', 'depart-signature', 'demarree', 'inspection-tour', 'fiche-client-nouveau', 'nv-voiture', 'scan', 'succes', 'calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
+const PAGES = ['inspection-interieur', 'inspection-carte', 'connexion', 'depart-documents', 'depart-signature', 'demarree', 'inspection-tour', 'fiche-client-nouveau', 'nv-voiture', 'scan', 'succes', 'calendrier', 'retour-etat', 'depart-etat', 'accueil', 'flotte', 'fiche-voiture', 'clients', 'fiche-client', 'locations', 'fiche-location', 'inspection-retour', 'inspection-analyse'];
 const visible = () => PAGES.filter((name) => screen.queryByText(name));
 
 const files = () => ({
@@ -50,6 +50,8 @@ const files = () => ({
   'depart/[id]/demarree': Page('demarree'),
   'inspection/tour': Page('inspection-tour'),
   login: Page('connexion'),
+  'inspection/interieur': Page('inspection-interieur'),
+  'inspection/carte': Page('inspection-carte'),
   '(tabs)/locations/[id]/index': Page('fiche-location'),
   '(tabs)/locations/[id]/inspection-retour': real('(tabs)/locations/[id]/inspection-retour'),
   '(tabs)/locations/[id]/depart': real('(tabs)/locations/[id]/depart'),
@@ -130,6 +132,29 @@ describe('liens vers la liste d\'un onglet depuis un écran du même onglet', ()
     await go(() => router.navigate('/flotte'));
     await go(() => router.back());
     expect(visible()).toEqual(['locations']);
+  });
+});
+
+describe('le bug signalé : voiture « à inspecter » dans Flotte → Inspecter → retour', () => {
+  it('après l\'inspection, « retour » ramène à la fiche de la voiture puis à la liste ; rouvrir Flotte ne montre PAS la page d\'inspection', async () => {
+    await open('/flotte');
+    await go(() => router.push('/flotte/v1'));
+    // « Inspecter » = parcours de retour actuel (écran « état »), puis l'inspection elle-même.
+    await go(() => router.push('/retour/r1/etat'));
+    await go(() => router.push('/inspection/tour'));
+    await go(() => router.replace('/inspection/interieur'));
+    await go(() => router.replace('/inspection/carte'));
+    // Fin de l'inspection : retour à l'écran « état » (une seule copie).
+    await go(() => router.dismissTo('/retour/r1/etat'));
+    expect(visible()).toEqual(['retour-etat']);
+    await go(() => router.back());
+    expect(visible()).toEqual(['fiche-voiture']);
+    await go(() => router.back());
+    expect(visible()).toEqual(['flotte']);
+    // On change d'onglet puis on revient sur Flotte : la liste, pas une page d'inspection.
+    await go(() => router.navigate('/clients'));
+    await go(() => router.navigate('/flotte'));
+    expect(visible()).toEqual(['flotte']);
   });
 });
 
