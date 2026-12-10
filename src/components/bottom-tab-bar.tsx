@@ -9,6 +9,7 @@ import { Brand, homeTextFont, Palette } from '@/constants/theme';
 import { useDesktopLayout } from '@/hooks/use-desktop-layout';
 import { TAB_BAR_BOTTOM_GAP, TAB_BAR_HEIGHT, TAB_BAR_SIDE_GAP } from '@/hooks/use-tab-bar-inset';
 import { useLanguage } from '@/i18n/use-language';
+import { useResetStaleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 export type SectionKey = 'accueil' | 'flotte' | 'clients' | 'locations';
 
@@ -55,7 +56,9 @@ const PLUS_SIZE = 52;
 const ITEMS: ((typeof SECTIONS)[number] | 'plus')[] = [SECTIONS[0], SECTIONS[1], 'plus', SECTIONS[3], SECTIONS[2]];
 
 /** Barre d'onglets du bas (mobile). Chaque onglet garde sa propre pile d'écrans et sa position de défilement. */
-export function AppTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+export function AppTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+  // Nettoie les piles « orphelines » des onglets quittés (écran ouvert depuis un autre onglet) : voir stale-tab-stacks.ts.
+  useResetStaleTabStacks(state as unknown as TabBarState, descriptors as unknown as Parameters<typeof useResetStaleTabStacks>[1]);
   const { t, language } = useLanguage();
   const insets = useSafeAreaInsets();
   const isDesktop = useDesktopLayout();
