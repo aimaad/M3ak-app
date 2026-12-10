@@ -4415,7 +4415,8 @@
         "identity": "IDENTIFICATION",
         "availability": "DISPONIBILITÉ",
         "description": "DESCRIPTION",
-        "pricing": "TARIFICATION"
+        "pricing": "TARIFICATION",
+        "pricingReadOnly": "Tarifs en lecture seule : vous n'avez pas le droit de les modifier."
       },
       "tabs": {
         "fiche": "Fiche technique",

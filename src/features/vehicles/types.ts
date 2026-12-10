@@ -108,9 +108,12 @@ export type Vehicle = {
   statut: VehicleStatus;
   /** Motif facultatif quand le véhicule est « indisponible » (effacé par la base dès qu'il ne l'est plus). */
   statutMotif?: string | null;
+  /** 0 quand les tarifs sont masqués (voir `pricesVisible`). */
   prixJour: number;
   prixSemaine: number | null;
   prixMois: number | null;
+  /** Faux si le serveur a masqué les tarifs (compte sans le droit de voir les montants). */
+  pricesVisible?: boolean;
   description: string | null;
   photoUrl: string | null;
   photos: VehiclePhoto[];
@@ -140,6 +143,8 @@ export type VehicleInput = {
   prixJour: number;
   prixSemaine: number | null;
   prixMois: number | null;
+  /** Faux = ne pas envoyer les tarifs (compte sans le droit de modifier les montants). */
+  pricesIncluded?: boolean;
   description: string | null;
   /** Filiale du véhicule ; absent = inchangé (un membre de filiale est rattaché automatiquement côté serveur). */
   branchId?: string | null;

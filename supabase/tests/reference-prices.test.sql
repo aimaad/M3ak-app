@@ -86,10 +86,10 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('un propriétaire ne lit pas la table de référence brute', $$select * from reference_price_grid$$, 'permission denied');
 select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('propriétaire : 7 coefficients créés', (select count(*) = 7 from agency_category_coefficients));
-select pg_temp.ck('coefficients : économique 1, compacte 1, berline 1,2, SUV 1,3, utilitaire 1,2, minibus 1,3, luxe 2', (select string_agg(car_category::text || '=' || coefficient, ',' order by car_category) from agency_category_coefficients)
+select pg_temp.ck('propriétaire : 7 coefficients créés', (select count(*) = 7 from agency_category_coefficients_v));
+select pg_temp.ck('coefficients : économique 1, compacte 1, berline 1,2, SUV 1,3, utilitaire 1,2, minibus 1,3, luxe 2', (select string_agg(car_category::text || '=' || coefficient, ',' order by car_category) from agency_category_coefficients_v)
   = 'economique=1.00,compacte=1.00,berline=1.20,suv=1.30,utilitaire=1.20,minibus=1.30,luxe=2.00');
-select pg_temp.ck('barème par zone : 30 cases ; l''agence est nouvelle et à Casablanca : portière rayure grave = référence (1 000), le reste = valeurs d''origine', (select count(*) = 30 and count(*) filter (where family = 'rayure' and severity = 'grave' and amount = 800) = 2 and count(*) filter (where family = 'pare_brise' and severity = 'modere' and amount = 1000) = 1 from damage_tariff) and (select amount = 1000 from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
+select pg_temp.ck('barème par zone : 30 cases ; l''agence est nouvelle et à Casablanca : portière rayure grave = référence (1 000), le reste = valeurs d''origine', (select count(*) = 30 and count(*) filter (where family = 'rayure' and severity = 'grave' and amount = 800) = 2 and count(*) filter (where family = 'pare_brise' and severity = 'modere' and amount = 1000) = 1 from damage_tariff_v) and (select amount = 1000 from damage_tariff_v where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
 select pg_temp.ck('référence de Casablanca : la ligne Économique est préférée (1 000, ville)', (select price_median = 1000 and scope = 'ville' and category_used = 'economique' and not stale and sample_count = 5 from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001') where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
 select pg_temp.ck('référence sans ligne de ville : repli sur le national, marqué « à actualiser » (14 mois)', (select scope = 'national' and stale and price_median = 520 from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001') where zone_group = 'jante' and severity = 'modere'));
 select pg_temp.ck('référence SUV seule : ramenée au prix de base (1 300 / 1,3 = 1 000)', (select price_median = 1000 and category_used = 'suv' from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001') where zone_group = 'capot' and family = 'bosse' and severity = 'modere'));
@@ -104,12 +104,12 @@ select pg_temp.try('agence B : ne peut pas calculer la retenue d''une location d
 select pg_temp.try('agence B : ne peut pas remettre le barème de A par défaut', $$select public.reset_damage_prices('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
 select pg_temp.try('agence B : ne peut pas lire le barème figé d''une location de A', $$select public.get_departure_tariff('a1000000-0000-0000-0000-000000000002')$$, 'forbidden');
 select pg_temp.try('agence B : ne lit pas la référence de l''agence A', $$select * from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
-select pg_temp.ck('agence B ne voit pas le barème de A', (select count(*) = 0 from damage_tariff where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'));
+select pg_temp.ck('agence B ne voit pas le barème de A', (select count(*) = 0 from damage_tariff_v where agency_id = 'aaaaaaaa-0000-0000-0000-000000000001'));
 select pg_temp.try('agence B ne peut pas appliquer la référence à A', $$select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
 
 -- ----- employé : aucun prix, aucun réglage
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
-select pg_temp.ck('employé : ne lit ni barème, ni coefficients, ni historique', (select count(*) = 0 from damage_tariff) and (select count(*) = 0 from agency_category_coefficients) and (select count(*) = 0 from damage_tariff_history));
+select pg_temp.ck('employé : ne lit ni barème, ni coefficients, ni historique', (select count(*) = 0 from damage_tariff_v) and (select count(*) = 0 from agency_category_coefficients_v) and (select count(*) = 0 from damage_tariff_history));
 select pg_temp.try('employé : pas de référence', $$select * from reference_tariff_for_agency('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
 select pg_temp.try('employé : ne peut pas appliquer la référence', $$select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
 select pg_temp.try('employé : ne peut pas modifier un coefficient', $$update agency_category_coefficients set coefficient = 1 where car_category = 'suv'$$);
@@ -124,13 +124,13 @@ create temp table applied (n int);
 grant all on applied to authenticated;
 insert into applied select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.ck('référence appliquée : 3 cases (prix médians arrondis à 50)', (select n = 3 from applied));
-select pg_temp.ck('portière rayure grave = 1 000, capot bosse moyenne = 1 000, jante moyenne = 500 (520 arrondi)', (select amount = 1000 from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave')
-  and (select amount = 1000 from damage_tariff where zone_group = 'capot' and family = 'bosse' and severity = 'modere') and (select amount = 500 from damage_tariff where zone_group = 'jante' and severity = 'modere'));
-select pg_temp.ck('les autres cases ne bougent pas (pare-chocs rayure grave 800)', (select amount = 800 from damage_tariff where zone_group = 'pare_chocs' and family = 'rayure' and severity = 'grave'));
+select pg_temp.ck('portière rayure grave = 1 000, capot bosse moyenne = 1 000, jante moyenne = 500 (520 arrondi)', (select amount = 1000 from damage_tariff_v where zone_group = 'portiere' and family = 'rayure' and severity = 'grave')
+  and (select amount = 1000 from damage_tariff_v where zone_group = 'capot' and family = 'bosse' and severity = 'modere') and (select amount = 500 from damage_tariff_v where zone_group = 'jante' and severity = 'modere'));
+select pg_temp.ck('les autres cases ne bougent pas (pare-chocs rayure grave 800)', (select amount = 800 from damage_tariff_v where zone_group = 'pare_chocs' and family = 'rayure' and severity = 'grave'));
 select pg_temp.ck('l''ancien barème est gardé (700 pour la portière)', (select (select (e ->> 'amount')::numeric from jsonb_array_elements(rows) e where e ->> 'zone_group' = 'portiere' and e ->> 'family' = 'rayure' and e ->> 'severity' = 'grave') = 700
    from damage_tariff_history where reason = 'avant_reference'));
 select public.restore_previous_tariff('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('retour au barème précédent : 700', (select amount = 700 from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
+select pg_temp.ck('retour au barème précédent : 700', (select amount = 700 from damage_tariff_v where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
 select pg_temp.ck('le barème « de référence » est lui aussi gardé pour y revenir', (select count(*) = 2 from damage_tariff_history));
 select pg_temp.ck('tout est tracé dans le journal de l''agence', (select count(*) >= 3 from agency_audit_log where action in ('damage_tariff_changed', 'damage_tariff_from_reference', 'damage_tariff_restored')));
 update damage_tariff set amount = 800 where zone_group = 'portiere' and family = 'rayure' and severity = 'grave';
@@ -158,7 +158,7 @@ select pg_temp.ck('...et une confiance moyenne s''affiche aussi', (select confid
 update damage_tariff set amount = 1234 where zone_group = 'pare_brise' and severity = 'grave';
 update damage_tariff set amount = 1234 where zone_group = 'retroviseur' and severity = 'modere';
 insert into applied select public.apply_reference_tariff('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('« Partir du barème de référence » ne reprend PAS la ligne à confiance basse (pare-brise garde 1 234) mais reprend la moyenne (rétroviseur = 400)', (select amount = 1234 from damage_tariff where zone_group = 'pare_brise' and severity = 'grave') and (select amount = 400 from damage_tariff where zone_group = 'retroviseur' and severity = 'modere'));
+select pg_temp.ck('« Partir du barème de référence » ne reprend PAS la ligne à confiance basse (pare-brise garde 1 234) mais reprend la moyenne (rétroviseur = 400)', (select amount = 1234 from damage_tariff_v where zone_group = 'pare_brise' and severity = 'grave') and (select amount = 400 from damage_tariff_v where zone_group = 'retroviseur' and severity = 'modere'));
 reset role;
 set session_replication_role = replica;
 insert into agencies (id, nom, ville, created_by) values ('dddddddd-0000-0000-0000-000000000004', 'Agence D', 'Casablanca', '00000000-0000-0000-0000-0000000000c1');
@@ -167,7 +167,7 @@ set session_replication_role = origin;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select public.ensure_inspection_pricing('dddddddd-0000-0000-0000-000000000004');
-select pg_temp.ck('une nouvelle agence ne démarre pas non plus avec une ligne à confiance basse (pare-brise = valeur par défaut 2 000) mais avec la moyenne (rétroviseur 400)', (select amount = 2000 from damage_tariff where agency_id = 'dddddddd-0000-0000-0000-000000000004' and zone_group = 'pare_brise' and severity = 'grave') and (select amount = 400 from damage_tariff where agency_id = 'dddddddd-0000-0000-0000-000000000004' and zone_group = 'retroviseur' and severity = 'modere'));
+select pg_temp.ck('une nouvelle agence ne démarre pas non plus avec une ligne à confiance basse (pare-brise = valeur par défaut 2 000) mais avec la moyenne (rétroviseur 400)', (select amount = 2000 from damage_tariff_v where agency_id = 'dddddddd-0000-0000-0000-000000000004' and zone_group = 'pare_brise' and severity = 'grave') and (select amount = 400 from damage_tariff_v where agency_id = 'dddddddd-0000-0000-0000-000000000004' and zone_group = 'retroviseur' and severity = 'modere'));
 reset role;
 delete from reference_price_grid where confidence = 'basse';
 set role authenticated;
@@ -183,11 +183,11 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select public.ensure_inspection_pricing('cccccccc-0000-0000-0000-000000000003');
 select pg_temp.ck('nouvelle agence de Casablanca : barème de départ = référence de sa ville (portière rayure grave 1 000), reste par défaut (pare-chocs 800)',
-  (select amount = 1000 from damage_tariff where agency_id = 'cccccccc-0000-0000-0000-000000000003' and zone_group = 'portiere' and family = 'rayure' and severity = 'grave')
-  and (select amount = 800 from damage_tariff where agency_id = 'cccccccc-0000-0000-0000-000000000003' and zone_group = 'pare_chocs' and family = 'rayure' and severity = 'grave'));
+  (select amount = 1000 from damage_tariff_v where agency_id = 'cccccccc-0000-0000-0000-000000000003' and zone_group = 'portiere' and family = 'rayure' and severity = 'grave')
+  and (select amount = 800 from damage_tariff_v where agency_id = 'cccccccc-0000-0000-0000-000000000003' and zone_group = 'pare_chocs' and family = 'rayure' and severity = 'grave'));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.ck('une agence qui a déjà un barème n''est jamais écrasée par la référence au rejeu (agence B : portière rayure grave = 850 nationale à la création)',
-  (select amount = 850 from damage_tariff where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
+  (select amount = 850 from damage_tariff_v where zone_group = 'portiere' and family = 'rayure' and severity = 'grave'));
 
 -- ----- barème signé : figé avec le contrat, utilisé au retour même si le propriétaire l'a modifié
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');

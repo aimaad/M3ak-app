@@ -4563,7 +4563,8 @@
         "identity": "التعريف",
         "availability": "التوفر",
         "description": "الوصف",
-        "pricing": "التسعير"
+        "pricing": "التسعير",
+        "pricingReadOnly": "التعريفات للقراءة فقط: ما عندكش الحق باش تعدلها."
       },
       "tabs": {
         "fiche": "البطاقة التقنية",

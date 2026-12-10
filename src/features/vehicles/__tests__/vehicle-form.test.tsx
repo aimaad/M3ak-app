@@ -40,6 +40,7 @@ jest.mock('expo-router', () => ({
     mockState.preventRemove = { enabled, callback };
   },
 }));
+jest.mock('@/features/agency/amount-rights', () => ({ useAmountRights: () => ({ canSee: mockState.role === 'owner', canEdit: mockState.role === 'owner', ready: true }) }));
 jest.mock('@/features/agency/hooks', () => ({ useMyAgency: () => ({ data: { agencyId: 'a1', role: mockState.role } }), useMyProfile: () => ({ data: { branchId: mockState.branchId } }) }));
 jest.mock('@/features/branches/hooks', () => ({ useBranches: () => ({ data: [{ id: 'b1', nom: 'Casa' }, { id: 'b2', nom: 'Rabat' }] }) }));
 jest.mock('@/features/maintenance/hooks', () => ({

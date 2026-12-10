@@ -85,7 +85,7 @@ const MIN_YEAR = 1990;
 const KM_MAX = 9_999_999;
 
 /**
- * Contrôles, avec des codes précis (le message dit quoi faire). `showPrices` : seuls ceux qui voient les prix les contrôlent (l'employé ne les voit pas).
+ * Contrôles, avec des codes précis (le message dit quoi faire). `showPrices` : seuls ceux qui peuvent modifier les tarifs les contrôlent (les autres ne les envoient pas).
  * Un kilométrage vide est accepté tant qu'il n'a pas été vidé : un véhicule enregistré à 0 km (jamais renseigné) ne bloque pas les autres modifications.
  */
 export function validateDraft(draft: FormDraft, options: { showPrices: boolean; initialKm: string; now?: Date }): DraftErrors {
@@ -158,6 +158,8 @@ export function buildInput(draft: FormDraft, vehicle: Vehicle, options: { showPr
     prixJour: options.showPrices ? (draft.prixJour as number) : vehicle.prixJour,
     prixSemaine: options.showPrices ? (draft.prixSemaine.trim() ? Number(draft.prixSemaine) : null) : vehicle.prixSemaine,
     prixMois: options.showPrices ? (draft.prixMois.trim() ? Number(draft.prixMois) : null) : vehicle.prixMois,
+    // Sans le droit de modifier les montants (`showPrices` faux), les tarifs ne sont pas envoyés du tout.
+    pricesIncluded: options.showPrices,
     description: orNull(draft.description),
     ...(options.canChooseBranch ? { branchId: draft.branchId } : {}),
   };

@@ -43,8 +43,8 @@ select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001');
 select count(*) from list_rentable_accessories('aaaaaaaa-0000-0000-0000-000000000001', now(), now() + interval '1 day');
 
 -- ----- valeurs par défaut
-select pg_temp.ck('4 accessoires louables par défaut (30 / 20 / 40 / 10 MAD par jour)', (select count(*) = 4 and sum(daily_price) = 100 from agency_equipment where rentable));
-select pg_temp.ck('le prix de remplacement reste celui de la liste (siège bébé 1 200)', (select price = 1200 from agency_equipment where key = 'siege_bebe'));
+select pg_temp.ck('4 accessoires louables par défaut (30 / 20 / 40 / 10 MAD par jour)', (select count(*) = 4 and sum(daily_price) = 100 from agency_equipment_v where rentable));
+select pg_temp.ck('le prix de remplacement reste celui de la liste (siège bébé 1 200)', (select price = 1200 from agency_equipment_v where key = 'siege_bebe'));
 
 -- ----- prix calculé par le serveur
 select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'siege_bebe', 1);

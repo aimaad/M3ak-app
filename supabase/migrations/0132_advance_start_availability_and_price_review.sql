@@ -17,7 +17,10 @@ create table if not exists public.rental_price_reviews (
 create index if not exists rental_price_reviews_agency_idx on public.rental_price_reviews (agency_id);
 alter table public.rental_price_reviews enable row level security;
 drop policy if exists rental_price_reviews_select on public.rental_price_reviews;
-create policy rental_price_reviews_select on public.rental_price_reviews for select to authenticated using (public.can_edit_amounts(agency_id));
+create policy rental_price_reviews_select on public.rental_price_reviews for select to authenticated using (public.is_agency_member(agency_id) and public.can_edit_amounts(agency_id));
+drop trigger if exists zzz_agency_match_rental_id on public.rental_price_reviews;
+create trigger zzz_agency_match_rental_id before insert or update of agency_id, rental_id on public.rental_price_reviews
+  for each row execute function public.enforce_agency_matches_parent('rentals', 'rental_id', 'id');
 revoke all on public.rental_price_reviews from public, anon, authenticated;
 grant select on public.rental_price_reviews to authenticated;
 

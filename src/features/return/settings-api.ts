@@ -20,7 +20,7 @@ const num = (v: unknown) => Number(v ?? 0);
 export async function getReturnRules(agencyId: string): Promise<ReturnRules> {
   const supabase = getSupabase();
   await supabase.rpc('ensure_inspection_pricing', { p_agency_id: agencyId });
-  const { data, error } = await supabase.from('agency_inspection_settings').select('late_mode, late_tolerance_minutes, late_fee_per_hour, late_cap_to_day, late_extension_prorata').eq('agency_id', agencyId).maybeSingle();
+  const { data, error } = await supabase.from('agency_inspection_settings_v').select('late_mode, late_tolerance_minutes, late_fee_per_hour, late_cap_to_day, late_extension_prorata, amounts_visible').eq('agency_id', agencyId).maybeSingle();
   if (error) throw error;
   if (!data) return DEFAULT_RETURN_RULES;
   const r = data as Record<string, unknown>;
@@ -41,7 +41,7 @@ export type EquipmentItem = { id: string; key: string; label: string | null; cat
 export async function listEquipment(agencyId: string): Promise<EquipmentItem[]> {
   const supabase = getSupabase();
   await supabase.rpc('ensure_agency_equipment', { p_agency_id: agencyId });
-  const { data, error } = await supabase.from('agency_equipment').select('*').eq('agency_id', agencyId).order('sort').order('key');
+  const { data, error } = await supabase.from('agency_equipment_v').select('*').eq('agency_id', agencyId).order('sort').order('key');
   if (error) throw error;
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: r.id as string, key: r.key as string, label: (r.label as string | null) ?? null, category: r.category as EquipmentCategory, price: num(r.price),
@@ -65,7 +65,7 @@ export async function resetEquipment(agencyId: string): Promise<void> {
 
 /** Prix de la clé propre à un véhicule (prioritaire sur celui de l'agence). */
 export async function listKeyPrices(agencyId: string): Promise<Record<string, number>> {
-  const { data, error } = await getSupabase().from('vehicle_equipment_prices').select('vehicle_id, amount').eq('agency_id', agencyId).eq('equipment_key', 'cle_telecommande');
+  const { data, error } = await getSupabase().from('vehicle_equipment_prices_v').select('vehicle_id, amount').eq('agency_id', agencyId).eq('equipment_key', 'cle_telecommande');
   if (error) throw error;
   return Object.fromEntries(((data ?? []) as { vehicle_id: string; amount: number }[]).map((r) => [r.vehicle_id, num(r.amount)]));
 }
@@ -84,7 +84,7 @@ export async function setKeyPrice(agencyId: string, vehicleId: string, amount: n
 export async function listTariff(agencyId: string): Promise<TariffRow[]> {
   const supabase = getSupabase();
   await supabase.rpc('ensure_inspection_pricing', { p_agency_id: agencyId });
-  const { data, error } = await supabase.from('damage_tariff').select('zone_group, family, severity, amount').eq('agency_id', agencyId);
+  const { data, error } = await supabase.from('damage_tariff_v').select('zone_group, family, severity, amount').eq('agency_id', agencyId);
   if (error) throw error;
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ zone: r.zone_group as ZoneGroup, family: r.family as Family, severity: r.severity as Severity, amount: num(r.amount) }));
 }
@@ -99,7 +99,7 @@ export async function resetDamagePrices(agencyId: string): Promise<void> {
 
 /** Coefficient par catégorie de voiture (prix = barème × coefficient, arrondi à 50). */
 export async function listCoefficients(agencyId: string): Promise<Record<string, number>> {
-  const { data, error } = await getSupabase().from('agency_category_coefficients').select('car_category, coefficient').eq('agency_id', agencyId);
+  const { data, error } = await getSupabase().from('agency_category_coefficients_v').select('car_category, coefficient').eq('agency_id', agencyId);
   if (error) throw error;
   return Object.fromEntries(((data ?? []) as { car_category: string; coefficient: number }[]).map((r) => [r.car_category, num(r.coefficient)]));
 }

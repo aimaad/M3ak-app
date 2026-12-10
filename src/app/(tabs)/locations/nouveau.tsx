@@ -40,7 +40,7 @@ import { useCreateRental, useDeparturePolicy, useRentals, useSaveRentalDrivers }
 import { computeDurationDays, computeRentalPrice } from '@/features/rentals/pricing';
 import { rentalDriversErrorKey } from '@/features/rentals/rental-drivers';
 import { validateRentalForm } from '@/features/rentals/validation';
-import { canSeePrices } from '@/features/vehicles/fleet-card';
+import { useAmountRights } from '@/features/agency/amount-rights';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
 import type { Vehicle } from '@/features/vehicles/types';
@@ -56,7 +56,7 @@ export default function NouvelleReservationScreen() {
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const navigation = useNavigation();
   const agencyQuery = useMyAgency();
-  const showPrices = canSeePrices(agencyQuery.data?.role);
+  const showPrices = useAmountRights().canSee;
   const vehiclesQuery = useVehicles();
   const customersQuery = useCustomers();
   const rentalsQuery = useRentals();

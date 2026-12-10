@@ -87,6 +87,7 @@ jest.mock('expo-router', () => ({
   },
   useLocalSearchParams: () => ({ id: 'v1', ...mockState.searchParams }),
 }));
+jest.mock('@/features/agency/amount-rights', () => ({ useAmountRights: () => ({ canSee: mockState.role === 'owner', canEdit: mockState.role === 'owner', ready: true }) }));
 jest.mock('@/features/agency/hooks', () => ({ useMyAgency: () => ({ data: { agencyId: 'a1', role: mockState.role } }) }));
 jest.mock('@/features/customers/hooks', () => ({ useCustomers: () => ({ data: [{ id: 'c1', nomComplet: 'FOUAD BENNANI', telephone: '+212 6 11 22 33 44' }] }) }));
 jest.mock('@/features/rentals/hooks', () => ({ useVehicleRentals: () => ({ data: mockState.rentals, refetch: jest.fn() }) }));

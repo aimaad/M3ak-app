@@ -54,7 +54,7 @@ select pg_temp.mk(6, 420); select pg_temp.mk(7, 50); select pg_temp.mk(8, 90); s
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select public.ensure_inspection_pricing('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('nouvelle agence : « à l''heure », tolérance 60 min, 50 MAD/h, plafonné à une journée', (select late_mode = 'hourly' and late_tolerance_minutes = 60 and late_fee_per_hour = 50 and late_cap_to_day and not late_extension_prorata from agency_inspection_settings));
+select pg_temp.ck('nouvelle agence : « à l''heure », tolérance 60 min, 50 MAD/h, plafonné à une journée', (select late_mode = 'hourly' and late_tolerance_minutes = 60 and late_fee_per_hour = 50 and late_cap_to_day and not late_extension_prorata from agency_inspection_settings_v));
 
 -- ----- mode « facturer à l'heure »
 select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001');
@@ -115,13 +115,13 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.ck('employé : la liste d''inspection contient les 8 essentiels', (select count(*) = 8 and array_agg(key order by key) = array['carte_grise', 'cle_demonte_roue', 'cle_telecommande', 'cric', 'extincteur', 'gilet', 'roue_secours', 'triangle'] from list_inspection_equipment('aaaaaaaa-0000-0000-0000-000000000001', null)));
 select pg_temp.ck('employé : la fonction ne renvoie AUCUN prix (colonnes : key, label, category, sort, quantity)', pg_get_function_result('public.list_inspection_equipment(uuid, uuid)'::regprocedure) = 'TABLE(key text, label text, category text, sort integer, quantity integer)');
-select pg_temp.ck('employé : aucun accès à la table des prix', (select count(*) = 0 from agency_equipment));
+select pg_temp.ck('employé : aucun accès à la table des prix', (select count(*) = 0 from agency_equipment_v));
 select pg_temp.try('employé : modifier un prix est refusé', $$update agency_equipment set price = 1 where key = 'cric'$$);
 
 -- ----- le propriétaire gère la liste
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.ck('propriétaire : 18 équipements par défaut, prix du cahier des charges (le cric est resté à 300 : la tentative de l''employé n''a rien changé)', (select count(*) = 18 and sum(price) filter (where key = 'cric') = 300 and sum(price) filter (where key = 'cle_telecommande') = 1200 and sum(price) filter (where key = 'siege_bebe') = 1200 and sum(price) filter (where key = 'chargeur_cable') = 80 from agency_equipment));
-select pg_temp.ck('seuls les 8 essentiels sont affichés à l''inspection par défaut', (select count(*) = 8 from agency_equipment where essential and active));
+select pg_temp.ck('propriétaire : 18 équipements par défaut, prix du cahier des charges (le cric est resté à 300 : la tentative de l''employé n''a rien changé)', (select count(*) = 18 and sum(price) filter (where key = 'cric') = 300 and sum(price) filter (where key = 'cle_telecommande') = 1200 and sum(price) filter (where key = 'siege_bebe') = 1200 and sum(price) filter (where key = 'chargeur_cable') = 80 from agency_equipment_v));
+select pg_temp.ck('seuls les 8 essentiels sont affichés à l''inspection par défaut', (select count(*) = 8 from agency_equipment_v where essential and active));
 select pg_temp.try('modifier le prix d''un équipement', $$update agency_equipment set price = 350 where key = 'cric'$$);
 select pg_temp.try('un prix négatif est refusé', $$update agency_equipment set price = -1 where key = 'cric'$$, 'price');
 create temp table newkey (k text);
@@ -150,11 +150,11 @@ select pg_temp.ck('changer le prix ensuite ne modifie pas la retenue déjà calc
 
 -- ----- remettre les valeurs par défaut
 select public.reset_agency_equipment('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('défaut rétabli : prix, activation, et l''équipement ajouté est désactivé (pas supprimé)', (select price = 300 and active from agency_equipment where key = 'cric') and (select price = 250 and active from agency_equipment where key = 'extincteur') and (select not active from agency_equipment where key = (select k from newkey)));
-select pg_temp.ck('défaut rétabli : les prix par véhicule sont retirés', (select count(*) = 0 from vehicle_equipment_prices));
+select pg_temp.ck('défaut rétabli : prix, activation, et l''équipement ajouté est désactivé (pas supprimé)', (select price = 300 and active from agency_equipment_v where key = 'cric') and (select price = 250 and active from agency_equipment_v where key = 'extincteur') and (select not active from agency_equipment_v where key = (select k from newkey)));
+select pg_temp.ck('défaut rétabli : les prix par véhicule sont retirés', (select count(*) = 0 from vehicle_equipment_prices_v));
 update damage_tariff set amount = 1 where family = 'rayure';
 select public.reset_damage_prices('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.ck('barème des dommages : valeurs par défaut rétablies (30 cases, rayure grave 800 partout)', (select count(*) = 30 and count(*) filter (where family = 'rayure' and severity = 'grave' and amount = 800) = 3 from damage_tariff));
+select pg_temp.ck('barème des dommages : valeurs par défaut rétablies (30 cases, rayure grave 800 partout)', (select count(*) = 30 and count(*) filter (where family = 'rayure' and severity = 'grave' and amount = 800) = 3 from damage_tariff_v));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.try('employé : remettre le barème par défaut est refusé', $$select public.reset_damage_prices('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');
 select pg_temp.try('employé : remettre les équipements par défaut est refusé', $$select public.reset_agency_equipment('aaaaaaaa-0000-0000-0000-000000000001')$$, 'not_allowed');

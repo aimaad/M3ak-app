@@ -89,8 +89,8 @@ export function RentalDossier({ rental, vehicle, contract, inspectionDepart, ins
               <Row label={t('vehicle.fields.carburant')} value={t(`vehicle.fuel.${vehicle.carburant}`)} />
               {vehicle.transmission ? <Row label={t('vehicle.fields.transmission')} value={t(`vehicle.transmission.${vehicle.transmission}`)} /> : null}
               {vehicle.nombrePlaces ? <Row label={t('vehicle.fields.nombrePlaces')} value={String(vehicle.nombrePlaces)} /> : null}
-              <Row label={t('locations.dossier.currentKm')} value={`${vehicle.kilometrage.toLocaleString('fr-FR')} km`} />
-              <Row label={t('locations.dossier.listPrice')} value={money(vehicle.prixJour)} last />
+              <Row label={t('locations.dossier.currentKm')} value={`${vehicle.kilometrage.toLocaleString('fr-FR')} km`} last={vehicle.pricesVisible === false} />
+              {vehicle.pricesVisible === false ? null : <Row label={t('locations.dossier.listPrice')} value={money(vehicle.prixJour)} last />}
             </Card>
             <LinkButton label={t('locations.dossier.openVehicle')} onPress={() => router.push({ pathname: '/flotte/[id]', params: { id: vehicle.id } })} />
           </>

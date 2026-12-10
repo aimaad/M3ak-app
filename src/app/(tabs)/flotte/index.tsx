@@ -18,7 +18,8 @@ import { useMaintenanceItems } from '@/features/maintenance/hooks';
 import { useRentals } from '@/features/rentals/hooks';
 import { AdviceCard } from '@/features/vehicles/advice-card';
 import { adviceCandidates, pickAdvice, visibleAdvice } from '@/features/vehicles/fleet-advice';
-import { actionFor, canAddVehiclePhoto, canSeePrices, contextOf, type FleetAction } from '@/features/vehicles/fleet-card';
+import { useAmountRights } from '@/features/agency/amount-rights';
+import { actionFor, canAddVehiclePhoto, contextOf, type FleetAction } from '@/features/vehicles/fleet-card';
 import { FleetVehicleCard } from '@/features/vehicles/fleet-vehicle-card';
 import { FleetLegend, FleetMessage, FleetSectionHeader, FleetSkeleton } from '@/features/vehicles/fleet-sections';
 import { buildFleetItems, buildSections, type FleetItem, groupCounts, groupFromStatusParam, matchesGroup, toggleGroup, type FleetGroup } from '@/features/vehicles/fleet-model';
@@ -80,7 +81,7 @@ export default function FlotteScreen() {
   const maintenance = maintenanceQuery.data ?? EMPTY_MAINTENANCE;
   const role = agencyQuery.data?.role;
   const isOwner = role === 'owner';
-  const showPrice = canSeePrices(role);
+  const showPrice = useAmountRights().canSee;
   const customers = customersQuery.data ?? EMPTY_CUSTOMERS;
   const activeVehicles = useMemo(() => vehicles.filter((v) => !v.archivedAt), [vehicles]);
   // Statut d'aujourd'hui et frise de chaque véhicule : UN calcul pour toute la flotte, même source que les Disponibilités de l'accueil.

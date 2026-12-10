@@ -27,6 +27,7 @@ import {
   useKeyboardHeight,
   type ListOption,
 } from '@/components/form';
+import { ThemedText } from '@/components/themed-text';
 import { ImageViewer } from '@/components/image-viewer';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency, useMyProfile } from '@/features/agency/hooks';
@@ -53,7 +54,8 @@ import { archiveReasonText } from './detail/archive-section';
 import { buildDues } from './detail/dues';
 import { DuesSection } from './detail/dues-section';
 import { displayName } from './detail/names';
-import { canSeePrices, formatDayLabel } from './fleet-card';
+import { useAmountRights } from '@/features/agency/amount-rights';
+import { formatDayLabel } from './fleet-card';
 import { applyScan, buildInput, changedFields, draftFromVehicle, firstErrorField, missingAfterScan, validateDraft, type FieldKey, type FormDraft } from './form/model';
 import { useFieldScroll } from './form/use-field-scroll';
 import { useArchiveVehicle, useUpdateVehicle } from './hooks';
@@ -92,7 +94,9 @@ export function VehicleForm({ vehicle, scrollToField = null, initialTab = 'fiche
   const agency = useMyAgency();
   const agencyId = agency.data?.agencyId;
   const role = agency.data?.role;
-  const showPrices = canSeePrices(role);
+  // Tarifs : visibles si le serveur le permet, modifiables seulement avec le droit « Modifier les montants » (sinon lecture seule ou absents).
+  const rights = useAmountRights();
+  const showPrices = rights.canEdit;
   const isManager = role === 'owner' || role === 'manager';
   const profile = useMyProfile(agencyId);
   const branches = useBranches(agencyId).data ?? [];
@@ -431,9 +435,10 @@ export function VehicleForm({ vehicle, scrollToField = null, initialTab = 'fiche
           <FormField label={label('description')} value={draft.description} onChangeText={(value) => set('description', value)} placeholder={t('vehicleForm.edit.ph.description')} multiline />
         </View>
 
-        {showPrices ? (
-          <View style={{ gap: 12 }}>
+        {rights.canSee ? (
+          <View style={{ gap: 12, opacity: showPrices ? 1 : 0.6 }} pointerEvents={showPrices ? 'auto' : 'none'}>
             <SectionLabel>{t('vehicleForm.edit.sections.pricing')}</SectionLabel>
+            {showPrices ? null : <ThemedText type="small" themeColor="textSecondary">{t('vehicleForm.edit.sections.pricingReadOnly')}</ThemedText>}
             <View ref={register('prixJour')} collapsable={false} style={{ gap: 6 }}>
               <PriceStepper
                 label={label('prixJour')}

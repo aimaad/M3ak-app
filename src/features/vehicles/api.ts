@@ -37,9 +37,11 @@ type VehicleRow = {
   niveau_carburant: number | null;
   statut: Vehicle['statut'];
   statut_motif?: string | null;
-  prix_jour: number;
+  /** NULL pour qui ne peut pas voir les montants. */
+  prix_jour: number | null;
   prix_semaine: number | null;
   prix_mois: number | null;
+  amounts_visible?: boolean;
   description: string | null;
   photo_url: string | null;
   photos: VehiclePhoto[];
@@ -71,9 +73,10 @@ function fromRow(row: VehicleRow): Vehicle {
     niveauCarburant: row.niveau_carburant,
     statut: row.statut,
     statutMotif: row.statut_motif ?? null,
-    prixJour: Number(row.prix_jour),
-    prixSemaine: row.prix_semaine !== null ? Number(row.prix_semaine) : null,
-    prixMois: row.prix_mois !== null ? Number(row.prix_mois) : null,
+    prixJour: row.prix_jour != null ? Number(row.prix_jour) : 0,
+    pricesVisible: row.amounts_visible ?? true,
+    prixSemaine: row.prix_semaine != null ? Number(row.prix_semaine) : null,
+    prixMois: row.prix_mois != null ? Number(row.prix_mois) : null,
     description: row.description,
     photoUrl: row.photo_url,
     photos: row.photos ?? [],
@@ -102,9 +105,8 @@ function toRow(input: VehicleInput) {
     kilometrage: input.kilometrage,
     niveau_carburant: input.niveauCarburant,
     statut: input.statut,
-    prix_jour: input.prixJour,
-    prix_semaine: input.prixSemaine,
-    prix_mois: input.prixMois,
+    // Sans le droit de modifier les montants, les tarifs ne sont PAS envoyés (le serveur refuse tout changement de tarif).
+    ...(input.pricesIncluded === false ? {} : { prix_jour: input.prixJour, prix_semaine: input.prixSemaine, prix_mois: input.prixMois }),
     description: input.description,
     ...(input.branchId !== undefined ? { branch_id: input.branchId } : {}),
   };
@@ -120,9 +122,16 @@ function assertManuallySettableStatus(statut: VehicleInput['statut']) {
   }
 }
 
+/** Relecture par la vue : les tarifs sont masqués côté serveur pour qui ne peut pas voir les montants (migration 0133). */
+async function readVehicle(id: string): Promise<Vehicle> {
+  const { data, error } = await getSupabase().from('vehicles_v').select('*').eq('id', id).single();
+  if (error) throw error;
+  return fromRow(data as VehicleRow);
+}
+
 export async function listVehicles(): Promise<Vehicle[]> {
   const { data, error } = await getSupabase()
-    .from('vehicles')
+    .from('vehicles_v')
     .select('*')
     .order('created_at', { ascending: false });
 
@@ -142,7 +151,7 @@ export async function findDuplicateVehicle(
   vin: string | null
 ): Promise<{ field: 'immatriculation' | 'vin'; vehicle: Vehicle } | null> {
   const { data: byPlate, error: plateError } = await getSupabase()
-    .from('vehicles')
+    .from('vehicles_v')
     .select('*')
     .eq('agency_id', agencyId)
     .eq('immatriculation', immatriculation)
@@ -152,7 +161,7 @@ export async function findDuplicateVehicle(
 
   if (vin) {
     const { data: byVin, error: vinError } = await getSupabase()
-      .from('vehicles')
+      .from('vehicles_v')
       .select('*')
       .eq('agency_id', agencyId)
       .eq('vin', vin)
@@ -165,7 +174,7 @@ export async function findDuplicateVehicle(
 }
 
 export async function getVehicle(id: string): Promise<Vehicle | null> {
-  const { data, error } = await getSupabase().from('vehicles').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await getSupabase().from('vehicles_v').select('*').eq('id', id).maybeSingle();
 
   if (error) throw error;
   return data ? fromRow(data as VehicleRow) : null;
@@ -177,11 +186,11 @@ export async function createVehicle(agencyId: string, input: VehicleInput): Prom
   const { data, error } = await getSupabase()
     .from('vehicles')
     .insert({ ...toRow(input), agency_id: agencyId })
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 /**
@@ -191,9 +200,9 @@ export async function createVehicle(agencyId: string, input: VehicleInput): Prom
 export async function updateVehicleStatus(id: string, statut: VehicleInput['statut'], motif?: string | null): Promise<Vehicle> {
   assertManuallySettableStatus(statut);
   const reason = statut === 'indisponible' ? (motif?.trim().slice(0, 200) || null) : null;
-  const { data, error } = await getSupabase().from('vehicles').update({ statut, statut_motif: reason }).eq('id', id).select().single();
+  const { data, error } = await getSupabase().from('vehicles').update({ statut, statut_motif: reason }).eq('id', id).select('id').single();
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export async function updateVehicle(id: string, input: VehicleInput, extra: { documents?: VehicleDocument[] } = {}): Promise<Vehicle> {
@@ -209,18 +218,18 @@ export async function updateVehicle(id: string, input: VehicleInput, extra: { do
     .from('vehicles')
     .update(payload)
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 /** Prix par jour seul (modification sur place depuis la fiche) : rien d'autre n'est touché. */
 export async function updateVehiclePrice(id: string, prixJour: number): Promise<Vehicle> {
-  const { data, error } = await getSupabase().from('vehicles').update({ prix_jour: prixJour }).eq('id', id).select().single();
+  const { data, error } = await getSupabase().from('vehicles').update({ prix_jour: prixJour }).eq('id', id).select('id').single();
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export type VehicleSpecsPatch = Partial<Pick<VehicleInput, 'categorie' | 'transmission' | 'carburant' | 'kilometrage' | 'couleur' | 'annee' | 'nombrePlaces' | 'puissanceFiscale'>>;
@@ -240,9 +249,9 @@ export async function updateVehicleSpecs(id: string, patch: VehicleSpecsPatch): 
     ...(patch.nombrePlaces !== undefined ? { nombre_places: patch.nombrePlaces } : {}),
     ...(patch.puissanceFiscale !== undefined ? { puissance_fiscale: patch.puissanceFiscale } : {}),
   };
-  const { data, error } = await getSupabase().from('vehicles').update(row).eq('id', id).select().single();
+  const { data, error } = await getSupabase().from('vehicles').update(row).eq('id', id).select('id').single();
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export async function archiveVehicle(id: string): Promise<Vehicle> {
@@ -250,11 +259,11 @@ export async function archiveVehicle(id: string): Promise<Vehicle> {
     .from('vehicles')
     .update({ archived_at: new Date().toISOString() })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export async function reactivateVehicle(id: string): Promise<Vehicle> {
@@ -262,11 +271,11 @@ export async function reactivateVehicle(id: string): Promise<Vehicle> {
     .from('vehicles')
     .update({ archived_at: null })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export async function updateVehicleDocuments(id: string, documents: VehicleDocument[]): Promise<Vehicle> {
@@ -274,11 +283,11 @@ export async function updateVehicleDocuments(id: string, documents: VehicleDocum
     .from('vehicles')
     .update({ documents })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export async function uploadVehicleDocument(
@@ -302,11 +311,11 @@ export async function updateVehiclePhotos(id: string, photos: VehiclePhoto[]): P
     .from('vehicles')
     .update({ photos })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as VehicleRow);
+  return readVehicle((data as { id: string }).id);
 }
 
 export async function uploadVehiclePhoto(

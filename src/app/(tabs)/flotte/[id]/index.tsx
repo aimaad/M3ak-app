@@ -13,7 +13,8 @@ import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useAllPayments } from '@/features/payments/hooks';
-import { canSeePrices, formatDayLabel, occupancyByVehicle } from '@/features/vehicles/fleet-card';
+import { useAmountRights } from '@/features/agency/amount-rights';
+import { formatDayLabel, occupancyByVehicle } from '@/features/vehicles/fleet-card';
 import { lateBadgeText, lateDurationText } from '@/features/vehicles/fleet-card-text';
 import { useArchiveVehicle, useReactivateVehicle, useUpdateVehiclePrice, useUpdateVehicleStatus } from '@/features/vehicles/hooks';
 import { archiveBlock, blockingCountFromError, isArchiveBlockedError } from '@/features/vehicles/archive-guard';
@@ -57,7 +58,9 @@ export default function VehicleDetailScreen() {
   const { scrollRef, onSectionLayout: onSectionLayoutAuto, onScrollBeginDrag } = useSectionScroll(parseVehicleSection(sectionParam));
   const detail = useVehicleDetail(id);
   const { vehicle, rentals, maintenance: maintenanceItems, customers, role, isManager, item, context, now } = detail;
-  const showPrice = canSeePrices(role);
+  // Tarifs : visibles seulement si le serveur les renvoie (droit « Voir les montants »).
+  const amountRights = useAmountRights();
+  const showPrice = amountRights.canSee && vehicle?.pricesVisible !== false;
   const updateStatus = useUpdateVehicleStatus();
   const updatePrice = useUpdateVehiclePrice();
   const archiveVehicle = useArchiveVehicle();
@@ -292,7 +295,7 @@ export default function VehicleDetailScreen() {
                 <KeyFigures
                   occupation={figures.occupation}
                   rentals={figures.rentals}
-                  money={showPrice ? { revenue: figures.revenue, curve: figures.curve, cashed: figures.cashedKnown ? figures.cashed : null, pricePerDay: vehicle.prixJour, onSavePrice: savePrice } : undefined}
+                  money={showPrice ? { revenue: figures.revenue, curve: figures.curve, cashed: figures.cashedKnown ? figures.cashed : null, pricePerDay: vehicle.prixJour, onSavePrice: amountRights.canEdit ? savePrice : undefined } : undefined}
                 />
                 <FourteenDays days={figures.days} now={now} onTap={openCalendarTap} />
               </>

@@ -36,6 +36,7 @@ const mockState = {
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 const mockQuery = (data: unknown) => ({ data, isLoading: false, isPending: false, isError: false, isFetching: false, refetch: jest.fn() });
 
+jest.mock('@/features/agency/amount-rights', () => ({ useAmountRights: () => ({ canSee: mockState.role === 'owner', canEdit: mockState.role === 'owner', ready: true }) }));
 jest.mock('@/features/agency/hooks', () => ({ useMyAgency: () => mockQuery({ agencyId: 'a1', role: mockState.role, agencyName: 'Atlas Location' }) }));
 jest.mock('@/features/vehicles/hooks', () => ({ useVehicles: () => mockQuery(mockState.late ? [...mockState.vehicles, ...mockState.lateVehicles] : mockState.vehicles) }));
 jest.mock('@/features/rentals/hooks', () => ({ useRentals: () => mockQuery(mockState.late ? [...mockState.rentals, ...mockState.lateRentals] : mockState.rentals) }));
