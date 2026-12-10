@@ -57,6 +57,12 @@ select pg_temp.ck('filtre route : 2 (sur la route + retour aujourd''hui)', (sele
 select pg_temp.ck('filtre inconnu : aucune ligne', (select count(*) = 0 from list_rentals_page('nimporte', 1, 10)));
 select pg_temp.ck('par page plafonné à 50', (select count(*) = 19 from list_rentals_page('toutes', 1, 500)));
 select pg_temp.ck('propriétaire : la caution est visible', (select bool_or(caution_montant = 2000) and bool_and(amounts_visible) from list_rentals_page('actives', 1, 10)));
+select pg_temp.ck('accueil : départs sur une très large période = toutes sauf annulées', (select count(*) = (select count(*) from rentals_v where statut::text <> 'annulee') from list_rentals_page('periode_departs', 1, 50, now() - interval '100 years', now() + interval '100 years')));
+select pg_temp.ck('accueil : départs sur une période vide = 0', (select count(*) = 0 from list_rentals_page('periode_departs', 1, 50, now() - interval '200 years', now() - interval '199 years')));
+select pg_temp.ck('accueil : retours sur large période = toutes sauf annulées', (select count(*) = (select count(*) from rentals_v where statut::text <> 'annulee') from list_rentals_page('periode_retours', 1, 50, now() - interval '100 years', now() + interval '100 years')));
+select pg_temp.ck('accueil : actives « aujourd''hui » = locations en cours', (select count(*) = (select count(*) from rentals_v where statut::text = 'en_cours') from list_rentals_page('periode_actives', 1, 50, date_trunc('day', now()), date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('accueil : à venir sur large période = non parties', (select count(*) = (select count(*) from rentals_v where statut::text in ('confirmee', 'reservee', 'en_attente_confirmation')) from list_rentals_page('avenir', 1, 50, now() - interval '100 years', now() + interval '100 years')));
+select pg_temp.ck('accueil : en attente de confirmation', (select count(*) = (select count(*) from rentals_v where statut::text = 'en_attente_confirmation') from list_rentals_page('attente', 1, 50)));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select pg_temp.ck('employé sans droit : mêmes billets, montants NULL', (select count(*) = 19 and bool_and(caution_montant is null and not amounts_visible) from list_rentals_page('toutes', 1, 50)));
 select pg_temp.ck('employé : mêmes compteurs', (select toutes = 19 and retard = 1 from rentals_filter_counts()));

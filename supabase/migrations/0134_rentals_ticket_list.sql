@@ -3,6 +3,9 @@
 --   * list_rentals_page(filtre, page, par_page) : une page de 10 billets (ordre d'urgence) + total pour « Locations 1 à 10 sur 48 ».
 --   Les deux lisent la vue rentals_v : mêmes lignes que l'application, montants masqués selon can_see_amounts (aucun montant n'est calculé ici).
 -- Filtres : toutes, actives (retard + route + à clôturer), retard, route (sur la route + retour aujourd'hui), aujourdhui, cloturer, venir, termine, annulee.
+-- Filtres venus de l'accueil (touche sur un chiffre), avec une période [p_from, p_to[ choisie sur le téléphone :
+--   periode_actives (louées pendant la période ; sur « aujourd'hui » : en cours), periode_departs, periode_retours (non annulées, départ/retour réel sinon prévu dans la période),
+--   avenir (pas encore parties, départ prévu dans la période), attente (en attente de confirmation).
 
 create or replace function public.rentals_filter_counts()
 returns table(toutes bigint, actives bigint, retard bigint, route bigint, aujourdhui bigint, cloturer bigint, venir bigint, termine bigint, annulee bigint)
@@ -24,7 +27,7 @@ as $$
   where auth.uid() is not null;
 $$;
 
-create or replace function public.list_rentals_page(p_filter text default 'toutes', p_page integer default 1, p_per integer default 10)
+create or replace function public.list_rentals_page(p_filter text default 'toutes', p_page integer default 1, p_per integer default 10, p_from timestamptz default null, p_to timestamptz default null)
 returns table(
   id uuid, numero text, statut text, display_status text,
   customer_name text, customer_phone text, vehicle_label text, plate text,
@@ -52,6 +55,17 @@ as $$
         when 'venir' then r.display_status = 'a_venir'
         when 'termine' then r.display_status = 'terminee'
         when 'annulee' then r.display_status = 'annulee'
+        when 'periode_actives' then case
+          when p_to - p_from <= interval '1 day' then r.statut::text = 'en_cours'
+          else r.statut::text in ('en_cours', 'terminee')
+            and coalesce(r.date_depart_reel, r.date_debut_prevue) < p_to
+            and coalesce(r.date_retour_reel, case when r.statut::text = 'en_cours' then now() else r.date_fin_prevue end) > p_from
+            and coalesce(r.date_retour_reel, case when r.statut::text = 'en_cours' then now() else r.date_fin_prevue end) > coalesce(r.date_depart_reel, r.date_debut_prevue)
+          end
+        when 'periode_departs' then r.statut::text <> 'annulee' and coalesce(r.date_depart_reel, r.date_debut_prevue) >= p_from and coalesce(r.date_depart_reel, r.date_debut_prevue) < p_to
+        when 'periode_retours' then r.statut::text <> 'annulee' and coalesce(r.date_retour_reel, r.date_fin_prevue) >= p_from and coalesce(r.date_retour_reel, r.date_fin_prevue) < p_to
+        when 'avenir' then r.statut::text in ('confirmee', 'reservee', 'en_attente_confirmation') and r.date_debut_prevue >= p_from and r.date_debut_prevue < p_to
+        when 'attente' then r.statut::text = 'en_attente_confirmation'
         else false end
   )
   select b.id, b.numero::text, b.statut::text, b.display_status,
@@ -74,5 +88,5 @@ as $$
   limit least(50, greatest(1, coalesce(p_per, 10)));
 $$;
 
-revoke all on function public.rentals_filter_counts(), public.list_rentals_page(text, integer, integer) from public, anon;
-grant execute on function public.rentals_filter_counts(), public.list_rentals_page(text, integer, integer) to authenticated;
+revoke all on function public.rentals_filter_counts(), public.list_rentals_page(text, integer, integer, timestamptz, timestamptz) from public, anon;
+grant execute on function public.rentals_filter_counts(), public.list_rentals_page(text, integer, integer, timestamptz, timestamptz) to authenticated;

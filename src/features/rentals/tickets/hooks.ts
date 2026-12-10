@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { fetchTicketCounts, fetchTicketPage } from './api';
-import type { TicketFilter } from './model';
+import type { ListFilter } from './model';
 
 export const ticketCountsKey = ['rentals', 'ticket-counts'] as const;
 
@@ -10,8 +10,8 @@ export function useTicketCounts() {
   return useQuery({ queryKey: ticketCountsKey, queryFn: fetchTicketCounts });
 }
 
-export function useTicketPage(filter: TicketFilter, page: number) {
-  return useQuery({ queryKey: ['rentals', 'ticket-page', filter, page], queryFn: () => fetchTicketPage(filter, page), placeholderData: keepPreviousData });
+export function useTicketPage(filter: ListFilter, page: number, range?: { from: string | null; to: string | null }) {
+  return useQuery({ queryKey: ['rentals', 'ticket-page', filter, page, range?.from ?? null, range?.to ?? null], queryFn: () => fetchTicketPage(filter, page, range), placeholderData: keepPreviousData });
 }
 
 /** Horloge qui avance chaque seconde tant que `active` (écran visible) : pilote tous les compteurs à rebours d'un seul minuteur. */

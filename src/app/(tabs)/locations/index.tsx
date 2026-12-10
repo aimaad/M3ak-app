@@ -30,6 +30,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { headerDate } from '@/features/rentals/tickets/format';
 import { useNowTicker, useTicketCounts, useTicketPage } from '@/features/rentals/tickets/hooks';
+import { focusQuery, parseFocus } from '@/features/rentals/tickets/focus';
 import { CHIP_ORDER, EMPTY_COUNTS, pageCountOf, type TicketFilter } from '@/features/rentals/tickets/model';
 import { TicketCard } from '@/features/rentals/tickets/ticket-card';
 import { TicketPager } from '@/features/rentals/tickets/ticket-pager';
@@ -234,15 +235,22 @@ function LocationsTickets() {
   const tabInset = useTabBarInset();
   const [filter, setFilter] = useState<TicketFilter>('toutes');
   const [page, setPage] = useState(1);
+  // Chiffre touché sur l'accueil (?focus=…&period=…) : la liste s'ouvre déjà filtrée ; un geste retire le filtre.
+  const params = useLocalSearchParams<{ focus?: string; period?: string }>();
+  const focusKey = `${params.focus ?? ''}|${params.period ?? ''}`;
+  const [focusCleared, setFocusCleared] = useState<string | null>(null);
+  const parsedFocus = parseFocus(params.focus, params.period);
+  const activeFocus = parsedFocus && focusCleared !== focusKey ? parsedFocus : null;
+  const focusRange = useMemo(() => (activeFocus ? focusQuery(activeFocus.focus, activeFocus.period) : null), [activeFocus?.focus, activeFocus?.period]); // eslint-disable-line react-hooks/exhaustive-deps
   const focused = useIsFocused();
   const nowMs = useNowTicker(focused, 1000);
   const counts = useTicketCounts();
-  const list = useTicketPage(filter, page);
+  const list = useTicketPage(focusRange ? focusRange.filter : filter, page, focusRange ?? undefined);
   const c = counts.data ?? EMPTY_COUNTS;
   const total = list.data?.total ?? 0;
   const pageCount = pageCountOf(total);
 
-  const choose = (next: TicketFilter) => { setFilter(next); setPage(1); };
+  const choose = (next: TicketFilter) => { setFilter(next); setPage(1); setFocusCleared(focusKey); };
 
   const header = (
     <View style={{ paddingHorizontal: 24, paddingTop: 8, gap: 14, paddingBottom: 12 }}>
@@ -273,15 +281,21 @@ function LocationsTickets() {
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {COUNTER_FILTERS.map(({ filter: f, key, countKey }) => (
-          <Pressable key={key} onPress={() => choose(f)} accessibilityRole="button" accessibilityLabel={`${t(`locations.tickets.counters.${key}`)} : ${c[countKey]}`} style={{ flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1, borderColor: f === filter ? Palette.textPrimary : Palette.border, backgroundColor: Palette.card, padding: 10, justifyContent: 'space-between' }}>
+          <Pressable key={key} onPress={() => choose(f)} accessibilityRole="button" accessibilityLabel={`${t(`locations.tickets.counters.${key}`)} : ${c[countKey]}`} style={{ flex: 1, minHeight: 64, borderRadius: 14, borderWidth: 1, borderColor: !activeFocus && f === filter ? Palette.textPrimary : Palette.border, backgroundColor: Palette.card, padding: 10, justifyContent: 'space-between' }}>
             <HText font="display" weight="semibold" size={22} color={key === 'late' && c.retard > 0 ? '#C42B4B' : Palette.textPrimary}>{String(c[countKey])}</HText>
             <HText size={11} color={Palette.textSecondary} numberOfLines={1}>{t(`locations.tickets.counters.${key}`)}</HText>
           </Pressable>
         ))}
       </View>
+      {activeFocus ? (
+        <Pressable onPress={() => { setFocusCleared(focusKey); setPage(1); }} accessibilityRole="button" accessibilityLabel={t('locations.focus.clear')} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, paddingStart: 14, paddingEnd: 10, borderRadius: 22, borderWidth: 1, borderColor: Palette.border, backgroundColor: Palette.card }}>
+          <HText size={13}>{activeFocus.focus === 'active' || activeFocus.focus === 'departures' || activeFocus.focus === 'returns' ? `${t(`locations.focus.${activeFocus.focus}`)} · ${t(`accueil.home.stats.${activeFocus.period}`)}` : t(`locations.focus.${activeFocus.focus}`)}{list.data ? ` · ${list.data.total}` : ''}</HText>
+          <Ionicons name="close" size={16} color={Palette.textSecondary} />
+        </Pressable>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {CHIP_ORDER.map((f) => {
-          const active = f === filter;
+          const active = !activeFocus && f === filter;
           return (
             <Pressable key={f} onPress={() => choose(f)} accessibilityRole="button" accessibilityState={{ selected: active }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: active ? Palette.textPrimary : Palette.border, backgroundColor: active ? Palette.textPrimary : Palette.card }}>
               <HText weight="semibold" size={13} color={active ? '#FFFFFF' : Palette.textPrimary}>{t(`locations.tickets.chips.${f}`)}</HText>

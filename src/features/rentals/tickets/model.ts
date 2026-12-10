@@ -1,6 +1,9 @@
 /** Logique pure de la liste des locations en billets : filtres, couleurs, compte à rebours, pagination. Aucun montant n'est calculé ici. */
 
 export type TicketFilter = 'toutes' | 'actives' | 'retard' | 'route' | 'aujourdhui' | 'cloturer' | 'venir' | 'termine' | 'annulee';
+/** Filtres supplémentaires venus de l'accueil (avec une période choisie sur le téléphone). */
+export type FocusFilter = 'periode_actives' | 'periode_departs' | 'periode_retours' | 'avenir' | 'attente';
+export type ListFilter = TicketFilter | FocusFilter;
 export const PAGE_SIZE = 10;
 
 export type RentalDisplayStatus = 'a_venir' | 'sur_la_route' | 'retour_aujourdhui' | 'en_retard' | 'a_cloturer' | 'terminee' | 'annulee';
