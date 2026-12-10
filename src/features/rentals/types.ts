@@ -20,6 +20,9 @@ export const RENTAL_STATUSES: RentalStatus[] = [
  * où un statut est traité (badge, disponibilité, transitions — voir
  * BLOCKING_RENTAL_STATUSES dans status-transitions.ts). */
 
+/** Statut AFFICHÉ, calculé côté serveur avec l'heure du serveur (migration 0126) ; le statut stocké (`statut`) ne change pas. */
+export type RentalDisplayStatus = 'a_venir' | 'sur_la_route' | 'retour_aujourdhui' | 'en_retard' | 'a_cloturer' | 'terminee' | 'annulee';
+
 export type PaymentStatus = 'non_paye' | 'acompte_verse' | 'paye_integralement';
 export const PAYMENT_STATUSES: PaymentStatus[] = ['non_paye', 'acompte_verse', 'paye_integralement'];
 
@@ -64,6 +67,11 @@ export type Rental = {
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Faux quand le serveur masque les montants (employé sans le droit) : les champs d'argent valent alors 0 et ne doivent PAS être affichés. */
+  amountsVisible?: boolean;
+  /** « À encaisser maintenant » : renseigné si l'utilisateur voit les montants ou peut encaisser ; null sinon. */
+  collectNow?: number | null;
+  displayStatus?: RentalDisplayStatus;
 };
 
 export type RentalInput = {

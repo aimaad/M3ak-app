@@ -67,7 +67,9 @@ select pg_temp.ck('employé : une ligne par élément (dommage, carburant, équi
   and count(*) filter (where kind = 'carburant' and basis = 'fuel:12.5:15.00' and amount = 187.5) = 1 and count(*) filter (where kind = 'equipement' and basis like 'equipment:cric:%' and amount = 300) = 1
   from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('employé : total retenu 1 000 (la caution), à payer 287,50 ; rien à restituer', (select total_retained = 1000 and total_returned = 0 and amount_due = 287.5 from deposit_settlements where rental_id = 'a1000000-0000-0000-0000-000000000001'));
+reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('employé : lit la caution de la location', (select montant_bloque = 1000 from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'));
+set role authenticated;
 insert into lines_of select 1, l.kind, l.id from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000001';
 insert into lines_of select 3, l.kind, l.id from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000003';
 
@@ -81,7 +83,9 @@ select pg_temp.ck('même le propriétaire ne modifie pas un montant directement 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 -- la caution : l'employé ne peut pas la gonfler avant la validation
 select pg_temp.try('employé : gonfler la caution avant la validation est refusé', $$update deposits set montant_bloque = 9000 where rental_id = 'a1000000-0000-0000-0000-000000000001'$$, 'deposit_locked');
+reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('employé : le montant de la caution n''a pas bougé', (select montant_bloque = 1000 from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'), (select montant_bloque::text from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'));
+set role authenticated;
 
 -- ===== 3. Modifier / retirer : raison obligatoire, jamais au-dessus du calculé, tout tracé
 select pg_temp.try('modifier sans raison : refusé', $$select public.settlement_line_action((select id from lines_of where n = 1 and kind = 'dommage'), 'adjust', 500, null, null)$$, 'reason_required');
@@ -115,7 +119,9 @@ select pg_temp.ck('caution de 500 : retenue plafonnée à 500, le reste (487,50)
 select pg_temp.try('valider sans la signature du client : refusé', $$select public.validate_settlement((select id from sid where n = 1))$$, 'client_signature_required');
 select pg_temp.try('l''employé enregistre la signature du client', $$select public.sign_settlement((select id from sid where n = 1), 'aaaaaaaa-0000-0000-0000-000000000001/signatures/r1.json', repeat('a', 64))$$);
 select pg_temp.try('l''employé valide et restitue', $$select public.validate_settlement((select id from sid where n = 1))$$);
+reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('la caution est mise à jour : retenu 800, restitué 200, « partiellement retenue »', (select montant_retenu = 800 and montant_restitue = 200 and statut = 'partiellement_retenue' from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'));
+set role authenticated;
 select pg_temp.ck('la retenue porte l''auteur et l''heure de validation', (select validated_by = '00000000-0000-0000-0000-0000000000a3' and validated_at is not null from deposit_settlements where rental_id = 'a1000000-0000-0000-0000-000000000001'));
 reset role;
 select pg_temp.ck('le propriétaire reçoit « Retenue validée par Ahmed » : montant 800, 2 lignes modifiées, −487,50 (300 de dommage + 187,50 de carburant), raison principale « client fidèle »',

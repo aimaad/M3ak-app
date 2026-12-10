@@ -101,8 +101,8 @@ select pg_temp.ck('la ligne activée est comptée', (select total_retained = 100
 -- ----- validation
 select pg_temp.try('le client a vu les preuves (signature)', $$select public.sign_settlement((select id from sid), 'a/sig.json', repeat('a', 64))$$);
 select pg_temp.try('valider : la restitution est enregistrée', $$select public.validate_settlement((select id from sid))$$);
-select pg_temp.ck('caution : retenue 1 937,50, restituée 62,50, statut « partiellement retenue »', (select montant_retenu = 1937.5 and montant_restitue = 62.5 and statut = 'partiellement_retenue' from deposits where id = 'd0000000-0000-0000-0000-000000000001'));
-select pg_temp.ck('aucun reste à payer : aucun paiement dû créé', (select count(*) = 0 from payments where rental_id = 'a1000000-0000-0000-0000-000000000001' and statut = 'en_attente'));
+select pg_temp.ck('caution : retenue 1 937,50, restituée 62,50, statut « partiellement retenue »', (select montant_retenu = 1937.5 and montant_restitue = 62.5 and statut = 'partiellement_retenue' from deposits_v where id = 'd0000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('aucun reste à payer : aucun paiement dû créé', (select count(*) = 0 from payments_v where rental_id = 'a1000000-0000-0000-0000-000000000001' and statut = 'en_attente'));
 select pg_temp.try('une retenue validée ne se modifie plus', $$select public.adjust_settlement_line((select id from deposit_settlement_lines where kind = 'dommage' and settlement_id = (select id from sid)), 10, 'trop tard')$$, 'settlement_validated');
 select pg_temp.try('et ne se valide pas deux fois', $$select public.validate_settlement((select id from sid))$$, 'settlement_validated');
 select pg_temp.try('recalculer une retenue validée est refusé', $$select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000001', true)$$, 'settlement_validated');

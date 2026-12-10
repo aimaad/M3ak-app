@@ -70,6 +70,11 @@ export type DeparturePolicy = {
   employeesCanValidateRetenue: boolean;
   /** Ce que l'agence fait encaisser au départ : l'acompte prévu, ou la totalité du solde. */
   paymentAtDeparture: PaymentAtDeparture;
+  /** Qui voit et qui modifie les montants (migration 0126) : décidé par le propriétaire, appliqué par le serveur. « Modifier » suppose « voir ». */
+  managersCanSeeAmounts: boolean;
+  managersCanEditAmounts: boolean;
+  employeesCanSeeAmounts: boolean;
+  employeesCanEditAmounts: boolean;
 };
 
 export type PaymentAtDeparture = 'acompte' | 'total';
@@ -153,6 +158,10 @@ export function parseDepartureCheck(raw: unknown): DepartureCheck {
       employeesCanCollect: policy.employees_can_collect === undefined ? true : asBool(policy.employees_can_collect),
       employeesCanValidateRetenue: policy.employees_can_validate_retenue === undefined ? true : asBool(policy.employees_can_validate_retenue),
       paymentAtDeparture: policy.payment_at_departure === 'total' ? 'total' : 'acompte',
+      managersCanSeeAmounts: policy.managers_can_see_amounts === undefined ? true : asBool(policy.managers_can_see_amounts),
+      managersCanEditAmounts: policy.managers_can_edit_amounts === undefined ? true : asBool(policy.managers_can_edit_amounts),
+      employeesCanSeeAmounts: policy.employees_can_see_amounts === undefined ? false : asBool(policy.employees_can_see_amounts),
+      employeesCanEditAmounts: policy.employees_can_edit_amounts === undefined ? false : asBool(policy.employees_can_edit_amounts),
     },
     parties,
     blockingCount: asNumber(source.blocking_count),
@@ -250,4 +259,8 @@ export const DEFAULT_DEPARTURE_POLICY: DeparturePolicy = {
   employeesCanCollect: false,
   employeesCanValidateRetenue: true,
   paymentAtDeparture: 'acompte',
+  managersCanSeeAmounts: true,
+  managersCanEditAmounts: true,
+  employeesCanSeeAmounts: false,
+  employeesCanEditAmounts: false,
 };

@@ -206,6 +206,7 @@
     }
   },
   "equipe": {
+    "amounts": {"title": "Montants", "hint": "Vous décidez qui voit et qui modifie les prix, les paiements et les cautions. Vous voyez et modifiez toujours tout.", "managers": "Responsables", "employees": "Employés", "see": "Voir les montants", "edit": "Modifier les montants", "editNeedsSee": "Activez d’abord « Voir les montants »", "error": "Réglage impossible pour le moment."},
     "title": "Équipe",
     "subtitle": "Membres et invitations de votre agence",
     "membersSection": "Membres",

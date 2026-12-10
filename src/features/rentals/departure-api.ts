@@ -48,6 +48,10 @@ type PolicyRow = {
   employees_can_collect?: boolean;
   employees_can_validate_retenue?: boolean;
   payment_at_departure?: 'acompte' | 'total';
+  managers_can_see_amounts?: boolean;
+  managers_can_edit_amounts?: boolean;
+  employees_can_see_amounts?: boolean;
+  employees_can_edit_amounts?: boolean;
 };
 
 export async function getDeparturePolicy(agencyId: string): Promise<DeparturePolicy> {
@@ -80,6 +84,10 @@ export async function getDeparturePolicy(agencyId: string): Promise<DeparturePol
     employeesCanCollect: row.employees_can_collect ?? true,
     employeesCanValidateRetenue: row.employees_can_validate_retenue ?? true,
     paymentAtDeparture: row.payment_at_departure ?? 'acompte',
+    managersCanSeeAmounts: row.managers_can_see_amounts ?? true,
+    managersCanEditAmounts: row.managers_can_edit_amounts ?? true,
+    employeesCanSeeAmounts: row.employees_can_see_amounts ?? false,
+    employeesCanEditAmounts: row.employees_can_edit_amounts ?? false,
   };
 }
 
@@ -106,5 +114,11 @@ export async function saveDeparturePolicy(agencyId: string, policy: DeparturePol
     employees_can_collect: policy.employeesCanCollect,
     payment_at_departure: policy.paymentAtDeparture,
   });
+  if (error) throw error;
+}
+
+/** Réglage « qui voit / modifie les montants » : propriétaire seulement (le serveur contrôle). « Modifier » est forcé à non si « voir » est non. */
+export async function setAmountPermissions(agencyId: string, role: 'manager' | 'employee', see: boolean, edit: boolean): Promise<void> {
+  const { error } = await getSupabase().rpc('set_amount_permissions', { p_agency_id: agencyId, p_role: role, p_see: see, p_edit: edit && see });
   if (error) throw error;
 }

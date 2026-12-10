@@ -22,6 +22,7 @@ import { useSession } from '@/features/auth/session-context';
 import { inviteErrorKey } from '@/features/agency/invite-errors';
 import { inviteStatus } from '@/features/agency/invite-code';
 import { InviteResultCard } from '@/features/agency/invite-result-card';
+import { AmountPermissionsCard } from '@/features/agency/amount-permissions-card';
 import { canRemoveMember } from '@/features/agency/permissions';
 import type { AgencyInvite, AgencyMember, AgencyRole, InviteResult } from '@/features/agency/types';
 import { useLanguage } from '@/i18n/use-language';
@@ -157,6 +158,7 @@ export default function EquipeScreen() {
             />
           }
         >
+          {isOwner && agencyQuery.data?.agencyId ? <AmountPermissionsCard agencyId={agencyQuery.data.agencyId} /> : null}
           <View className="gap-2">
             <ThemedText type="smallBold">{t('equipe.membersSection')}</ThemedText>
             {(membersQuery.data ?? []).map((member) => {

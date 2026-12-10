@@ -49,15 +49,15 @@ select pg_temp.ck('le prix de remplacement reste celui de la liste (siège béb�
 -- ----- prix calculé par le serveur
 select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'siege_bebe', 1);
 select pg_temp.ck('siège bébé × 2 jours = 60 MAD, posé par le serveur', (select line_total = 60 and unit_price = 30 and days = 2 from rental_accessories where rental_id = 'a1000000-0000-0000-0000-000000000001'));
-select pg_temp.ck('le prix de la location suit (600 + 60)', (select prix_total = 660 and accessoires_total = 60 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('le prix de la location suit (600 + 60)', (select prix_total = 660 and accessoires_total = 60 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'siege_bebe', 2);
-select pg_temp.ck('quantité 2 : 120 MAD', (select accessoires_total = 120 and prix_total = 720 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('quantité 2 : 120 MAD', (select accessoires_total = 120 and prix_total = 720 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.try('un accessoire non louable est refusé', $$select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'cric', 1)$$, 'accessory_not_rentable');
 update rental_accessories set unit_price = 1;
 select pg_temp.ck('personne ne peut imposer un prix directement (la ligne garde 30 MAD / jour)', (select unit_price = 30 from rental_accessories where equipment_key = 'siege_bebe' and rental_id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('le propriétaire voit les prix', (select count(*) = 1 and bool_and(line_total = 120 and unit_price = 30) from list_rental_accessories('a1000000-0000-0000-0000-000000000001')));
 select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'siege_bebe', 0);
-select pg_temp.ck('retirer : le total revient à 600', (select accessoires_total = 0 and prix_total = 600 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('retirer : le total revient à 600', (select accessoires_total = 0 and prix_total = 600 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 
 -- ----- employé : choisit sans voir un prix
 select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'gps', 1);
@@ -65,7 +65,9 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 select pg_temp.ck('employé : voit l''accessoire et la quantité, aucun prix', (select count(*) = 1 and bool_and(unit_price is null and line_total is null and quantity = 1) from list_rental_accessories('a1000000-0000-0000-0000-000000000001')));
 select pg_temp.ck('employé : le catalogue loué n''a pas de prix', (select count(*) = 4 and bool_and(daily_price is null) from list_rentable_accessories('aaaaaaaa-0000-0000-0000-000000000001', now() + interval '10 days', now() + interval '12 days')));
 select pg_temp.try('employé : ajoute un accessoire', $$select public.set_rental_accessory('a1000000-0000-0000-0000-000000000001', 'chargeur_cable', 1)$$);
+reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('employé : le prix est tout de même calculé par le serveur (600 + 80 + 20)', (select prix_total = 700 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+set role authenticated;
 select pg_temp.try('employé : ne lit pas la table directement', $$select 1 from rental_accessories$$);
 select pg_temp.ck('employé : lecture directe vide', (select count(*) = 0 from rental_accessories));
 
@@ -145,14 +147,14 @@ create temp table cnt as select (select count(*) from rentals) as r, (select cou
 grant all on cnt to authenticated;
 select pg_temp.try('stock épuisé : la création est refusée, avec la clé de l''accessoire',
   $$select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001', jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '10 days', 'date_fin_prevue', now() + interval '12 days', 'caution_montant', 2000), '[{"key":"siege_bebe","quantity":1}]'::jsonb)$$, 'accessory_out_of_stock:siege_bebe');
-select pg_temp.ck('stock épuisé : rien n''est créé (ni location, ni caution, ni accessoire)', (select (select count(*) from rentals) = c.r and (select count(*) from deposits) = c.d and (select count(*) from rental_accessories) = c.a from cnt c));
+select pg_temp.ck('stock épuisé : rien n''est créé (ni location, ni caution, ni accessoire)', (select (select count(*) from rentals_v) = c.r and (select count(*) from deposits_v) = c.d and (select count(*) from rental_accessories) = c.a from cnt c));
 create temp table made (id uuid);
 grant all on made to authenticated;
 insert into made select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001',
   jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '40 days', 'date_fin_prevue', now() + interval '42 days', 'caution_montant', 2000),
   '[{"key":"siege_bebe","quantity":2},{"key":"gps","quantity":1}]'::jsonb);
-select pg_temp.ck('stock suffisant : location, caution et accessoires créés ensemble', (select (select count(*) from rentals) = c.r + 1 and (select count(*) from deposits where montant_bloque = 2000) >= 1 and (select count(*) from rental_accessories) = c.a + 2 from cnt c));
-select pg_temp.ck('le prix est calculé par le serveur (600 + 2×30×2 + 40×2 = 800)', (select prix_total = 800 from rentals where id = (select id from made)));
+select pg_temp.ck('stock suffisant : location, caution et accessoires créés ensemble', (select (select count(*) from rentals_v) = c.r + 1 and (select count(*) from deposits_v where montant_bloque = 2000) >= 1 and (select count(*) from rental_accessories) = c.a + 2 from cnt c));
+select pg_temp.ck('le prix est calculé par le serveur (600 + 2×30×2 + 40×2 = 800)', (select prix_total = 800 from rentals_v where id = (select id from made)));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a3');
 insert into made select public.create_rental_with_accessories('aaaaaaaa-0000-0000-0000-000000000001',
   jsonb_build_object('vehicle_id', 'f1000000-0000-0000-0000-000000000005', 'customer_id', 'c1000000-0000-0000-0000-000000000001', 'statut', 'confirmee', 'date_debut_prevue', now() + interval '60 days', 'date_fin_prevue', now() + interval '62 days', 'caution_montant', 2000),

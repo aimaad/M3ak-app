@@ -48,17 +48,17 @@ select pg_temp.try('un membre d''une autre agence ne peut pas raccourcir la loca
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2');
 select pg_temp.try('SÉCURITÉ : un employé d''une AUTRE filiale ne peut pas raccourcir la location', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000001')$$, 'rental_not_found');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.ck('rien n''a changé (prix toujours 2100)', (select prix_total = 2100 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('rien n''a changé (prix toujours 2100)', (select prix_total = 2100 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.try('une location en retard n''est pas « en avance »', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000002')$$, 'rental_not_early');
 select pg_temp.try('une location terminée ne peut pas être raccourcie', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000003')$$, 'rental_not_in_progress');
 select pg_temp.try('une location inconnue est refusée', $$select public.end_rental_now('a9999999-0000-0000-0000-000000000009')$$, 'rental_not_found');
-select pg_temp.ck('rien n''a changé pour la location refusée (prix et fin inchangés)', (select prix_total = 1200 from rentals where id = 'a1000000-0000-0000-0000-000000000002'));
+select pg_temp.ck('rien n''a changé pour la location refusée (prix et fin inchangés)', (select prix_total = 1200 from rentals_v where id = 'a1000000-0000-0000-0000-000000000002'));
 select pg_temp.try('retour en avance : la fin devient maintenant', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000001')$$);
-select pg_temp.ck('la fin est ramenée à maintenant', (select date_fin_prevue between now() - interval '1 minute' and now() + interval '1 minute' from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
-select pg_temp.ck('le prix est recalculé par le serveur (jour entamé = jour dû : 3 jours × 300 = 900, au lieu de 2100)', (select prix_total = 900 and duree_jours = 3 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('la fin est ramenée à maintenant', (select date_fin_prevue between now() - interval '1 minute' and now() + interval '1 minute' from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('le prix est recalculé par le serveur (jour entamé = jour dû : 3 jours × 300 = 900, au lieu de 2100)', (select prix_total = 900 and duree_jours = 3 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.try('une 2e demande est refusée (la fin est déjà maintenant)', $$select public.end_rental_now('a1000000-0000-0000-0000-000000000001')$$, 'rental_not_early');
 select pg_temp.try('puis la clôture du retour passe (voiture en location, location raccourcie)', $$select public.complete_rental_with_contract(p_rental_id => 'a1000000-0000-0000-0000-000000000001', p_contract_id => 'c0000000-0000-0000-0000-000000000001', p_km_retour => 1800, p_carburant_retour => 50, p_etat_retour => 'bon', p_accessoires_retour => '[]'::jsonb, p_observations_retour => null, p_retard_minutes => 0, p_frais_retard_propose => 0, p_frais_carburant_propose => 0, p_frais_justification => null, p_appliquer_frais => false)$$);
-select pg_temp.ck('la location est terminée et la voiture à inspecter', (select r.statut::text = 'terminee' and v.statut::text = 'a_inspecter' from rentals r join vehicles v on v.id = r.vehicle_id where r.id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('la location est terminée et la voiture à inspecter', (select r.statut::text = 'terminee' and v.statut::text = 'a_inspecter' from rentals_v r join vehicles v on v.id = r.vehicle_id where r.id = 'a1000000-0000-0000-0000-000000000001'));
 reset role;
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

@@ -26,7 +26,7 @@ function fromRow(row: DepositRow): Deposit {
 
 export async function getDepositForRental(rentalId: string): Promise<Deposit | null> {
   const { data, error } = await getSupabase()
-    .from('deposits')
+    .from('deposits_v')
     .select('*')
     .eq('rental_id', rentalId)
     .maybeSingle();
@@ -47,9 +47,12 @@ export async function resolveDepositRecord(
       statut: values.statut,
     })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as DepositRow);
+  // Relecture par la vue : les montants sont masqués côté serveur pour qui n'a pas le droit de les voir.
+  const { data: row, error: readError } = await getSupabase().from('deposits_v').select('*').eq('id', (data as { id: string }).id).single();
+  if (readError) throw readError;
+  return fromRow(row as DepositRow);
 }

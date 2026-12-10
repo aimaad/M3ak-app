@@ -38,12 +38,16 @@ select pg_temp.try('employé : duree_jours := 1 refusé', $$update rentals set d
 select pg_temp.try('employé : accessoires_total := 0 refusé (écriture directe)', $$update rentals set accessoires_total = 0 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
 select pg_temp.try('employé : remise toujours refusée (0087)', $$update rentals set remise_montant = 500 where id = 'a1000000-0000-0000-0000-000000000001'$$, 'rental_pricing_manager_only');
 select pg_temp.try('employé : modifier les dates reste permis (le serveur recalcule le prix)', $$update rentals set date_fin_prevue = timestamptz '2032-01-13 10:00+00' where id = 'a1000000-0000-0000-0000-000000000001'$$);
+reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('le prix a été recalculé par le serveur (3 jours × 300 + 100 d''accessoires = 1000), pas écrit par l''employé', (select prix_total = 1000 and duree_jours = 3 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+set role authenticated;
 select pg_temp.try('employé : crée une location avec prix_total = 1 (accepté mais recalculé)', $$insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, prix_total) values ('a2000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'confirmee', timestamptz '2033-01-10 10:00+00', timestamptz '2033-01-12 10:00+00', 1)$$);
+reset role; -- lecture hors utilisateur : l'employé ne relit plus les montants (0127)
 select pg_temp.ck('le prix saisi à la création est ignoré : 2 jours × 300 = 600', (select prix_total = 600 from rentals where id = 'a2000000-0000-0000-0000-000000000002'));
+set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('propriétaire : peut accorder une remise', $$update rentals set remise_montant = 100 where id = 'a1000000-0000-0000-0000-000000000001'$$);
-select pg_temp.ck('propriétaire : le prix tient compte de la remise (1000 - 100 = 900)', (select prix_total = 900 from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('propriétaire : le prix tient compte de la remise (1000 - 100 = 900)', (select prix_total = 900 from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 reset role;
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

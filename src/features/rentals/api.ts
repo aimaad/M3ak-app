@@ -41,6 +41,10 @@ type RentalRow = {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  /** Colonnes de la vue rentals_v (migration 0127) : le serveur masque les montants et calcule le statut affiché. */
+  amounts_visible?: boolean;
+  collect_now?: number | null;
+  display_status?: Rental['displayStatus'];
 };
 
 function fromRow(row: RentalRow): Rental {
@@ -83,12 +87,22 @@ function fromRow(row: RentalRow): Rental {
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    amountsVisible: row.amounts_visible ?? true,
+    collectNow: row.collect_now != null ? Number(row.collect_now) : null,
+    displayStatus: row.display_status,
   };
+}
+
+/** Lecture d'une location par la vue (montants masqués côté serveur selon les droits). */
+async function readRental(id: string): Promise<Rental> {
+  const { data, error } = await getSupabase().from('rentals_v').select('*').eq('id', id).single();
+  if (error) throw error;
+  return fromRow(data as RentalRow);
 }
 
 export async function listRentals(): Promise<Rental[]> {
   const { data, error } = await getSupabase()
-    .from('rentals')
+    .from('rentals_v')
     .select('*')
     .order('date_debut_prevue', { ascending: false });
 
@@ -97,7 +111,7 @@ export async function listRentals(): Promise<Rental[]> {
 }
 
 export async function listRentalsForVehicle(vehicleId: string): Promise<Rental[]> {
-  const { data, error } = await getSupabase().from('rentals').select('*').eq('vehicle_id', vehicleId);
+  const { data, error } = await getSupabase().from('rentals_v').select('*').eq('vehicle_id', vehicleId);
 
   if (error) throw error;
   return (data as RentalRow[]).map(fromRow);
@@ -105,7 +119,7 @@ export async function listRentalsForVehicle(vehicleId: string): Promise<Rental[]
 
 export async function listRentalsForCustomer(customerId: string): Promise<Rental[]> {
   const { data, error } = await getSupabase()
-    .from('rentals')
+    .from('rentals_v')
     .select('*')
     .eq('customer_id', customerId)
     .order('date_debut_prevue', { ascending: false });
@@ -115,7 +129,7 @@ export async function listRentalsForCustomer(customerId: string): Promise<Rental
 }
 
 export async function getRental(id: string): Promise<Rental | null> {
-  const { data, error } = await getSupabase().from('rentals').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await getSupabase().from('rentals_v').select('*').eq('id', id).maybeSingle();
 
   if (error) throw error;
   return data ? fromRow(data as RentalRow) : null;
@@ -192,9 +206,7 @@ async function createRentalWithAccessories(agencyId: string, input: RentalInput,
     if (isExclusionViolation(error)) throw new Error(RENTAL_CONFLICT_ERROR);
     throw error;
   }
-  const { data, error: readError } = await supabase.from('rentals').select().eq('id', id as string).single();
-  if (readError) throw readError;
-  return fromRow(data as RentalRow);
+  return readRental(id as string);
 }
 
 export async function createRental(agencyId: string, input: RentalInput, accessories?: RentalAccessoryChoice): Promise<Rental> {
@@ -227,14 +239,14 @@ export async function createRental(agencyId: string, input: RentalInput, accesso
       notes: input.notes,
       created_by: userId,
     })
-    .select()
+    .select('id')
     .single();
 
   if (error) {
     if (isExclusionViolation(error)) throw new Error(RENTAL_CONFLICT_ERROR);
     throw error;
   }
-  const rental = fromRow(data as RentalRow);
+  const rental = await readRental((data as { id: string }).id);
 
   const { error: depositError } = await supabase.from('deposits').insert({
     agency_id: agencyId,
@@ -262,14 +274,14 @@ export async function updateRentalDates(
       remise_montant: remiseMontant,
     })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) {
     if (isExclusionViolation(error)) throw new Error(RENTAL_CONFLICT_ERROR);
     throw error;
   }
-  return fromRow(data as RentalRow);
+  return readRental((data as { id: string }).id);
 }
 
 export async function confirmRental(id: string): Promise<Rental> {
@@ -277,14 +289,14 @@ export async function confirmRental(id: string): Promise<Rental> {
     .from('rentals')
     .update({ statut: 'confirmee' })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) {
     if (isExclusionViolation(error)) throw new Error(RENTAL_CONFLICT_ERROR);
     throw error;
   }
-  return fromRow(data as RentalRow);
+  return readRental((data as { id: string }).id);
 }
 
 export async function cancelRental(id: string): Promise<Rental> {
@@ -292,9 +304,9 @@ export async function cancelRental(id: string): Promise<Rental> {
     .from('rentals')
     .update({ statut: 'annulee' })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as RentalRow);
+  return readRental((data as { id: string }).id);
 }

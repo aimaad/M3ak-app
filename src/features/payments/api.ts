@@ -25,7 +25,7 @@ function fromRow(row: PaymentRow): Payment {
 }
 
 export async function listAllPayments(): Promise<Payment[]> {
-  const { data, error } = await getSupabase().from('payments').select('*');
+  const { data, error } = await getSupabase().from('payments_v').select('*');
 
   if (error) throw error;
   return (data as PaymentRow[]).map(fromRow);
@@ -33,7 +33,7 @@ export async function listAllPayments(): Promise<Payment[]> {
 
 export async function listPaymentsForRental(rentalId: string): Promise<Payment[]> {
   const { data, error } = await getSupabase()
-    .from('payments')
+    .from('payments_v')
     .select('*')
     .eq('rental_id', rentalId)
     .order('date_paiement', { ascending: false });
@@ -56,9 +56,10 @@ export async function createPayment(
       methode: input.methode,
       statut: 'paye',
     })
-    .select()
+    .select('id, agency_id, rental_id, methode, statut, date_paiement')
     .single();
 
   if (error) throw error;
-  return fromRow(data as PaymentRow);
+  // Le montant n'est pas relu (colonne non lisible dans la table) : c'est celui qui vient d'être enregistré.
+  return fromRow({ ...(data as Omit<PaymentRow, 'montant'>), montant: input.montant });
 }

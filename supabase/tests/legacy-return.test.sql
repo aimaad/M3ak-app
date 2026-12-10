@@ -67,19 +67,22 @@ select pg_temp.try('ancien parcours : dommage relevé à la main', $$insert into
 select pg_temp.try('ancien parcours : inspection de retour terminée', $$update inspections set statut = 'terminee', kilometrage = 1800 where id = '11000000-0000-0000-0000-000000000003'$$);
 select pg_temp.try('ancien parcours : clôture par la fonction existante (complete_rental_with_contract)', $$select public.complete_rental_with_contract(p_rental_id => 'a1000000-0000-0000-0000-000000000001', p_contract_id => 'c0000000-0000-0000-0000-000000000001', p_km_retour => 1800, p_carburant_retour => 50, p_etat_retour => 'bon', p_accessoires_retour => '[]'::jsonb, p_observations_retour => null, p_retard_minutes => 0, p_frais_retard_propose => 0, p_frais_carburant_propose => 0, p_frais_justification => null, p_appliquer_frais => false)$$);
 select pg_temp.ck('la voiture « en location » change de statut sans être bloquée par le verrou (bug vehicle_status_locked) : « disponible » car l''inspection de retour est faite', (select statut::text = 'disponible' from vehicles where id = 'f1000000-0000-0000-0000-000000000001'));
-select pg_temp.ck('la location est clôturée', (select statut::text = 'terminee' from rentals where id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('la location est clôturée', (select statut::text = 'terminee' from rentals_v where id = 'a1000000-0000-0000-0000-000000000001'));
 select pg_temp.ck('ancien parcours : l''employé ne voit pas la retenue du nouveau système', (select count(*) = 0 from deposit_settlements));
 
 -- ----- agence B (existante : retour FACULTATIF) : comportement d'avant, retenue manuelle sur la caution
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b3');
 select pg_temp.try('retour facultatif : clôture sans inspection de retour (comme avant)', $$select public.complete_rental_with_contract(p_rental_id => 'a2000000-0000-0000-0000-000000000002', p_contract_id => 'c0000000-0000-0000-0000-000000000002', p_km_retour => 2500, p_carburant_retour => 80, p_etat_retour => 'moyen', p_accessoires_retour => '[]'::jsonb, p_observations_retour => 'ok', p_retard_minutes => 30, p_frais_retard_propose => 0, p_frais_carburant_propose => 0, p_frais_justification => null, p_appliquer_frais => false)$$);
 select pg_temp.try('retenue manuelle : la caution d''une agence existante se règle comme avant (employés autorisés)', $$update deposits set montant_retenu = 300, montant_restitue = 1700, statut = 'partiellement_retenue' where rental_id = 'a2000000-0000-0000-0000-000000000002'$$);
+-- Vérification faite hors utilisateur : l'employé, sans le droit de voir les montants, ne les relit plus (0127).
+reset role;
 select pg_temp.ck('retenue manuelle enregistrée', (select montant_retenu = 300 and montant_restitue = 1700 from deposits where rental_id = 'a2000000-0000-0000-0000-000000000002'));
+set role authenticated;
 
 -- ----- agence A : le propriétaire règle la caution à la main (ancien formulaire)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.try('retenue manuelle du propriétaire (agence nouvelle)', $$update deposits set montant_retenu = 500, montant_restitue = 1500, statut = 'partiellement_retenue' where rental_id = 'a1000000-0000-0000-0000-000000000001'$$);
-select pg_temp.ck('retenue manuelle du propriétaire enregistrée', (select montant_retenu = 500 and montant_restitue = 1500 from deposits where rental_id = 'a1000000-0000-0000-0000-000000000001'));
+select pg_temp.ck('retenue manuelle du propriétaire enregistrée', (select montant_retenu = 500 and montant_restitue = 1500 from deposits_v where rental_id = 'a1000000-0000-0000-0000-000000000001'));
 
 reset role;
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;
