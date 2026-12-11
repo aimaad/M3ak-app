@@ -368,6 +368,13 @@ export default function LocationDetailScreen() {
             {rental.statut === 'en_cours' ? (
               <Pressable onPress={startReturn} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('locations.fiche.footer.endEarly')}</HText></Pressable>
             ) : null}
+            <Pressable
+              onPress={() => router.push({ pathname: '/chat/[id]', params: { id: 'nouveau', draft: t('locations.fiche.reportDraft', { numero: rental.numero, customer: customerName, vehicle: vehicleLabel }) } })}
+              accessibilityRole="button"
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.fiche.footer.report')}</HText>
+            </Pressable>
             {canCancel ? (
               <Pressable onPress={handleCancel} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('departure.dossier.cancel')}</HText></Pressable>
             ) : null}

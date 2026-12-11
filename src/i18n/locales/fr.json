@@ -1111,6 +1111,7 @@
   },
   "locations": {
     "fiche": {
+      "reportDraft": "Location {{numero}} · {{customer}} · {{vehicle}}. Problème : ",
       "title": "BILLET DE LOCATION",
       "share": "Partager le billet",
       "shareMessage": "Location {{numero}} · {{customer}} · {{vehicle}} · du {{from}} au {{to}}",
@@ -1132,7 +1133,8 @@
       "state": { "title": "ÉTAT AU DÉPART", "photos": "{{count}} photos · {{date}}", "already": "déjà là", "none": "Aucun dommage noté au départ", "skipped": "État des lieux non réalisé au départ", "full": "Voir l'état complet", "pending": "Pas encore d'état des lieux" },
       "people": { "title": "CONDUCTEURS ET OPTIONS" },
       "history": { "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
-      "footer": { "endEarly": "Terminer plus tôt" }
+      "footer": { "report": "Signaler un problème",
+        "endEarly": "Terminer plus tôt" }
     },
     "tickets": {
       "title": "Locations",

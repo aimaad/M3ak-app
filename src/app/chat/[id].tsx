@@ -49,17 +49,17 @@ function openCardItem(item: ChatCardItem) {
 }
 
 export default function ChatConversationRoute() {
-  const params = useLocalSearchParams<{ id: string; question?: string; fresh?: string }>();
+  const params = useLocalSearchParams<{ id: string; question?: string; draft?: string; fresh?: string }>();
   // Une clé par ouverture : « Nouvelle conversation » depuis une conversation repart d'un écran neuf.
-  return <Conversation key={`${params.id}:${params.fresh ?? ''}:${params.question ?? ''}`} id={params.id} question={params.question} />;
+  return <Conversation key={`${params.id}:${params.fresh ?? ''}:${params.question ?? ''}:${params.draft ?? ''}`} id={params.id} question={params.question} draft={params.draft} />;
 }
 
-function Conversation({ id, question }: { id: string; question?: string }) {
+function Conversation({ id, question, draft }: { id: string; question?: string; draft?: string }) {
   const { t, language } = useLanguage();
   const rtl = language === 'ar';
   const [conversationId, setConversationId] = useState<string | null>(id && id !== 'nouveau' ? id : null);
   const [draftId] = useState(() => newId());
-  const [text, setText] = useState('');
+  const [text, setText] = useState(draft ?? '');
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ message: string; errorKey: string; detail: string | null } | null>(null);
   // Messages de cette séance : la réponse s'affiche tout de suite, sans attendre que l'historique soit relu en base.

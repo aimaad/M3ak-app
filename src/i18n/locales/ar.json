@@ -1119,6 +1119,7 @@
   },
   "locations": {
     "fiche": {
+      "reportDraft": "الكرا {{numero}} · {{customer}} · {{vehicle}}. المشكل: ",
       "title": "تذكرة الكراء",
       "share": "شارك التذكرة",
       "shareMessage": "الكراء {{numero}} · {{customer}} · {{vehicle}} · من {{from}} إلى {{to}}",
@@ -1140,7 +1141,8 @@
       "state": { "title": "الحالة عند الانطلاق", "photos": "{{count}} صور · {{date}}", "already": "كانت", "none": "ما تسجّل حتى ضرر عند الانطلاق", "skipped": "ما تدارش فحص الحالة عند الانطلاق", "full": "شوف الحالة كاملة", "pending": "مازال ما تدارش فحص الحالة" },
       "people": { "title": "السائقون والخيارات" },
       "history": { "title": "السجل", "created": "تسجّل الحجز", "contractSigned": "الزبون وقّع العقد", "inspectionValidated": "تأكّد فحص الحالة · {{photos}} صور", "departed": "تسلّمات الطوموبيل · {{km}} كلم", "payment": "توصّلنا بأداء · {{amount}} درهم", "paymentHidden": "توصّلنا بأداء", "returned": "رجعات الطوموبيل", "closed": "تقفل الكراء", "cancelled": "تلغى الحجز", "serverTime": "توقيت الخادم" },
-      "footer": { "endEarly": "أنهِ قبل الوقت" }
+      "footer": { "report": "التبليغ على مشكل",
+        "endEarly": "أنهِ قبل الوقت" }
     },
     "tickets": {
       "title": "الكراءات",
