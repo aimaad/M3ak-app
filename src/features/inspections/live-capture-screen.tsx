@@ -20,6 +20,7 @@ import { CoverageDiagram, PAD_POSITIONS } from './live-capture/coverage-diagram'
 import type { UseCameraEngine } from './live-capture/engine';
 import { OUTLINE_COLORS, STALE_MS } from './live-capture/guidance';
 import { ALL_STAGES, nextStep, type StagePolicy } from './inspection-stages';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { plateBanner } from './live-capture/plate';
 import { sendGate } from './live-capture/send-gate';
 import { DEFAULT_OVERLAY_LEVEL, nextOverlayLevel } from './live-capture/reference';
@@ -148,7 +149,7 @@ export function LiveCaptureScreen({ agencyId, vehicleId, rentalId, type, returnT
   const banner = plateBanner(coverage.plate, plateOverridden);
   const plateNotice = banner === 'none' ? null : (
     <View accessibilityRole="alert" style={{ gap: 6, borderRadius: 12, padding: 10, backgroundColor: banner === 'mismatch' ? 'rgba(255,77,79,0.18)' : banner === 'verified' ? 'rgba(61,220,132,0.14)' : 'rgba(255,169,64,0.16)' }}>
-      <ThemedText type="smallBold" style={{ color: banner === 'mismatch' ? OUTLINE_COLORS.red : banner === 'verified' ? OUTLINE_COLORS.green : OUTLINE_COLORS.orange }}>{t(`liveCapture.plate.${banner}`, { read: coverage.plate?.read ?? '—', expected: expectedPlate ?? '—' })}</ThemedText>
+      <ThemedText type="smallBold" style={{ color: banner === 'mismatch' ? OUTLINE_COLORS.red : banner === 'verified' ? OUTLINE_COLORS.green : OUTLINE_COLORS.orange }}>{t(`liveCapture.plate.${banner}`, { read: coverage.plate?.read ? isolatePlate(coverage.plate.read) : '—', expected: expectedPlate ? isolatePlate(expectedPlate) : '—' })}</ThemedText>
       {banner === 'mismatch' ? (
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <Pressable accessibilityRole="button" hitSlop={8} onPress={() => void confirmPlate()}><ThemedText type="smallBold" style={{ color: '#fff', textDecorationLine: 'underline' }}>{t('liveCapture.plate.confirmButton')}</ThemedText></Pressable>

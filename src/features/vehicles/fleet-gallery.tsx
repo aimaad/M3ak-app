@@ -7,7 +7,8 @@ import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 
 import { FLEET_GROUPS, type FleetCounts, type FleetGroup, type FleetItem } from './fleet-model';
-import { plateSpoken, plateText } from './fleet-card';
+import { plateSpoken } from './fleet-card';
+import { isolatePlate } from './plate-bidi';
 import { GROUP_ON_DARK, withAlpha } from './fleet-style';
 import { fleetName } from './fleet-model';
 import { VehicleImage } from './vehicle-image';
@@ -99,7 +100,7 @@ export function GalleryCard({ item, showPrice, onOpen, toRegularize = false }: {
   // Libellé au singulier, comme sur la carte de la liste (« Disponible », « En location », « À inspecter », « En retard »).
   const statusKey = item.late ? 'late' : item.section;
   const status = t(`flotte.card.status.${statusKey}`);
-  const plate = plateText(vehicle.immatriculation);
+  const plate = isolatePlate(vehicle.immatriculation);
   const price = showPrice && vehicle.prixJour > 0 ? vehicle.prixJour : null;
   return (
     <Pressable

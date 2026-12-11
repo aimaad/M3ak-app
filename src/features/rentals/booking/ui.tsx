@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Brand, HomeFonts, homeTextFont, Palette, Shadows } from '@/constants/theme';
 import { plateKind, splitPlate } from '@/features/vehicles/add/plate';
 import { HText } from '@/features/dashboard/home-ui';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 import { BOOKING_STEPS, type BookingStep } from './draft';
@@ -178,7 +179,7 @@ export function CompactPlate({ plate }: { plate: string }) {
     return (
       <View style={frame} accessible accessibilityLabel={plate}>
         <HText weight="bold" size={12} style={{ paddingHorizontal: 6 }}>
-          {plate || '—'}
+          {plate ? isolatePlate(plate) : '—'}
         </HText>
       </View>
     );

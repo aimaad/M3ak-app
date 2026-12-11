@@ -293,11 +293,11 @@ describe('fiche véhicule', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await render(<VehicleDetailScreen />);
     await fireEvent.press(screen.getByLabelText('Partager la fiche'));
-    expect(share).toHaveBeenLastCalledWith({ message: 'Dacia Logan\n8921 | ب | 14\n500 MAD/jour' });
+    expect(share).toHaveBeenLastCalledWith({ message: 'Dacia Logan\n\u20668921 | ب | 14\u2069\n500 MAD/jour' });
     mockState.role = 'employee';
     await render(<VehicleDetailScreen />);
     await fireEvent.press(screen.getAllByLabelText('Partager la fiche').at(-1) as never);
-    expect(share).toHaveBeenLastCalledWith({ message: 'Dacia Logan\n8921 | ب | 14' });
+    expect(share).toHaveBeenLastCalledWith({ message: 'Dacia Logan\n\u20668921 | ب | 14\u2069' });
   });
 
   it('tarification : visible du propriétaire seulement', async () => {

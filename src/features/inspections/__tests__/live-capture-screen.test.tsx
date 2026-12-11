@@ -101,7 +101,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     it('plaque différente : alerte avec la plaque lue et la plaque attendue', async () => {
       mockState.photos = withPlate('mismatch');
       await renderScreen();
-      expect(await screen.findByText(/la plaque lue \(1234 .+ 6\) ne correspond pas à la voiture de cette location \(8921 .+ 14\)/)).toBeTruthy();
+      expect(await screen.findByText(/la plaque lue \(\u20661234 .+ 6\u2069\) ne correspond pas à la voiture de cette location \(\u20668921 .+ 14\u2069\)/)).toBeTruthy();
       expect(screen.getByText(fr.liveCapture.plate.confirmButton)).toBeTruthy();
     });
     it('l\'employé confirme que c\'est la bonne voiture : enregistré côté serveur, alerte remplacée par un rappel', async () => {
@@ -123,7 +123,7 @@ describe('écran de prise de photos (caméra simplifiée, sans analyse en direct
     it('plaque conforme : pastille verte ; un chiffre de différence : simple conseil', async () => {
       mockState.photos = withPlate('match', '8921 | ب | 14');
       await renderScreen();
-      expect(await screen.findByText(/Plaque vérifiée : c'est la bonne voiture \(8921/)).toBeTruthy();
+      expect(await screen.findByText(/Plaque vérifiée : c'est la bonne voiture \(\u20668921/)).toBeTruthy();
       expect(screen.queryByText(fr.liveCapture.plate.confirmButton)).toBeNull();
     });
     it('plaque différente non confirmée : on ne peut pas passer à la suite depuis l\'écran de fin', async () => {

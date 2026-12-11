@@ -1,5 +1,7 @@
 import { computeExpiryUrgency, type ExpiryUrgency } from '@/lib/expiry';
 
+import { displayName } from './detail/names';
+import { isolatePlate } from './plate-bidi';
 import type { Vehicle, VehicleDocumentType } from './types';
 
 export type VehicleDocumentAlert = {
@@ -25,7 +27,7 @@ export function vehicleDocumentAlerts(
       if (urgency === null || urgency === 'ok') continue;
       alerts.push({
         vehicleId: vehicle.id,
-        vehicleLabel: `${vehicle.marque} ${vehicle.modele} · ${vehicle.immatriculation}`,
+        vehicleLabel: `${displayName(vehicle)} · ${isolatePlate(vehicle.immatriculation)}`,
         type: doc.type,
         expiresAt: doc.expiresAt as string,
         urgency,

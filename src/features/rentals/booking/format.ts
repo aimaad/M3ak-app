@@ -1,8 +1,10 @@
 import { plateKind, splitPlate } from '@/features/vehicles/add/plate';
+import { LRI, PDI } from '@/features/vehicles/plate-bidi';
 
 /** Numéro de plaque seul (« 5002 ») pour les textes : la plaque complète ne s'écrit qu'avec le composant de plaque, jamais en texte (l'ordre s'inverse en arabe). */
 export function plateNumberOf(plate: string): string {
-  return plateKind(plate) === 'moroccan' ? splitPlate(plate).number : plate;
+  const value = plateKind(plate) === 'moroccan' ? splitPlate(plate).number : plate;
+  return value ? `${LRI}${value}${PDI}` : value;
 }
 
 /** « 4 → 5 déc. » (ou « 28 nov. → 2 déc. » si les mois diffèrent), à partir de deux jours AAAA-MM-JJ. */

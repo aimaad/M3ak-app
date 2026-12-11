@@ -1,8 +1,8 @@
 import { plateText } from './fleet-card';
 
 /** Isolats de sens d'écriture : la plaque reste dans l'ordre gauche → droite, même au milieu d'un texte arabe ou d'un PDF. */
-const LRI = '⁦';
-const PDI = '⁩';
+export const LRI = '⁦';
+export const PDI = '⁩';
 
 /**
  * « 8921 | ب | 14 » toujours dans cet ordre (jamais « ب | 14 | 8921 »), quel que soit le sens du texte autour.

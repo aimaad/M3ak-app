@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { displayName } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { VehicleImage } from '@/features/vehicles/vehicle-image';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
@@ -98,7 +99,7 @@ export function VehicleStep({ free, unavailable, selectedId, recommendedId, reco
         {visible.map(({ vehicle, total, perDay }) => {
           const on = selectedId === vehicle.id;
           return (
-            <Pressable key={vehicle.id} onPress={() => onSelect(vehicle)} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`${displayName(vehicle)} ${vehicle.immatriculation}`} style={{ borderRadius: 20, backgroundColor: Brand.white, padding: 10, paddingEnd: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 1.5 : 1, borderColor: on ? Brand.orange : Palette.border }}>
+            <Pressable key={vehicle.id} onPress={() => onSelect(vehicle)} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`${displayName(vehicle)} ${isolatePlate(vehicle.immatriculation)}`} style={{ borderRadius: 20, backgroundColor: Brand.white, padding: 10, paddingEnd: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: on ? 1.5 : 1, borderColor: on ? Brand.orange : Palette.border }}>
               <View style={{ width: 104, height: 78 }}>
                 <VehicleImage vehicle={vehicle} width={104} height={78} radius={14}>
                   {recommendedId === vehicle.id ? <Badge reason={t(recommendationScope === 'category' ? 'locations.booking.vehicle.recommendedWhyCategory' : 'locations.booking.vehicle.recommendedWhy')} scope="" /> : null}
