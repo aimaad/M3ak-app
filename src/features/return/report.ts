@@ -1,5 +1,8 @@
 // Rapport de retour envoyé au client : page HTML → PDF (photos avant/après, lignes de retenue, signatures). Fonction PURE : tous les textes
 // arrivent déjà traduits, tout est échappé, seules des adresses http(s) sont acceptées pour les images.
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
+
 export type ReportLabels = {
   title: string; vehicle: string; customer: string; rental: string; period: string; damages: string; lines: string; retained: string; returned: string; due: string;
   before: string; after: string; signedBy: string; noLines: string; kmLabel: string; fuelLabel: string; generatedAt: string; sealNote: string;
@@ -33,7 +36,7 @@ table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px sol
 .tot{display:flex;justify-content:space-between;margin-top:10px;font-weight:700}.foot{margin-top:26px;font-size:11px;color:#5E6466}
 </style></head><body>
 <h1>${e(l.title)}</h1><div class="m">${e(r.agencyName)} · ${e(l.rental)} ${e(r.rentalNumber)}</div>
-<div>${e(l.vehicle)} : ${e(r.vehicle)} (${e(r.plate)})</div><div>${e(l.customer)} : ${e(r.customer)}</div><div>${e(l.period)} : ${e(r.period)}</div>
+<div>${e(l.vehicle)} : ${e(displayCase(r.vehicle))} (${e(isolatePlate(r.plate))})</div><div>${e(l.customer)} : ${e(r.customer)}</div><div>${e(l.period)} : ${e(r.period)}</div>
 <div>${e(l.kmLabel)} : ${e(r.km)} · ${e(l.fuelLabel)} : ${e(r.fuel)}</div>
 ${damages ? `<h2>${e(l.damages)}</h2>${damages}` : ''}
 <h2>${e(l.lines)}</h2>${lines ? `<table>${lines}</table>` : `<div class="m">${e(l.noLines)}</div>`}

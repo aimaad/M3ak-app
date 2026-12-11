@@ -145,17 +145,17 @@ function ReturnSettlementScreen() {
       const damages = await Promise.all(settlement.lines.filter((l) => l.kind === 'dommage' && l.enabled).map(async (l) => {
         const finding = findings.find((f) => f.id === l.findingId);
         const pair = await loadBeforeAfter(finding?.photoId ?? null, departInspection && !departInspection.skipped ? departInspection.id : null).catch(() => ({ before: null, after: null }));
-        const fmt = (iso: string | undefined) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : null);
+        const fmt = (iso: string | undefined) => (iso ? `${new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })} (heure du Maroc)` : null);
         return { title: lineTitle(l), severity: t(`retour.etat.severities.${finding?.gravite ?? 'leger'}`), beforeUrl: pair.before?.url ?? null, beforeAt: fmt(pair.before?.at), afterUrl: pair.after?.url ?? null, afterAt: fmt(pair.after?.at) };
       }));
       const labels = Object.fromEntries(['title', 'vehicle', 'customer', 'rental', 'period', 'damages', 'lines', 'retained', 'returned', 'due', 'before', 'after', 'signedBy', 'noLines', 'kmLabel', 'fuelLabel', 'generatedAt', 'sealNote'].map((k) => [k, t(`retour.report.${k}`)])) as Parameters<typeof buildReportHtml>[0]['labels'];
       const html = buildReportHtml({
         rtl: false, agencyName: agencyQuery.data?.agencyName ?? '', vehicle: vehicle ? displayName(vehicle) : '', plate: vehicle?.immatriculation ?? '', customer: customer?.nomComplet ?? '', rentalNumber: rental.numero,
-        period: `${new Date(rental.dateDebutPrevue).toLocaleDateString('fr-FR')} → ${new Date(rental.dateFinPrevue).toLocaleDateString('fr-FR')}`,
+        period: `${new Date(rental.dateDebutPrevue).toLocaleDateString('fr-FR', { timeZone: 'Africa/Casablanca' })} → ${new Date(rental.dateFinPrevue).toLocaleDateString('fr-FR', { timeZone: 'Africa/Casablanca' })}`,
         damages, lines: settlement.lines.map((l) => ({ title: lineTitle(l), basis: lineBasis(l), amount: money(l.amount), enabled: l.enabled })),
         retained: money(settlement.totalRetained), returned: money(settlement.totalReturned), due: settlement.amountDue > 0 ? money(settlement.amountDue) : null,
         km: `${departInspection?.kilometrage ?? rental.kmDepart ?? '—'} → ${retour.kilometrage ?? '—'}`, fuel: `${departInspection?.fuelEighths ?? '—'}/8 → ${retour.fuelEighths ?? '—'}/8`,
-        clientSigned: settlement.clientSignedAt ? new Date(settlement.clientSignedAt).toLocaleString('fr-FR') : null, generatedAt: new Date().toLocaleString('fr-FR'), labels,
+        clientSigned: settlement.clientSignedAt ? `${new Date(settlement.clientSignedAt).toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca' })} (heure du Maroc)` : null, generatedAt: `${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Casablanca' })} (heure du Maroc)`, labels,
       });
       step = 'pdf';
       const { uri } = await Print.printToFileAsync({ html, base64: false });

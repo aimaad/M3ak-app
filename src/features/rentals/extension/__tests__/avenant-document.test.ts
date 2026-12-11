@@ -22,6 +22,12 @@ describe('avenant (PDF)', () => {
     expect(html).toContain('signature au retour');
     expect(html).toContain('La caution ne change pas');
   });
+  it('plaque dans l\'ordre numéro | lettre | région, nom de voiture normalisé, heure du Maroc écrite', () => {
+    const doc = avenantDocument({ ...input, vehicleLabel: 'DACIA LOGAN', plate: '8921-ب-14' });
+    const car = doc.rows.find((r) => r.label === 'Véhicule')?.value ?? '';
+    expect(car).toBe('Dacia Logan · \u20668921 | ب | 14\u2069');
+    expect(doc.rows.find((r) => r.label === 'Nouveau retour prévu')?.value).toContain('(heure du Maroc)');
+  });
   it('signé sur place : la mention le dit', () => {
     const doc = avenantDocument({ ...input, avenant: { ...base, mode: 'present', status: 'signe', signedAt: '2032-01-12T09:31:00Z' } });
     expect(doc.rows.find((r) => r.label === 'Accord')?.value).toContain('Signé par le client');

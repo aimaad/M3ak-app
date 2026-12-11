@@ -104,7 +104,7 @@ export function InspectionReportSection({ rentalId, damages, pendingCount, inspe
       deposit: deposit ? { bloque: deposit.montantBloque, retenu: deposit.statut === 'bloquee' ? (amount ?? proposed) : deposit.montantRetenu } : null,
       photos,
       t: (key: string, options?: Record<string, unknown>) => t(key, options),
-      formatDate: (iso: string) => new Date(iso).toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR'),
+      formatDate: (iso: string) => new Date(iso).toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR', { timeZone: 'Africa/Casablanca' }),
     };
   }
 

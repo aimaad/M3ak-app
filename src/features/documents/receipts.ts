@@ -5,12 +5,15 @@ import { PRINT_SIZE } from '@/features/contracts/template-render';
 import { ShareError } from '@/features/departure/share';
 import { uploadRentalDocument, type RentalDocumentKind } from '@/features/rentals/extension/api';
 import { loadImageForPdf } from '@/features/storage/api';
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 
 import { withDocumentRetries } from './retry';
 import { buildDocumentHtml, type DocAgency, type DocInput } from './doc-html';
 
 const TZ = 'Africa/Casablanca';
-const dateTime = (iso: string) => `${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}`;
+/** Reçu partagé avec le client : toujours à l'heure du Maroc, et c'est écrit. */
+const dateTime = (iso: string) => `${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })} (heure du Maroc)`;
 const mad = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g, ' ')} MAD`;
 const METHOD: Record<string, string> = { especes: 'Espèces', carte: 'Carte bancaire', virement: 'Virement', cheque: 'Chèque' };
 const DEPOSIT_MODE: Record<string, string> = { carte: 'Empreinte de carte bancaire', especes: 'Espèces' };
@@ -25,7 +28,7 @@ export type DepositForReceipt = { id: string; montantBloque: number; at: string;
 
 /** Le client, la voiture et la location : mêmes lignes en tête des deux reçus. */
 function head(c: ReceiptContext) {
-  return [{ label: 'Location', value: c.rentalNumero }, { label: 'Client', value: c.customerName }, { label: 'Véhicule', value: `${c.vehicleLabel} · ${c.plate}` }];
+  return [{ label: 'Location', value: c.rentalNumero }, { label: 'Client', value: c.customerName }, { label: 'Véhicule', value: `${displayCase(c.vehicleLabel)} · ${isolatePlate(c.plate)}` }];
 }
 function agencyOf(c: ReceiptContext): DocAgency {
   return { nom: c.details?.nom ?? c.agencyName, raisonSociale: c.details?.raisonSociale, adresse: c.details?.adresse, ville: c.details?.ville, telephone: c.details?.telephone, email: c.details?.email };

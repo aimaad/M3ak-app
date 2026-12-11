@@ -1,5 +1,7 @@
 import { chargeableDamages, countDamages, effectiveCost, sortDamages, totalCharge, type Damage } from './damages';
 import { Palette } from '@/constants/theme';
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 
 export type ReportPhoto = { angle: string; depart: string | null; retour: string | null };
 
@@ -42,7 +44,7 @@ export function whatsappMessage(data: Pick<ReportData, 'agencyName' | 'vehicleLa
   const charge = totalCharge(data.damages);
   const lines = [
     t('inspection.report.whatsapp.greeting', { agency: data.agencyName }),
-    t('inspection.report.whatsapp.vehicle', { vehicle: data.vehicleLabel, plate: data.plate }),
+    t('inspection.report.whatsapp.vehicle', { vehicle: displayCase(data.vehicleLabel), plate: isolatePlate(data.plate) }),
   ];
   const nouveaux = chargeableDamages(data.damages);
   if (nouveaux.length === 0) {
@@ -113,7 +115,7 @@ export function buildReportHtml(data: ReportData): string {
   <div class="head"><div><h1>${escapeHtml(t('inspection.analysis.title.retour'))}</h1><div>${escapeHtml(data.agencyName)}${data.agencyPhone ? ` · ${escapeHtml(data.agencyPhone)}` : ''}</div></div>
   <div>${escapeHtml(data.rentalNumber)}<br/>${escapeHtml(data.formatDate(data.dateInspection))}</div></div>
   <div class="meta">
-    <div><span>${escapeHtml(t('inspection.report.vehicle'))} :</span> ${escapeHtml(data.vehicleLabel)} (${escapeHtml(data.plate)})</div>
+    <div><span>${escapeHtml(t('inspection.report.vehicle'))} :</span> ${escapeHtml(displayCase(data.vehicleLabel))} (${escapeHtml(isolatePlate(data.plate))})</div>
     <div><span>${escapeHtml(t('inspection.report.customer'))} :</span> ${escapeHtml(data.customerName)}</div>
     <div><span>${escapeHtml(t('inspection.report.km'))} :</span> ${escapeHtml(reading(data.kmDepart, data.kmRetour, 'km'))}</div>
     <div><span>${escapeHtml(t('inspection.report.fuel'))} :</span> ${escapeHtml(reading(data.fuelDepart, data.fuelRetour, '%'))}</div>

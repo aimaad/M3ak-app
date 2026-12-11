@@ -2,6 +2,8 @@ import * as Print from 'expo-print';
 
 import type { StampConfig } from '@/features/agency/stamp';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
+import { displayCase, displayName } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 
 import { appendAnnex, buildDamageTariffSheet, buildDepartureAnnexSheet } from './annex';
 import { defaultContractTemplate } from './default-template';
@@ -10,8 +12,9 @@ import { ensureSignatures, parseTemplate, PLACEHOLDERS, type ContractTemplate, t
 import { PRINT_SIZE, renderTemplateHtml } from './template-render';
 import type { Contract } from './types';
 
+/** Les documents partagés avec le client restent à l'heure du Maroc, quel que soit le fuseau du téléphone qui les fabrique. */
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `${new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })} (heure du Maroc)`;
 }
 
 /**
@@ -113,10 +116,10 @@ export function contractTemplateValues(contract: Contract, info: ContractAgencyI
     client_telephone: contract.customerTelephone ?? '',
     conducteur_principal: contract.driverNom ?? '',
     autres_conducteurs: contract.autresConducteurs.join('\n'),
-    vehicule: `${contract.vehicleMarque} ${contract.vehicleModele} (${contract.vehicleImmatriculation})`,
-    marque: contract.vehicleMarque,
-    modele: contract.vehicleModele,
-    immatriculation: contract.vehicleImmatriculation,
+    vehicule: `${displayName({ marque: contract.vehicleMarque, modele: contract.vehicleModele })} (${isolatePlate(contract.vehicleImmatriculation)})`,
+    marque: displayCase(contract.vehicleMarque),
+    modele: displayCase(contract.vehicleModele),
+    immatriculation: isolatePlate(contract.vehicleImmatriculation),
     date_debut: formatDateTime(contract.dateDebutPrevue),
     date_fin: formatDateTime(contract.dateFinPrevue),
     prix_total: contract.prixTotal != null ? money(contract.prixTotal) : '',
@@ -187,7 +190,7 @@ export function buildContractHtml(
   const info: ContractAgencyInfo = typeof agency === 'string' ? { nom: agency } : agency;
   const values = contractTemplateValues(contract, info, extras);
   const annexInput = {
-    values, contractNumber: contract.numero, vehicle: `${contract.vehicleMarque} ${contract.vehicleModele} · ${contract.vehicleImmatriculation}`,
+    values, contractNumber: contract.numero, vehicle: `${displayName({ marque: contract.vehicleMarque, modele: contract.vehicleModele })} · ${isolatePlate(contract.vehicleImmatriculation)}`,
     clientName: contract.customerNom, clientSignature: signatures.client ?? null, clientSignedAtLabel: contract.clientSignedAt ? formatDateTime(contract.clientSignedAt) : null,
   };
   // Deuxième annexe « Tarifs en cas de dommage » quand le contrat porte le barème signé (les contrats d'avant n'en ont pas).

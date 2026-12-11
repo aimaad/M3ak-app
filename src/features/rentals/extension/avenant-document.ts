@@ -5,6 +5,8 @@ import { ShareError } from '@/features/departure/share';
 import { loadSignature } from '@/features/signatures/api';
 import type { HandwrittenSignature } from '@/features/signatures/signature';
 import { loadImageForPdf } from '@/features/storage/api';
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import * as Print from 'expo-print';
 
 import { PRINT_SIZE } from '@/features/contracts/template-render';
@@ -14,7 +16,8 @@ import { fetchAvenantForDocument, uploadRentalDocument } from './api';
 import type { Avenant } from './model';
 
 const TZ = 'Africa/Casablanca';
-const dateTime = (iso: string) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}`;
+/** Document partagé avec le client : toujours à l'heure du Maroc, et c'est écrit. */
+const dateTime = (iso: string) => `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })} à ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })} (heure du Maroc)`;
 const mad = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/[  ]/g, ' ')} MAD`;
 
 export type AvenantDocumentInput = {
@@ -29,7 +32,7 @@ export function avenantDocument(i: AvenantDocumentInput): DocInput {
   const rows = [
     { label: 'Location', value: i.rentalNumero },
     { label: 'Client', value: i.customerName },
-    { label: 'Véhicule', value: `${i.vehicleLabel} · ${i.plate}` },
+    { label: 'Véhicule', value: `${displayCase(i.vehicleLabel)} · ${isolatePlate(i.plate)}` },
     { label: 'Ancien retour prévu', value: dateTime(a.oldEnd) },
     { label: 'Nouveau retour prévu', value: dateTime(a.newEnd), strong: true },
     { label: 'Durée en plus', value: a.extraDays === 1 ? '1 jour' : `${a.extraDays} jours` },
