@@ -19,7 +19,9 @@ import { OverlapBadge } from '@/features/rentals/overlap-badge';
 import { CALENDAR_THEME } from '@/features/rentals/calendar-theme';
 import { RENTAL_STATUS_STYLES, RentalStatusBadge } from '@/features/rentals/rental-status-badge';
 import type { Rental } from '@/features/rentals/types';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -167,7 +169,7 @@ export default function CalendrierScreen() {
                 }`}
               >
                 <ThemedText type="small" style={{ color: vehicleFilter === v.id ? Brand.white : Palette.textPrimary }}>
-                  {v.immatriculation}
+                  {isolatePlate(v.immatriculation)}
                 </ThemedText>
               </Pressable>
             ))}
@@ -217,7 +219,7 @@ export default function CalendrierScreen() {
               renderItem={({ item }) => {
                 const vehicle = vehiclesById.get(item.vehicleId);
                 const customer = customersById.get(item.customerId);
-                const label = `${vehicle ? `${vehicle.marque} ${vehicle.modele}` : t('locations.unknownVehicle')} · ${
+                const label = `${vehicle ? displayName(vehicle) : t('locations.unknownVehicle')} · ${
                   customer?.nomComplet ?? t('locations.unknownCustomer')
                 }`;
                 return (

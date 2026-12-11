@@ -8,7 +8,9 @@ import { ThemedText } from '@/components/themed-text';
 import { useCustomers } from '@/features/customers/hooks';
 import { lateDays, lateRentals } from '@/features/dashboard/kpis';
 import { useRentals } from '@/features/rentals/hooks';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 import { HomeListScreen } from '@/features/dashboard/home-list-screen';
@@ -37,7 +39,7 @@ export default function LateReturnsScreen() {
             <View className="gap-0.5">
               <ThemedText type="smallBold">{customer?.nomComplet ?? t('locations.unknownCustomer')}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {vehicle ? `${vehicle.marque} ${vehicle.modele} · ${vehicle.immatriculation}` : t('locations.unknownVehicle')}
+                {vehicle ? `${displayName(vehicle)} · ${isolatePlate(vehicle.immatriculation)}` : t('locations.unknownVehicle')}
               </ThemedText>
               <ThemedText type="small" themeColor="danger">
                 {t('accueil.home.lists.late.by', { count: lateDays(rental, now) })}

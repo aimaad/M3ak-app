@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useDashboardMetrics } from '@/features/dashboard/hooks';
 import { usePersistedPeriod } from '@/features/dashboard/use-persisted-period';
 import { useVehicles } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 import { HomeListScreen } from '@/features/dashboard/home-list-screen';
@@ -33,7 +34,7 @@ export default function StoppedVehiclesScreen() {
             {vehicle ? (
               <View>
                 <ThemedText type="small" themeColor="textSecondary">
-                  {vehicle.immatriculation}
+                  {isolatePlate(vehicle.immatriculation)}
                 </ThemedText>
               </View>
             ) : null}

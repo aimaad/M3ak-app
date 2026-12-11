@@ -32,7 +32,9 @@ import { FiltersSheet } from '@/features/vehicles/filters-sheet';
 import { GalleryCard, GalleryHeader } from '@/features/vehicles/fleet-gallery';
 import { useFleetView } from '@/features/vehicles/use-fleet-view';
 import { HText } from '@/features/dashboard/home-ui';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { OfferSheet } from '@/features/vehicles/offer-sheet';
 import { useAdviceSnooze } from '@/features/vehicles/use-advice-snooze';
 import { VehicleCard } from '@/features/vehicles/vehicle-card';
@@ -154,11 +156,11 @@ export default function FlotteScreen() {
       flex: 2,
       render: (v) => (
         <ThemedText type="smallBold" numberOfLines={1}>
-          {v.marque} {v.modele}
+          {displayName(v)}
         </ThemedText>
       ),
     },
-    { key: 'plate', label: t('desktop.plate'), render: (v) => <ThemedText type="small">{v.immatriculation}</ThemedText> },
+    { key: 'plate', label: t('desktop.plate'), render: (v) => <ThemedText type="small">{isolatePlate(v.immatriculation)}</ThemedText> },
     { key: 'year', label: t('desktop.year'), render: (v) => <ThemedText type="small">{v.annee ?? '—'}</ThemedText> },
     { key: 'status', label: t('desktop.status'), render: (v) => <VehicleStatusBadge status={v.statut} /> },
     {
@@ -402,7 +404,7 @@ export default function FlotteScreen() {
       <OfferSheet
         visible={!!offerVehicle}
         onClose={() => setOfferVehicleId(null)}
-        vehicleName={offerVehicle ? `${offerVehicle.marque} ${offerVehicle.modele}`.trim() : ''}
+        vehicleName={offerVehicle ? displayName(offerVehicle) : ''}
         price={offerVehicle?.prixJour ?? null}
         agencyName={agencyName}
       />

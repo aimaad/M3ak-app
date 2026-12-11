@@ -24,7 +24,9 @@ import {
 import { maintenanceLabel } from '@/features/maintenance/label';
 import { isValidMaintenanceCost } from '@/features/maintenance/validation';
 import { customerShortName } from '@/features/vehicles/fleet-card';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicle } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 export default function MaintenanceDetailScreen() {
@@ -120,7 +122,7 @@ export default function MaintenanceDetailScreen() {
 
         <ScrollView contentContainerClassName="gap-6 px-6 pb-10" keyboardShouldPersistTaps="handled">
           <Card padded={false} className="px-4">
-            <InfoRow label={t('locations.vehicle')} value={vehicle ? `${vehicle.marque} ${vehicle.modele} · ${vehicle.immatriculation}` : '—'} />
+            <InfoRow label={t('locations.vehicle')} value={vehicle ? `${displayName(vehicle)} · ${isolatePlate(vehicle.immatriculation)}` : '—'} />
             {item.echeanceDate ? <InfoRow label={t('maintenance.form.echeanceDate')} value={item.echeanceDate} /> : null}
             {item.echeanceKm != null ? (
               <InfoRow label={t('maintenance.form.echeanceKm')} value={`${item.echeanceKm.toLocaleString('fr-FR')} km`} />

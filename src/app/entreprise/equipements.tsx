@@ -16,6 +16,7 @@ import { useEquipmentSettings, useTariff } from '@/features/return/settings-hook
 import { CAR_CATEGORIES, DEFAULT_COEFFICIENTS, SEVERITY_LIST, TARIFF_CELLS, cellKey, indexTariff, monthLabel, type ReferenceCell } from '@/features/return/tariff';
 import { useVehicles } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 const CATEGORIES: EquipmentCategory[] = ['securite', 'roue_outillage', 'cles_papiers', 'interieur', 'accessoires_loues', 'autre'];
@@ -144,7 +145,7 @@ export default function EquipmentSettingsScreen() {
             <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.keyHint')}</ThemedText>
             {vehicles.map((vehicle) => (
               <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                <View className="flex-1"><ThemedText type="smallBold">{displayName(vehicle)}</ThemedText><ThemedText type="small" themeColor="textSecondary">{vehicle.immatriculation}</ThemedText></View>
+                <View className="flex-1"><ThemedText type="smallBold">{displayName(vehicle)}</ThemedText><ThemedText type="small" themeColor="textSecondary">{isolatePlate(vehicle.immatriculation)}</ThemedText></View>
                 <PriceInput readOnly={readOnly} value={eq.keyPrices.data?.[vehicle.id] ?? null} placeholder={t('retour.equipmentSettings.keyPlaceholder')} onCommit={(amount) => eq.setKeyPrice.mutate({ vehicleId: vehicle.id, amount }, { onError: fail })} />
               </View>
             ))}

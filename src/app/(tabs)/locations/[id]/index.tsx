@@ -207,8 +207,8 @@ export default function LocationDetailScreen() {
   const kind = kindOf(ticketRow.displayStatus);
   const pill = pillOf(rental);
   const locale = language === 'ar' ? 'ar' : 'fr-FR';
-  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' });
-  const fmtDateTime = (iso: string) => `${new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' })} · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })}`;
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  const fmtDateTime = (iso: string) => `${new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })} · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
   const money = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} MAD`;
   const amountsVisible = rental.amountsVisible !== false;
   const contractSignedAt = contract?.clientSignedAt ?? contract?.signedAt ?? null;

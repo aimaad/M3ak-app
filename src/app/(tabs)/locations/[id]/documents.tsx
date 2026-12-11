@@ -29,8 +29,6 @@ import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-const TZ = 'Africa/Casablanca';
-
 function Row({ title, sub, icon, bg, fg, onPress, disabled, last, trailing }: { title: string; sub: string; icon: string; bg: string; fg: string; onPress?: () => void; disabled?: boolean; last?: boolean; trailing?: React.ReactNode }) {
   return (
     <Pressable onPress={onPress} disabled={disabled || !onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64, opacity: disabled ? 0.6 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: '#EEF0F0' }}>
@@ -81,7 +79,7 @@ export default function DocumentsScreen() {
 
   const customerName = customer.nomComplet;
   const vehicleLabel = displayName(vehicle);
-  const fmt = (iso: string) => `${new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: TZ })} ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}`;
+  const fmt = (iso: string) => `${new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' })} ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
   const mad = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} MAD`;
   const ctx: ReceiptContext = {
     agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel, plate: vehicle.immatriculation,

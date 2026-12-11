@@ -22,7 +22,6 @@ import { useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
-const TZ = 'Africa/Casablanca';
 
 /** Prolonger la location (feuille sombre de la maquette) : durée en plus, disponibilité et prix du serveur, mode client présent / à distance, avenant. */
 export default function ExtendScreen() {
@@ -67,8 +66,8 @@ export default function ExtendScreen() {
     return <View style={{ flex: 1, backgroundColor: '#3A4144', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#FFFFFF" /></View>;
   }
 
-  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
-  const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const mad = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} MAD`;
   const customerName = customer?.nomComplet ?? '';
   const vehicleLabel = vehicle ? `${vehicle.marque} ${vehicle.modele}` : '';

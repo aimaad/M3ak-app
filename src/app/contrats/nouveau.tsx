@@ -21,7 +21,9 @@ import { contractDamageCandidates, damageLine } from '@/features/inspections/dam
 import type { Damage } from '@/features/inspections/damages';
 import { useInspectionDamages, useInspectionForRental } from '@/features/inspections/hooks';
 import { useRental, useRentalAdditionalDrivers } from '@/features/rentals/hooks';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicle } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { clampPercentInput } from '@/lib/percent';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -165,7 +167,7 @@ export default function NouveauContratScreen() {
         ) : (
           <ScrollView contentContainerClassName="gap-4 px-6 pb-10" keyboardShouldPersistTaps="handled">
             <Card className="gap-1">
-              <ThemedText type="smallBold">{`${vehicle.marque} ${vehicle.modele} · ${vehicle.immatriculation}`}</ThemedText>
+              <ThemedText type="smallBold">{`${displayName(vehicle)} · ${isolatePlate(vehicle.immatriculation)}`}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {customer.nomComplet}
                 {principalName ? ` · ${t('contract.driverLabel', { name: principalName })}` : ''}

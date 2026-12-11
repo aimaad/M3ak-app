@@ -62,7 +62,7 @@ describe('réponse « Avez-vous fait … ? »', () => {
   it('la question, la voiture et l’échéance (date OU kilométrage)', async () => {
     await render(<MaintenanceFollowupScreen />);
     expect(screen.getByText('Avez-vous fait la vidange ?')).toBeTruthy();
-    expect(screen.getByText(/^Dacia Logan · 8921/)).toBeTruthy();
+    expect(screen.getByText(/^Dacia Logan · ⁦8921/)).toBeTruthy();
     expect(screen.getByText(/Échéance : le .+ ou à 49.?000 km/)).toBeTruthy();
   });
 

@@ -16,8 +16,10 @@ import {
   validateMaintenanceForm,
   type MaintenanceFormValues,
 } from '@/features/maintenance/validation';
+import { displayName } from '@/features/vehicles/detail/names';
 import { DEFAULT_VEHICLE_FILTERS, filterVehicles } from '@/features/vehicles/filters';
 import { useVehicles } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 import { Palette, Brand } from '@/constants/theme';
@@ -82,8 +84,8 @@ export default function NouvelleMaintenanceScreen() {
             items={vehiclesQuery.data ?? []}
             selectedItem={vehicle}
             getId={(v) => v.id}
-            getLabel={(v) => `${v.marque} ${v.modele}`}
-            getSubLabel={(v) => v.immatriculation}
+            getLabel={(v) => displayName(v)}
+            getSubLabel={(v) => isolatePlate(v.immatriculation)}
             filterItems={(items, query) =>
               filterVehicles(items, { ...DEFAULT_VEHICLE_FILTERS, query })
             }

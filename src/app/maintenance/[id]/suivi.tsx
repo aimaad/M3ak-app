@@ -15,6 +15,7 @@ import { useMaintenanceItem, useSnoozeMaintenanceFollowup } from '@/features/mai
 import { PlanCard } from '@/features/vehicles/detail/plan-card';
 import { QuickDoneCard } from '@/features/vehicles/detail/quick-done-card';
 import { displayName } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { canSeePrices } from '@/features/vehicles/fleet-card';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { describeSaveError } from '@/features/vehicles/save-error';
@@ -87,7 +88,7 @@ export default function MaintenanceFollowupScreen() {
             </HText>
             {vehicle ? (
               <HText size={14} color={Palette.textSecondary}>
-                {`${displayName(vehicle)} · ${vehicle.immatriculation}`}
+                {`${displayName(vehicle)} · ${isolatePlate(vehicle.immatriculation)}`}
               </HText>
             ) : null}
             {due ? (

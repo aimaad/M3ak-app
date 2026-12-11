@@ -19,7 +19,9 @@ import { useRentals } from '@/features/rentals/hooks';
 import { RentalCard } from '@/features/rentals/rental-card';
 import { RentalStatusFilterChips } from '@/features/rentals/status-filter-chips';
 import type { Rental } from '@/features/rentals/types';
+import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import type { Vehicle } from '@/features/vehicles/types';
 import { usePagination } from '@/lib/pagination';
 import { useLanguage } from '@/i18n/use-language';
@@ -80,7 +82,7 @@ function LocationsTable() {
         const v = vehiclesById.get(r.vehicleId);
         return (
           <ThemedText type="small" numberOfLines={1}>
-            {v ? `${v.marque} ${v.modele} · ${v.immatriculation}` : t('locations.unknownVehicle')}
+            {v ? `${displayName(v)} · ${isolatePlate(v.immatriculation)}` : t('locations.unknownVehicle')}
           </ThemedText>
         );
       },

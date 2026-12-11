@@ -18,8 +18,6 @@ import { buildAndUploadAvenantPdf } from './avenant-document';
 import { useSignAvenantAtReturn } from './hooks';
 import type { Avenant } from './model';
 
-const TZ = 'Africa/Casablanca';
-
 /**
  * Signature, au retour, de l'avenant accepté à distance : le client signe sur le téléphone de l'employé (mode client).
  * Un avenant à la fois ; la clôture de la location reste bloquée tant qu'il en reste un à signer.
@@ -42,7 +40,7 @@ export function AvenantSignatureCard({ rentalId, agencyId, avenant, onSigned }: 
   useSigningLock(drawing);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
   const handlePad = useCallback((p: string[], s: { width: number; height: number }) => { setPaths(p); setSize(s); }, []);
-  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
 
   async function submit() {
     if (!isSignatureDrawn(paths) || size.width <= 0) return;

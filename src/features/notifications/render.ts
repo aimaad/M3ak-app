@@ -1,5 +1,7 @@
 import type { AppNotification, NotificationLinkType, NotificationSeverity } from './types';
 import { Palette } from '@/constants/theme';
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -26,7 +28,7 @@ const DATE_KEYS = ['date', 'end', 'start'];
 function formatDay(value: unknown, language: string): string {
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) return String(value ?? '');
-  return date.toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR', { day: '2-digit', month: 'short', timeZone: 'Africa/Casablanca' });
+  return date.toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR', { day: '2-digit', month: 'short' });
 }
 
 /** Texte d'une notification dans la langue de l'utilisateur ; une valeur manquante devient « — », jamais « undefined ». */
@@ -36,6 +38,9 @@ export function notificationView(item: Pick<AppNotification, 'kind' | 'params'>,
     if (value == null) continue;
     params[key] = DATE_KEYS.includes(key) ? formatDay(value, language) : String(value);
   }
+  // Plaque : toujours « numéro | lettre | région », même dans une phrase arabe. Nom de voiture : « Marque Modèle ».
+  if (typeof item.params?.plate === 'string') params.plate = isolatePlate(item.params.plate);
+  if (typeof item.params?.vehicle === 'string') params.vehicle = displayCase(item.params.vehicle);
   if (typeof item.params?.maintenance === 'string') {
     params.maintenance = translateOr(t, `notifications.maintenance.${item.params.maintenance}`, 'notifications.maintenance.autre');
     // Un entretien « Autre » nommé : « l'entretien « Courroie de distribution » ».
