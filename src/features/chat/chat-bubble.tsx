@@ -4,6 +4,7 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
 import { ArrowIcon, HText } from '@/features/dashboard/home-ui';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 import { AvailabilityCardView } from './availability-card';
@@ -114,7 +115,7 @@ function ListCardView({ card, onOpen }: { card: { type: 'vehicles' | 'rentals'; 
     <View style={{ backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, borderRadius: 14, overflow: 'hidden' }}>
       {card.items.map((item, index) => {
         const when = item.date ? new Date(item.date).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : null;
-        const detail = item.kind === 'vehicle' ? [item.plate, t('chat.convo.free')].filter(Boolean).join(' · ') : [item.customer, when].filter(Boolean).join(' · ');
+        const detail = item.kind === 'vehicle' ? [item.plate ? isolatePlate(item.plate) : '', t('chat.convo.free')].filter(Boolean).join(' · ') : [item.customer, when].filter(Boolean).join(' · ');
         return (
           <Pressable
             key={item.id}

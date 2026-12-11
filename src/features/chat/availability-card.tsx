@@ -3,6 +3,8 @@ import { Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 import type { AvailabilityBlocker, AvailabilityItem } from './types';
@@ -33,7 +35,7 @@ function Card({ item }: { item: AvailabilityItem }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: item.free ? Palette.success : Palette.error }} />
         <View style={{ flex: 1 }}>
-          <HText weight="semibold" size={14} numberOfLines={1}>{`${item.title}${item.plate ? ` · ${item.plate}` : ''}`}</HText>
+          <HText weight="semibold" size={14} numberOfLines={1}>{`${displayCase(item.title)}${item.plate ? ` · ${isolatePlate(item.plate)}` : ''}`}</HText>
           <HText size={12} color={item.free ? Palette.success : Palette.error}>{t(item.free ? 'chatAvailability.free' : 'chatAvailability.busy', period)}</HText>
         </View>
       </View>

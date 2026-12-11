@@ -5,6 +5,8 @@ import { ActivityIndicator, Alert, Image, Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
+import { displayCase } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 import { loadProofUrls, sendProofs } from './proof-api';
@@ -70,7 +72,7 @@ function ProofCard({ item }: { item: ProofItem }) {
   return (
     <View style={{ backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, borderRadius: 14, padding: 12, gap: 10 }}>
       <View style={{ gap: 2 }}>
-        <HText weight="semibold" size={14}>{`${item.vehicle}${item.plate ? ` · ${item.plate}` : ''}`}</HText>
+        <HText weight="semibold" size={14}>{`${displayCase(item.vehicle)}${item.plate ? ` · ${isolatePlate(item.plate)}` : ''}`}</HText>
         <HText size={13} color={Palette.textSecondary}>{[zone, kind, item.severity ? t(`retour.etat.severities.${item.severity}`) : null].filter(Boolean).join(' · ')}</HText>
         <HText weight="medium" size={13} color={tone}>{responsible}</HText>
       </View>
