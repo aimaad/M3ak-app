@@ -1,3 +1,4 @@
+import { clearFailure, withDocumentRetries } from '@/features/documents/retry';
 import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
 import { ShareError } from '@/features/departure/share';
 import { loadSignature } from '@/features/signatures/api';
@@ -25,8 +26,14 @@ export type ContractPdfInput = {
  * n'est jamais produit (le client doit les voir avant de signer).
  */
 export async function buildAndUploadContractPdf(input: ContractPdfInput): Promise<void> {
+  if (input.contract.pdfPath) return;
+  // 3 essais automatiques ; sinon l'échec est signalé (carte « Document à refaire »), puis effacé dès que le PDF existe.
+  await withDocumentRetries(() => buildOnce(input), { rentalId: input.contract.rentalId, kind: 'contract', refId: input.contract.id });
+  await clearFailure('contract', input.contract.id).catch(() => undefined);
+}
+
+async function buildOnce(input: ContractPdfInput): Promise<void> {
   const { contract, details } = input;
-  if (contract.pdfPath) return;
   if (contract.amountsVisible === false) throw new ShareError('pdf_missing');
   const [client, agency, stampDataUri, logoDataUri] = await Promise.all([
     loadSignature(contract.clientSignaturePath), loadSignature(contract.agencySignaturePath),

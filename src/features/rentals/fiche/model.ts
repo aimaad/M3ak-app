@@ -51,7 +51,7 @@ const AUTHOR_ACTION: Record<string, string> = {
   paymentHidden: 'payment_recorded', returned: 'rental_returned', closed: 'rental_completed', cancelled: 'rental_cancelled',
 };
 /** Événements qui n'existent que dans le journal (pas de date propre sur la location). */
-const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged' };
+const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged', rental_departure_cancelled: 'departureCancelled' };
 const MATCH_WINDOW_MS = 15 * 60_000;
 
 /** Prénom de l'auteur de l'action du journal la plus proche de `at` (à 15 min près), sinon null. */

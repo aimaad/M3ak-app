@@ -6,6 +6,7 @@ import { ShareError } from '@/features/departure/share';
 import { uploadRentalDocument, type RentalDocumentKind } from '@/features/rentals/extension/api';
 import { loadImageForPdf } from '@/features/storage/api';
 
+import { withDocumentRetries } from './retry';
 import { buildDocumentHtml, type DocAgency, type DocInput } from './doc-html';
 
 const TZ = 'Africa/Casablanca';
@@ -58,7 +59,11 @@ export function depositReceiptDocument(c: ReceiptContext, d: DepositForReceipt, 
 }
 
 /** Fabrique le PDF, le dépose et l'enregistre. Renvoie l'identifiant du document. */
-async function issue(c: ReceiptContext, kind: RentalDocumentKind, refId: string, label: string, build: (logo: string | null) => DocInput): Promise<string> {
+function issue(c: ReceiptContext, kind: RentalDocumentKind, refId: string, label: string, build: (logo: string | null) => DocInput): Promise<string> {
+  return withDocumentRetries(() => issueOnce(c, kind, refId, label, build), { rentalId: c.rentalId, kind: kind as 'receipt_payment' | 'receipt_deposit', refId });
+}
+
+async function issueOnce(c: ReceiptContext, kind: RentalDocumentKind, refId: string, label: string, build: (logo: string | null) => DocInput): Promise<string> {
   const logo = await loadImageForPdf(AGENCY_ASSETS_BUCKET, c.details?.logoUrl).catch(() => null);
   const { uri } = await Print.printToFileAsync({ html: buildDocumentHtml(build(logo)), base64: false, width: PRINT_SIZE.width, height: PRINT_SIZE.height }).catch(() => { throw new ShareError('pdf_generation_failed'); });
   return uploadRentalDocument({ agencyId: c.agencyId, rentalId: c.rentalId, kind, refId, localUri: uri, label }).catch(() => { throw new ShareError('pdf_upload_failed'); });

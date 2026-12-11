@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
@@ -32,6 +32,8 @@ import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useRentalAccessories } from '@/features/rentals/accessories';
 import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, HistoryRow, MainActionCard, PaymentRow, PhotoThumb, QuickActions, TicketHero } from '@/features/rentals/fiche/fiche-ui';
 import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow, withAuthors } from '@/features/rentals/fiche/model';
+import { canCancelDeparture, useDepartureCancellation } from '@/features/rentals/cancel-departure';
+import { CancelDepartureModal } from '@/features/rentals/cancel-departure-modal';
 import { useHistoryAuthors } from '@/features/rentals/fiche/authors';
 import { useAvenants } from '@/features/rentals/extension/hooks';
 import { avenantStateKey } from '@/features/rentals/extension/model';
@@ -71,6 +73,8 @@ export default function LocationDetailScreen() {
   const { data: inspectionRetour } = useInspectionForRental(rental?.id, 'retour');
   const { data: contract } = useContractForRental(rental?.id);
   const authors = useHistoryAuthors(rental?.id);
+  const departureCancellation = useDepartureCancellation(rental?.id).data ?? null;
+  const [cancelDepartureOpen, setCancelDepartureOpen] = useState(false);
   const avenantsQuery = useAvenants(rental?.id);
   const avenants = avenantsQuery.data ?? [];
   const agencyQuery = useMyAgency();
@@ -226,9 +230,9 @@ export default function LocationDetailScreen() {
     returnedAt: rental.dateRetourReel,
     closedAt: rental.statut === 'terminee' ? rental.updatedAt : null,
     payments: payments.filter((p) => p.statut === 'paye').map((p) => ({ at: p.datePaiement, amount: amountsVisible ? p.montant : null })),
-    cancelledAt: rental.statut === 'annulee' ? rental.updatedAt : null,
+    cancelledAt: rental.statut === 'annulee' && !departureCancellation ? rental.updatedAt : null,
     avenants: avenants.map((a) => ({ numero: a.numero, extraDays: a.extraDays, mode: a.mode, agreedAt: a.agreedAt, signedAt: a.signedAt, by: a.createdByFirstName })),
-  }), authors.data ?? []);
+  }), authors.data ?? []).map((e) => (e.key === 'departureCancelled' && departureCancellation ? { ...e, params: { motif: departureCancellation.motif } } : e));
 
   const newReturnFlow = usesNewReturnFlow(departInspection);
   const showMain = isDepartPhase || (rental.statut === 'en_cours' && newReturnFlow);
@@ -405,11 +409,15 @@ export default function LocationDetailScreen() {
             >
               <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.fiche.footer.report')}</HText>
             </Pressable>
+            {canCancelDeparture(role, rental.statut) ? (
+              <Pressable onPress={() => setCancelDepartureOpen(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('locations.fiche.cancelDeparture.button')}</HText></Pressable>
+            ) : null}
             {canCancel ? (
               <Pressable onPress={handleCancel} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('departure.dossier.cancel')}</HText></Pressable>
             ) : null}
           </View>
         </ScrollView>
+        <CancelDepartureModal rentalId={rental.id} visible={cancelDepartureOpen} onClose={() => setCancelDepartureOpen(false)} />
       </SafeAreaView>
     </ThemedView>
   );

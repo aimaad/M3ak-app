@@ -63,6 +63,8 @@ select pg_temp.ck('mode client : aperçu +4 jours = 1 200 pour l''employé', (se
 select pg_temp.ck('le créateur relit son avenant complet (600) avant le PDF', (select (avenant_for_document((select id from avenants_v where numero = 1)) ->> 'montant_en_plus')::numeric = 600));
 select pg_temp.try('lecture directe du montant refusée', $$select montant_en_plus from avenants$$, 'permission denied');
 select pg_temp.try('écriture directe refusée', $$update avenants set statut = 'signe'$$, 'permission denied');
+select pg_temp.try('PDF de l''avenant n°1 enregistré à la création (version 1)', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', (select id from avenants_v where numero = 1), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/avenant-1.pdf')$$);
+select pg_temp.try('après le PDF (avant signature) : le créateur ne peut plus relire le prix', $$select avenant_for_document((select id from avenants_v where numero = 1))$$, 'avenant_not_found');
 select pg_temp.try('signature au retour refusée avec un chemin d''une autre agence', $$select sign_avenant_at_return((select id from avenants_v limit 1), 'autre/x.png')$$, 'storage_path_invalid');
 select pg_temp.try('signature au retour', $$select sign_avenant_at_return((select id from avenants_v limit 1), 'aaaaaaaa-0000-0000-0000-000000000001/sig.png')$$);
 select pg_temp.ck('statut : signé au retour', (select statut = 'signe_au_retour' and signed_at is not null from avenants_v limit 1));
@@ -77,9 +79,15 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select pg_temp.try('document : chemin d''une autre location refusé', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', (select id from avenants_v where numero = 1), 'aaaaaaaa-0000-0000-0000-000000000001/zzz/avenant.pdf')$$, 'storage_path_invalid');
 select pg_temp.try('document : référence inconnue refusée', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/avenant.pdf')$$, 'document_ref_invalid');
 select pg_temp.try('document : avenant enregistré', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', (select id from avenants_v where numero = 1), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/avenant.pdf')$$);
-select pg_temp.try('après le PDF : le créateur ne peut plus relire le prix', $$select avenant_for_document((select id from avenants_v where numero = 1))$$, 'avenant_not_found');
-select pg_temp.ck('document : lisible par un membre, empreinte non lisible', (select count(*) = 1 from rental_documents));
+select pg_temp.ck('document : lisible par un membre, empreinte non lisible', (select count(*) >= 1 from rental_documents));
 select pg_temp.try('document : empreinte non lisible directement', $$select pdf_sha256 from rental_documents$$, 'permission denied');
+-- version signée : l'avenant n°1 a été signé au retour par Sara ; elle peut relire le prix une fois et enregistrer la version 2
+select pg_temp.try('version signée : le prix est relisible une fois pour celui qui a fait signer', $$select avenant_for_document((select id from avenants_v where numero = 1))$$);
+select pg_temp.try('version signée refusée pour un avenant non signé au retour (n°2 signé sur place)', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', (select id from avenants_v where numero = 2), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/v2.pdf', true)$$, 'avenant_not_signed');
+select pg_temp.try('version signée enregistrée (version 2)', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', (select id from avenants_v where numero = 1), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/avenant-signe.pdf', true)$$);
+select pg_temp.ck('les deux versions sont gardées (1 et 2)', (select count(*) = 2 and max(version) = 2 from rental_documents where kind = 'avenant' and ref_id = (select id from avenants_v where numero = 1)));
+select pg_temp.try('une 2e version signée est refusée', $$select register_rental_document('a1000000-0000-0000-0000-000000000001', 'avenant', (select id from avenants_v where numero = 1), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/avenant-signe2.pdf', true)$$, 'document_already_superseded');
+select pg_temp.try('après la version signée : plus de relecture du prix', $$select avenant_for_document((select id from avenants_v where numero = 1))$$, 'avenant_not_found');
 reset role;
 select pg_temp.ck('la clôture exige les avenants signés (déclencheur)', (select pg_get_functiondef('public.rentals_inspection_gate'::regproc) like '%avenant_signature_required%'));
 select pg_temp.ck('journal : événement avenant_created présent avec auteur', (select count(*) = 2 from agency_audit_log where action = 'avenant_created' and actor_name = 'Sara Bennani'));

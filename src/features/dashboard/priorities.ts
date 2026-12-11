@@ -3,7 +3,7 @@
  * retards et conflits (même rang) > véhicules « À régulariser » (assurance ou visite expirée) > impayés > documents expirés > entretiens en retard > véhicules à l'arrêt. Les impayés (« trésorerie ») ne sont
  * proposés qu'au propriétaire. L'écran n'affiche que les 3 premières ; le compteur donne le total.
  */
-export type PriorityKind = 'late' | 'conflict' | 'regularize' | 'priceReview' | 'unpaid' | 'documents' | 'maintenance' | 'stopped';
+export type PriorityKind = 'late' | 'conflict' | 'regularize' | 'priceReview' | 'redoDocument' | 'unpaid' | 'documents' | 'maintenance' | 'stopped';
 
 export type Priority = {
   kind: PriorityKind;
@@ -26,6 +26,8 @@ export type PriorityInput = {
   unpaid: { count: number; total: number };
   /** Locations dont le prix est à revoir (départ avancé) : seulement pour qui peut modifier les montants (le serveur filtre). */
   priceReviews?: { count: number; firstRentalId: string | null };
+  /** PDF (contrat, avenant, reçu) qui ont échoué après 3 essais : seulement pour le responsable (le serveur filtre). */
+  documentFailures?: { count: number; firstRentalId: string | null };
   /** Véhicules dont l'assurance ou la visite technique est expirée (« À régulariser »). */
   toRegularize?: number;
   expiredDocuments: number;
@@ -41,6 +43,8 @@ export function buildPriorities(input: PriorityInput): Priority[] {
   if ((input.toRegularize ?? 0) > 0) all.push({ kind: 'regularize', count: input.toRegularize as number });
   if (input.priceReviews && input.priceReviews.count > 0)
     all.push({ kind: 'priceReview', count: input.priceReviews.count, ...(input.priceReviews.firstRentalId ? { rentalId: input.priceReviews.firstRentalId } : {}) });
+  if (input.documentFailures && input.documentFailures.count > 0)
+    all.push({ kind: 'redoDocument', count: input.documentFailures.count, ...(input.documentFailures.firstRentalId ? { rentalId: input.documentFailures.firstRentalId } : {}) });
   if (input.showMoney && input.unpaid.count > 0)
     all.push({ kind: 'unpaid', count: input.unpaid.count, amount: input.unpaid.total });
   if (input.expiredDocuments > 0) all.push({ kind: 'documents', count: input.expiredDocuments });
@@ -66,6 +70,8 @@ export function priorityHref(priority: Priority): string {
       return '/flotte?regulariser=1';
     case 'priceReview':
       return priority.rentalId ? `/locations/${priority.rentalId}` : '/locations';
+    case 'redoDocument':
+      return priority.rentalId ? `/locations/${priority.rentalId}/documents` : '/locations';
     case 'unpaid':
       return '/accueil/impayes';
     case 'documents':

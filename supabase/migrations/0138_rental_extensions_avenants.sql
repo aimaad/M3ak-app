@@ -118,7 +118,10 @@ begin
   select * into v_a from public.avenants where id = p_avenant_id;
   if not found or auth.uid() is null or not public.can_access_rental(v_a.rental_id) then raise exception 'avenant_not_found'; end if;
   if not (public.can_see_amounts(v_a.agency_id)
-          or (v_a.created_by = auth.uid() and not exists (select 1 from public.rental_documents d where d.kind = 'avenant' and d.ref_id = p_avenant_id))) then
+          or (v_a.created_by = auth.uid() and not exists (select 1 from public.rental_documents d where d.kind = 'avenant' and d.ref_id = p_avenant_id))
+          -- signé au retour : la personne qui a fait signer peut fabriquer la version signée, une fois
+          or (v_a.statut = 'signe_au_retour' and v_a.signed_by = auth.uid()
+              and not exists (select 1 from public.rental_documents d where d.kind = 'avenant' and d.ref_id = p_avenant_id and d.created_at >= v_a.signed_at))) then
     raise exception 'avenant_not_found';
   end if;
   return to_jsonb(v_a);
@@ -231,16 +234,18 @@ create table if not exists public.rental_documents (
   ref_id uuid not null,
   pdf_path text not null,
   pdf_sha256 text,
+  -- Un avenant signé au retour a une 2e version (avec la signature) ; la 1re reste dans l'historique, jamais supprimée.
+  version int not null default 1,
   created_by uuid references auth.users (id),
   created_at timestamptz not null default now(),
-  unique (kind, ref_id)
+  unique (kind, ref_id, version)
 );
 create index if not exists rental_documents_rental_idx on public.rental_documents (rental_id, created_at);
 alter table public.rental_documents enable row level security;
 drop policy if exists "rental_documents_select_members" on public.rental_documents;
 create policy "rental_documents_select_members" on public.rental_documents for select using (public.is_agency_member(agency_id) and public.can_access_rental(rental_id));
 revoke all on public.rental_documents from anon, authenticated;
-grant select (id, agency_id, rental_id, kind, ref_id, created_by, created_at) on public.rental_documents to authenticated;
+grant select (id, agency_id, rental_id, kind, ref_id, version, created_by, created_at) on public.rental_documents to authenticated;
 
 -- La location et la ligne sont de la même agence (même règle que toutes les tables d'agence, voir 0104).
 drop trigger if exists zzz_agency_match_rental_id on public.avenants;
@@ -267,7 +272,9 @@ drop trigger if exists trg_rental_documents_seal_guard on public.rental_document
 create trigger trg_rental_documents_seal_guard before update on public.rental_documents for each row execute function public.rental_documents_seal_guard();
 
 -- Enregistre le PDF déposé dans le stockage (le chemin doit être <agence>/<location>/...).
-create or replace function public.register_rental_document(p_rental_id uuid, p_kind text, p_ref_id uuid, p_path text)
+-- p_supersede = true : nouvelle version signée d'un avenant (seulement une fois l'avenant signé au retour, une seule fois) ;
+-- sinon l'appel est répété sans effet si le document existe déjà.
+create or replace function public.register_rental_document(p_rental_id uuid, p_kind text, p_ref_id uuid, p_path text, p_supersede boolean default false)
 returns uuid
 language plpgsql
 security definer
@@ -277,6 +284,8 @@ declare
   v_agency uuid;
   v_ok boolean;
   v_id uuid;
+  v_last record;
+  v_av public.avenants%rowtype;
 begin
   select agency_id into v_agency from public.rentals where id = p_rental_id;
   if v_agency is null or auth.uid() is null or not public.can_access_rental(p_rental_id) then raise exception 'rental_not_found'; end if;
@@ -287,16 +296,24 @@ begin
     when 'receipt_deposit' then exists (select 1 from public.deposits where id = p_ref_id and rental_id = p_rental_id)
     else false end;
   if not v_ok then raise exception 'document_ref_invalid'; end if;
-  insert into public.rental_documents (agency_id, rental_id, kind, ref_id, pdf_path, created_by)
-  values (v_agency, p_rental_id, p_kind, p_ref_id, p_path, auth.uid())
-  on conflict (kind, ref_id) do nothing
-  returning id into v_id;
-  if v_id is null then select id into v_id from public.rental_documents where kind = p_kind and ref_id = p_ref_id; end if;
+  select id, version, created_at into v_last from public.rental_documents where kind = p_kind and ref_id = p_ref_id order by version desc limit 1;
+  if p_supersede then
+    if p_kind <> 'avenant' then raise exception 'document_ref_invalid'; end if;
+    select * into v_av from public.avenants where id = p_ref_id;
+    if v_av.statut <> 'signe_au_retour' then raise exception 'avenant_not_signed'; end if;
+    if v_last.id is not null and v_last.created_at >= v_av.signed_at then raise exception 'document_already_superseded'; end if;
+    insert into public.rental_documents (agency_id, rental_id, kind, ref_id, version, pdf_path, created_by)
+    values (v_agency, p_rental_id, p_kind, p_ref_id, coalesce(v_last.version, 0) + 1, p_path, auth.uid()) returning id into v_id;
+  elsif v_last.id is not null then
+    v_id := v_last.id;
+  else
+    insert into public.rental_documents (agency_id, rental_id, kind, ref_id, pdf_path, created_by) values (v_agency, p_rental_id, p_kind, p_ref_id, p_path, auth.uid()) returning id into v_id;
+  end if;
   return v_id;
 end;
 $$;
-revoke all on function public.register_rental_document(uuid, text, uuid, text) from public, anon;
-grant execute on function public.register_rental_document(uuid, text, uuid, text) to authenticated;
+revoke all on function public.register_rental_document(uuid, text, uuid, text, boolean) from public, anon;
+grant execute on function public.register_rental_document(uuid, text, uuid, text, boolean) to authenticated;
 
 -- Stockage privé : ajout seul (pas de modification ni de suppression), dossier <agence>/<location>/.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

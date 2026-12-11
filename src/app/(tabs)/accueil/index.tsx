@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
@@ -24,6 +25,7 @@ import type { RentalFocus } from '@/features/dashboard/kpis';
 import { ParcSection } from '@/features/dashboard/parc-section';
 import { buildPriorities } from '@/features/dashboard/priorities';
 import { ProfileSheet } from '@/features/dashboard/profile-sheet';
+import { listDocumentFailures } from '@/features/documents/retry';
 import { usePriceReviews } from '@/features/contracts/hooks';
 import { PrioritiesSection } from '@/features/dashboard/priorities-carousel';
 import { canSeeMoney } from '@/features/dashboard/role-layout';
@@ -78,6 +80,12 @@ export default function AccueilScreen() {
     const rows = priceReviewsQuery.data ?? [];
     return { count: rows.length, firstRentalId: rows[0]?.rentalId ?? null };
   }, [priceReviewsQuery.data]);
+  // « Document à refaire » : PDF raté après 3 essais ; le serveur ne renvoie ces lignes qu'au responsable.
+  const failuresQuery = useQuery({ queryKey: ['document-failures'], queryFn: listDocumentFailures });
+  const documentFailures = useMemo(() => {
+    const rows = failuresQuery.data ?? [];
+    return { count: rows.length, firstRentalId: rows[0]?.rentalId ?? null };
+  }, [failuresQuery.data]);
   // Véhicules « À régulariser » (assurance ou visite technique expirée) : alerte rouge, sans rien bloquer.
   const toRegularize = useMemo(() => regularizationByVehicle(complianceQuery.data ?? [], vehicles, new Date()).size, [complianceQuery.data, vehicles]);
 
@@ -101,12 +109,13 @@ export default function AccueilScreen() {
         conflicts: conflictSummary,
         unpaid: metrics.outstanding,
         priceReviews,
+        documentFailures,
         toRegularize,
         expiredDocuments,
         overdueMaintenance: metrics.maintenance.overdue,
         stoppedVehicles: metrics.stopped.length,
       }),
-    [showMoney, metrics, expiredDocuments, toRegularize, conflictSummary, priceReviews]
+    [showMoney, metrics, expiredDocuments, toRegularize, conflictSummary, priceReviews, documentFailures]
   );
 
   // Briefing du jour : phrase construite par des modèles à partir des mêmes chiffres que les blocs ci-dessous (aucune IA).

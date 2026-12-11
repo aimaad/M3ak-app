@@ -16,6 +16,8 @@ import { shareErrorKey, type ContractLink } from '@/features/departure/share';
 import { issueDepositReceipt, issuePaymentReceipt, type ReceiptContext } from '@/features/documents/receipts';
 import { usePaymentsForRental } from '@/features/payments/hooks';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
+import { buildAndUploadAvenantPdf } from '@/features/rentals/extension/avenant-document';
+import { clearFailure, listDocumentFailures } from '@/features/documents/retry';
 import { createDocumentLink } from '@/features/rentals/extension/api';
 import { useAvenants, useRentalDocuments } from '@/features/rentals/extension/hooks';
 import { avenantStateKey } from '@/features/rentals/extension/model';
@@ -25,7 +27,7 @@ import { useRental } from '@/features/rentals/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 const TZ = 'Africa/Casablanca';
 
@@ -70,6 +72,8 @@ export default function DocumentsScreen() {
   const departInspection = useDepartInspection(id).data ?? null;
   const retourInspection = useRetourInspection(id).data ?? null;
   const [busy, setBusy] = useState<string | null>(null);
+  const failuresQuery = useQuery({ queryKey: ['document-failures'], queryFn: listDocumentFailures });
+  const failures = (failuresQuery.data ?? []).filter((f) => f.rentalId === id);
 
   if (!rental || !customer || !vehicle) {
     return <ThemedView className="flex-1"><View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View></ThemedView>;
@@ -83,13 +87,32 @@ export default function DocumentsScreen() {
     agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel, plate: vehicle.immatriculation,
     agencyName: agencyQuery.data?.agencyName ?? '', details: details.data,
   };
-  const docOf = (kind: string, refId: string) => documents.find((d) => d.kind === kind && d.refId === refId) ?? null;
+  const docOf = (kind: string, refId: string) => documents.filter((d) => d.kind === kind && d.refId === refId).sort((a, b) => b.version - a.version)[0] ?? null;
 
   async function guarded(key: string, action: () => Promise<void>) {
     if (busy) return;
     setBusy(key);
     try { await action(); } catch (cause) { Alert.alert(t('common.appName'), t(shareErrorKey(cause))); } finally { setBusy(null); }
   }
+
+  /** « Refaire maintenant » : refabrique les PDF qui ont échoué (le serveur efface l'échec dès que le document existe). */
+  const redoFailures = () => guarded('redo', async () => {
+    for (const f of failures) {
+      if (f.kind === 'avenant') {
+        await buildAndUploadAvenantPdf({ avenantId: f.refId, agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel, plate: vehicle.immatriculation, agencyName: agencyQuery.data?.agencyName ?? '', details: details.data, supersede: avenants.find((a) => a.id === f.refId)?.status === 'signe_au_retour' && !!docOf('avenant', f.refId) });
+      } else if (f.kind === 'contract') {
+        await createLink();
+        await clearFailure('contract', f.refId);
+      } else if (f.kind === 'receipt_payment') {
+        const p = payments.find((x) => x.id === f.refId);
+        if (p) await issuePaymentReceipt(ctx, { id: p.id, montant: p.montant, methode: p.methode, datePaiement: p.datePaiement }, authorNear(authors, 'payment_recorded', p.datePaiement));
+      } else if (deposit && deposit.id === f.refId) {
+        await issueDepositReceipt(ctx, { id: deposit.id, montantBloque: deposit.montantBloque, at: rental.dateDepartReel ?? rental.createdAt, mode: rental.cautionMode ?? null });
+      }
+    }
+    await refreshDocs();
+    await failuresQuery.refetch();
+  });
 
   const refreshDocs = () => qc.invalidateQueries({ queryKey: ['rentals', id, 'documents'] });
   const sendWhatsapp = (message: string) => void Linking.openURL(whatsappLink(customer.telephone, message));
@@ -117,7 +140,7 @@ export default function DocumentsScreen() {
       if (!(p.montant > 0)) { Alert.alert(t('common.appName'), t('locations.documents.receiptNeedsAmount')); return; }
       const docId = await issuePaymentReceipt(ctx, { id: p.id, montant: p.montant, methode: p.methode, datePaiement: p.datePaiement }, authorNear(authors, 'payment_recorded', p.datePaiement));
       await refreshDocs();
-      doc = { id: docId, rentalId: rental.id, kind: 'receipt_payment', refId: p.id, createdAt: '' };
+      doc = { id: docId, rentalId: rental.id, kind: 'receipt_payment', refId: p.id, version: 1, createdAt: '' };
     }
     offer(t('locations.documents.paymentReceipt'), await createDocumentLink(doc.id));
   });
@@ -129,7 +152,7 @@ export default function DocumentsScreen() {
       if (!(deposit.montantBloque > 0)) { Alert.alert(t('common.appName'), t('locations.documents.receiptNeedsAmount')); return; }
       const docId = await issueDepositReceipt(ctx, { id: deposit.id, montantBloque: deposit.montantBloque, at: rental.dateDepartReel ?? rental.createdAt, mode: rental.cautionMode ?? null });
       await refreshDocs();
-      doc = { id: docId, rentalId: rental.id, kind: 'receipt_deposit', refId: deposit.id, createdAt: '' };
+      doc = { id: docId, rentalId: rental.id, kind: 'receipt_deposit', refId: deposit.id, version: 1, createdAt: '' };
     }
     offer(t('locations.documents.depositReceipt'), await createDocumentLink(doc.id));
   });
@@ -166,6 +189,15 @@ export default function DocumentsScreen() {
         </View>
 
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
+          {failures.length > 0 ? (
+            <View style={{ backgroundColor: '#FFF6DB', borderRadius: 18, borderWidth: 1, borderColor: '#F0DFA0', padding: 14, gap: 8 }}>
+              <HText weight="bold" size={14} color="#7A5A00">{t('locations.documents.failedTitle', { count: failures.length })}</HText>
+              <HText size={12} color="#7A5A00">{t('locations.documents.failedBody')}</HText>
+              <Pressable onPress={() => void redoFailures()} disabled={busy !== null} accessibilityRole="button" style={{ height: 42, borderRadius: 13, backgroundColor: '#202527', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1 }}>
+                {busy === 'redo' ? <ActivityIndicator color="#FFFFFF" /> : <HText weight="bold" size={13} color="#FFFFFF">{t('locations.documents.redoNow')}</HText>}
+              </Pressable>
+            </View>
+          ) : null}
           {avenant ? (
             <View style={{ backgroundColor: '#E5F5EC', borderColor: '#A8DCC0', borderWidth: 1, borderRadius: 18, padding: 14, gap: 8 }}>
               <HText weight="bold" size={14}>{t('locations.documents.extended')}</HText>
@@ -215,6 +247,11 @@ export default function DocumentsScreen() {
                     sub={`${t('locations.documents.agreedOn', { date: fmt(a.agreedAt) })}${a.createdByFirstName ? ` · ${t('locations.fiche.history.by', { name: a.createdByFirstName })}` : ''}`}
                     onPress={() => void openAvenant(a.id, title)}
                     trailing={busy === `av-${a.id}` ? <ActivityIndicator color={Palette.primary} /> : <Pill text={t(`locations.fiche.avenants.${avenantStateKey(a)}`)} bg={pending ? '#FFF6DB' : '#E5F5EC'} fg={pending ? '#7A5A00' : '#1A7F53'} />} />
+                  {documents.filter((d) => d.kind === 'avenant' && d.refId === a.id).sort((x, y) => y.version - x.version).slice(1).map((old) => (
+                    <Pressable key={old.id} accessibilityRole="button" onPress={() => void guarded(`old-${old.id}`, async () => { offer(`${title} (v${old.version})`, await createDocumentLink(old.id)); })} style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
+                      <HText size={12} color={Palette.textSecondary}>{t('locations.documents.olderVersion', { version: old.version, date: old.createdAt ? fmt(old.createdAt) : '' })}</HText>
+                    </Pressable>
+                  ))}
                   <View style={{ paddingHorizontal: 14, paddingBottom: i === avenants.length - 1 ? 14 : 10, flexDirection: 'row', gap: 8 }}>
                     <Pressable onPress={() => void openAvenant(a.id, title)} accessibilityRole="button" style={{ flex: 1, height: 42, borderRadius: 13, backgroundColor: '#202527', alignItems: 'center', justifyContent: 'center' }}><HText weight="bold" size={13} color="#FFFFFF">{t('locations.documents.resend')}</HText></Pressable>
                     <Pressable onPress={() => void openAvenant(a.id, title, true)} accessibilityRole="button" style={{ flex: 1, height: 42, borderRadius: 13, borderWidth: 1, borderColor: '#E2E4E5', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><HText weight="bold" size={13}>{t('locations.documents.copyLink')}</HText></Pressable>

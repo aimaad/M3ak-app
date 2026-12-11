@@ -1132,7 +1132,24 @@
       "payment": { "title": "PAIEMENT", "due": "Reste à payer", "paid": "Payé", "free": "Aucun montant", "onTotal": "MAD sur {{total}}", "base": "{{count}} jours × {{price}} MAD", "extras": "Frais supplémentaires", "discount": "Remise", "accessories": "Accessoires et options", "paidOn": "Payé le {{date}} · {{method}}", "collect": "Encaisser {{amount}} MAD", "deposit": "Caution {{amount}} MAD", "depositMode": "{{mode}} · rendue à la clôture", "collectNow": "À encaisser maintenant", "collectNowValue": "{{amount}} MAD" },
       "state": { "title": "ÉTAT AU DÉPART", "photos": "{{count}} photos · {{date}}", "already": "déjà là", "none": "Aucun dommage noté au départ", "skipped": "État des lieux non réalisé au départ", "full": "Voir l'état complet", "pending": "Pas encore d'état des lieux" },
       "people": { "title": "CONDUCTEURS ET OPTIONS" },
-      "avenants": { "title": "AVENANTS", "line": "Avenant n°{{numero}} · +{{days}} j · retour le {{date}}", "signed": "Signé", "remotePending": "Accord à distance · à signer au retour" }, "history": { "avenantPresent": "Prolongée · avenant n°{{numero}} signé par le client (+{{days}} j)", "avenantRemote": "Prolongée · avenant n°{{numero}}, accord à distance (+{{days}} j)", "avenantSigned": "Avenant n°{{numero}} signé par le client au retour", "by": "par {{name}}", "startAdvanced": "Départ avancé", "priceChanged": "Prix modifié", "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
+      "cancelDeparture": {
+        "button": "Annuler le départ (erreur)",
+        "title": "Annuler le départ",
+        "body": "À utiliser seulement si la voiture n'est pas vraiment partie. La location devient « annulée » et la voiture redevient disponible. Rien n'est supprimé : tout reste dans l'historique.",
+        "motif": "Motif",
+        "motifPlaceholder": "Pourquoi le départ est-il annulé ? (obligatoire)",
+        "back": "Retour",
+        "confirm": "Annuler le départ",
+        "errors": {
+          "owner_only": "Seul le propriétaire peut annuler un départ.",
+          "rental_not_in_progress": "Cette location n'est plus en cours.",
+          "motif_required": "Le motif est obligatoire.",
+          "departure_cancel_has_payment": "Un paiement existe déjà : impossible d'annuler le départ.",
+          "departure_cancel_has_return_inspection": "Une inspection de retour existe déjà : impossible d'annuler le départ.",
+          "unknown": "Impossible d'annuler le départ pour le moment. Réessayez."
+        }
+      },
+      "avenants": { "title": "AVENANTS", "line": "Avenant n°{{numero}} · +{{days}} j · retour le {{date}}", "signed": "Signé", "remotePending": "Accord à distance · à signer au retour" }, "history": { "avenantPresent": "Prolongée · avenant n°{{numero}} signé par le client (+{{days}} j)", "avenantRemote": "Prolongée · avenant n°{{numero}}, accord à distance (+{{days}} j)", "avenantSigned": "Avenant n°{{numero}} signé par le client au retour", "by": "par {{name}}", "startAdvanced": "Départ avancé", "departureCancelled": "Départ annulé (erreur) · {{motif}}", "priceChanged": "Prix modifié", "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
       "footer": { "report": "Signaler un problème",
         "endEarly": "Terminer plus tôt" }
     },
@@ -1532,6 +1549,11 @@
       "receiptNeedsAmount": "Ce reçu contient un montant que vous n’avez pas le droit de voir : un responsable doit le créer.",
       "noPdf": "Le PDF de cet avenant n’a pas été créé. Un responsable peut le refaire.",
       "nothingToSend": "Aucun document à envoyer pour le moment.",
+      "failedTitle_one": "{{count}} document à refaire",
+      "failedTitle_other": "{{count}} documents à refaire",
+      "failedBody": "Le PDF n'a pas pu être fabriqué après 3 essais automatiques. Appuyez pour le refaire.",
+      "redoNow": "Refaire maintenant",
+      "olderVersion": "Ancienne version v{{version}} · {{date}}",
       "open": "Ouvrir",
       "send": "Envoyer au client",
       "linkNote": "Lien sécurisé valable 48 heures.",
@@ -2602,6 +2624,12 @@
           "desc_one": "location : départ avancé",
           "desc_other": "locations : départ avancé",
           "action": "Revoir le prix"
+        },
+        "redoDocument": {
+          "label": "DOCUMENT À REFAIRE",
+          "desc_one": "PDF n'a pas pu être fabriqué",
+          "desc_other": "PDF n'ont pas pu être fabriqués",
+          "action": "Refaire"
         },
         "a11y_one": "{{count}} {{label}}",
         "a11y_other": "{{count}} {{label}}",

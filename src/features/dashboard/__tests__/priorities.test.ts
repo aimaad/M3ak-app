@@ -21,6 +21,13 @@ describe('priorités de l’accueil', () => {
     expect(buildPriorities({ ...base, priceReviews: { count: 0, firstRentalId: null } })).toEqual([]);
   });
 
+  it('« document à refaire » ouvre les Documents de la location ; rien si aucun échec', () => {
+    const list = buildPriorities({ ...base, documentFailures: { count: 2, firstRentalId: 'r9' } });
+    expect(list.map((p) => p.kind)).toEqual(['redoDocument']);
+    expect(priorityHref(list[0])).toBe('/locations/r9/documents');
+    expect(buildPriorities({ ...base, documentFailures: { count: 0, firstRentalId: null } })).toEqual([]);
+  });
+
   it('rien d’anormal : aucune priorité', () => {
     expect(buildPriorities(base)).toEqual([]);
   });

@@ -33,19 +33,19 @@ export async function signAvenantAtReturn(avenantId: string, signaturePath: stri
 }
 
 export type RentalDocumentKind = 'avenant' | 'receipt_payment' | 'receipt_deposit';
-export type RentalDocument = { id: string; rentalId: string; kind: RentalDocumentKind; refId: string; createdAt: string };
+export type RentalDocument = { id: string; rentalId: string; kind: RentalDocumentKind; refId: string; version: number; createdAt: string };
 
 export async function listRentalDocuments(rentalId: string): Promise<RentalDocument[]> {
-  const { data, error } = await getSupabase().from('rental_documents').select('id, rental_id, kind, ref_id, created_at').eq('rental_id', rentalId).order('created_at', { ascending: true });
+  const { data, error } = await getSupabase().from('rental_documents').select('id, rental_id, kind, ref_id, version, created_at').eq('rental_id', rentalId).order('created_at', { ascending: true });
   if (error) throw error;
-  return ((data ?? []) as { id: string; rental_id: string; kind: RentalDocumentKind; ref_id: string; created_at: string }[]).map((r) => ({ id: r.id, rentalId: r.rental_id, kind: r.kind, refId: r.ref_id, createdAt: r.created_at }));
+  return ((data ?? []) as { id: string; rental_id: string; kind: RentalDocumentKind; ref_id: string; version: number; created_at: string }[]).map((r) => ({ id: r.id, rentalId: r.rental_id, kind: r.kind, refId: r.ref_id, version: r.version, createdAt: r.created_at }));
 }
 
 /** Dépose le PDF puis l'enregistre (le serveur vérifie que la référence appartient bien à la location). */
-export async function uploadRentalDocument(args: { agencyId: string; rentalId: string; kind: RentalDocumentKind; refId: string; localUri: string; label: string }): Promise<string> {
+export async function uploadRentalDocument(args: { agencyId: string; rentalId: string; kind: RentalDocumentKind; refId: string; localUri: string; label: string; supersede?: boolean }): Promise<string> {
   const path = `${args.agencyId}/${args.rentalId}/${args.label}-${Date.now()}.pdf`;
   await uploadFile(RENTAL_DOCUMENTS_BUCKET, path, args.localUri, 'application/pdf');
-  const { data, error } = await getSupabase().rpc('register_rental_document', { p_rental_id: args.rentalId, p_kind: args.kind, p_ref_id: args.refId, p_path: path });
+  const { data, error } = await getSupabase().rpc('register_rental_document', { p_rental_id: args.rentalId, p_kind: args.kind, p_ref_id: args.refId, p_path: path, p_supersede: args.supersede === true });
   if (error) throw error;
   return data as string;
 }

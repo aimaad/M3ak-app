@@ -7,7 +7,13 @@ import { saveAvenantSignature } from '@/features/signatures/api';
 import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
 import { SignaturePad } from '@/features/signatures/signature-pad';
 import { useSigningLock } from '@/features/signatures/use-signing-lock';
+import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/hooks';
+import { useCustomer } from '@/features/customers/hooks';
+import { useRental } from '@/features/rentals/hooks';
+import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
+
+import { buildAndUploadAvenantPdf } from './avenant-document';
 
 import { useSignAvenantAtReturn } from './hooks';
 import type { Avenant } from './model';
@@ -22,6 +28,12 @@ export function AvenantSignatureCard({ rentalId, agencyId, avenant, onSigned }: 
   const { t, language } = useLanguage();
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const sign = useSignAvenantAtReturn(rentalId);
+  const { data: rental } = useRental(rentalId);
+  const { data: customer } = useCustomer(rental?.customerId);
+  const { data: vehicle } = useVehicle(rental?.vehicleId);
+  const agencyQuery = useMyAgency();
+  const details = useAgencyDetails(agencyQuery.data?.agencyId);
+  const profile = useMyProfile(agencyQuery.data?.agencyId);
   const [paths, setPaths] = useState<string[]>([]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
@@ -39,6 +51,13 @@ export function AvenantSignatureCard({ rentalId, agencyId, avenant, onSigned }: 
     try {
       const path = await saveAvenantSignature(agencyId, rentalId, buildSignature(paths, size.width, size.height));
       await sign.mutateAsync({ avenantId: avenant.id, signaturePath: path });
+      // Nouvelle version scellée de l'avenant (signature + heure du serveur) ; l'ancienne reste dans l'historique.
+      // Un échec ne bloque pas la clôture : 3 essais automatiques, puis la carte « Document à refaire » prévient le gérant.
+      void buildAndUploadAvenantPdf({
+        avenantId: avenant.id, agencyId, rentalId, rentalNumero: rental?.numero ?? '', customerName: customer?.nomComplet ?? '',
+        vehicleLabel: vehicle ? `${vehicle.marque} ${vehicle.modele}` : '', plate: vehicle?.immatriculation ?? '', agencyName: agencyQuery.data?.agencyName ?? '',
+        details: details.data, employeeFirstName: profile.data?.nomComplet?.split(' ')[0] ?? null, supersede: true,
+      }).catch(() => undefined);
       setPaths([]);
       onSigned?.();
     } catch {
