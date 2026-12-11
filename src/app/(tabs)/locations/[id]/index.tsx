@@ -29,7 +29,8 @@ import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useRentalAccessories } from '@/features/rentals/accessories';
 import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, HistoryRow, MainActionCard, PaymentRow, PhotoThumb, QuickActions, TicketHero } from '@/features/rentals/fiche/fiche-ui';
-import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow } from '@/features/rentals/fiche/model';
+import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow, withAuthors } from '@/features/rentals/fiche/model';
+import { useHistoryAuthors } from '@/features/rentals/fiche/authors';
 import { useCancelRental, useConfirmRental, useDepartureCheck, useDeparturePolicy, useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
 import { RentalAccessoriesSection } from '@/features/rentals/rental-accessories-section';
@@ -65,6 +66,7 @@ export default function LocationDetailScreen() {
   const { data: inspectionDepart } = useInspectionForRental(rental?.id, 'depart');
   const { data: inspectionRetour } = useInspectionForRental(rental?.id, 'retour');
   const { data: contract } = useContractForRental(rental?.id);
+  const authors = useHistoryAuthors(rental?.id);
   const agencyQuery = useMyAgency();
   const departureCheck = useDepartureCheck(rentalConfirmedId(rental));
   const policyQuery = useDeparturePolicy(rental?.agencyId);
@@ -199,7 +201,7 @@ export default function LocationDetailScreen() {
   const paid = rental.paidTotal ?? payments.filter((p) => p.statut === 'paye').reduce((sum, p) => sum + p.montant, 0);
   const total = rental.prixTotal ?? 0;
   const balance = rental.balanceDue ?? Math.max(0, total - paid);
-  const events = historyEvents({
+  const events = withAuthors(historyEvents({
     createdAt: rental.createdAt,
     contractSignedAt,
     inspectionAt: departInspection && !departInspection.skipped && departInspection.etat === 'signee' ? inspectionDepart?.dateInspection ?? null : null,
@@ -210,7 +212,7 @@ export default function LocationDetailScreen() {
     closedAt: rental.statut === 'terminee' ? rental.updatedAt : null,
     payments: payments.filter((p) => p.statut === 'paye').map((p) => ({ at: p.datePaiement, amount: amountsVisible ? p.montant : null })),
     cancelledAt: rental.statut === 'annulee' ? rental.updatedAt : null,
-  });
+  }), authors.data ?? []);
 
   const newReturnFlow = usesNewReturnFlow(departInspection);
   const showMain = isDepartPhase || (rental.statut === 'en_cours' && newReturnFlow);
@@ -358,7 +360,7 @@ export default function LocationDetailScreen() {
           <FicheCard gap={4}>
             <View style={{ paddingBottom: 10 }}><CardTitle right={<HText size={11} color={Palette.textSecondary}>{t('locations.fiche.history.serverTime')}</HText>}>{t('locations.fiche.history.title')}</CardTitle></View>
             {events.map((e, i) => (
-              <HistoryRow key={`${e.key}-${e.at}-${i}`} title={t(`locations.fiche.history.${e.key}`, e.params)} detail={fmtDateTime(e.at)} first={i === 0} last={i === events.length - 1} />
+              <HistoryRow key={`${e.key}-${e.at}-${i}`} title={t(`locations.fiche.history.${e.key}`, e.params)} detail={e.by ? `${fmtDateTime(e.at)} · ${t('locations.fiche.history.by', { name: e.by })}` : fmtDateTime(e.at)} first={i === 0} last={i === events.length - 1} />
             ))}
           </FicheCard>
 

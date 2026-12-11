@@ -40,7 +40,48 @@ export function dayStrip(totalDays: number, currentDay: number | null): DayCell[
   });
 }
 
-export type HistoryEvent = { key: string; at: string; params: Record<string, string | number> };
+export type HistoryEvent = { key: string; at: string; params: Record<string, string | number>; by?: string | null };
+
+/** Une ligne du journal du serveur : action, heure serveur, PRÉNOM de l'auteur (jamais de montant). */
+export type HistoryAuthor = { action: string; at: string; firstName: string | null };
+
+/** Quelle action du journal correspond à quel événement de l'historique. */
+const AUTHOR_ACTION: Record<string, string> = {
+  created: 'rental_created', contractSigned: 'contract_signed', departed: 'rental_started', payment: 'payment_recorded',
+  paymentHidden: 'payment_recorded', returned: 'rental_returned', closed: 'rental_completed', cancelled: 'rental_cancelled',
+};
+/** Événements qui n'existent que dans le journal (pas de date propre sur la location). */
+const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged', rental_dates_changed: 'extended' };
+const MATCH_WINDOW_MS = 15 * 60_000;
+
+/**
+ * Ajoute « par Prénom » à chaque événement : on prend, parmi les lignes du journal de la même action, la plus proche dans
+ * le temps (à 15 min près) et pas déjà utilisée. Sans ligne correspondante (anciens événements), aucun auteur n'est affiché.
+ * Les actions qui n'existent que dans le journal (départ avancé, prix modifié, dates changées) deviennent des événements.
+ */
+export function withAuthors(events: HistoryEvent[], authors: HistoryAuthor[]): HistoryEvent[] {
+  const used = new Set<number>();
+  const out = events.map((e) => {
+    const action = AUTHOR_ACTION[e.key];
+    if (!action) return e;
+    const t = Date.parse(e.at);
+    let best = -1;
+    let bestGap = Infinity;
+    authors.forEach((a, i) => {
+      if (used.has(i) || a.action !== action) return;
+      const gap = Math.abs(Date.parse(a.at) - t);
+      if (gap <= MATCH_WINDOW_MS && gap < bestGap) { best = i; bestGap = gap; }
+    });
+    if (best < 0) return e;
+    used.add(best);
+    return { ...e, by: authors[best].firstName };
+  });
+  authors.forEach((a) => {
+    const key = JOURNAL_ONLY[a.action];
+    if (key && !Number.isNaN(Date.parse(a.at))) out.push({ key, at: a.at, params: {}, by: a.firstName });
+  });
+  return out.sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+}
 export type HistoryInput = {
   createdAt: string;
   contractSignedAt: string | null;

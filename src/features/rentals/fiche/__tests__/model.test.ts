@@ -1,4 +1,5 @@
-import { canCancelRental, canExtendRental, dayStrip, displayStatusOf, fuelLabel, historyEvents, paidPercent, paymentState, pillOf } from '../model';
+import type { HistoryEvent } from '../model';
+import { canCancelRental, canExtendRental, dayStrip, displayStatusOf, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, withAuthors } from '../model';
 
 describe('fiche : statut', () => {
   it('prend le statut du serveur, sinon déduit du statut stocké', () => {
@@ -59,5 +60,32 @@ describe('fiche : paiement et carburant', () => {
     expect(canExtendRental('terminee')).toBe(false);
     expect(canCancelRental('confirmee')).toBe(true);
     expect(canCancelRental('en_cours')).toBe(false);
+  });
+});
+
+describe('withAuthors', () => {
+  const base: HistoryEvent[] = [
+    { key: 'created', at: '2032-01-01T10:00:00Z', params: {} },
+    { key: 'payment', at: '2032-01-01T10:05:00Z', params: { amount: 200 } },
+    { key: 'payment', at: '2032-01-02T09:00:00Z', params: { amount: 100 } },
+    { key: 'contractSigned', at: '2020-01-01T09:00:00Z', params: {} },
+  ];
+  const authors = [
+    { action: 'rental_created', at: '2032-01-01T10:00:01Z', firstName: 'Sara' },
+    { action: 'payment_recorded', at: '2032-01-01T10:05:02Z', firstName: 'Karim' },
+    { action: 'payment_recorded', at: '2032-01-02T09:00:03Z', firstName: 'Sara' },
+    { action: 'rental_start_advanced', at: '2032-01-03T08:00:00Z', firstName: 'Karim' },
+  ];
+  it('attache le prénom le plus proche, sans réutiliser une ligne', () => {
+    const out = withAuthors(base, authors);
+    expect(out.filter((e) => e.key === 'payment').map((e) => e.by).sort()).toEqual(['Karim', 'Sara']);
+    expect(out.find((e) => e.key === 'created')?.by).toBe('Sara');
+  });
+  it('ancien événement sans ligne de journal : aucun auteur', () => {
+    expect(withAuthors(base, authors).find((e) => e.key === 'contractSigned')?.by).toBeUndefined();
+  });
+  it('ajoute les événements qui n\'existent que dans le journal, du plus récent au plus ancien', () => {
+    const out = withAuthors(base, authors);
+    expect(out[0]).toMatchObject({ key: 'startAdvanced', by: 'Karim' });
   });
 });
