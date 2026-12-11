@@ -8,6 +8,7 @@ import {
   createContract,
   replaceContract,
   getContract,
+  getContractForSigning,
   getContractForRental,
   listContracts,
   markReadyToSign,
@@ -30,10 +31,19 @@ export function useContracts() {
   return useQuery({ queryKey: contractsKey, queryFn: listContracts });
 }
 
-export function useContract(id: string | undefined) {
+/**
+ * `signing` : écran où le CLIENT lit et signe (mode client) : tant que le contrat n'est pas signé, on prend la version COMPLÈTE
+ * (prix, caution, annexe des tarifs), même pour un employé qui ne voit pas les montants. Partout ailleurs : la version masquée.
+ */
+export function useContract(id: string | undefined, options?: { signing?: boolean }) {
+  const signing = options?.signing === true;
   return useQuery({
-    queryKey: contractKey(id ?? ''),
-    queryFn: () => getContract(id as string),
+    queryKey: signing ? [...contractKey(id ?? ''), 'signing'] : contractKey(id ?? ''),
+    queryFn: async () => {
+      const contract = await getContract(id as string);
+      if (signing && contract && contract.amountsVisible === false && (contract.statut === 'preparation' || contract.statut === 'pret_a_signer')) return getContractForSigning(contract.id);
+      return contract;
+    },
     enabled: !!id,
   });
 }

@@ -29,9 +29,11 @@ type Props = {
   reachedEnd: boolean;
   onReachEnd: () => void;
   onClose: () => void;
+  /** Bandeau « Le client lit et signe » (mode client sur le téléphone de l'employé). */
+  banner?: string;
 };
 
-export function ContractViewer({ visible, html, reachedEnd, onReachEnd, onClose }: Props) {
+export function ContractViewer({ visible, html, reachedEnd, onReachEnd, onClose, banner }: Props) {
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 54 : (StatusBar.currentHeight ?? 24) + 8);
@@ -54,6 +56,11 @@ export function ContractViewer({ visible, html, reachedEnd, onReachEnd, onClose 
             </ThemedText>
           </Pressable>
         </View>
+        {banner ? (
+          <View style={{ backgroundColor: Brand.graphite, paddingVertical: 8, alignItems: 'center' }} accessibilityRole="alert">
+            <ThemedText type="smallBold" style={{ color: Brand.white }}>{banner}</ThemedText>
+          </View>
+        ) : null}
         {source && Platform.OS === 'web' ? (
           <HtmlFrame html={source.html} onReachEnd={onReachEnd} style={{ flex: 1 } as never} />
         ) : source ? (

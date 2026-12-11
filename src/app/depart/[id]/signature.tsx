@@ -10,10 +10,11 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Palette } from '@/constants/theme';
 import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
 import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/hooks';
-import { getContractForRental } from '@/features/contracts/api';
+import { getContractForRental, getContractForSigning } from '@/features/contracts/api';
 import { buildContractHtml } from '@/features/contracts/contract-pdf';
 import { ContractViewer } from '@/features/contracts/contract-viewer';
-import { useCreateContract, useMarkReadyToSign, useRecordDeparture, useReplaceContract, useSignContract } from '@/features/contracts/hooks';
+import { useCreateContract, useMarkReadyToSign, useRecordDeparture, useReplaceContract, useSignContract, useUploadContractPdf } from '@/features/contracts/hooks';
+import { buildAndUploadContractPdf } from '@/features/contracts/pdf-flow';
 import { buildSnapshotValues, departureSnapshotValues } from '@/features/contracts/snapshot';
 import { useContractTemplate } from '@/features/contracts/template-hooks';
 import type { Contract } from '@/features/contracts/types';
@@ -22,8 +23,6 @@ import { getDriverById } from '@/features/rentals/drivers-api';
 import { listDamageMapLines, toInspectionState } from '@/features/departure/api';
 import { conditionFromDamages, damageTexts, eighthsToPercent, inspectionStateValues, toLegacyAccessories } from '@/features/departure/contract';
 import { equipmentName } from '@/features/return/flow';
-import { getDepartureTariff } from '@/features/return/settings-api';
-import { serializeDepartureTariff } from '@/features/return/tariff';
 import { useInspectionEquipment } from '@/features/return/settings-hooks';
 import { amountToCollect, defaultPayChoice, employeeCollectAmount, keysBlockReason, moneyVisibility, type PayChoice } from '@/features/departure/flow';
 import { useDepartInspection, useDepositReceived, useSetDepositReceived, useSignInspection } from '@/features/departure/hooks';
@@ -75,6 +74,7 @@ function DepartSignatureScreen() {
   const replaceContract = useReplaceContract();
   const markReady = useMarkReadyToSign();
   const signContract = useSignContract();
+  const uploadPdf = useUploadContractPdf();
   const signInspection = useSignInspection(id);
   const recordDeparture = useRecordDeparture();
 
@@ -131,13 +131,11 @@ function DepartSignatureScreen() {
     const damages = damageTexts(lines, damageLabel);
     const km = inspection?.kilometrage ?? null;
     const fuel = eighthsToPercent(inspection?.fuelEighths);
-    // Barème des dommages en vigueur, calculé et figé par le serveur : il est imprimé dans l'annexe « Tarifs en cas de dommage » et signé avec le contrat.
-    const tariff = await getDepartureTariff(rental.id).catch(() => null);
+    // Prix total, caution et annexe « Tarifs en cas de dommage » sont posés par le SERVEUR à la création du contrat (jamais par cet appareil).
     let principalName: string | null = null;
     if (rental.driverId) principalName = (await getDriverById(rental.driverId).catch(() => null))?.nomComplet ?? null;
     const snapshotValues = {
       ...buildSnapshotValues(customer, additionalDrivers ?? []),
-      ...(tariff && tariff.visible !== false ? { tarif_dommages_depart: serializeDepartureTariff(tariff) } : {}),
       ...departureSnapshotValues({ km, carburant: fuel, damages, written: '', zones: lines.map((l) => l.zone) }),
       // Ce que l'inspection a constaté : le client le signe avec le contrat ; le retour s'y appuie (équipement manquant, propreté, odeur).
       ...inspectionStateValues({ equipment: inspection?.equipment, labels: Object.fromEntries(equipmentList.map((item) => [item.key, equipmentName(item, t) + (item.quantity > 1 ? ` × ${item.quantity}` : '')])), cleanlinessInterior: inspection?.cleanlinessInterior, cleanlinessExterior: inspection?.cleanlinessExterior, smokeOdor: inspection?.smokeOdor }),
@@ -155,13 +153,17 @@ function DepartSignatureScreen() {
     };
     let contract = (await getContractForRental(rental.id)) ?? null;
     if (contract && ['signe', 'en_cours', 'cloture'].includes(contract.statut)) return contract;
-    const same = !!contract && contract.prixTotal === rental.prixTotal && contract.cautionMontant === rental.cautionMontant && contract.dateDebutPrevue === rental.dateDebutPrevue && contract.dateFinPrevue === rental.dateFinPrevue
+    // Prix et dates : comparés seulement quand cet appareil voit les montants du contrat (sinon le serveur les garde déjà justes).
+    const pricesComparable = contract?.amountsVisible !== false && rental.amountsVisible !== false;
+    const same = !!contract && (!pricesComparable || (contract.prixTotal === rental.prixTotal && contract.cautionMontant === rental.cautionMontant)) && contract.dateDebutPrevue === rental.dateDebutPrevue && contract.dateFinPrevue === rental.dateFinPrevue
       && (contract.snapshotValues?.km_depart ?? '') === (snapshotValues.km_depart ?? '') && (contract.snapshotValues?.dommages_depart ?? '') === (snapshotValues.dommages_depart ?? '') && (contract.snapshotValues?.carburant_depart ?? '') === (snapshotValues.carburant_depart ?? '')
-      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.dommages_zones_depart ?? '') === (snapshotValues.dommages_zones_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '') && (contract.snapshotValues?.tarif_dommages_depart ?? '') === (snapshotValues.tarif_dommages_depart ?? '');
+      && (contract.snapshotValues?.equipements_depart ?? '') === (snapshotValues.equipements_depart ?? '') && (contract.snapshotValues?.proprete_depart ?? '') === (snapshotValues.proprete_depart ?? '') && (contract.snapshotValues?.dommages_zones_depart ?? '') === (snapshotValues.dommages_zones_depart ?? '') && (contract.snapshotValues?.odeur_tabac_depart ?? '') === (snapshotValues.odeur_tabac_depart ?? '');
     if (!contract || !same) {
       contract = contract ? await replaceContract.mutateAsync({ ...payload, oldContractId: contract.id }) : await createContract.mutateAsync(payload);
     }
     if (contract.statut === 'preparation') contract = await markReady.mutateAsync(contract.id);
+    // MODE CLIENT : le contrat complet (prix, caution, annexe) tant qu'il n'est pas signé, même si cet employé ne voit pas les montants.
+    if (contract.statut === 'pret_a_signer' && contract.amountsVisible === false) contract = await getContractForSigning(contract.id);
     return contract;
   }
 
@@ -200,7 +202,14 @@ function DepartSignatureScreen() {
       const clientSignature = buildSignature(paths, size.width, size.height);
       let signed = contract;
       if (contract.statut === 'pret_a_signer') {
-        signed = await signContract.mutateAsync({ contract: { id: contract.id, agencyId }, clientSignature, agencySignature: staffSignature, terms: template });
+        const afterSign = await signContract.mutateAsync({ contract: { id: contract.id, agencyId }, clientSignature, agencySignature: staffSignature, terms: template });
+        // Le contrat signé relu par cet appareil peut avoir ses montants masqués : le PDF est fait TOUT DE SUITE avec la version complète lue en mode client.
+        signed = { ...afterSign, prixTotal: contract.prixTotal, cautionMontant: contract.cautionMontant, snapshotValues: contract.snapshotValues, amountsVisible: true };
+        await buildAndUploadContractPdf({
+          contract: signed, details: detailsQuery.data, agencyName: agencyQuery.data?.agencyName ?? '', agencyCity: agencyQuery.data?.agencyCity, signerName: profileQuery.data?.nomComplet ?? null,
+          template, extras: { payments: paymentsQuery.data, kmDepart: rental.kmDepart, kmRetour: rental.kmRetour, carburantDepart: rental.carburantDepart },
+          upload: (args) => uploadPdf.mutateAsync(args),
+        }).catch(() => undefined); // si le PDF échoue ici, « Envoyer au client » le refera (personne qui voit les montants) ou demandera de le refaire
       }
       // Le client signe AUSSI la carte des dommages : même signature, empreinte SHA-256 enregistrée par le serveur avec l'heure.
       if (inspection && inspection.version === 2 && !inspection.skipped && inspection.etat === 'analysee') {
@@ -296,7 +305,7 @@ function DepartSignatureScreen() {
         {reasonText && !canGive && !working ? <ThemedText type="small" className="text-center" themeColor="textSecondary">{reasonText}</ThemedText> : null}
         <Button icon="key-outline" label={t('departure.signature.giveKeys')} loadingLabel={t('departure.signature.working')} loading={working} disabled={!canGive} onPress={giveKeys} />
       </View>
-      <ContractViewer visible={viewer} html={html} reachedEnd={reachedEnd} onReachEnd={() => setReachedEnd(true)} onClose={() => setViewer(false)} />
+      <ContractViewer visible={viewer} html={html} reachedEnd={reachedEnd} onReachEnd={() => setReachedEnd(true)} onClose={() => setViewer(false)} banner={t('contract.sign.clientMode')} />
     </SafeAreaView>
   );
 }

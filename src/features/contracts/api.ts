@@ -39,6 +39,8 @@ type ContractRow = {
   client_signed_at: string | null;
   terms_snapshot: unknown | null;
   snapshot_values: Record<string, string> | null;
+  /** Faux : le serveur a masqué prix, caution et annexe des tarifs (vue contracts_v). */
+  amounts_visible?: boolean;
   etat_depart: VehicleCondition | null;
   accessoires_depart: AccessoryKey[];
   observations_depart: string | null;
@@ -84,6 +86,7 @@ function fromRow(row: ContractRow): Contract {
     clientSignedAt: row.client_signed_at,
     termsSnapshot: row.terms_snapshot ?? null,
     snapshotValues: row.snapshot_values ?? null,
+    amountsVisible: row.amounts_visible !== false,
     etatDepart: row.etat_depart,
     accessoiresDepart: row.accessoires_depart ?? [],
     observationsDepart: row.observations_depart,
@@ -103,20 +106,20 @@ function fromRow(row: ContractRow): Contract {
 }
 
 export async function listContracts(): Promise<Contract[]> {
-  const { data, error } = await getSupabase().from('contracts').select('*').order('created_at', { ascending: false });
+  const { data, error } = await getSupabase().from('contracts_v').select('*').order('created_at', { ascending: false });
   if (error) throw error;
   return (data as ContractRow[]).map(fromRow);
 }
 
 export async function getContract(id: string): Promise<Contract | null> {
-  const { data, error } = await getSupabase().from('contracts').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await getSupabase().from('contracts_v').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
   return data ? fromRow(data as ContractRow) : null;
 }
 
 export async function getContractForRental(rentalId: string): Promise<Contract | null> {
   const { data, error } = await getSupabase()
-    .from('contracts')
+    .from('contracts_v')
     .select('*')
     .eq('rental_id', rentalId)
     .neq('statut', 'annule')
@@ -130,6 +133,16 @@ export async function getContractForRental(rentalId: string): Promise<Contract |
  * dates, prix, caution) : une modification ultérieure de ces entités ne
  * modifie jamais ce contrat.
  */
+/**
+ * MODE CLIENT : le contrat COMPLET (prix, caution, annexe des tarifs de dommage) tant qu'il n'est pas signé, même pour un employé qui ne voit pas
+ * les montants : le client doit les lire avant de signer. Le serveur refuse dès que le contrat est signé.
+ */
+export async function getContractForSigning(id: string): Promise<Contract> {
+  const { data, error } = await getSupabase().rpc('contract_for_signing', { p_contract_id: id });
+  if (error) throw error;
+  return { ...fromRow({ ...(data as ContractRow), amounts_visible: true }), amountsVisible: true };
+}
+
 export async function createContract(
   agencyId: string,
   input: ContractCreateInput,
@@ -183,17 +196,18 @@ export async function createContract(
       notes: input.notes,
       created_by: userId,
     })
-    .select()
+    .select('id')
     .single();
 
   if (error) throw error;
-  return fromRow(data as ContractRow);
+  // Prix, caution et annexe sont posés par le serveur (jamais par l'appareil) : on relit le contrat complet, en mode client.
+  return getContractForSigning((data as { id: string }).id);
 }
 
 export async function markReadyToSign(id: string): Promise<Contract> {
-  const { data, error } = await getSupabase().from('contracts').update({ statut: 'pret_a_signer' }).eq('id', id).select().single();
+  const { error } = await getSupabase().from('contracts').update({ statut: 'pret_a_signer' }).eq('id', id).select('id').single();
   if (error) throw error;
-  return fromRow(data as ContractRow);
+  return getContractForSigning(id);
 }
 
 /**
@@ -203,7 +217,7 @@ export async function markReadyToSign(id: string): Promise<Contract> {
 export async function signContract(id: string, signatures: { clientPath: string; agencyPath: string | null }, terms: unknown | null = null): Promise<Contract> {
   const userId = await getCurrentUserId();
   const now = new Date().toISOString();
-  const { data, error } = await getSupabase()
+  const { error } = await getSupabase()
     .from('contracts')
     .update({
       statut: 'signe',
@@ -215,16 +229,20 @@ export async function signContract(id: string, signatures: { clientPath: string;
       terms_snapshot: terms,
     })
     .eq('id', id)
-    .select()
+    .select('id')
     .single();
   if (error) throw error;
-  return fromRow(data as ContractRow);
+  const contract = await getContract(id);
+  if (!contract) throw new Error('not_found');
+  return contract;
 }
 
 export async function cancelContract(id: string): Promise<Contract> {
-  const { data, error } = await getSupabase().from('contracts').update({ statut: 'annule' }).eq('id', id).select().single();
+  const { error } = await getSupabase().from('contracts').update({ statut: 'annule' }).eq('id', id).select('id').single();
   if (error) throw error;
-  return fromRow(data as ContractRow);
+  const contract = await getContract(id);
+  if (!contract) throw new Error('not_found');
+  return contract;
 }
 
 /**

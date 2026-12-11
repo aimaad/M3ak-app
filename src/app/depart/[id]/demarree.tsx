@@ -6,20 +6,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Palette } from '@/constants/theme';
-import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
 import { useAgencyDetails, useAgencyMembers, useMyAgency } from '@/features/agency/hooks';
-import { assertContractIsComplete, generateContractPdf } from '@/features/contracts/contract-pdf';
+import { buildAndUploadContractPdf } from '@/features/contracts/pdf-flow';
 import { useContractForRental, useUploadContractPdf } from '@/features/contracts/hooks';
 import { useContractTemplate } from '@/features/contracts/template-hooks';
 import { useCustomer } from '@/features/customers/hooks';
 import { toInspectionState } from '@/features/departure/api';
 import { useDepartInspection } from '@/features/departure/hooks';
-import { createContractLink, ShareError, shareErrorKey } from '@/features/departure/share';
+import { createContractLink, shareErrorKey } from '@/features/departure/share';
 import { usePaymentsForRental } from '@/features/payments/hooks';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useRental } from '@/features/rentals/hooks';
-import { loadSignature } from '@/features/signatures/api';
-import { loadImageForPdf } from '@/features/storage/api';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useLanguage } from '@/i18n/use-language';
@@ -55,21 +52,13 @@ function DepartStartedScreen() {
 
   async function ensurePdf() {
     if (!contract || !agencyQuery.data) throw new Error('not_ready');
-    if (contract.pdfPath) return;
-    const details = detailsQuery.data;
     const signer = membersQuery.data?.find((member) => member.userId === contract.signedBy);
-    const [client, agency, stampDataUri, logoDataUri] = await Promise.all([
-      loadSignature(contract.clientSignaturePath), loadSignature(contract.agencySignaturePath),
-      loadImageForPdf(AGENCY_ASSETS_BUCKET, details?.stampPath).catch(() => null), loadImageForPdf(AGENCY_ASSETS_BUCKET, details?.logoUrl).catch(() => null),
-    ]);
-    const info = { nom: details?.nom ?? agencyQuery.data.agencyName, raisonSociale: details?.raisonSociale, adresse: details?.adresse, ville: details?.ville ?? agencyQuery.data.agencyCity, telephone: details?.telephone, email: details?.email };
-    // Le logo est obligatoire sur le contrat : on dit CLAIREMENT ce qui manque (avant : « impossible de préparer le lien » sans explication).
-    if (!details?.logoUrl) throw new ShareError('logo_missing');
-    if (!logoDataUri) throw new ShareError('logo_load');
-    if (assertContractIsComplete(contract, info.nom).length > 0) throw new ShareError('contract_incomplete');
-    const signatures = { client, agency, stampDataUri, stampConfig: details?.stampConfig ?? null, logoDataUri, agencySignerName: signer?.nomComplet ?? null };
-    const localUri = await generateContractPdf(contract, info, signatures, templateQuery.data?.template, { payments: paymentsQuery.data, kmDepart: rental?.kmDepart, kmRetour: rental?.kmRetour, carburantDepart: rental?.carburantDepart }).catch(() => { throw new ShareError('pdf_generation_failed'); });
-    await uploadPdf.mutateAsync({ agencyId: contract.agencyId, contractId: contract.id, localUri }).catch(() => { throw new ShareError('pdf_upload_failed'); });
+    // Le PDF est normalement déjà fait à la signature (mode client). Sinon on ne le fabrique ici que si le contrat est complet (montants visibles).
+    await buildAndUploadContractPdf({
+      contract, details: detailsQuery.data, agencyName: agencyQuery.data.agencyName, agencyCity: agencyQuery.data.agencyCity, signerName: signer?.nomComplet ?? null,
+      template: templateQuery.data?.template, extras: { payments: paymentsQuery.data, kmDepart: rental?.kmDepart, kmRetour: rental?.kmRetour, carburantDepart: rental?.carburantDepart },
+      upload: (args) => uploadPdf.mutateAsync(args),
+    });
   }
 
   async function send() {

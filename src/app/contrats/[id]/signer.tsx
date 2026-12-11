@@ -43,7 +43,7 @@ export default function SignerContratScreen() {
   const profileQuery = useMyProfile(agencyId);
   const myStaffSignature = useSignature(profileQuery.data?.signaturePath);
   const storedTemplate = useContractTemplate(agencyId);
-  const { data: contract, isLoading } = useContract(id);
+  const { data: contract, isLoading } = useContract(id, { signing: true });
   const signContract = useSignContract();
 
   const [step, setStep] = useState<'read' | 'sign'>('read');
@@ -215,7 +215,7 @@ export default function SignerContratScreen() {
               <Button label={t('contract.sign.continue')} onPress={() => setStep('sign')} disabled={!accepted} />
             </View>
 
-            <ContractViewer visible={viewerOpen} html={previewHtml} reachedEnd={reachedEnd} onReachEnd={() => setReachedEnd(true)} onClose={() => setViewerOpen(false)} />
+            <ContractViewer visible={viewerOpen} html={previewHtml} reachedEnd={reachedEnd} onReachEnd={() => setReachedEnd(true)} onClose={() => setViewerOpen(false)} banner={t('contract.sign.clientMode')} />
           </View>
         ) : (
           <View className="flex-1 gap-4 px-6 pb-6">

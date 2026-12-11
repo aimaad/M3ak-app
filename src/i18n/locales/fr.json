@@ -1965,6 +1965,7 @@
       "readAgain": "Relire le contrat",
       "readDone": "✓ Contrat lu en entier",
       "readPending": "À lire jusqu'en bas avant de continuer",
+      "clientMode": "Le client lit et signe",
       "viewerTitle": "Contrat de location",
       "viewerHint": "Faites défiler jusqu'à la fin du contrat",
       "viewerDone": "✓ Vous êtes arrivé à la fin : vous pouvez fermer"
@@ -1975,6 +1976,7 @@
     "nextStepHint": "Contrat signé. Il ne reste que le départ : remise des clés depuis la fiche de la location.",
     "startHint": "Contrat signé : tout est prêt côté contrat. Vous pouvez démarrer la location (remise des clés).",
     "editAction": "Modifier le contrat",
+    "amountsHidden": "Le contrat contient des montants que vous n’avez pas le droit de voir : vous pouvez l’envoyer au client, pas l’ouvrir ici.",
     "print": "Imprimer le contrat"
   },
   "inspection": {

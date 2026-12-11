@@ -179,13 +179,17 @@ export default function ContratDetailScreen() {
               <InfoRow label={t('contract.additionalDrivers')} value={contract.autresConducteurs.join(', ')} />
             ) : null}
             <InfoRow label={t('locations.period')} value={`${formatDateTime(contract.dateDebutPrevue)} → ${formatDateTime(contract.dateFinPrevue)}`} />
-            <InfoRow label={t('locations.prixTotal')} value={contract.prixTotal != null ? `${contract.prixTotal.toLocaleString('fr-FR')} MAD` : '—'} />
-            <View className="flex-row items-center justify-between py-3">
-              <ThemedText type="default" themeColor="textSecondary">
-                {t('locations.cautionBlocked')}
-              </ThemedText>
-              <ThemedText type="smallBold">{`${contract.cautionMontant.toLocaleString('fr-FR')} MAD`}</ThemedText>
-            </View>
+            {contract.amountsVisible !== false ? (
+              <>
+                <InfoRow label={t('locations.prixTotal')} value={contract.prixTotal != null ? `${contract.prixTotal.toLocaleString('fr-FR')} MAD` : '—'} />
+                <View className="flex-row items-center justify-between py-3">
+                  <ThemedText type="default" themeColor="textSecondary">
+                    {t('locations.cautionBlocked')}
+                  </ThemedText>
+                  <ThemedText type="smallBold">{`${contract.cautionMontant.toLocaleString('fr-FR')} MAD`}</ThemedText>
+                </View>
+              </>
+            ) : null}
           </Card>
 
           {contract.conditionsParticulieres ? (
@@ -262,6 +266,9 @@ export default function ContratDetailScreen() {
               </>
             ) : null}
 
+            {contract.amountsVisible === false ? (
+              <ThemedText type="small" themeColor="textSecondary">{t('contract.amountsHidden')}</ThemedText>
+            ) : (
             <Button
               label={canPrintInBrowser ? t('contract.print') : hasCurrentPdf ? t('contract.viewPdf') : contract.pdfPath ? t('contract.regeneratePdf') : t('contract.generatePdf')}
               variant="secondary"
@@ -269,6 +276,7 @@ export default function ContratDetailScreen() {
               disabled={isGeneratingPdf}
               loading={isGeneratingPdf}
             />
+            )}
             {pdfError ? (
               <ThemedText type="small" style={{ color: Palette.error }}>
                 {pdfError}

@@ -57,6 +57,8 @@ export type Contract = {
   conditionsParticulieres: string | null;
   notes: string | null;
 
+  /** Faux : prix, caution et annexe des tarifs sont masqués par le serveur (employé sans le droit de voir les montants). */
+  amountsVisible?: boolean;
   signedAt: string | null;
   signedBy: string | null;
   /** Signatures manuscrites (copies figées dans le bucket privé « signatures »). */
