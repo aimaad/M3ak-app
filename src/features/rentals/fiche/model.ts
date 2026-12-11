@@ -54,6 +54,19 @@ const AUTHOR_ACTION: Record<string, string> = {
 const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged' };
 const MATCH_WINDOW_MS = 15 * 60_000;
 
+/** Prénom de l'auteur de l'action du journal la plus proche de `at` (à 15 min près), sinon null. */
+export function authorNear(authors: HistoryAuthor[], action: string, at: string): string | null {
+  const t = Date.parse(at);
+  let best: HistoryAuthor | null = null;
+  let bestGap = Infinity;
+  for (const a of authors) {
+    if (a.action !== action) continue;
+    const gap = Math.abs(Date.parse(a.at) - t);
+    if (gap <= MATCH_WINDOW_MS && gap < bestGap) { best = a; bestGap = gap; }
+  }
+  return best?.firstName ?? null;
+}
+
 /**
  * Ajoute « par Prénom » à chaque événement : on prend, parmi les lignes du journal de la même action, la plus proche dans
  * le temps (à 15 min près) et pas déjà utilisée. Sans ligne correspondante (anciens événements), aucun auteur n'est affiché.

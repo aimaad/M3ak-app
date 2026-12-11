@@ -6,10 +6,10 @@ import { ThemedText } from '@/components/themed-text';
 import { useLanguage } from '@/i18n/use-language';
 
 import { useCreatePayment } from './hooks';
-import { PAYMENT_METHODS, type PaymentMethod } from './types';
+import { PAYMENT_METHODS, type Payment, type PaymentMethod } from './types';
 import { Palette, Brand } from '@/constants/theme';
 
-export function AddPaymentForm({ agencyId, rentalId }: { agencyId: string; rentalId: string }) {
+export function AddPaymentForm({ agencyId, rentalId, onRecorded }: { agencyId: string; rentalId: string; onRecorded?: (payment: Payment) => void }) {
   const { t } = useLanguage();
   const createPayment = useCreatePayment();
   const [expanded, setExpanded] = useState(false);
@@ -21,7 +21,8 @@ export function AddPaymentForm({ agencyId, rentalId }: { agencyId: string; renta
 
   async function handleSubmit() {
     if (!isValid) return;
-    await createPayment.mutateAsync({ agencyId, rentalId, input: { montant: montantValue, methode } });
+    const payment = await createPayment.mutateAsync({ agencyId, rentalId, input: { montant: montantValue, methode } });
+    onRecorded?.(payment);
     setMontant('');
     setMethode('especes');
     setExpanded(false);

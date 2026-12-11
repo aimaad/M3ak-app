@@ -11,7 +11,9 @@ import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette } from '@/constants/theme';
-import { useMyAgency } from '@/features/agency/hooks';
+import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/hooks';
+import { issuePaymentReceipt } from '@/features/documents/receipts';
+import type { Payment } from '@/features/payments/types';
 import { endRentalNow } from '@/features/contracts/api';
 import { isEarlyReturn } from '@/features/contracts/fees';
 import { useContractForRental } from '@/features/contracts/hooks';
@@ -72,6 +74,8 @@ export default function LocationDetailScreen() {
   const avenantsQuery = useAvenants(rental?.id);
   const avenants = avenantsQuery.data ?? [];
   const agencyQuery = useMyAgency();
+  const agencyDetails = useAgencyDetails(agencyQuery.data?.agencyId);
+  const myProfile = useMyProfile(agencyQuery.data?.agencyId);
   const departureCheck = useDepartureCheck(rentalConfirmedId(rental));
   const policyQuery = useDeparturePolicy(rental?.agencyId);
   const departInspection = useDepartInspection(rental?.id).data ?? null;
@@ -188,6 +192,13 @@ export default function LocationDetailScreen() {
   const customerName = customer?.nomComplet ?? t('locations.tickets.unknownClient');
   const vehicleLabel = vehicle ? displayName(vehicle) : t('locations.unknownVehicle');
   const plate = vehicle?.immatriculation ?? '';
+  // Le reçu de paiement est créé tout de suite, à l'enregistrement (échec silencieux : il sera recréé à l'ouverture dans Documents).
+  const issueReceipt = (payment: Payment) => {
+    const ctx = { agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel, plate, agencyName: agencyQuery.data?.agencyName ?? '', details: agencyDetails.data };
+    issuePaymentReceipt(ctx, { id: payment.id, montant: payment.montant, methode: payment.methode, datePaiement: payment.datePaiement }, myProfile.data?.nomComplet?.split(' ')[0] ?? null)
+      .then(() => queryClient.invalidateQueries({ queryKey: ['rentals', rental.id, 'documents'] }))
+      .catch(() => undefined);
+  };
   const ticketRow = rentalToTicketRow(rental, { customerName, customerPhone: customer?.telephone ?? null, vehicleLabel, plate });
   const kind = kindOf(ticketRow.displayStatus);
   const pill = pillOf(rental);
@@ -309,7 +320,7 @@ export default function LocationDetailScreen() {
                 {rental.remiseMontant > 0 ? <PaymentRow label={rental.remiseLibelle || t('locations.fiche.payment.discount')} value={`− ${money(rental.remiseMontant)}`} valueColor="#1A7F53" /> : null}
                 {payments.filter((p) => p.statut === 'paye').map((p, i, all) => <PaymentRow key={p.id} label={t('locations.fiche.payment.paidOn', { date: fmtDate(p.datePaiement), method: t(`locations.paymentMethods.${p.methode}`) })} value={`− ${money(p.montant)}`} valueColor="#1A7F53" last={i === all.length - 1} />)}
               </View>
-              {rental.statut !== 'annulee' ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} /> : null}
+              {rental.statut !== 'annulee' ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} onRecorded={issueReceipt} /> : null}
               {rental.cautionMontant > 0 ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, backgroundColor: Palette.surface, padding: 12 }}>
                   <Ionicons name="shield-outline" size={18} color={Palette.textPrimary} />
@@ -327,7 +338,7 @@ export default function LocationDetailScreen() {
                 <HText size={13} color={Palette.textSecondary}>{t('locations.fiche.payment.collectNow')}</HText>
                 <HText font="display" weight="bold" size={24}>{t('locations.fiche.payment.collectNowValue', { amount: Math.round(rental.collectNow).toLocaleString('fr-FR') })}</HText>
               </View>
-              <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} />
+              <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} onRecorded={issueReceipt} />
             </FicheCard>
           ) : null}
 

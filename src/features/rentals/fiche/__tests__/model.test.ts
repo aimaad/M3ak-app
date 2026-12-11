@@ -1,5 +1,5 @@
 import type { HistoryEvent } from '../model';
-import { canCancelRental, canExtendRental, dayStrip, displayStatusOf, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, withAuthors } from '../model';
+import { authorNear, canCancelRental, canExtendRental, dayStrip, displayStatusOf, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, withAuthors } from '../model';
 
 describe('fiche : statut', () => {
   it('prend le statut du serveur, sinon déduit du statut stocké', () => {
@@ -87,5 +87,15 @@ describe('withAuthors', () => {
   it('ajoute les événements qui n\'existent que dans le journal, du plus récent au plus ancien', () => {
     const out = withAuthors(base, authors);
     expect(out[0]).toMatchObject({ key: 'startAdvanced', by: 'Karim' });
+  });
+});
+
+describe('authorNear', () => {
+  const authors = [{ action: 'payment_recorded', at: '2032-01-01T10:05:00Z', firstName: 'Sara' }, { action: 'payment_recorded', at: '2032-01-03T10:00:00Z', firstName: 'Karim' }];
+  it('trouve le prénom du paiement le plus proche', () => {
+    expect(authorNear(authors, 'payment_recorded', '2032-01-03T10:00:30Z')).toBe('Karim');
+  });
+  it('rien si aucune ligne proche', () => {
+    expect(authorNear(authors, 'payment_recorded', '2032-01-02T10:00:00Z')).toBeNull();
   });
 });

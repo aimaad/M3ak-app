@@ -6,15 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/form';
 import { ThemedText } from '@/components/themed-text';
 import { Palette } from '@/constants/theme';
-import { useAgencyDetails, useAgencyMembers, useMyAgency } from '@/features/agency/hooks';
-import { buildAndUploadContractPdf } from '@/features/contracts/pdf-flow';
-import { useContractForRental, useUploadContractPdf } from '@/features/contracts/hooks';
-import { useContractTemplate } from '@/features/contracts/template-hooks';
+import { useContractSharing } from '@/features/contracts/use-contract-sharing';
 import { useCustomer } from '@/features/customers/hooks';
 import { toInspectionState } from '@/features/departure/api';
 import { useDepartInspection } from '@/features/departure/hooks';
-import { createContractLink, shareErrorKey } from '@/features/departure/share';
-import { usePaymentsForRental } from '@/features/payments/hooks';
+import { shareErrorKey } from '@/features/departure/share';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
@@ -26,18 +22,10 @@ import { RentalGate } from '@/features/rentals/rental-gate';
 function DepartStartedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, language } = useLanguage();
-  const agencyQuery = useMyAgency();
-  const agencyId = agencyQuery.data?.agencyId;
   const { data: rental } = useRental(id);
   const { data: vehicle } = useVehicle(rental?.vehicleId);
   const { data: customer } = useCustomer(rental?.customerId);
-  const contractQuery = useContractForRental(id);
-  const contract = contractQuery.data ?? null;
-  const detailsQuery = useAgencyDetails(agencyId);
-  const templateQuery = useContractTemplate(agencyId);
-  const membersQuery = useAgencyMembers(agencyId);
-  const paymentsQuery = usePaymentsForRental(id);
-  const uploadPdf = useUploadContractPdf();
+  const { contract, createLink } = useContractSharing(id);
   const inspection = useDepartInspection(id).data ?? null;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,24 +38,12 @@ function DepartStartedScreen() {
   const vehicleLabel = vehicle ? displayName(vehicle) : '';
   const fuelEighths = inspection?.fuelEighths ?? null;
 
-  async function ensurePdf() {
-    if (!contract || !agencyQuery.data) throw new Error('not_ready');
-    const signer = membersQuery.data?.find((member) => member.userId === contract.signedBy);
-    // Le PDF est normalement déjà fait à la signature (mode client). Sinon on ne le fabrique ici que si le contrat est complet (montants visibles).
-    await buildAndUploadContractPdf({
-      contract, details: detailsQuery.data, agencyName: agencyQuery.data.agencyName, agencyCity: agencyQuery.data.agencyCity, signerName: signer?.nomComplet ?? null,
-      template: templateQuery.data?.template, extras: { payments: paymentsQuery.data, kmDepart: rental?.kmDepart, kmRetour: rental?.kmRetour, carburantDepart: rental?.carburantDepart },
-      upload: (args) => uploadPdf.mutateAsync(args),
-    });
-  }
-
   async function send() {
     if (!contract || !customer) return;
     setSending(true);
     setError(null);
     try {
-      await ensurePdf();
-      const link = await createContractLink(contract.id);
+      const link = await createLink();
       await Linking.openURL(whatsappLink(customer.telephone, t('departure.started.whatsapp', { customer: customer.nomComplet, vehicle: vehicleLabel, link: link.url })));
     } catch (cause) {
       setError(t(shareErrorKey(cause)));
