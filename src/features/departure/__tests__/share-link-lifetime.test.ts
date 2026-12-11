@@ -11,7 +11,7 @@ describe('durée de validité des liens envoyés au client', () => {
     expect(read('_shared/inspection-server.ts')).toContain('export const SHARE_LINK_SECONDS = 48 * 60 * 60;');
   });
   it('le lien du contrat et celui du rapport de retour utilisent cette durée (plus 7 jours)', () => {
-    for (const file of ['contract-link/index.ts', 'settlement-report-link/index.ts']) {
+    for (const file of ['contract-link/index.ts', 'settlement-report-link/index.ts', 'document-link/index.ts']) {
       const source = read(file);
       expect(source).toContain('SHARE_LINK_SECONDS');
       expect(source).not.toMatch(/7 \* 24|SEVEN_DAYS/);

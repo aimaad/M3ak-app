@@ -51,7 +51,7 @@ const AUTHOR_ACTION: Record<string, string> = {
   paymentHidden: 'payment_recorded', returned: 'rental_returned', closed: 'rental_completed', cancelled: 'rental_cancelled',
 };
 /** Événements qui n'existent que dans le journal (pas de date propre sur la location). */
-const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged', rental_dates_changed: 'extended' };
+const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged' };
 const MATCH_WINDOW_MS = 15 * 60_000;
 
 /**
@@ -93,6 +93,8 @@ export type HistoryInput = {
   closedAt: string | null;
   payments: { at: string; amount: number | null }[];
   cancelledAt: string | null;
+  /** Avenants (prolongations) : l'accord, puis la signature au retour pour l'accord à distance. */
+  avenants?: { numero: number; extraDays: number; mode: 'present' | 'distance'; agreedAt: string; signedAt: string | null; by: string | null }[];
 };
 
 /** Événements du plus récent au plus ancien ; les dates absentes ne donnent pas de ligne. */
@@ -102,6 +104,10 @@ export function historyEvents(input: HistoryInput): HistoryEvent[] {
   if (input.inspectionAt) out.push({ key: 'inspectionValidated', at: input.inspectionAt, params: { photos: input.inspectionPhotos ?? 0 } });
   if (input.departedAt) out.push({ key: 'departed', at: input.departedAt, params: { km: input.kmDepart ?? 0 } });
   for (const p of input.payments) out.push({ key: p.amount === null ? 'paymentHidden' : 'payment', at: p.at, params: { amount: p.amount ?? 0 } });
+  for (const a of input.avenants ?? []) {
+    out.push({ key: a.mode === 'present' ? 'avenantPresent' : 'avenantRemote', at: a.agreedAt, params: { numero: a.numero, days: a.extraDays }, by: a.by });
+    if (a.mode === 'distance' && a.signedAt) out.push({ key: 'avenantSigned', at: a.signedAt, params: { numero: a.numero }, by: null });
+  }
   if (input.returnedAt) out.push({ key: 'returned', at: input.returnedAt, params: {} });
   if (input.closedAt) out.push({ key: 'closed', at: input.closedAt, params: {} });
   if (input.cancelledAt) out.push({ key: 'cancelled', at: input.cancelledAt, params: {} });

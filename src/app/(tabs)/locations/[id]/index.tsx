@@ -31,6 +31,8 @@ import { useRentalAccessories } from '@/features/rentals/accessories';
 import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, HistoryRow, MainActionCard, PaymentRow, PhotoThumb, QuickActions, TicketHero } from '@/features/rentals/fiche/fiche-ui';
 import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow, withAuthors } from '@/features/rentals/fiche/model';
 import { useHistoryAuthors } from '@/features/rentals/fiche/authors';
+import { useAvenants } from '@/features/rentals/extension/hooks';
+import { avenantStateKey } from '@/features/rentals/extension/model';
 import { useCancelRental, useConfirmRental, useDepartureCheck, useDeparturePolicy, useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
 import { RentalAccessoriesSection } from '@/features/rentals/rental-accessories-section';
@@ -67,6 +69,8 @@ export default function LocationDetailScreen() {
   const { data: inspectionRetour } = useInspectionForRental(rental?.id, 'retour');
   const { data: contract } = useContractForRental(rental?.id);
   const authors = useHistoryAuthors(rental?.id);
+  const avenantsQuery = useAvenants(rental?.id);
+  const avenants = avenantsQuery.data ?? [];
   const agencyQuery = useMyAgency();
   const departureCheck = useDepartureCheck(rentalConfirmedId(rental));
   const policyQuery = useDeparturePolicy(rental?.agencyId);
@@ -212,6 +216,7 @@ export default function LocationDetailScreen() {
     closedAt: rental.statut === 'terminee' ? rental.updatedAt : null,
     payments: payments.filter((p) => p.statut === 'paye').map((p) => ({ at: p.datePaiement, amount: amountsVisible ? p.montant : null })),
     cancelledAt: rental.statut === 'annulee' ? rental.updatedAt : null,
+    avenants: avenants.map((a) => ({ numero: a.numero, extraDays: a.extraDays, mode: a.mode, agreedAt: a.agreedAt, signedAt: a.signedAt, by: a.createdByFirstName })),
   }), authors.data ?? []);
 
   const newReturnFlow = usesNewReturnFlow(departInspection);
@@ -356,6 +361,18 @@ export default function LocationDetailScreen() {
             <RentalDriversSection rental={rental} customer={customer ?? null} maxAdditional={policyQuery.data?.maxAdditionalDrivers} editable={driversEditable} />
             <RentalAccessoriesSection rental={rental} canSeePrices={amountsVisible} money={money} />
           </FicheCard>
+
+          {avenants.length > 0 ? (
+            <FicheCard gap={8}>
+              <CardTitle>{t('locations.fiche.avenants.title')}</CardTitle>
+              {avenants.map((a) => (
+                <Pressable key={a.id} onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', gap: 2 }}>
+                  <HText weight="semibold" size={14}>{t('locations.fiche.avenants.line', { numero: a.numero, days: a.extraDays, date: fmtDate(a.newEnd) })}</HText>
+                  <HText size={12} color={a.status === 'accord_distance' ? '#7A5A00' : '#1A7F53'}>{t(`locations.fiche.avenants.${avenantStateKey(a)}`)}{a.amount !== null ? ` · ${money(a.amount)}` : ''}</HText>
+                </Pressable>
+              ))}
+            </FicheCard>
+          ) : null}
 
           <FicheCard gap={4}>
             <View style={{ paddingBottom: 10 }}><CardTitle right={<HText size={11} color={Palette.textSecondary}>{t('locations.fiche.history.serverTime')}</HText>}>{t('locations.fiche.history.title')}</CardTitle></View>

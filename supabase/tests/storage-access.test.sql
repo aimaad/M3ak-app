@@ -76,6 +76,7 @@ insert into samples values
   ('inspection-evidence', 'aaaaaaaa-0000-0000-0000-000000000001/12000000-0000-0000-0000-000000000002/face_avant.jpg', null),
   ('inspection-photos', 'aaaaaaaa-0000-0000-0000-000000000001/12000000-0000-0000-0000-000000000002/avant.jpg', null),
   ('maintenance-documents', 'aaaaaaaa-0000-0000-0000-000000000001/11000000-0000-0000-0000-000000000001/facture.pdf', null),
+  ('rental-documents', 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/avenant.pdf', null),
   ('member-avatars', 'aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-0000000000a1/avatar.jpg', null),
   ('signatures', 'aaaaaaaa-0000-0000-0000-000000000001/staff/00000000-0000-0000-0000-0000000000a1.json', null),
   ('vehicle-documents', 'aaaaaaaa-0000-0000-0000-000000000001/f1000000-0000-0000-0000-000000000001/carte-grise.pdf', null),

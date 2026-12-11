@@ -1,29 +1,304 @@
-import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { Calendar, type DateData } from 'react-native-calendars';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedView } from '@/components/themed-view';
-import { Palette } from '@/constants/theme';
-import { ExtendRentalForm } from '@/features/rentals/extend-rental-form';
-import { useRental } from '@/features/rentals/hooks';
+import { Brand, Palette } from '@/constants/theme';
+import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/hooks';
+import { useCustomer } from '@/features/customers/hooks';
+import { HText, MicroLabel } from '@/features/dashboard/home-ui';
+import { useSigningLock } from '@/features/signatures/use-signing-lock';
+import { saveAvenantSignature } from '@/features/signatures/api';
+import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
+import { SignaturePad } from '@/features/signatures/signature-pad';
+import { bookedDates } from '@/features/rentals/availability';
+import { setCalendarLocale } from '@/features/rentals/calendar-locale';
+import { BOOKED_DAY_MARK, CALENDAR_THEME } from '@/features/rentals/calendar-theme';
+import { buildAndUploadAvenantPdf } from '@/features/rentals/extension/avenant-document';
+import { useExtendRental, useExtensionPreview } from '@/features/rentals/extension/hooks';
+import { daysBetween, endFromCalendarDay, EXTENSION_OPTIONS, extensionErrorKey, maxFreeDays, newEndAfterDays, type ExtensionMode, type PayWhen } from '@/features/rentals/extension/model';
+import { useRental, useVehicleRentals } from '@/features/rentals/hooks';
+import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
-/** Écran « Prolonger » de la fiche (le formulaire de prolongation existant ; l'écran complet des avenants le remplacera à l'étape suivante). */
+const TZ = 'Africa/Casablanca';
+
+/** Prolonger la location (feuille sombre de la maquette) : durée en plus, disponibilité et prix du serveur, mode client présent / à distance, avenant. */
 export default function ExtendScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  setCalendarLocale(language);
+  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const { data: rental } = useRental(id);
-  return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('locations.extend.title')} subtitle={rental?.numero} showBack />
-        {rental ? (
-          <ScrollView contentContainerClassName="gap-4 px-6 pb-10"><ExtendRentalForm rental={rental} /></ScrollView>
-        ) : (
-          <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View>
-        )}
+  const { data: customer } = useCustomer(rental?.customerId);
+  const { data: vehicle } = useVehicle(rental?.vehicleId);
+  const vehicleRentals = useVehicleRentals(rental?.vehicleId);
+  const agencyQuery = useMyAgency();
+  const details = useAgencyDetails(agencyQuery.data?.agencyId);
+  const profile = useMyProfile(agencyQuery.data?.agencyId);
+  const extend = useExtendRental();
+
+  const [days, setDays] = useState<number | null>(2);
+  const [customEnd, setCustomEnd] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [pay, setPay] = useState<PayWhen>('maintenant');
+  const [mode, setMode] = useState<ExtensionMode>('present');
+  const [step, setStep] = useState<'form' | 'client'>('form');
+  const [error, setError] = useState<string | null>(null);
+  const [paths, setPaths] = useState<string[]>([]);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [drawing, setDrawing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useSigningLock(drawing);
+  const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
+  const handlePad = useCallback((p: string[], s: { width: number; height: number }) => { setPaths(p); setSize(s); }, []);
+
+  const newEnd = useMemo(() => {
+    if (!rental) return null;
+    if (customEnd) return customEnd;
+    return days ? newEndAfterDays(rental.dateFinPrevue, days) : null;
+  }, [rental, days, customEnd]);
+  const preview = useExtensionPreview(rental?.id, newEnd);
+  const forClient = useExtensionPreview(rental?.id, step === 'client' ? newEnd : null, true);
+  const disabledDates = useMemo(() => bookedDates((vehicleRentals.data ?? []).filter((r) => r.id !== rental?.id)), [vehicleRentals.data, rental?.id]);
+
+  if (!rental) {
+    return <View style={{ flex: 1, backgroundColor: '#3A4144', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#FFFFFF" /></View>;
+  }
+
+  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
+  const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  const mad = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} MAD`;
+  const customerName = customer?.nomComplet ?? '';
+  const vehicleLabel = vehicle ? `${vehicle.marque} ${vehicle.modele}` : '';
+  const extraDays = newEnd ? Math.max(1, preview.data?.extraDays ?? daysBetween(rental.dateFinPrevue, newEnd)) : 0;
+  const p = preview.data;
+  const conflict = p ? !p.free : false;
+  const maxDays = p && !p.free ? maxFreeDays(rental.dateFinPrevue, p.conflictFrom) : null;
+  const plusLabel = t(extraDays === 1 ? 'locations.extend.plusOne' : 'locations.extend.plusMany', { count: extraDays });
+
+  async function run(signaturePath: string | null) {
+    if (!rental || !newEnd) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const done = await extend.mutateAsync({ rentalId: rental.id, newEndIso: newEnd, mode, pay, signaturePath });
+      let pdfOk = true;
+      try {
+        await buildAndUploadAvenantPdf({
+          avenantId: done.avenantId, agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel,
+          plate: vehicle?.immatriculation ?? '', agencyName: agencyQuery.data?.agencyName ?? '', details: details.data, employeeFirstName: profile.data?.nomComplet?.split(' ')[0] ?? null,
+        });
+      } catch {
+        pdfOk = false;
+      }
+      if (!pdfOk) Alert.alert(t('common.appName'), t('locations.extend.pdfFailed'));
+      router.replace({ pathname: '/locations/[id]/documents', params: { id: rental.id, avenant: done.avenantId, encaisser: pay === 'maintenant' ? '1' : '0' } });
+    } catch (err) {
+      setError(t(extensionErrorKey(err)));
+      setStep('form');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onPrimary() {
+    if (!p || !p.free || !newEnd) return;
+    if (mode === 'present') { setPaths([]); setStep('client'); return; }
+    Alert.alert(t('locations.extend.remote.confirmTitle'), t('locations.extend.remote.confirmBody', { name: customerName, date: fmtDay(newEnd) }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('locations.extend.remote.confirmYes'), onPress: () => void run(null) },
+    ]);
+  }
+
+  async function signAndExtend() {
+    if (!rental || !isSignatureDrawn(paths) || size.width <= 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const path = await saveAvenantSignature(rental.agencyId, rental.id, buildSignature(paths, size.width, size.height));
+      await run(path);
+    } catch (err) {
+      setError(t(extensionErrorKey(err)));
+      setBusy(false);
+    }
+  }
+
+  const marked: Record<string, object> = {};
+  for (const d of disabledDates) marked[d] = { ...BOOKED_DAY_MARK };
+  if (newEnd) marked[newEnd.slice(0, 10)] = { startingDay: true, endingDay: true, color: Palette.primary, textColor: Brand.white };
+  const minDate = new Date(Date.parse(rental.dateFinPrevue) + 86_400_000).toISOString().slice(0, 10);
+
+  const sheet = (children: React.ReactNode) => (
+    <View style={{ flex: 1, backgroundColor: '#3A4144' }}>
+      <Pressable style={{ height: 70 }} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} />
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F6F6F5', borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#C9CDCF', marginTop: 10 }} />
+        {children}
       </SafeAreaView>
-    </ThemedView>
+    </View>
+  );
+
+  if (step === 'client' && newEnd) {
+    const c = forClient.data;
+    return sheet(
+      <ScrollView scrollEnabled={!drawing} contentContainerStyle={{ padding: 20, gap: 14 }}>
+        <View style={{ backgroundColor: '#202527', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14 }} accessibilityRole="alert">
+          <HText weight="bold" size={13} color="#FFFFFF">{t('contract.sign.clientMode')}</HText>
+        </View>
+        <HText weight="bold" size={22} font="display">{t('locations.extend.sign.title')}</HText>
+        <HText size={14}>{t('locations.extend.sign.read', { numero: rental.numero, date: `${fmtDay(newEnd)} · ${fmtTime(newEnd)}` })}</HText>
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E4E5', padding: 16, gap: 6 }}>
+          <HText size={13} color={Palette.textSecondary}>{`${customerName} · ${vehicleLabel}`}</HText>
+          <HText size={13}>{t('locations.extend.sign.change', { from: fmtDay(rental.dateFinPrevue), to: fmtDay(newEnd), plus: plusLabel })}</HText>
+          {c?.extraTotal !== null && c?.extraTotal !== undefined ? <HText weight="bold" size={22} font="display">{mad(c.extraTotal)}</HText> : <ActivityIndicator color={Palette.primary} />}
+          <HText size={12} color={Palette.textSecondary}>{t(pay === 'maintenant' ? 'locations.extend.sign.payNow' : 'locations.extend.sign.payLater')}</HText>
+        </View>
+        <HText weight="semibold" size={13}>{t('locations.extend.sign.padLabel', { name: customerName })}</HText>
+        <View style={{ height: 180 }}>
+          <SignaturePad height={180} clearLabel={t('profil.signature.clear')} placeholder={t('contract.sign.padPlaceholder')} onChange={handlePad} onDrawingChange={handleDrawing} />
+        </View>
+        {error ? <HText size={13} color={Palette.error}>{error}</HText> : null}
+        <Pressable onPress={() => void signAndExtend()} disabled={busy || !isSignatureDrawn(paths) || forClient.data === undefined} accessibilityRole="button"
+          style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orange, opacity: busy || !isSignatureDrawn(paths) ? 0.5 : 1 }}>
+          {busy ? <ActivityIndicator color="#FFFFFF" /> : <HText weight="bold" size={15} color="#FFFFFF">{t('locations.extend.sign.confirm')}</HText>}
+        </Pressable>
+        <Pressable onPress={() => setStep('form')} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <HText weight="bold" size={13} color={Palette.textSecondary}>{t('common.back')}</HText>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+
+  const availGood = p?.free;
+  return sheet(
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <HText weight="bold" size={22} font="display">{t('locations.extend.title')}</HText>
+          <HText size={13} color={Palette.textSecondary}>{[vehicleLabel, customerName].filter(Boolean).join(' · ')}</HText>
+        </View>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#E9EAEA', alignItems: 'center', justifyContent: 'center' }}>
+          <HText weight="bold" size={16}>×</HText>
+        </Pressable>
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, height: 74, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E4E5', paddingHorizontal: 14, justifyContent: 'center', gap: 2 }}>
+          <MicroLabel>{t('locations.extend.planned')}</MicroLabel>
+          <HText weight="bold" size={15} color={Palette.textSecondary} style={{ textDecorationLine: 'line-through' }}>{fmtDay(rental.dateFinPrevue)}</HText>
+          <HText size={12} color={Palette.textSecondary}>{fmtTime(rental.dateFinPrevue)}</HText>
+        </View>
+        <HText weight="bold" size={18}>→</HText>
+        <View style={{ flex: 1, height: 74, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: conflict ? '#C42B4B' : '#CA531D', paddingHorizontal: 14, justifyContent: 'center', gap: 2 }}>
+          <HText weight="bold" size={11} color={conflict ? '#C42B4B' : '#B5481A'}>{t('locations.extend.newReturn')}</HText>
+          <HText weight="bold" size={15}>{newEnd ? fmtDay(newEnd) : '—'}</HText>
+          <HText size={12} color={Palette.textSecondary}>{newEnd ? `${fmtTime(newEnd)} · ${plusLabel}` : ''}</HText>
+        </View>
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <HText weight="semibold" size={13}>{t('locations.extend.duration')}</HText>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {EXTENSION_OPTIONS.map((n) => {
+            const on = !customEnd && days === n;
+            return (
+              <Pressable key={n} onPress={() => { setDays(n); setCustomEnd(null); setCalendarOpen(false); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                style={{ flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#202527' : '#FFFFFF', borderWidth: 1, borderColor: on ? '#202527' : '#E2E4E5' }}>
+                <HText weight="bold" size={14} color={on ? '#FFFFFF' : '#202527'}>{n === 7 ? t('locations.extend.optWeek') : t(n === 1 ? 'locations.extend.optOne' : 'locations.extend.optMany', { count: n })}</HText>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable onPress={() => setCalendarOpen((v) => !v)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}>
+          <HText weight="bold" size={13} color="#B5481A">{t('locations.extend.pickDate')}</HText>
+        </Pressable>
+        {calendarOpen ? (
+          <Calendar
+            minDate={minDate} markedDates={marked} firstDay={1} markingType="period" theme={CALENDAR_THEME} style={{ borderRadius: 24, overflow: 'hidden' }}
+            onDayPress={(d: DateData) => {
+              if (disabledDates.includes(d.dateString)) return;
+              setCustomEnd(endFromCalendarDay(rental.dateFinPrevue, d.dateString));
+              setDays(null);
+            }}
+          />
+        ) : null}
+      </View>
+
+      <View accessibilityRole="alert" style={{ borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: p ? (availGood ? '#E5F5EC' : '#FCE8EC') : '#FFFFFF', borderWidth: 1, borderColor: p ? (availGood ? '#A8DCC0' : '#F0A5B4') : '#E2E4E5' }}>
+        <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: p ? (availGood ? '#1A7F53' : '#C42B4B') : '#C9CDCF' }}>
+          {preview.isFetching && !p ? <ActivityIndicator color="#FFFFFF" size="small" /> : <HText weight="bold" size={14} color="#FFFFFF">{availGood ? '✓' : '!'}</HText>}
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          {!p ? (
+            <HText weight="bold" size={14}>{preview.isError ? t(extensionErrorKey(preview.error)) : t('locations.extend.checking')}</HText>
+          ) : availGood ? (
+            <>
+              <HText weight="bold" size={14}>{t('locations.extend.free', { date: fmtDay(p.newEnd) })}</HText>
+              <HText size={12} color="#4A5153">{t('locations.extend.freeText')}</HText>
+            </>
+          ) : (
+            <>
+              <HText weight="bold" size={14}>{t('locations.extend.busy', { date: p.conflictFrom ? fmtDay(p.conflictFrom) : '' })}</HText>
+              <HText size={12} color="#4A5153">{t(maxDays !== null ? 'locations.extend.busyText' : 'locations.extend.busyTextNoMax', { client: p.conflictClient ?? '', time: p.conflictFrom ? fmtTime(p.conflictFrom) : '', max: maxDays ?? 0 })}</HText>
+            </>
+          )}
+        </View>
+      </View>
+
+      {p?.amountsVisible && p.extraTotal !== null && availGood ? (
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E4E5', paddingVertical: 14, paddingHorizontal: 16 }}>
+          <Line label={t('locations.extend.daysLine', { count: extraDays, price: Math.round(p.perDay ?? 0).toLocaleString('fr-FR') })} value={mad(p.daysPrice ?? 0)} />
+          {(p.optionsPrice ?? 0) > 0 ? <Line label={t('locations.extend.optionsLine', { count: extraDays })} value={mad(p.optionsPrice ?? 0)} /> : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 10 }}>
+            <HText weight="bold" size={14}>{t('locations.extend.payExtra')}</HText>
+            <HText weight="bold" size={22} font="display">{mad(p.extraTotal)}</HText>
+          </View>
+          <HText size={11} color={Palette.textSecondary}>{t('locations.extend.priceNote')}</HText>
+        </View>
+      ) : availGood ? (
+        <HText size={12} color={Palette.textSecondary}>{t('locations.extend.priceHidden')}</HText>
+      ) : null}
+
+      <Segmented label={t('locations.extend.payWhen')} value={pay} onChange={setPay} options={[{ v: 'maintenant', label: t('locations.extend.payNow') }, { v: 'au_retour', label: t('locations.extend.payLater') }]} />
+      <Segmented label={t('locations.extend.mode')} value={mode} onChange={setMode} options={[{ v: 'present', label: t('locations.extend.modePresent') }, { v: 'distance', label: t('locations.extend.modeRemote') }]} />
+
+      {error ? <HText size={13} color={Palette.error}>{error}</HText> : null}
+      <View style={{ gap: 10, paddingBottom: 12 }}>
+        {conflict ? (
+          <Pressable onPress={() => router.push('/locations/calendrier')} accessibilityRole="button" style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527' }}>
+            <HText weight="bold" size={15} color="#FFFFFF">{t('locations.extend.ctaPlanning')}</HText>
+          </Pressable>
+        ) : (
+          <Pressable onPress={onPrimary} disabled={!p || busy} accessibilityRole="button" style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orange, opacity: !p || busy ? 0.5 : 1 }}>
+            {busy ? <ActivityIndicator color="#FFFFFF" /> : <HText weight="bold" size={15} color="#FFFFFF">{t(mode === 'present' ? 'locations.extend.ctaSign' : 'locations.extend.cta')}</HText>}
+          </Pressable>
+        )}
+        <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center' }}>{t(mode === 'present' ? 'locations.extend.footerPresent' : 'locations.extend.footerRemote')}</HText>
+      </View>
+    </ScrollView>
+  );
+}
+
+const seg = (on: boolean) => ({ borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: on ? '#FFFFFF' : 'transparent' });
+function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { v: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ height: 48, borderRadius: 14, backgroundColor: '#E2E4E5', padding: 4, flexDirection: 'row', gap: 4 }}>
+      {options.map((o) => (
+        <Pressable key={o.v} onPress={() => onChange(o.v)} accessibilityRole="radio" accessibilityState={{ checked: value === o.v }} style={[seg(value === o.v), { flex: 1 }]}>
+          <HText weight={value === o.v ? 'bold' : 'medium'} size={14} color={value === o.v ? '#202527' : Palette.textSecondary}>{o.label}</HText>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7 }}>
+      <HText size={13} color={Palette.textSecondary}>{label}</HText>
+      <HText weight="semibold" size={13}>{value}</HText>
+    </View>
   );
 }

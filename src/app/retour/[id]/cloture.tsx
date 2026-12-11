@@ -17,6 +17,9 @@ import { listFindings } from '@/features/inspections/v2-api';
 import { errorDetail } from '@/features/return/error-detail';
 import { closeBlockReason } from '@/features/return/flow';
 import { ReturnHeader } from '@/features/return/return-header';
+import { AvenantSignatureCard } from '@/features/rentals/extension/avenant-signature';
+import { useAvenants } from '@/features/rentals/extension/hooks';
+import { pendingAvenants } from '@/features/rentals/extension/model';
 import { useDeparturePolicy, useRental } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
@@ -35,13 +38,15 @@ function ReturnCloseScreen() {
   const retour = useRetourInspection(id).data ?? null;
   const state = toInspectionState(retour);
   const recordReturn = useRecordReturn();
+  const avenants = useAvenants(id);
+  const pending = pendingAvenants(avenants.data ?? []);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const findingsQuery = useQuery({ queryKey: ['retour-findings', retour?.id], queryFn: () => listFindings(retour?.id as string), enabled: !!retour && retour.version === 2 && !retour.skipped });
 
   const mode = policy?.inspectionRetourMode ?? 'obligatoire';
   // Obligatoire ou facultative, la clôture demande l'état au retour : inspection faite, ou passée avec raison (le serveur applique la règle « obligatoire »).
-  const blocked = closeBlockReason({ inspection: state, mode }) !== null;
+  const blocked = closeBlockReason({ inspection: state, mode }) !== null || pending.length > 0;
   const closed = rental?.statut === 'terminee';
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
 
@@ -73,7 +78,8 @@ function ReturnCloseScreen() {
       <ScrollView contentContainerStyle={{ gap: 14, padding: 20 }}>
         <ThemedText type="subtitle">{closed ? t('retour.cloture.done') : t('retour.cloture.title')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">{closed ? t('retour.cloture.doneNote') : t('retour.cloture.intro')}</ThemedText>
-        {blocked && !closed ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
+        {pending.length > 0 && !closed ? <AvenantSignatureCard key={pending[0].id} rentalId={rental.id} agencyId={rental.agencyId} avenant={pending[0]} /> : null}
+        {blocked && !closed && pending.length === 0 ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
         {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('retour.cloture.error')} (${error})`}</ThemedText> : null}
         {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.dismissTo(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}
       </ScrollView>

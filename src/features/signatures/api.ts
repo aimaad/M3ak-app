@@ -74,3 +74,12 @@ export async function saveSettlementSignature(agencyId: string, rentalId: string
   await putSignature(path, valid, false);
   return { path, sha256: await sha256OfText(JSON.stringify(valid)) };
 }
+
+/** Signature du client sur un avenant (prolongation) : copie figée, ajout seul. */
+export async function saveAvenantSignature(agencyId: string, rentalId: string, client: HandwrittenSignature): Promise<string> {
+  const valid = parseSignature(client);
+  if (!valid) throw new Error('invalid_signature');
+  const path = `${agencyId}/contracts/avenant-${rentalId}-${Date.now()}/client.json`;
+  await putSignature(path, valid, false);
+  return path;
+}
