@@ -1149,10 +1149,125 @@
           "unknown": "Impossible d'annuler le départ pour le moment. Réessayez."
         }
       },
-      "avenants": { "title": "AVENANTS", "line": "Avenant n°{{numero}} · +{{days}} j · retour le {{date}}", "signed": "Signé", "remotePending": "Accord à distance · à signer au retour" }, "history": { "avenantPresent": "Prolongée · avenant n°{{numero}} signé par le client (+{{days}} j)", "avenantRemote": "Prolongée · avenant n°{{numero}}, accord à distance (+{{days}} j)", "avenantSigned": "Avenant n°{{numero}} signé par le client au retour", "by": "par {{name}}", "startAdvanced": "Départ avancé", "departureCancelled": "Départ annulé (erreur) · {{motif}}", "priceChanged": "Prix modifié", "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
+      "avenants": { "title": "AVENANTS", "line": "Avenant n°{{numero}} · +{{days}} j · retour le {{date}}", "signed": "Signé", "remotePending": "Accord à distance · à signer au retour" }, "history": { "avenantPresent": "Prolongée · avenant n°{{numero}} signé par le client (+{{days}} j)", "avenantRemote": "Prolongée · avenant n°{{numero}}, accord à distance (+{{days}} j)", "avenantSigned": "Avenant n°{{numero}} signé par le client au retour", "by": "par {{name}}", "startAdvanced": "Départ avancé", "departureCancelled": "Départ annulé (erreur) · {{motif}}", "reminderCall": "Client relancé par téléphone", "priceChanged": "Prix modifié", "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
       "footer": { "report": "Signaler un problème",
         "endEarly": "Terminer plus tôt" }
     },
+    "wallet": {
+        "title": "Locations",
+        "search": "Rechercher",
+        "planning": "Planning",
+        "tabs": {
+          "rentals": "Locations",
+          "contracts": "Contrats",
+          "calendar": "Calendrier"
+        },
+        "sections": "Sections",
+        "tilesLabel": "Filtrer par statut",
+        "tiles": {
+          "retard": "En retard",
+          "cloturer": "À clôturer",
+          "route": "Sur la route",
+          "venir": "À venir",
+          "termine": "Terminées",
+          "toutes": "Toutes"
+        },
+        "piles": {
+          "traiter": "À TRAITER",
+          "route": "SUR LA ROUTE",
+          "venir": "À VENIR",
+          "termine": "TERMINÉES"
+        },
+        "count_one": "{{count}} location",
+        "count_other": "{{count}} locations",
+        "more": "Voir les {{count}}",
+        "status": {
+          "late": "EN RETARD",
+          "close": "À CLÔTURER",
+          "run": "SUR LA ROUTE",
+          "today": "SUR LA ROUTE",
+          "next": "À VENIR",
+          "done": "TERMINÉE",
+          "cancelled": "ANNULÉE"
+        },
+        "bigKey": {
+          "retention": "Retenue",
+          "deposit": "Caution",
+          "payment": "Paiement"
+        },
+        "small": {
+          "late": "de retard",
+          "remaining": "restants",
+          "beforeReturn": "avant le retour",
+          "contractToSign": "contrat à signer",
+          "contractSigned": "contrat signé",
+          "madRetained": "MAD retenus",
+          "noRetention": "sans retenue",
+          "retentionApplied": "retenue appliquée",
+          "cancelled": "annulée",
+          "closedFile": "dossier clôturé",
+          "toValidate": "à valider",
+          "toReturn": "à rendre",
+          "toCollect": "à encaisser"
+        },
+        "chips": {
+          "contractToSign": "Contrat à signer",
+          "contractSigned": "Contrat signé",
+          "paid": "Payé",
+          "balance": "Reste {{amount}} MAD",
+          "balanceHidden": "Reste à payer",
+          "depositBlocked": "Caution {{amount}} MAD bloquée",
+          "depositBlockedHidden": "Caution bloquée",
+          "deposit": "Caution {{amount}} MAD",
+          "retentionProposed": "Retenue proposée {{amount}} MAD",
+          "retentionToValidate": "Retenue à valider",
+          "advance": "Acompte {{amount}} MAD",
+          "closedOn": "Clôturée le {{date}}",
+          "depositReturned": "Caution rendue",
+          "retentionAmount": "Retenue {{amount}} MAD",
+          "retentionApplied": "Retenue appliquée"
+        },
+        "photo": {
+          "fromFleet": "Photo de la fiche véhicule",
+          "none": "Pas encore de photo dans Ma Flotte",
+          "add": "Ajouter une photo",
+          "a11yPhoto": "Photo du véhicule {{name}}",
+          "a11yDefault": "Image BIBIP, pas encore de photo du véhicule {{name}}"
+        },
+        "departure": "DÉPART",
+        "return": "RETOUR",
+        "days_one": "{{count}} jour",
+        "days_other": "{{count}} jours",
+        "actions": {
+          "callAndRemind": "Appeler et relancer",
+          "validateAndClose": "Valider et clôturer",
+          "prepareReturn": "Préparer le retour",
+          "openTicket": "Ouvrir le billet",
+          "prepareDeparture": "Préparer le départ",
+          "viewFile": "Voir le dossier",
+          "call": "Appeler le client",
+          "whatsapp": "WhatsApp"
+        },
+        "pager": {
+          "prev": "Page précédente",
+          "next": "Page suivante",
+          "page": "Page {{page}} sur {{count}}",
+          "label": "Pagination"
+        },
+        "searchPlaceholder": "Client, plaque ou référence",
+        "searchClose": "Fermer la recherche",
+        "searchResults_one": "{{count}} résultat",
+        "searchResults_other": "{{count}} résultats",
+        "searchEmpty": "Aucun résultat pour cette recherche.",
+        "empty": "Aucune location ici.",
+        "seeAll": "Voir toutes les locations",
+        "loadError": "Impossible de charger les locations.",
+        "retry": "Réessayer",
+        "unknownClient": "Client inconnu",
+        "whatsappMessage": "Bonjour {{name}}, concernant votre location {{numero}} ({{vehicle}}).",
+        "a11yTicket": "{{status}}, {{name}}, {{vehicle}}, {{from}} au {{to}}",
+        "a11yTile": "{{label}}, {{count}}"
+      },
     "tickets": {
       "title": "Locations",
       "tabs": { "rentals": "Locations", "contracts": "Contrats", "calendar": "Calendrier" },

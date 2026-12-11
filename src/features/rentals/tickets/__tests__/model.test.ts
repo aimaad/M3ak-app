@@ -4,6 +4,7 @@ const base: TicketRow = {
   id: 'r1', numero: 'RES-1', displayStatus: 'sur_la_route', customerName: 'A', customerPhone: '+212600000000', vehicleLabel: 'Dacia Logan', plate: '8921-ب-14',
   start: '2026-12-08T09:00:00Z', end: '2026-12-14T18:00:00Z', departedAt: '2026-12-08T09:00:00Z', returnedAt: null, days: 7, contractStatus: 'signe',
   depositStatus: null, caution: null, retained: null, amountsVisible: false,
+  vehicleId: 'v1', photoPath: null, paymentStatus: null, balanceDue: null, advance: null, closureReason: null, retentionProposed: null,
 };
 const at = (iso: string) => Date.parse(iso);
 

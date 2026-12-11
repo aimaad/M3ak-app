@@ -28,11 +28,10 @@ describe('focus venu de l\'accueil', () => {
 });
 
 describe('date en haut de la liste', () => {
-  it('vient de l\'heure donnée (donc du téléphone), à l\'heure du Maroc', () => {
-    // 10 juil. 2026, 14:21 UTC = 15:21 à Casablanca (UTC+1), quel que soit le fuseau du téléphone
-    expect(headerDate(Date.UTC(2026, 6, 10, 14, 21), 'fr')).toContain('15:21');
-    expect(headerDate(Date.UTC(2026, 6, 10, 14, 21), 'fr')).toContain('10');
-    expect(headerDate(Date.UTC(2026, 6, 10, 14, 22), 'fr')).toContain('15:22');
-    expect(headerDate(Date.UTC(2027, 0, 3, 9, 5), 'fr')).not.toBe(headerDate(Date.UTC(2026, 6, 10, 14, 21), 'fr'));
+  it('est à l\'heure LOCALE du téléphone (jamais décalée d\'une heure), en toutes lettres', () => {
+    const local = new Date(2026, 11, 11, 23, 24).getTime();
+    expect(headerDate(local, 'fr')).toBe('Vendredi 11 décembre · 23:24');
+    expect(headerDate(new Date(2026, 6, 10, 14, 22).getTime(), 'fr')).toContain('14:22');
+    expect(headerDate(new Date(2027, 0, 3, 9, 5).getTime(), 'fr')).not.toBe(headerDate(local, 'fr'));
   });
 });

@@ -3,7 +3,8 @@
 export type TicketFilter = 'toutes' | 'actives' | 'retard' | 'route' | 'aujourdhui' | 'cloturer' | 'venir' | 'termine' | 'annulee';
 /** Filtres supplémentaires venus de l'accueil (avec une période choisie sur le téléphone). */
 export type FocusFilter = 'periode_actives' | 'periode_departs' | 'periode_retours' | 'avenir' | 'attente';
-export type ListFilter = TicketFilter | FocusFilter;
+/** « traiter » : pile À TRAITER (en retard puis à clôturer). */
+export type ListFilter = TicketFilter | FocusFilter | 'traiter';
 export const PAGE_SIZE = 10;
 
 export type RentalDisplayStatus = 'a_venir' | 'sur_la_route' | 'retour_aujourdhui' | 'en_retard' | 'a_cloturer' | 'terminee' | 'annulee';
@@ -15,6 +16,9 @@ export type TicketRow = {
   displayStatus: RentalDisplayStatus;
   customerName: string | null;
   customerPhone: string | null;
+  vehicleId: string | null;
+  /** Chemin de la photo principale dans Ma Flotte (null : image par défaut). */
+  photoPath: string | null;
   vehicleLabel: string;
   plate: string;
   start: string;
@@ -27,6 +31,13 @@ export type TicketRow = {
   caution: number | null;
   retained: number | null;
   amountsVisible: boolean;
+  /** « paye » ou autre : statut de paiement (pas un montant). */
+  paymentStatus: string | null;
+  balanceDue: number | null;
+  advance: number | null;
+  /** À clôturer : ce qui bloque (retenue à valider, caution à rendre, paiement à encaisser). */
+  closureReason: 'retenue' | 'caution' | 'paiement' | null;
+  retentionProposed: number | null;
 };
 
 export type TicketCounts = Record<TicketFilter, number>;
@@ -160,6 +171,8 @@ export function rowFromRpc(r: Record<string, unknown>): TicketRow {
     displayStatus: r.display_status as RentalDisplayStatus,
     customerName: (r.customer_name as string | null) ?? null,
     customerPhone: (r.customer_phone as string | null) ?? null,
+    vehicleId: (r.vehicle_id as string | null) ?? null,
+    photoPath: (r.photo_path as string | null) ?? null,
     vehicleLabel: (r.vehicle_label as string) ?? '',
     plate: (r.plate as string) ?? '',
     start: r.date_debut_prevue as string,
@@ -172,6 +185,11 @@ export function rowFromRpc(r: Record<string, unknown>): TicketRow {
     caution: num(r.caution_montant),
     retained: num(r.montant_retenu),
     amountsVisible: r.amounts_visible === true,
+    paymentStatus: (r.payment_status as string | null) ?? null,
+    balanceDue: num(r.balance_due),
+    advance: num(r.acompte_prevu),
+    closureReason: (['retenue', 'caution', 'paiement'].includes(r.closure_reason as string) ? r.closure_reason : null) as TicketRow['closureReason'],
+    retentionProposed: num(r.retention_proposed),
   };
 }
 

@@ -26,6 +26,7 @@ export function rentalToTicketRow(rental: Rental, names: { customerName: string 
     start: rental.dateDebutPrevue, end: rental.dateFinPrevue, departedAt: rental.dateDepartReel, returnedAt: rental.dateRetourReel,
     days: rental.dureeJours ?? Math.max(1, Math.ceil((Date.parse(rental.dateFinPrevue) - Date.parse(rental.dateDebutPrevue)) / 86_400_000)),
     contractStatus: null, depositStatus: null, caution: null, retained: null, amountsVisible: rental.amountsVisible !== false,
+    vehicleId: rental.vehicleId, photoPath: null, paymentStatus: null, balanceDue: null, advance: null, closureReason: null, retentionProposed: null,
   };
 }
 
@@ -51,7 +52,7 @@ const AUTHOR_ACTION: Record<string, string> = {
   paymentHidden: 'payment_recorded', returned: 'rental_returned', closed: 'rental_completed', cancelled: 'rental_cancelled',
 };
 /** Événements qui n'existent que dans le journal (pas de date propre sur la location). */
-const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged', rental_departure_cancelled: 'departureCancelled' };
+const JOURNAL_ONLY: Record<string, string> = { rental_start_advanced: 'startAdvanced', rental_price_changed: 'priceChanged', rental_departure_cancelled: 'departureCancelled', rental_reminder_call: 'reminderCall' };
 const MATCH_WINDOW_MS = 15 * 60_000;
 
 /** Prénom de l'auteur de l'action du journal la plus proche de `at` (à 15 min près), sinon null. */

@@ -15,10 +15,16 @@ export async function fetchTicketCounts(): Promise<TicketCounts> {
 
 export type TicketPage = { rows: TicketRow[]; total: number };
 
-/** Une page de billets (10 par page) et le total du filtre, calculés par le serveur. */
-export async function fetchTicketPage(filter: ListFilter, page: number, range?: { from: string | null; to: string | null }): Promise<TicketPage> {
-  const { data, error } = await getSupabase().rpc('list_rentals_page', { p_filter: filter, p_page: page, p_per: PAGE_SIZE, p_from: range?.from ?? null, p_to: range?.to ?? null });
+/** Une page de billets (10 par page par défaut ; 4 pour une pile fermée) et le total du filtre, calculés par le serveur. */
+export async function fetchTicketPage(filter: ListFilter, page: number, range?: { from: string | null; to: string | null }, per: number = PAGE_SIZE, search?: string): Promise<TicketPage> {
+  const { data, error } = await getSupabase().rpc('list_rentals_page', { p_filter: filter, p_page: page, p_per: per, p_from: range?.from ?? null, p_to: range?.to ?? null, p_search: search?.trim() ? search.trim() : null });
   if (error) throw error;
   const rows = ((data ?? []) as Record<string, unknown>[]);
   return { rows: rows.map(rowFromRpc), total: rows.length ? Number(rows[0].total_count ?? rows.length) : 0 };
+}
+
+/** « Appeler et relancer » : note l'appel dans l'historique de la location (auteur et heure du serveur). */
+export async function noteReminderCall(rentalId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('note_reminder_call', { p_rental_id: rentalId });
+  if (error) throw error;
 }

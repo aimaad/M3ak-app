@@ -1157,10 +1157,137 @@
           "unknown": "ما قدرناش نلغيو دابا. عاود جرب."
         }
       },
-      "avenants": { "title": "الملاحق", "line": "الملحق رقم {{numero}} · +{{days}} أيام · الرجوع نهار {{date}}", "signed": "موقّع", "remotePending": "موافقة عن بعد · خاصو يتوقّع فالرجوع" }, "history": { "avenantPresent": "تمدّد الكراء · الملحق رقم {{numero}} وقّعو الزبون (+{{days}} أيام)", "avenantRemote": "تمدّد الكراء · الملحق رقم {{numero}}، موافقة عن بعد (+{{days}} أيام)", "avenantSigned": "الزبون وقّع الملحق رقم {{numero}} فالرجوع", "by": "من طرف {{name}}", "startAdvanced": "تقدّم الانطلاق", "departureCancelled": "تلغى الانطلاق (غلطة) · {{motif}}", "priceChanged": "تبدّل الثمن", "title": "السجل", "created": "تسجّل الحجز", "contractSigned": "الزبون وقّع العقد", "inspectionValidated": "تأكّد فحص الحالة · {{photos}} صور", "departed": "تسلّمات الطوموبيل · {{km}} كلم", "payment": "توصّلنا بأداء · {{amount}} درهم", "paymentHidden": "توصّلنا بأداء", "returned": "رجعات الطوموبيل", "closed": "تقفل الكراء", "cancelled": "تلغى الحجز", "serverTime": "توقيت الخادم" },
+      "avenants": { "title": "الملاحق", "line": "الملحق رقم {{numero}} · +{{days}} أيام · الرجوع نهار {{date}}", "signed": "موقّع", "remotePending": "موافقة عن بعد · خاصو يتوقّع فالرجوع" }, "history": { "avenantPresent": "تمدّد الكراء · الملحق رقم {{numero}} وقّعو الزبون (+{{days}} أيام)", "avenantRemote": "تمدّد الكراء · الملحق رقم {{numero}}، موافقة عن بعد (+{{days}} أيام)", "avenantSigned": "الزبون وقّع الملحق رقم {{numero}} فالرجوع", "by": "من طرف {{name}}", "startAdvanced": "تقدّم الانطلاق", "departureCancelled": "تلغى الانطلاق (غلطة) · {{motif}}", "reminderCall": "تعيّط للزبون باش نذكّروه", "priceChanged": "تبدّل الثمن", "title": "السجل", "created": "تسجّل الحجز", "contractSigned": "الزبون وقّع العقد", "inspectionValidated": "تأكّد فحص الحالة · {{photos}} صور", "departed": "تسلّمات الطوموبيل · {{km}} كلم", "payment": "توصّلنا بأداء · {{amount}} درهم", "paymentHidden": "توصّلنا بأداء", "returned": "رجعات الطوموبيل", "closed": "تقفل الكراء", "cancelled": "تلغى الحجز", "serverTime": "توقيت الخادم" },
       "footer": { "report": "التبليغ على مشكل",
         "endEarly": "أنهِ قبل الوقت" }
     },
+    "wallet": {
+        "title": "الكراءات",
+        "search": "بحث",
+        "planning": "المخطط",
+        "tabs": {
+          "rentals": "الكراءات",
+          "contracts": "العقود",
+          "calendar": "التقويم"
+        },
+        "sections": "الأقسام",
+        "tilesLabel": "تصفية حسب الحالة",
+        "tiles": {
+          "retard": "متأخرة",
+          "cloturer": "للإغلاق",
+          "route": "فالطريق",
+          "venir": "جاية",
+          "termine": "منتهية",
+          "toutes": "الكل"
+        },
+        "piles": {
+          "traiter": "خاصها معالجة",
+          "route": "فالطريق",
+          "venir": "جاية",
+          "termine": "منتهية"
+        },
+        "count_zero": "{{count}} كراء",
+        "count_one": "{{count}} كراء",
+        "count_two": "{{count}} كراءان",
+        "count_few": "{{count}} كراءات",
+        "count_many": "{{count}} كراء",
+        "count_other": "{{count}} كراء",
+        "more": "شوف {{count}}",
+        "status": {
+          "late": "متأخر",
+          "close": "للإغلاق",
+          "run": "فالطريق",
+          "today": "فالطريق",
+          "next": "جاي",
+          "done": "منتهي",
+          "cancelled": "ملغي"
+        },
+        "bigKey": {
+          "retention": "الاقتطاع",
+          "deposit": "الضمانة",
+          "payment": "الأداء"
+        },
+        "small": {
+          "late": "تأخير",
+          "remaining": "باقيين",
+          "beforeReturn": "قبل الرجوع",
+          "contractToSign": "العقد خاصو يتوقّع",
+          "contractSigned": "العقد موقّع",
+          "madRetained": "درهم مقتطعة",
+          "noRetention": "بلا اقتطاع",
+          "retentionApplied": "تطبّق الاقتطاع",
+          "cancelled": "ملغي",
+          "closedFile": "الملف مقفول",
+          "toValidate": "خاصو تأكيد",
+          "toReturn": "خاصها ترجع",
+          "toCollect": "خاصو يتقبض"
+        },
+        "chips": {
+          "contractToSign": "العقد خاصو يتوقّع",
+          "contractSigned": "العقد موقّع",
+          "paid": "مخلّص",
+          "balance": "باقي {{amount}} درهم",
+          "balanceHidden": "باقي خاصو يتخلّص",
+          "depositBlocked": "ضمانة {{amount}} درهم محجوزة",
+          "depositBlockedHidden": "الضمانة محجوزة",
+          "deposit": "ضمانة {{amount}} درهم",
+          "retentionProposed": "اقتطاع مقترح {{amount}} درهم",
+          "retentionToValidate": "الاقتطاع خاصو تأكيد",
+          "advance": "تسبيق {{amount}} درهم",
+          "closedOn": "تقفل نهار {{date}}",
+          "depositReturned": "الضمانة رجعات",
+          "retentionAmount": "اقتطاع {{amount}} درهم",
+          "retentionApplied": "تطبّق الاقتطاع"
+        },
+        "photo": {
+          "fromFleet": "صورة من بطاقة السيارة",
+          "none": "ما كاينة حتى صورة فأسطولي",
+          "add": "زيد صورة",
+          "a11yPhoto": "صورة السيارة {{name}}",
+          "a11yDefault": "صورة BIBIP، ما كاينة حتى صورة للسيارة {{name}}"
+        },
+        "departure": "الانطلاق",
+        "return": "الرجوع",
+        "days_zero": "{{count}} يوم",
+        "days_one": "يوم",
+        "days_two": "يومان",
+        "days_few": "{{count}} أيام",
+        "days_many": "{{count}} يوم",
+        "days_other": "{{count}} يوم",
+        "actions": {
+          "callAndRemind": "عيّط وذكّر",
+          "validateAndClose": "أكّد وسدّ",
+          "prepareReturn": "وجّد الرجوع",
+          "openTicket": "حلّ التذكرة",
+          "prepareDeparture": "وجّد الانطلاق",
+          "viewFile": "شوف الملف",
+          "call": "عيّط للزبون",
+          "whatsapp": "واتساب"
+        },
+        "pager": {
+          "prev": "الصفحة السابقة",
+          "next": "الصفحة التالية",
+          "page": "الصفحة {{page}} من {{count}}",
+          "label": "الصفحات"
+        },
+        "searchPlaceholder": "زبون، لوحة أو مرجع",
+        "searchClose": "سدّ البحث",
+        "searchResults_zero": "{{count}} نتيجة",
+        "searchResults_one": "{{count}} نتيجة",
+        "searchResults_two": "{{count}} نتيجتان",
+        "searchResults_few": "{{count}} نتائج",
+        "searchResults_many": "{{count}} نتيجة",
+        "searchResults_other": "{{count}} نتيجة",
+        "searchEmpty": "ما لقينا والو فهاد البحث.",
+        "empty": "ما كاين حتى كراء هنا.",
+        "seeAll": "شوف جميع الكراءات",
+        "loadError": "ما قدرناش نحمّلو الكراءات.",
+        "retry": "عاود",
+        "unknownClient": "زبون مجهول",
+        "whatsappMessage": "السلام {{name}}، بخصوص الكراء ديالك {{numero}} ({{vehicle}}).",
+        "a11yTicket": "{{status}}، {{name}}، {{vehicle}}، من {{from}} حتى {{to}}",
+        "a11yTile": "{{label}}، {{count}}"
+      },
     "tickets": {
       "title": "الكراءات",
       "tabs": { "rentals": "الكراءات", "contracts": "العقود", "calendar": "التقويم" },
