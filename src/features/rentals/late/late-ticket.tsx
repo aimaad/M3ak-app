@@ -25,6 +25,7 @@ import { DEFAULT_VEHICLE_IMAGE } from '@/features/vehicles/vehicle-image';
 import { useLanguage } from '@/i18n/use-language';
 
 import { useLateActions, useLateOverview } from './hooks';
+import { issueNonReturnZip } from './file-pdf';
 import { issueNoticePdf } from './notice-pdf';
 import {
   confirmKeyFor, feeSentence, fillTemplate, firstNameOf, fuelWord, initialsOf, ladderOf, lateHistory, lateSpan, maskPhone, minutesLateNow,
@@ -214,7 +215,6 @@ export function LateTicketScreen(props: LateTicketProps) {
     void Linking.openURL(whatsappLink(phone, message));
     actions.messageSent.mutate(undefined, { onError: () => undefined });
   }
-  function soon() { Alert.alert(t('common.appName'), t('locations.late.ladder.soon')); }
   async function makeNotice() {
     setBusy(true);
     try {
@@ -227,8 +227,20 @@ export function LateTicketScreen(props: LateTicketProps) {
     } catch { Alert.alert(t('common.appName'), t('locations.late.ladder.noticeError')); }
     finally { setBusy(false); }
   }
+  async function makeFile() {
+    setBusy(true);
+    try {
+      const zip = await issueNonReturnZip({
+        agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel: props.vehicleLabel, plate: props.plate,
+        agencyName: props.agencyName, contractSignedAt: props.contractSignedAt, details: props.agencyDetails,
+      }, history);
+      void actions.refresh();
+      void Linking.openURL(zip.url);
+    } catch { Alert.alert(t('common.appName'), t('locations.late.ladder.fileError')); }
+    finally { setBusy(false); }
+  }
   function stepAction(step: 3 | 4) {
-    const run = step === 3 ? () => void makeNotice() : soon;
+    const run = step === 3 ? () => void makeNotice() : () => void makeFile();
     const key = confirmKeyFor(step, ladder);
     if (!key) { run(); return; }
     Alert.alert(t('common.appName'), t(`locations.late.ladder.confirm.${key}`), [
@@ -447,7 +459,7 @@ export function LateTicketScreen(props: LateTicketProps) {
             </Step>
 
             <Step n={4} state={ladder.states[3]} title={t('locations.late.ladder.s4')} sub={ladder.fileAt ? t('locations.late.ladder.fileDone', { when: when(ladder.fileAt) }) : t('locations.late.ladder.fileTodo')}>
-              {props.isOwner ? <SmallButton label={t('locations.late.ladder.prepareFile')} onPress={() => stepAction(4)} /> : <HText size={12} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>}
+              {props.isOwner ? <SmallButton label={t('locations.late.ladder.prepareFile')} onPress={() => stepAction(4)} disabled={busy} /> : <HText size={12} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>}
             </Step>
 
             <View style={{ height: 1, backgroundColor: '#EEF0F0', marginVertical: 8 }} />

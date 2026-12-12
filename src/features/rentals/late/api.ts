@@ -50,3 +50,11 @@ export async function fetchNoticeReviewedAt(agencyId: string): Promise<string | 
   if (error) throw error;
   return (data as { notice_reviewed_at: string | null } | null)?.notice_reviewed_at ?? null;
 }
+
+/** Dossier de non-restitution : numéro et faits donnés par le serveur (propriétaire seulement). */
+export async function issueNonReturnFile(rentalId: string): Promise<{ facts: { fileId: string; numero: string; issuedAt: string }; overview: LateOverview }> {
+  const { data, error } = await getSupabase().rpc('issue_non_return_file', { p_rental_id: rentalId });
+  if (error) throw error;
+  const j = (data ?? {}) as Record<string, unknown>;
+  return { facts: { fileId: String(j.file_id ?? ''), numero: String(j.numero ?? ''), issuedAt: String(j.issued_at ?? '') }, overview: parseOverview(j.overview) };
+}

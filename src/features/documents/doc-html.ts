@@ -19,6 +19,8 @@ export type DocInput = {
   note?: string | null;
   /** Paragraphes de texte avant le tableau (courrier). */
   paragraphs?: string[];
+  /** Tableaux supplémentaires sous le premier (ex. historique). */
+  sections?: { title: string; rows: DocRow[] }[];
   /** Mention en bas de page (ex. « Modèle à faire valider »). */
   footer?: string | null;
   signatures?: DocSignature[];
@@ -42,6 +44,7 @@ export function buildDocumentHtml(input: DocInput): string {
   .ag { text-align: right; font-size: 11px; color: #4A5153; line-height: 1.5; }
   .ag b { font-size: 14px; color: #202527; }
   h1 { font-size: 20px; margin: 22px 0 4px; }
+  h2 { font-size: 14px; margin: 22px 0 6px; }
   .ref { color: #5E6466; font-size: 12px; margin-bottom: 14px; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 8px 0; border-bottom: 1px solid #E2E4E5; vertical-align: top; }
@@ -62,6 +65,7 @@ export function buildDocumentHtml(input: DocInput): string {
   <div class="ref">${e(input.reference)} · ${e(input.dateLabel)}</div>
   ${(input.paragraphs ?? []).map((p) => `<p class="p">${e(p)}</p>`).join('')}
   <table>${rows}</table>
+  ${(input.sections ?? []).map((sec) => `<h2>${e(sec.title)}</h2><table>${sec.rows.map((r) => `<tr><td class="l">${e(r.label)}</td><td class="v">${e(r.value)}</td></tr>`).join('')}</table>`).join('')}
   ${input.note ? `<div class="note">${e(input.note)}</div>` : ''}
   ${sigs ? `<div class="sigs">${sigs}</div>` : ''}
   ${input.footer ? `<div class="foot">${e(input.footer)}</div>` : ''}

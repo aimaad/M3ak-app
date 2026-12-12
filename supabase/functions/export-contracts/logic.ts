@@ -55,7 +55,7 @@ export type Entry = { row: ListedFile; sha256: string | null; control: Control; 
 // ------------------------------------------------------------------ sommaire.csv
 const HEADERS = ['Référence contrat', 'Référence location', 'Client', 'Plaque', 'Départ', 'Retour', 'Statut', 'Fichier', 'Empreinte SHA-256', 'Contrôle'];
 const CONTROL_LABELS: Record<Control, string> = { ok: 'ok', non_scelle: 'non scellé', empreinte_differente: 'empreinte différente', manquant: 'PDF manquant' };
-const KIND_LABELS: Record<string, string> = { contract: 'contrat', avenant: 'avenant', receipt_payment: 'reçu de paiement', receipt_deposit: 'reçu de caution' };
+const KIND_LABELS: Record<string, string> = { contract: 'contrat', avenant: 'avenant', receipt_payment: 'reçu de paiement', receipt_deposit: 'reçu de caution', notice: 'mise en demeure', file_cover: 'page de garde et historique', photo_depart: 'photo de départ' };
 
 /** Heure du Maroc (document fabriqué par le serveur) : « 2026-12-11 14:30 ». */
 export function moroccoStamp(iso: string | null): string {

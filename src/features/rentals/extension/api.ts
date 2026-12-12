@@ -32,7 +32,7 @@ export async function signAvenantAtReturn(avenantId: string, signaturePath: stri
   if (error) throw error;
 }
 
-export type RentalDocumentKind = 'avenant' | 'receipt_payment' | 'receipt_deposit' | 'notice';
+export type RentalDocumentKind = 'avenant' | 'receipt_payment' | 'receipt_deposit' | 'notice' | 'file_cover';
 export type RentalDocument = { id: string; rentalId: string; kind: RentalDocumentKind; refId: string; version: number; createdAt: string };
 
 export async function listRentalDocuments(rentalId: string): Promise<RentalDocument[]> {
