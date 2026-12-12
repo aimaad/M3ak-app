@@ -18,7 +18,7 @@ import { setCalendarLocale } from '@/features/rentals/calendar-locale';
 import { BOOKED_DAY_MARK, CALENDAR_THEME } from '@/features/rentals/calendar-theme';
 import { buildAndUploadAvenantPdf } from '@/features/rentals/extension/avenant-document';
 import { useExtendRental, useExtensionPreview } from '@/features/rentals/extension/hooks';
-import { daysBetween, endFromCalendarDay, EXTENSION_OPTIONS, extensionErrorKey, maxFreeDays, newEndAfterDays, type ExtensionMode, type PayWhen } from '@/features/rentals/extension/model';
+import { daysBetween, earliestLateEnd, endFromCalendarDay, EXTENSION_OPTIONS, extensionErrorKey, isLateAt, lateDuration, maxFreeDays, newEndForDays, type ExtensionMode, type PayWhen } from '@/features/rentals/extension/model';
 import { useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
@@ -39,6 +39,8 @@ export default function ExtendScreen() {
   const profile = useMyProfile(agencyQuery.data?.agencyId);
   const extend = useExtendRental();
 
+  // Instant fixé à l'ouverture : sert à savoir si la location est en retard et à partir de quand compter les jours (le serveur recalcule tout).
+  const [nowMs] = useState(() => Date.now());
   const [days, setDays] = useState<number | null>(2);
   const [customEnd, setCustomEnd] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -68,8 +70,8 @@ export default function ExtendScreen() {
   const newEnd = useMemo(() => {
     if (!rental) return null;
     if (customEnd) return customEnd;
-    return days ? newEndAfterDays(rental.dateFinPrevue, days) : null;
-  }, [rental, days, customEnd]);
+    return days ? newEndForDays(rental.dateFinPrevue, days, nowMs) : null;
+  }, [rental, days, customEnd, nowMs]);
   const preview = useExtensionPreview(rental?.id, newEnd);
   const forClient = useExtensionPreview(rental?.id, step === 'client' ? newEnd : null, true);
   const disabledDates = useMemo(() => bookedDates((vehicleRentals.data ?? []).filter((r) => r.id !== rental?.id)), [vehicleRentals.data, rental?.id]);
@@ -83,8 +85,15 @@ export default function ExtendScreen() {
   const mad = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} MAD`;
   const customerName = customer?.nomComplet ?? '';
   const vehicleLabel = vehicle ? `${vehicle.marque} ${vehicle.modele}` : '';
-  const extraDays = newEnd ? Math.max(1, preview.data?.extraDays ?? daysBetween(rental.dateFinPrevue, newEnd)) : 0;
   const p = preview.data;
+  // Location en retard : le retard est facturé à part ; les jours choisis comptent à partir d'aujourd'hui.
+  const late = isLateAt(rental.dateFinPrevue, nowMs);
+  const lateMinutes = Math.max(0, Math.floor((nowMs - Date.parse(rental.dateFinPrevue)) / 60_000));
+  const lateParts = lateDuration(lateMinutes);
+  const lateDurationText = lateParts.days > 0 ? t('locations.extend.late.durDaysHours', { days: lateParts.days, hours: lateParts.hours }) : t('locations.extend.late.durHours', { hours: lateParts.hours, minutes: lateParts.minutes });
+  const extraDays = newEnd
+    ? Math.max(1, late ? (p?.late?.futureDays ?? Math.ceil((Date.parse(newEnd) - nowMs) / 86_400_000)) : (p?.extraDays ?? daysBetween(rental.dateFinPrevue, newEnd)))
+    : 0;
   const conflict = p ? !p.free : false;
   const maxDays = p && !p.free ? maxFreeDays(rental.dateFinPrevue, p.conflictFrom) : null;
   const plusLabel = t(extraDays === 1 ? 'locations.extend.plusOne' : 'locations.extend.plusMany', { count: extraDays });
@@ -139,7 +148,7 @@ export default function ExtendScreen() {
   const marked: Record<string, object> = {};
   for (const d of disabledDates) marked[d] = { ...BOOKED_DAY_MARK };
   if (newEnd) marked[newEnd.slice(0, 10)] = { startingDay: true, endingDay: true, color: Palette.primary, textColor: Brand.white };
-  const minDate = new Date(Date.parse(rental.dateFinPrevue) + 86_400_000).toISOString().slice(0, 10);
+  const minDate = (late ? earliestLateEnd(rental.dateFinPrevue, nowMs) : new Date(Date.parse(rental.dateFinPrevue) + 86_400_000).toISOString()).slice(0, 10);
 
   const sheet = (children: React.ReactNode) => (
     <View style={{ flex: 1, backgroundColor: '#3A4144' }}>
@@ -203,6 +212,20 @@ export default function ExtendScreen() {
         </Pressable>
       </View>
 
+      {late ? (
+        <View style={{ borderRadius: 18, padding: 14, gap: 4, backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45' }} accessibilityRole="alert">
+          <HText weight="bold" size={15} color="#A8431A">{t('locations.extend.late.title', { duration: lateDurationText })}</HText>
+          {p?.late ? (
+            p.late.mode === 'none' || p.late.fee === 0
+              ? <HText size={12} color="#4A5153">{t('locations.extend.late.noFee')}</HText>
+              : p.late.fee !== null
+                ? <HText weight="semibold" size={13} color="#A8431A">{`${t('locations.extend.late.feeLine', { rule: t(`locations.extend.late.rule.${p.late.mode}`) })} · ${mad(p.late.fee)}`}</HText>
+                : null
+          ) : null}
+          <HText size={12} color="#4A5153">{t('locations.extend.late.fromToday')}</HText>
+        </View>
+      ) : null}
+
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, height: 74, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E4E5', paddingHorizontal: 14, justifyContent: 'center', gap: 2 }}>
           <MicroLabel>{t('locations.extend.planned')}</MicroLabel>
@@ -233,6 +256,7 @@ export default function ExtendScreen() {
         <Pressable onPress={() => setCalendarOpen((v) => !v)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}>
           <HText weight="bold" size={13} color="#B5481A">{t('locations.extend.pickDate')}</HText>
         </Pressable>
+        {calendarOpen && late ? <HText size={12} color="#A8431A">{t('locations.extend.late.minDate')}</HText> : null}
         {calendarOpen ? (
           <Calendar
             minDate={minDate} markedDates={marked} firstDay={1} markingType="period" theme={CALENDAR_THEME} style={{ borderRadius: 24, overflow: 'hidden' }}
@@ -268,7 +292,8 @@ export default function ExtendScreen() {
 
       {p?.amountsVisible && p.extraTotal !== null && availGood ? (
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E4E5', paddingVertical: 14, paddingHorizontal: 16 }}>
-          <Line label={t('locations.extend.daysLine', { count: extraDays, price: Math.round(p.perDay ?? 0).toLocaleString('fr-FR') })} value={mad(p.daysPrice ?? 0)} />
+          {late && p.late && p.late.fee !== null && p.late.fee > 0 ? <Line label={t('locations.extend.late.feeLine', { rule: t(`locations.extend.late.rule.${p.late.mode}`) })} value={mad(p.late.fee)} /> : null}
+          <Line label={t(late ? 'locations.extend.late.daysFromToday' : 'locations.extend.daysLine', { count: extraDays, price: Math.round(p.perDay ?? 0).toLocaleString('fr-FR') })} value={mad(p.daysPrice ?? 0)} />
           {(p.optionsPrice ?? 0) > 0 ? <Line label={t('locations.extend.optionsLine', { count: extraDays })} value={mad(p.optionsPrice ?? 0)} /> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 10 }}>
             <HText weight="bold" size={14}>{t('locations.extend.payExtra')}</HText>

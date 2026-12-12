@@ -1,4 +1,4 @@
-import { avenantFromRow, avenantStateKey, daysBetween, endFromCalendarDay, extensionErrorKey, maxFreeDays, newEndAfterDays, pendingAvenants, previewFromRpc } from '../model';
+import { avenantFromRow, avenantStateKey, daysBetween, earliestLateEnd, endFromCalendarDay, extensionErrorKey, isLateAt, lateDuration, maxFreeDays, newEndAfterDays, newEndForDays, pendingAvenants, previewFromRpc } from '../model';
 
 describe('prolongation : dates', () => {
   it('ajoute n jours à la même heure', () => {
@@ -49,5 +49,31 @@ describe('avenants', () => {
     expect(extensionErrorKey(new Error('extend_conflict'))).toBe('locations.extend.errors.extend_conflict');
     expect(extensionErrorKey({ message: 'xx extension_too_long' })).toBe('locations.extend.errors.extension_too_long');
     expect(extensionErrorKey(new Error('boom'))).toBe('locations.extend.errors.unknown');
+  });
+});
+
+describe('prolongation d\'une location en retard', () => {
+  const end = '2032-01-10T10:00:00.000Z';
+  const now = Date.parse('2032-01-13T14:00:00.000Z');
+  it('détecte le retard et la durée', () => {
+    expect(isLateAt(end, now)).toBe(true);
+    expect(isLateAt(end, Date.parse('2032-01-10T09:00:00.000Z'))).toBe(false);
+    expect(lateDuration(3 * 1440 + 4 * 60 + 5)).toEqual({ days: 3, hours: 4, minutes: 5 });
+  });
+  it('première date possible = prochaine heure de retour après maintenant (jamais dans le passé)', () => {
+    expect(earliestLateEnd(end, now)).toBe('2032-01-14T10:00:00.000Z');
+    expect(Date.parse(earliestLateEnd(end, now))).toBeGreaterThan(now);
+  });
+  it('n jours à partir d\'aujourd\'hui', () => {
+    expect(newEndForDays(end, 1, now)).toBe('2032-01-14T10:00:00.000Z');
+    expect(newEndForDays(end, 3, now)).toBe('2032-01-16T10:00:00.000Z');
+  });
+  it('pas en retard : n jours après l\'ancien retour (comme avant)', () => {
+    expect(newEndForDays(end, 2, Date.parse('2032-01-09T10:00:00.000Z'))).toBe('2032-01-12T10:00:00.000Z');
+  });
+  it('lit le bloc retard du serveur', () => {
+    const p = previewFromRpc({ old_end: end, new_end: end, late: { minutes: 4350, days_started: 4, mode: 'daily', tolerance: 60, future_days: 2, fee: 950 } });
+    expect(p.late).toEqual({ minutes: 4350, daysStarted: 4, mode: 'daily', tolerance: 60, futureDays: 2, fee: 950 });
+    expect(previewFromRpc({ late: null }).late).toBeNull();
   });
 });

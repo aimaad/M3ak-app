@@ -31,7 +31,45 @@ export type ExtensionPreview = {
   optionsPrice: number | null;
   optionsPerDay: number | null;
   extraTotal: number | null;
+  /** Location en retard : durée du retard, règle de l'agence, jours prolongés à partir d'aujourd'hui, frais de retard (null sans le droit de voir les montants). */
+  late: LateExtension | null;
 };
+
+export type LateExtension = { minutes: number; daysStarted: number; mode: 'hourly' | 'daily' | 'extend' | 'none'; tolerance: number; futureDays: number; fee: number | null };
+
+function lateFromRpc(raw: unknown): LateExtension | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const l = raw as Record<string, unknown>;
+  const mode = l.mode === 'daily' || l.mode === 'extend' || l.mode === 'none' ? l.mode : 'hourly';
+  return { minutes: Number(l.minutes ?? 0), daysStarted: Number(l.days_started ?? 0), mode, tolerance: Number(l.tolerance ?? 0), futureDays: Number(l.future_days ?? 0), fee: l.fee === null || l.fee === undefined ? null : Number(l.fee) };
+}
+
+/** La location est-elle en retard à cet instant ? */
+export function isLateAt(currentEndIso: string, nowMs: number): boolean {
+  return nowMs > Date.parse(currentEndIso);
+}
+
+/**
+ * Première heure de retour possible pour une location en retard : l'ancienne heure de retour, avancée de jours entiers jusqu'à passer APRÈS maintenant.
+ * (« Il devait rendre le 10 à 10 h, nous sommes le 13 à 14 h » → le 14 à 10 h.) Une date déjà passée n'est jamais proposée.
+ */
+export function earliestLateEnd(currentEndIso: string, nowMs: number): string {
+  const end = Date.parse(currentEndIso);
+  const k = Math.max(1, Math.floor((nowMs - end) / DAY_MS) + 1);
+  return new Date(end + k * DAY_MS).toISOString();
+}
+
+/** Nouvelle date de retour pour « n jours à partir d'aujourd'hui » (location en retard) ; sinon n jours après l'ancien retour. */
+export function newEndForDays(currentEndIso: string, days: number, nowMs: number): string {
+  if (!isLateAt(currentEndIso, nowMs)) return newEndAfterDays(currentEndIso, days);
+  return new Date(Date.parse(earliestLateEnd(currentEndIso, nowMs)) + (days - 1) * DAY_MS).toISOString();
+}
+
+/** Durée du retard découpée pour l'affichage. */
+export function lateDuration(minutes: number): { days: number; hours: number; minutes: number } {
+  const m = Math.max(0, Math.floor(minutes));
+  return { days: Math.floor(m / 1440), hours: Math.floor((m % 1440) / 60), minutes: m % 60 };
+}
 
 export function previewFromRpc(data: unknown): ExtensionPreview {
   const d = (data ?? {}) as Record<string, unknown>;
@@ -40,7 +78,7 @@ export function previewFromRpc(data: unknown): ExtensionPreview {
     oldEnd: String(d.old_end ?? ''), newEnd: String(d.new_end ?? ''), extraDays: Number(d.extra_days ?? 0), free: d.free === true,
     conflictFrom: (d.conflict_from as string | null) ?? null, conflictClient: (d.conflict_client as string | null) ?? null,
     amountsVisible: d.amounts_visible === true, perDay: num(d.per_day), daysPrice: num(d.days_price), optionsPrice: num(d.options_price),
-    optionsPerDay: num(d.options_per_day), extraTotal: num(d.extra_total),
+    optionsPerDay: num(d.options_per_day), extraTotal: num(d.extra_total), late: lateFromRpc(d.late),
   };
 }
 
@@ -81,7 +119,7 @@ export function avenantStateKey(a: Pick<Avenant, 'status'>): 'signed' | 'remoteP
 /** Codes d'erreur renvoyés par le serveur → clé de traduction. */
 export function extensionErrorKey(error: unknown): string {
   const message = error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : '';
-  for (const code of ['extend_conflict', 'rental_not_extendable', 'extension_not_after_end', 'extension_too_long', 'extension_signature_required', 'rental_not_found']) {
+  for (const code of ['extend_conflict', 'rental_not_extendable', 'extension_not_after_end', 'extension_not_after_now', 'extension_too_long', 'extension_signature_required', 'rental_not_found']) {
     if (message.includes(code)) return `locations.extend.errors.${code}`;
   }
   return 'locations.extend.errors.unknown';

@@ -21,6 +21,7 @@ import { uploadFile } from '@/features/storage/api';
 import { listFindings } from '@/features/inspections/v2-api';
 import { useCustomer } from '@/features/customers/hooks';
 import { useDeposit } from '@/features/deposits/hooks';
+import { lateCoverage } from '@/features/return/late-coverage';
 import { ADJUST_REASONS, DEFAULT_EQUIPMENT_KEYS, canValidateRetenue, describeBasis, equipmentName, parseDamageLabel, reasonIsComplete, type AdjustReason } from '@/features/return/flow';
 import { useSettlement, useSettlementActions } from '@/features/return/hooks';
 import { ReturnHeader } from '@/features/return/return-header';
@@ -202,6 +203,7 @@ function ReturnSettlementScreen() {
     );
   }
 
+  const lateInfo = settlement ? lateCoverage(settlement.lines, caution) : null;
   const retained = settlement?.totalRetained ?? 0;
   const returned = settlement?.totalReturned ?? caution;
   return (
@@ -224,6 +226,15 @@ function ReturnSettlementScreen() {
               <View className="items-end"><ThemedText type="small" style={{ color: '#7BC47F', fontSize: 11 }}>{t('retour.retenue.returned')}</ThemedText><ThemedText type="subtitle" style={{ color: '#fff' }}>{money(returned)}</ThemedText></View>
             </View>
           </View>
+          {lateInfo ? (
+            <View className="gap-1 rounded-3xl p-4" style={{ backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45' }} accessibilityRole="alert">
+              <ThemedText type="smallBold" style={{ color: '#A8431A' }}>
+                {lateInfo.covered
+                  ? t('retour.retenue.lateCovered', { late: money(lateInfo.late), left: money(lateInfo.left) })
+                  : t('retour.retenue.lateNotCovered', { late: money(lateInfo.late), caution: money(lateInfo.caution), due: money(lateInfo.due) })}
+              </ThemedText>
+            </View>
+          ) : null}
           {settlement.departureMissing ? <View className="rounded-2xl p-3" style={{ backgroundColor: Palette.warningSoft }}><ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.retenue.uncertainBanner')}</ThemedText></View> : null}
           {settlement.lines.length === 0 ? <ThemedText type="small" themeColor="textSecondary">{t('retour.retenue.empty')}</ThemedText> : null}
           {settlement.lines.map((line) => {
