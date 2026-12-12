@@ -286,6 +286,6 @@ describe('branchements dans l\'application', () => {
     expect(read('app/(tabs)/_layout.tsx')).toContain('backBehavior="history"');
     const bar = read('components/bottom-tab-bar.tsx');
     expect(bar).toContain('useResetStaleTabStacks(');
-    expect(bar.indexOf('useResetStaleTabStacks(')).toBeLessThan(bar.indexOf('if (isDesktop || isDetailScreen) return null;'));
+    expect(bar.indexOf('useResetStaleTabStacks(')).toBeLessThan(bar.indexOf('if (isDesktop || (isDetailScreen && !keepBar)) return null;'));
   });
 });

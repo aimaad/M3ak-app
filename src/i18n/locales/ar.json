@@ -1334,6 +1334,8 @@
         "teamSub": "حجزها {{by}} · سلّمها {{to}}",
         "teamBy": "حجزها {{by}}",
         "teamTo": "سلّمها {{to}}",
+        "teamPaid": "حصّل المبلغ: {{by}}",
+        "absent": "غائب",
         "rental": "الكراء",
         "dueSub": "{{amount}} درهم مستحقة",
         "collect": "تحصيل",

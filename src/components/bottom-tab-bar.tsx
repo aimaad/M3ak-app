@@ -9,6 +9,7 @@ import { Brand, homeTextFont, Palette } from '@/constants/theme';
 import { useDesktopLayout } from '@/hooks/use-desktop-layout';
 import { TAB_BAR_BOTTOM_GAP, TAB_BAR_HEIGHT, TAB_BAR_SIDE_GAP } from '@/hooks/use-tab-bar-inset';
 import { useLanguage } from '@/i18n/use-language';
+import { useForcedTabBar } from '@/lib/force-tab-bar';
 import { useResetStaleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 export type SectionKey = 'accueil' | 'flotte' | 'clients' | 'locations';
@@ -70,7 +71,8 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
   const isDetailScreen = (segments[0] as string) === '(tabs)' && segments.length > 2;
 
   // Sur grand écran web, le menu latéral remplace la barre du bas.
-  if (isDesktop || isDetailScreen) return null;
+  const keepBar = useForcedTabBar();
+  if (isDesktop || (isDetailScreen && !keepBar)) return null;
   // L'onglet actif se lit dans l'adresse : plus fiable que l'index du navigateur au tout premier affichage.
   const pathParts = segments as string[];
   const currentName = pathParts[0] === '(tabs)' ? pathParts[1] : state.routes[state.index]?.name;

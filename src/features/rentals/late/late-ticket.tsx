@@ -23,6 +23,8 @@ import { useSignedUrl } from '@/features/storage/hooks';
 import { VEHICLE_PHOTOS_BUCKET } from '@/features/vehicles/api';
 import { DEFAULT_VEHICLE_IMAGE } from '@/features/vehicles/vehicle-image';
 import { useLanguage } from '@/i18n/use-language';
+import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
+import { useKeepTabBar } from '@/lib/force-tab-bar';
 
 import { issueNonReturnZip } from './file-pdf';
 import { useLateActions, useLateOverview, useRentalTeam } from './hooks';
@@ -30,6 +32,7 @@ import {
   confirmKeyFor, feeSentence, fillTemplate, firstNameOf, fuelWord, initialsOf, ladderOf, lateHistory, lateSpan, localDay, localShort, localTime,
   maskPhone, minutesLateNow, shortName, type CallResult,
 } from './model';
+import { DossierTile } from './dossier-tile';
 import { HistorySheet } from './history-sheet';
 import { issueNoticePdf } from './notice-pdf';
 import { shareLocalFile, shareRemoteFile } from './share-file';
@@ -135,28 +138,6 @@ function Chevron() {
   return <Ionicons name={language === 'ar' ? 'chevron-back' : 'chevron-forward'} size={14} color="#9AA4A8" />;
 }
 
-function IconTile({ name, tint }: { name: React.ComponentProps<typeof Ionicons>['name']; tint?: boolean }) {
-  return (
-    <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: tint ? ORANGE_SOFT_BG : '#F1F2F2', alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={name} size={18} color={tint ? ORANGE_SOFT_FG : Palette.textPrimary} />
-    </View>
-  );
-}
-
-function Row({ icon, tint, title, sub, subColor, onPress, right, last }: { icon: React.ComponentProps<typeof Ionicons>['name']; tint?: boolean; title: string; sub?: string; subColor?: string; onPress?: () => void; right?: ReactNode; last?: boolean }) {
-  return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderBottomColor: SEPARATOR }}>
-      <IconTile name={icon} tint={tint} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <HText weight="bold" size={15}>{title}</HText>
-        {sub ? <HText size={12} weight={subColor ? 'semibold' : 'regular'} color={subColor ?? Palette.textSecondary}>{sub}</HText> : null}
-      </View>
-      {right}
-      {onPress && !right ? <Chevron /> : null}
-    </Pressable>
-  );
-}
-
 // ---------------------------------------------------------------- écran
 
 export function LateTicketScreen(props: LateTicketProps) {
@@ -173,7 +154,9 @@ export function LateTicketScreen(props: LateTicketProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [teamOpen, setTeamOpen] = useState(false);
+  // La barre d'onglets du bas reste visible sur cette page.
+  useKeepTabBar();
+  const tabInset = useTabBarInset();
   const [busy, setBusy] = useState<'notice' | 'file' | null>(null);
   const callPending = useRef(false);
   const o = query.data ?? null;
@@ -337,7 +320,12 @@ export function LateTicketScreen(props: LateTicketProps) {
   });
   const createdBy = team.find((e) => e.action === 'rental_created')?.firstName ?? null;
   const handedBy = team.find((e) => e.action === 'rental_started')?.firstName ?? null;
-  const teamSub = createdBy && handedBy ? t('locations.late.file.teamSub', { by: createdBy, to: handedBy }) : createdBy ? t('locations.late.file.teamBy', { by: createdBy }) : handedBy ? t('locations.late.file.teamTo', { to: handedBy }) : undefined;
+  const paidBy = [...new Set(team.filter((e) => e.action === 'payment_recorded').map((e) => e.firstName).filter((n): n is string => !!n))];
+  const teamLines = [
+    createdBy ? t('locations.late.file.teamBy', { by: createdBy }) : null,
+    handedBy ? t('locations.late.file.teamTo', { to: handedBy }) : null,
+    paidBy.length > 0 ? t('locations.late.file.teamPaid', { by: paidBy.join(', ') }) : null,
+  ].filter((x): x is string => !!x);
   const departDetails = [props.departure.km !== null ? t('locations.late.file.km', { km: props.departure.km.toLocaleString('fr-FR') }) : null, word ? fuelLabel(word) : null].filter(Boolean).join(' · ');
   const departSub = props.departure.exists ? [rental.dateDepartReel ? localDay(rental.dateDepartReel, language) : null, departDetails || null].filter(Boolean).join(' · ') : t('locations.late.file.stateNone');
   const collectAmount = a ? a.balance : rental.collectNow ?? 0;
@@ -350,7 +338,7 @@ export function LateTicketScreen(props: LateTicketProps) {
     <ThemedView className="flex-1">
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         {header}
-        <ScrollView contentContainerStyle={{ gap: 14, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ gap: 14, paddingHorizontal: 20, paddingTop: 12, paddingBottom: tabInset + 8 }} keyboardShouldPersistTaps="handled">
           {/* ---------- UN SEUL BILLET : le retard, ce qu'il coûte, le client et la voiture */}
           <View style={{ borderRadius: 30, backgroundColor: Brand.graphite, padding: 18, gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
@@ -428,7 +416,7 @@ export function LateTicketScreen(props: LateTicketProps) {
                   <HText weight="bold" size={14} color={Brand.white}>{t('locations.late.client.blockTitle')}</HText>
                   <HText size={11} weight={o.customer.blocked ? 'semibold' : 'regular'} color={o.customer.blocked ? Brand.orangeLight : MUTED_ON_DARK}>{t(o.customer.blocked ? 'locations.late.client.blockedInfo' : 'locations.late.client.blockHint')}</HText>
                 </View>
-                <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#5A6366' }} accessibilityLabel={t('locations.late.client.blockTitle')} />
+                <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#8C979B' }} ios_backgroundColor="#8C979B" thumbColor="#FFFFFF" accessibilityLabel={t('locations.late.client.blockTitle')} />
               </View>
             ) : o.customer.blocked ? (
               <HText weight="semibold" size={13} color={Brand.orangeLight}>{t('locations.late.client.blockedInfo')}</HText>
@@ -491,11 +479,13 @@ export function LateTicketScreen(props: LateTicketProps) {
               action={props.isOwner ? <SmallButton label={t(ladder.fileAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(4)} disabled={busy !== null} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
 
             <View style={{ flexDirection: 'row', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: SEPARATOR }}>
-              <Pressable onPress={props.onStartReturn} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 15, backgroundColor: Brand.graphite, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                <HText weight="bold" size={13} color={Brand.white} style={{ textAlign: 'center' }}>{t('locations.late.ladder.returns')}</HText>
+              <Pressable onPress={props.onStartReturn} accessibilityRole="button" style={{ flex: 1, minHeight: 56, borderRadius: 18, backgroundColor: Brand.graphite, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6 }}>
+                <Ionicons name="arrow-undo-outline" size={17} color={Brand.white} />
+                <HText weight="bold" size={14} color={Brand.white} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.ladder.returns')}</HText>
               </Pressable>
-              <Pressable onPress={props.onExtend} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 15, borderWidth: 1, borderColor: '#DADDDE', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
-                <HText weight="bold" size={13} style={{ textAlign: 'center' }}>{t('locations.late.ladder.keeps')}</HText>
+              <Pressable onPress={props.onExtend} accessibilityRole="button" style={{ flex: 1, minHeight: 56, borderRadius: 18, backgroundColor: '#F4F4F3', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6 }}>
+                <Ionicons name="calendar-outline" size={17} color={Brand.graphite} />
+                <HText weight="bold" size={14} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.ladder.keeps')}</HText>
               </Pressable>
             </View>
           </View>
@@ -514,61 +504,39 @@ export function LateTicketScreen(props: LateTicketProps) {
             </Pressable>
           ) : null}
 
-          {/* ---------- le dossier : des lignes qu'on touche */}
-          <View style={{ ...card, paddingHorizontal: 16, paddingVertical: 6 }}>
-            {props.contract ? (
-              <Row icon="document-text-outline" title={t('locations.late.file.contract')} onPress={() => router.push(`/contrats/${props.contract?.id}` as never)}
-                right={(
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    {props.contractSignedAt ? <View style={{ minHeight: 24, borderRadius: 12, backgroundColor: '#F1F2F2', paddingHorizontal: 9, justifyContent: 'center' }}><HText weight="bold" size={11}>{`✓ ${t('locations.late.file.signedPill')}`}</HText></View> : null}
-                    <Chevron />
-                  </View>
-                )} />
-            ) : <Row icon="document-text-outline" title={t('locations.late.file.contract')} sub={t('locations.late.file.noContract')} />}
-            <Row icon="camera-outline" title={t('locations.late.file.state')} sub={departSub} onPress={props.departure.exists ? () => router.push({ pathname: '/locations/[id]/inspection-analyse', params: { id: rental.id, type: 'depart' } }) : undefined} />
-            {props.canSeeTeam ? (
-              <>
-                <Row icon="people-outline" title={t('locations.late.file.team')} sub={teamSub ?? t('locations.late.file.teamNone')} onPress={team.length > 0 ? () => setTeamOpen((v) => !v) : undefined}
-                  right={team.length > 0 ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <View style={{ flexDirection: 'row' }}>
-                        {[createdBy, handedBy].filter((n): n is string => !!n).map((n, i) => (
-                          <View key={`${n}-${i}`} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: i === 0 ? Brand.graphite : Brand.orange, borderWidth: 2, borderColor: Palette.card, marginStart: i ? -8 : 0, alignItems: 'center', justifyContent: 'center' }}>
-                            <HText weight="bold" size={10} color={Brand.white}>{n.charAt(0).toLocaleUpperCase()}</HText>
-                          </View>
-                        ))}
-                      </View>
-                      <Chevron />
-                    </View>
-                  ) : undefined} />
-                {teamOpen && team.length > 0 ? (
-                  <View style={{ paddingStart: 52, paddingBottom: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: SEPARATOR }}>
-                    {team.map((e, i) => (
-                      <View key={`${e.action}-${i}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                        <HText size={12} weight="semibold" style={{ flexShrink: 1 }}>{`${t(`locations.late.file.teamEvent.${e.action}`)}${e.firstName ? ` · ${e.firstName}` : ''}`}</HText>
-                        <HText size={12} color={Palette.textSecondary}>{localShort(e.at, nowMs, language, todayLabel)}</HText>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </>
-            ) : null}
-            <Row icon="folder-open-outline" title={t('locations.late.file.documents')} sub={t('locations.late.file.documentsSub')} onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })} />
-            <Row icon="card-outline" tint={rentalDue} last title={t('locations.late.file.rental')} sub={rentalSub} subColor={rentalDue ? ORANGE_SOFT_FG : undefined}
-              onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })}
-              right={canCollectNow ? (
-                <Pressable onPress={() => setCollecting((v) => !v)} accessibilityRole="button" accessibilityLabel={t('locations.late.file.collect')} style={{ minHeight: 44, borderRadius: 12, backgroundColor: Brand.graphite, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' }}>
-                  <HText weight="bold" size={13} color={Brand.white}>{t('locations.late.file.collect')}</HText>
-                </Pressable>
-              ) : undefined} />
-            {collecting && canCollectNow ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} startExpanded suggestedAmount={collectAmount} onRecorded={(p) => { setCollecting(false); props.onPaymentRecorded(p); void actions.refresh(); }} /> : null}
+          {/* ---------- le dossier : quatre tuiles (deux par ligne), puis la barre Location */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
+            <DossierTile icon="document-text-outline" title={t('locations.late.file.contract')}
+              lines={[props.contract ? (props.contractSignedAt ? `✓ ${t('locations.late.file.signedPill')}` : props.contract.numero) : t('locations.late.file.noContract')]}
+              pill={props.contract ? undefined : t('locations.late.file.absent')} chevron={!!props.contract}
+              onPress={props.contract ? () => router.push(`/contrats/${props.contract?.id}` as never) : undefined} />
+            <DossierTile icon="camera-outline" title={t('locations.late.file.state')} lines={[departSub]} chevron={props.departure.exists}
+              onPress={props.departure.exists ? () => router.push({ pathname: '/locations/[id]/inspection-analyse', params: { id: rental.id, type: 'depart' } }) : undefined} />
+            {props.canSeeTeam ? <DossierTile icon="people-outline" title={t('locations.late.file.team')} lines={teamLines.length > 0 ? teamLines : [t('locations.late.file.teamNone')]} /> : null}
+            <DossierTile icon="folder-open-outline" title={t('locations.late.file.documents')} lines={[t('locations.late.file.documentsSub')]} chevron
+              onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })} />
           </View>
+
+          <Pressable onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })} accessibilityRole="button"
+            style={{ borderRadius: 22, backgroundColor: Brand.graphite, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(236,122,69,0.16)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="card-outline" size={18} color={Brand.orangeLight} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <HText size={12} color={MUTED_ON_DARK}>{t('locations.late.file.rental')}</HText>
+              <HText font="display" weight="bold" size={18} color={rentalDue ? Brand.orangeLight : Brand.white}>{rentalSub}</HText>
+            </View>
+            {canCollectNow ? (
+              <Pressable onPress={() => setCollecting((v) => !v)} accessibilityRole="button" accessibilityLabel={t('locations.late.file.collect')} style={{ height: 42, borderRadius: 14, backgroundColor: Brand.white, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' }}>
+                <HText weight="bold" size={14} color={Brand.graphite}>{t('locations.late.file.collect')}</HText>
+              </Pressable>
+            ) : null}
+          </Pressable>
+          {collecting && canCollectNow ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} startExpanded suggestedAmount={collectAmount} onRecorded={(p) => { setCollecting(false); props.onPaymentRecorded(p); void actions.refresh(); }} /> : null}
         </ScrollView>
       </SafeAreaView>
       <HistorySheet visible={historyOpen} onClose={() => setHistoryOpen(false)} rows={historyRows} />
       {busy ? (
         // Pendant la fabrication d'un document : un bandeau discret montre que le téléphone travaille, sans bloquer la navigation.
-        <View pointerEvents="none" accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: 24, zIndex: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.graphite, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>
+        <View pointerEvents="none" accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: tabInset, zIndex: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.graphite, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>
           <ActivityIndicator color="#FFFFFF" />
           <View style={{ flex: 1, gap: 2 }}>
             <HText weight="bold" size={13} color="#FFFFFF">{t(busy === 'notice' ? 'locations.late.ladder.workingNotice' : 'locations.late.ladder.workingFile')}</HText>

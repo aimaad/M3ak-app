@@ -16,7 +16,7 @@ let mockTeam: { action: string; at: string; firstName: string | null }[] = [];
 
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) }, useIsFocused: () => true }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => children, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', t: mockTranslate }) }));
 jest.mock('@/features/storage/hooks', () => ({ useSignedUrl: () => ({ data: null }), usePhotoSignedUrl: () => ({ data: null }) }));
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn() }));
@@ -81,10 +81,13 @@ describe('billet en retard', () => {
 
   it('la ligne « Équipe » montre qui a réservé et qui a remis (propriétaire / responsable)', async () => {
     mockData = raw();
-    mockTeam = [{ action: 'rental_created', at: '2026-10-11T09:00:00Z', firstName: 'Youssef' }, { action: 'rental_started', at: '2026-10-11T10:00:00Z', firstName: 'Imad' }];
+    mockTeam = [{ action: 'rental_created', at: '2026-10-11T09:00:00Z', firstName: 'Youssef' }, { action: 'rental_started', at: '2026-10-11T10:00:00Z', firstName: 'Imad' }, { action: 'payment_recorded', at: '2026-10-11T10:05:00Z', firstName: 'Imad' }];
     await render(<LateTicketScreen {...props()} />);
     expect(screen.getByText(fr.locations.late.file.team)).toBeTruthy();
-    expect(screen.getByText('Réservée par Youssef · remise par Imad')).toBeTruthy();
+    // Visible sans toucher la tuile : qui a réservé, qui a remis, qui a encaissé.
+    expect(screen.getByText('Réservée par Youssef')).toBeTruthy();
+    expect(screen.getByText('Remise par Imad')).toBeTruthy();
+    expect(screen.getByText('Encaissé par Imad')).toBeTruthy();
     mockTeam = [];
   });
 

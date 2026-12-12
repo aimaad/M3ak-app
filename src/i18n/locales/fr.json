@@ -1314,6 +1314,8 @@
         "teamSub": "Réservée par {{by}} · remise par {{to}}",
         "teamBy": "Réservée par {{by}}",
         "teamTo": "Remise par {{to}}",
+        "teamPaid": "Encaissé par {{by}}",
+        "absent": "ABSENT",
         "rental": "Location",
         "dueSub": "{{amount}} MAD dus",
         "collect": "Encaisser",
