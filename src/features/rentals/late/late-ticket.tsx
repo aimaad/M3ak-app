@@ -16,7 +16,6 @@ import { createDocumentLink } from '@/features/rentals/extension/api';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { CompactPlate } from '@/features/rentals/booking/ui';
 import type { HistoryAuthor } from '@/features/rentals/fiche/model';
-import { HistoryRow } from '@/features/rentals/fiche/fiche-ui';
 import { noteReminderCall } from '@/features/rentals/tickets/api';
 import { dayMonth, dayMonthCaps } from '@/features/rentals/tickets/format';
 import { useNowTicker } from '@/features/rentals/tickets/hooks';
