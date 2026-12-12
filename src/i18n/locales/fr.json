@@ -1253,6 +1253,7 @@
       },
       "client": {
         "profileButton": "Fiche client",
+        "open": "Fiche et documents",
         "blockTitle": "Bloquer ce client",
         "blockedInfo": "Client bloqué : il ne peut plus louer.",
         "blockConfirmTitle": "Bloquer {{name}} ?",

@@ -74,25 +74,26 @@ const card = { borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, 
 // ---------------------------------------------------------------- briques
 
 
-function Hero({ photoPath, name, plate, vehicleId, canAddPhoto }: { photoPath: string | null; name: string; plate: string; vehicleId: string; canAddPhoto: boolean }) {
+function VehicleTile({ photoPath, name, plate, vehicleId, canAddPhoto }: { photoPath: string | null; name: string; plate: string; vehicleId: string; canAddPhoto: boolean }) {
   const { t } = useLanguage();
   const { data: url } = useSignedUrl(VEHICLE_PHOTOS_BUCKET, photoPath ?? undefined);
   const [failed, setFailed] = useState<string | null>(null);
   const hasPhoto = !!photoPath && !!url && failed !== url;
   return (
-    <View style={{ height: 160, overflow: 'hidden', backgroundColor: Brand.graphite }} accessible accessibilityRole="image" accessibilityLabel={`${t('locations.late.photoA11y')} ${name}`}>
-      <Image source={hasPhoto ? { uri: url } : DEFAULT_VEHICLE_IMAGE} resizeMode="cover" onError={() => url && setFailed(url)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 60, backgroundColor: 'rgba(20,24,25,0.6)' }} />
-      {!hasPhoto && canAddPhoto ? (
-        <Pressable onPress={() => router.push(`/flotte/${vehicleId}` as never)} accessibilityRole="button" accessibilityLabel={t('locations.wallet.photo.add')} hitSlop={8} style={{ position: 'absolute', end: 10, top: 10, minHeight: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 12, justifyContent: 'center' }}>
-          <HText weight="semibold" size={11} color={Brand.white}>{t('locations.wallet.photo.add')}</HText>
-        </Pressable>
-      ) : null}
-      <View style={{ position: 'absolute', start: 12, end: 12, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <HText weight="bold" size={14} color={Brand.white} numberOfLines={1} style={{ flexShrink: 1 }}>{name}</HText>
-        <CompactPlate plate={plate} />
+    <Pressable onPress={() => router.push({ pathname: '/flotte/[id]', params: { id: vehicleId } })} accessibilityRole="button" accessibilityLabel={`${name}, ${t('locations.late.vehicle.open')}`}
+      style={{ flex: 1, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)', padding: 12, gap: 10 }}>
+      <View style={{ height: 52, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2D3437' }}>
+        <Image source={hasPhoto ? { uri: url } : DEFAULT_VEHICLE_IMAGE} resizeMode="cover" onError={() => url && setFailed(url)} style={{ width: '100%', height: '100%' }} />
       </View>
-    </View>
+      <View style={{ gap: 4 }}>
+        <HText font="display" weight="bold" size={16} color={Brand.white} numberOfLines={2}>{name}</HText>
+        <View style={{ alignSelf: 'flex-start' }}><CompactPlate plate={plate} /></View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, borderRadius: 16, paddingHorizontal: 10, backgroundColor: Brand.white, alignSelf: 'flex-start' }}>
+        <Ionicons name={!hasPhoto && canAddPhoto ? 'camera-outline' : 'car-sport-outline'} size={15} color={Brand.graphite} />
+        <HText weight="bold" size={12} color={Brand.graphite}>{!hasPhoto && canAddPhoto ? t('locations.wallet.photo.add') : t('locations.late.vehicle.open')}</HText>
+      </View>
+    </Pressable>
   );
 }
 
@@ -350,8 +351,8 @@ export function LateTicketScreen(props: LateTicketProps) {
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         {header}
         <ScrollView contentContainerStyle={{ gap: 14, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-          {/* ---------- le billet */}
-          <View style={{ borderRadius: 26, backgroundColor: Brand.graphite, padding: 18, gap: 14 }}>
+          {/* ---------- UN SEUL BILLET : le retard, ce qu'il coûte, le client et la voiture */}
+          <View style={{ borderRadius: 30, backgroundColor: Brand.graphite, padding: 18, gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexShrink: 1 }} accessible accessibilityLabel={`${span.value} ${unitWord} ${t('locations.late.overdueSince')}`}>
                 <HText font="display" weight="bold" size={56} color={Brand.orangeLight} style={{ lineHeight: 58 }}>{String(span.value)}</HText>
@@ -365,88 +366,73 @@ export function LateTicketScreen(props: LateTicketProps) {
                 <HText weight="bold" size={14} color={Brand.white}>{`${localDay(o.dueAt, language)} · ${localTime(o.dueAt)}`}</HText>
               </View>
             </View>
-          </View>
 
-          {/* ---------- ce que le retard coûte */}
-          {a ? (
-            <View style={{ ...card, padding: 16, gap: 12 }}>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                {o.mode !== 'none' ? (
-                  <View style={{ flex: 1, borderRadius: 16, backgroundColor: ORANGE_SOFT_BG, padding: 12, gap: 2 }}>
-                    <HText weight="semibold" size={12} color="#6B3A1F">{t('locations.late.cost.feeTile')}</HText>
-                    <HText font="display" weight="bold" size={22} color={ORANGE_SOFT_FG}>{money(a.fee)}</HText>
-                    <HText size={11} color="#6B3A1F">{o.mode === 'hourly' ? t('locations.late.cost.perHour', { perHour: money(a.perHour), daily: money(a.daily) }) : t('locations.late.cost.perDay', { daily: money(a.daily) })}</HText>
+            {/* ce que le retard coûte */}
+            {a ? (
+              <View style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {o.mode !== 'none' ? (
+                    <View style={{ flex: 1, borderRadius: 18, backgroundColor: Brand.orange, padding: 12, gap: 2 }}>
+                      <HText weight="semibold" size={12} color={Brand.white}>{t('locations.late.cost.feeTile')}</HText>
+                      <HText font="display" weight="bold" size={22} color={Brand.white}>{money(a.fee)}</HText>
+                      <HText size={11} color={Brand.white}>{o.mode === 'hourly' ? t('locations.late.cost.perHour', { perHour: money(a.perHour), daily: money(a.daily) }) : t('locations.late.cost.perDay', { daily: money(a.daily) })}</HText>
+                    </View>
+                  ) : null}
+                  <View style={{ flex: 1, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', padding: 12, gap: 2 }}>
+                    <HText weight="semibold" size={12} color={MUTED_ON_DARK}>{o.mode === 'none' ? t('locations.late.cost.dueTile') : t('locations.late.cost.totalTile')}</HText>
+                    <HText font="display" weight="bold" size={22} color={Brand.white}>{money(o.mode === 'none' ? a.balance : a.totalDue)}</HText>
+                    <HText size={11} color={MUTED_ON_DARK}>{o.mode === 'none' ? t('locations.late.cost.dueSub') : t('locations.late.cost.totalSub', { balance: money(a.balance) })}</HText>
+                  </View>
+                </View>
+                {a.deposit > 0 && a.coverage !== null ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <HText weight="semibold" size={12} color={Brand.white}>{t('locations.late.cost.caution', { amount: money(a.deposit) })}</HText>
+                    <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden', flexDirection: 'row' }}><View style={{ width: `${Math.min(100, a.coverage)}%`, backgroundColor: Brand.orangeLight }} /></View>
+                    <HText weight="semibold" size={12} color={Brand.orangeLight}>{t('locations.late.cost.covers', { percent: a.coverage })}</HText>
                   </View>
                 ) : null}
-                <View style={{ flex: 1, borderRadius: 16, backgroundColor: GREY_SOFT_BG, padding: 12, gap: 2 }}>
-                  <HText weight="semibold" size={12} color={Palette.textSecondary}>{o.mode === 'none' ? t('locations.late.cost.dueTile') : t('locations.late.cost.totalTile')}</HText>
-                  <HText font="display" weight="bold" size={22}>{money(o.mode === 'none' ? a.balance : a.totalDue)}</HText>
-                  <HText size={11} color={Palette.textSecondary}>{o.mode === 'none' ? t('locations.late.cost.dueSub') : t('locations.late.cost.totalSub', { balance: money(a.balance) })}</HText>
-                </View>
               </View>
-              {a.deposit > 0 && a.coverage !== null ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <HText weight="semibold" size={12}>{t('locations.late.cost.caution', { amount: money(a.deposit) })}</HText>
-                  <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: SEPARATOR, overflow: 'hidden', flexDirection: 'row' }}><View style={{ width: `${Math.min(100, a.coverage)}%`, backgroundColor: Brand.graphite }} /></View>
-                  <HText weight="semibold" size={12} color={ORANGE_SOFT_FG}>{t('locations.late.cost.covers', { percent: a.coverage })}</HText>
-                </View>
-              ) : null}
-            </View>
-          ) : o.feeRunning || o.depositInsufficient ? (
-            <View style={{ ...card, padding: 16, gap: 6 }}>
-              {o.feeRunning ? <HText weight="semibold" size={14}>{t('locations.late.cost.running')}</HText> : null}
-              {o.depositInsufficient ? <HText weight="semibold" size={14}>{t('locations.late.cost.depositShort')}</HText> : null}
-            </View>
-          ) : null}
+            ) : o.feeRunning || o.depositInsufficient ? (
+              <View style={{ gap: 6 }}>
+                {o.feeRunning ? <HText weight="semibold" size={14} color={Brand.white}>{t('locations.late.cost.running')}</HText> : null}
+                {o.depositInsufficient ? <HText weight="semibold" size={14} color={Brand.white}>{t('locations.late.cost.depositShort')}</HText> : null}
+              </View>
+            ) : null}
 
-          {/* ---------- le client (avant « Que faire ? » : on sait à qui on a affaire avant d'agir) */}
-          <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border }}>
-            <View style={{ backgroundColor: Brand.graphite, padding: 18, gap: 16 }}>
-              <MicroLabel color="#9AA4A8" size={11} track={0.14}>{t('locations.late.client.title')}</MicroLabel>
-              <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" accessibilityLabel={`${customerName}, ${t('locations.late.client.profile')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2.5, borderColor: Brand.orange, backgroundColor: '#2D3437', alignItems: 'center', justifyContent: 'center' }}>
-                  <HText font="display" weight="bold" size={22} color={Brand.white}>{initialsOf(customerName)}</HText>
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+
+            {/* le client et la voiture : deux tuiles côte à côte, un toucher ouvre la fiche */}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" accessibilityLabel={`${customerName}, ${t('locations.late.client.docs')}`}
+                style={{ flex: 1, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)', padding: 12, gap: 10 }}>
+                <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, borderColor: Brand.orange, backgroundColor: '#2D3437', alignItems: 'center', justifyContent: 'center' }}>
+                  <HText font="display" weight="bold" size={18} color={Brand.white}>{initialsOf(customerName)}</HText>
                 </View>
-                <View style={{ flex: 1, gap: 8 }}>
-                  <HText font="display" weight="bold" size={20} color={Brand.white}>{customerName}</HText>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    <View style={{ minHeight: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
-                      <HText weight="semibold" size={11} color={Brand.white}>{t('locations.late.client.rentals', { count: o.customer.rentals })}</HText>
-                    </View>
-                    <View style={{ minHeight: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: o.customer.previousLate > 0 ? Brand.orange : 'rgba(255,255,255,0.12)' }}>
-                      <HText weight="semibold" size={11} color={Brand.white}>{o.customer.previousLate > 0 ? t('locations.late.client.lateBefore', { count: o.customer.previousLate }) : t('locations.late.client.noLateBefore')}</HText>
-                    </View>
-                  </View>
+                <View style={{ gap: 2 }}>
+                  <HText font="display" weight="bold" size={16} color={Brand.white} numberOfLines={2}>{customerName}</HText>
+                  <HText size={11} color={MUTED_ON_DARK}>{t('locations.late.client.rentals', { count: o.customer.rentals })}</HText>
+                  <HText size={11} weight="semibold" color={o.customer.previousLate > 0 ? Brand.orangeLight : MUTED_ON_DARK}>{o.customer.previousLate > 0 ? t('locations.late.client.lateBefore', { count: o.customer.previousLate }) : t('locations.late.client.noLateBefore')}</HText>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, borderRadius: 16, paddingHorizontal: 10, backgroundColor: Brand.white, alignSelf: 'flex-start' }}>
+                  <Ionicons name="id-card-outline" size={15} color={Brand.graphite} />
+                  <HText weight="bold" size={12} color={Brand.graphite}>{t('locations.late.client.open')}</HText>
                 </View>
               </Pressable>
-              <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 16, backgroundColor: Brand.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
-                <Ionicons name="id-card-outline" size={19} color={Brand.graphite} />
-                <HText weight="bold" size={14} color={Brand.graphite} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.client.docs')}</HText>
-              </Pressable>
+              <VehicleTile photoPath={props.vehiclePhotoPath} name={props.vehicleLabel} plate={props.plate} vehicleId={rental.vehicleId} canAddPhoto={props.canAddPhoto} />
             </View>
+
             {o.canBlock ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10 }}>
-                <IconTile name="ban-outline" tint={o.customer.blocked} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+                <Ionicons name="ban-outline" size={20} color={o.customer.blocked ? Brand.orangeLight : MUTED_ON_DARK} />
                 <View style={{ flex: 1, gap: 1 }}>
-                  <HText weight="bold" size={15}>{t('locations.late.client.blockTitle')}</HText>
-                  <HText size={12} weight={o.customer.blocked ? 'semibold' : 'regular'} color={o.customer.blocked ? ORANGE_SOFT_FG : Palette.textSecondary}>{t(o.customer.blocked ? 'locations.late.client.blockedInfo' : 'locations.late.client.blockHint')}</HText>
+                  <HText weight="bold" size={14} color={Brand.white}>{t('locations.late.client.blockTitle')}</HText>
+                  <HText size={11} weight={o.customer.blocked ? 'semibold' : 'regular'} color={o.customer.blocked ? Brand.orangeLight : MUTED_ON_DARK}>{t(o.customer.blocked ? 'locations.late.client.blockedInfo' : 'locations.late.client.blockHint')}</HText>
                 </View>
-                <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#C9CDCF' }} accessibilityLabel={t('locations.late.client.blockTitle')} />
+                <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#5A6366' }} accessibilityLabel={t('locations.late.client.blockTitle')} />
               </View>
             ) : o.customer.blocked ? (
-              <View style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 }}><HText weight="semibold" size={13} color={ORANGE_SOFT_FG}>{t('locations.late.client.blockedInfo')}</HText></View>
+              <HText weight="semibold" size={13} color={Brand.orangeLight}>{t('locations.late.client.blockedInfo')}</HText>
             ) : null}
-          </View>
-
-          {/* ---------- la voiture : même logique que le client, un bouton vers sa fiche */}
-          <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border }}>
-            <Hero photoPath={props.vehiclePhotoPath} name={props.vehicleLabel} plate={props.plate} vehicleId={rental.vehicleId} canAddPhoto={props.canAddPhoto} />
-            <View style={{ padding: 14 }}>
-              <Pressable onPress={() => router.push({ pathname: '/flotte/[id]', params: { id: rental.vehicleId } })} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 16, backgroundColor: Brand.graphite, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
-                <Ionicons name="car-sport-outline" size={19} color={Brand.white} />
-                <HText weight="bold" size={14} color={Brand.white}>{t('locations.late.vehicle.open')}</HText>
-              </Pressable>
-            </View>
           </View>
 
           {/* ---------- que faire ? */}

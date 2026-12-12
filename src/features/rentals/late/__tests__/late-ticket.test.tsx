@@ -153,13 +153,13 @@ describe('billet en retard', () => {
     alert.mockRestore();
   });
 
-  it('le locataire est au-dessus de « Que faire ? » et ses documents sont accessibles', async () => {
+  it('le client est dans le billet, au-dessus de « Que faire ? », et ses documents sont accessibles', async () => {
     mockData = raw();
     const view = await render(<LateTicketScreen {...props()} />);
     const text = JSON.stringify(view.toJSON());
-    expect(text.indexOf(fr.locations.late.client.title)).toBeGreaterThan(-1);
-    expect(text.indexOf(fr.locations.late.client.title)).toBeLessThan(text.indexOf(fr.locations.late.ladder.title));
-    await fireEvent.press(screen.getByText(fr.locations.late.client.docs));
+    expect(text.indexOf(fr.locations.late.client.open)).toBeGreaterThan(-1);
+    expect(text.indexOf(fr.locations.late.client.open)).toBeLessThan(text.indexOf(fr.locations.late.ladder.title));
+    await fireEvent.press(screen.getByText(fr.locations.late.client.open));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/clients/[id]', params: { id: 'c1' } });
   });
 

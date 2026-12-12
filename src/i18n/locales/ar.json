@@ -1265,6 +1265,7 @@
       },
       "client": {
         "profileButton": "بطاقة الزبون",
+        "open": "البطاقة والوثائق",
         "blockTitle": "حظر هذا العميل",
         "blockedInfo": "العميل محظور: لا يمكنه الكراء.",
         "blockConfirmTitle": "حظر {{name}}؟",
