@@ -188,7 +188,7 @@ export function LateTicketScreen(props: LateTicketProps) {
   const [collecting, setCollecting] = useState(false);
   const [allHistory, setAllHistory] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'notice' | 'file' | null>(null);
   const callPending = useRef(false);
   const o = query.data ?? null;
 
@@ -245,22 +245,22 @@ export function LateTicketScreen(props: LateTicketProps) {
     agencyName: props.agencyName, contractSignedAt: props.contractSignedAt, details: props.agencyDetails,
   };
   async function makeNotice() {
-    setBusy(true);
+    setBusy('notice');
     try {
       const { numero, link } = await issueNoticePdf(ctx);
       void actions.refresh();
       await shareRemoteFile(await link(), `mise-en-demeure-${numero}.pdf`, 'application/pdf', 'com.adobe.pdf');
     } catch (cause) { void actions.refresh(); Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
-    finally { setBusy(false); }
+    finally { setBusy(null); }
   }
   async function makeFile() {
-    setBusy(true);
+    setBusy('file');
     try {
       const zip = await issueNonReturnZip(ctx, history);
       void actions.refresh();
       await shareRemoteFile(zip.url, zip.fileName, 'application/zip', 'public.zip-archive');
     } catch (cause) { void actions.refresh(); Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
-    finally { setBusy(false); }
+    finally { setBusy(null); }
   }
   function stepAction(step: 3 | 4) {
     const run = step === 3 ? () => void makeNotice() : () => void makeFile();
@@ -451,10 +451,10 @@ export function LateTicketScreen(props: LateTicketProps) {
             </Step>
 
             <Step n={3} state={ladder.states[2]} title={t('locations.late.ladder.s3')} sub={ladder.noticeAt ? t('locations.late.ladder.noticeDone', { when: when(ladder.noticeAt) }) : undefined}
-              action={props.isOwner && a ? <SmallButton label={t(ladder.noticeAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(3)} disabled={busy} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
+              action={props.isOwner && a ? <SmallButton label={t(ladder.noticeAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(3)} disabled={busy !== null} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
 
             <Step n={4} state={ladder.states[3]} title={t('locations.late.ladder.s4')} sub={ladder.fileAt ? t('locations.late.ladder.fileDone', { when: when(ladder.fileAt) }) : undefined}
-              action={props.isOwner ? <SmallButton label={t(ladder.fileAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(4)} disabled={busy} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
+              action={props.isOwner ? <SmallButton label={t(ladder.fileAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(4)} disabled={busy !== null} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
 
             <View style={{ flexDirection: 'row', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: SEPARATOR }}>
               <Pressable onPress={props.onStartReturn} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 15, backgroundColor: Brand.graphite, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
@@ -587,6 +587,16 @@ export function LateTicketScreen(props: LateTicketProps) {
           </View>
         </ScrollView>
       </SafeAreaView>
+      {busy ? (
+        // Pendant la fabrication d'un document : un voile qui bloque l'écran et montre que le téléphone travaille.
+        <View accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, backgroundColor: 'rgba(32,37,39,0.55)', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 22, paddingVertical: 26, paddingHorizontal: 24, alignItems: 'center', gap: 14, maxWidth: 320 }}>
+            <ActivityIndicator size="large" color={Palette.primary} />
+            <HText weight="bold" size={15} style={{ textAlign: 'center' }}>{t(busy === 'notice' ? 'locations.late.ladder.workingNotice' : 'locations.late.ladder.workingFile')}</HText>
+            <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center' }}>{t('locations.late.ladder.workingHint')}</HText>
+          </View>
+        </View>
+      ) : null}
     </ThemedView>
   );
 }

@@ -1232,6 +1232,9 @@
         "fileDone": "préparé {{when}}",
         "prepare": "Préparer",
         "prepareAgain": "Refaire",
+        "workingNotice": "Préparation de la mise en demeure…",
+        "workingFile": "Préparation du dossier de non-restitution…",
+        "workingHint": "Veuillez patienter, ne quittez pas l'écran.",
         "ownerOnly": "propriétaire seulement",
         "callSub_one": "{{count}} appel · {{result}}",
         "callSub_other": "{{count}} appels · {{result}}"
