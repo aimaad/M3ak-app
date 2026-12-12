@@ -44,6 +44,10 @@ insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_
 values ('b1000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'f2000000-0000-0000-0000-000000000002', 'c2000000-0000-0000-0000-000000000002', 'confirmee', now() + interval '5 day', now() + interval '6 day', 1, 300, 300, 0, 300);
 insert into contracts (id, agency_id, rental_id, numero, customer_nom, vehicle_immatriculation, vehicle_marque, vehicle_modele, date_debut_prevue, date_fin_prevue)
 values ('c0000000-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004', 'CTR-2026-00042', 'Client Un', '5-A-5', 'Dacia', 'Sandero', now() + interval '20 day', now() + interval '22 day');
+insert into rental_departure_cancellations (rental_id, agency_id, motif, cancelled_by, cancelled_at)
+values ('a1000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', 'Erreur de saisie', '00000000-0000-0000-0000-0000000000a1', now() - interval '1 hour');
+insert into agency_audit_log (agency_id, actor_id, actor_name, action, target_label, created_at)
+values ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'Karim Alaoui', 'rental_departure_cancelled', 'a1000000-0000-0000-0000-000000000005', now() - interval '1 hour');
 set session_replication_role = origin;
 
 set role authenticated;
@@ -80,6 +84,38 @@ select pg_temp.try('relance : pas de doublon sous 5 minutes', $$select note_remi
 reset role;
 select pg_temp.ck('relance : une seule ligne au journal', (select count(*) = 1 from agency_audit_log where action = 'rental_reminder_call'));
 set role authenticated;
+-- ---- Filtre de dates (0142) : une seule règle de chevauchement pour la page Locations et pour les chiffres de l'accueil
+select pg_temp.ck('dates « aujourd''hui » : le retard (parti il y a 6 jours, pas rendu) reste visible ; compteurs sur la période : toutes 3, retard 1, route 2, à venir 0, terminées 0',
+  (select toutes = 3 and retard = 1 and route = 2 and venir = 0 and termine = 0 and annulee = 0 from rentals_filter_counts(date_trunc('day', now()), date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('dates « aujourd''hui » : la pile « retard » contient bien le retard ancien',
+  (select count(*) = 1 and bool_and(display_status = 'en_retard') from list_rentals_page('retard', 1, 10, null, null, null, date_trunc('day', now()), date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('dates « 7 prochains jours » : en cours toujours visibles, la réservation dans 20 jours non',
+  (select toutes = 3 and venir = 0 from rentals_filter_counts(date_trunc('day', now()), date_trunc('day', now()) + interval '7 day')));
+select pg_temp.ck('dates dans 20 jours : la réservation à venir apparaît (planifiée), pas les terminées',
+  (select venir = 1 and termine = 0 from rentals_filter_counts(now() + interval '19 day', now() + interval '25 day')));
+select pg_temp.ck('dates passées : les 14 terminées, rien d''autre',
+  (select toutes = 14 and termine = 14 and actives = 0 from rentals_filter_counts(now() - interval '100 day', now() - interval '30 day')));
+select pg_temp.ck('dates : les annulées sont comptées sur leur période prévue (+40 jours) seulement',
+  (select annulee = 1 and toutes = 0 from rentals_filter_counts(now() + interval '39 day', now() + interval '60 day')) and (select annulee = 0 from rentals_filter_counts(date_trunc('day', now()), date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('dates + pagination serveur : 2 par page, total 3 puis 1 ligne en page 2',
+  (select count(*) = 2 and max(total_count) = 3 from list_rentals_page('toutes', 1, 2, null, null, null, date_trunc('day', now()), date_trunc('day', now()) + interval '1 day'))
+  and (select count(*) = 1 from list_rentals_page('toutes', 2, 2, null, null, null, date_trunc('day', now()), date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('dates + recherche : « client un » sur aujourd''hui = 3, pas les 19',
+  (select count(*) = 3 from list_rentals_page('toutes', 1, 50, null, null, 'client un', date_trunc('day', now()), date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('accueil et page Locations : MÊME règle. « actives » sur 7 jours (accueil) = locations parties qui chevauchent la même période (page)',
+  (select count(*) > 0 and count(*) = (select count(*) from list_rentals_page('toutes', 1, 50, null, null, null, date_trunc('day', now()) - interval '6 day', date_trunc('day', now()) + interval '1 day') where statut in ('en_cours', 'terminee'))
+   from list_rentals_page('periode_actives', 1, 50, date_trunc('day', now()) - interval '6 day', date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('accueil : chiffre « actives 7 jours » de la maquette = 3 (identique au test TypeScript de periodActivity)',
+  (select count(*) = 3 from list_rentals_page('periode_actives', 1, 50, date_trunc('day', now()) - interval '6 day', date_trunc('day', now()) + interval '1 day')));
+select pg_temp.ck('accueil : actives « 30 jours » = parties qui chevauchent (3 ; les terminées d''il y a 40 jours et plus sont hors période)',
+  (select count(*) = 3 from list_rentals_page('periode_actives', 1, 50, date_trunc('day', now()) - interval '29 day', date_trunc('day', now()) + interval '1 day')));
+-- ---- Locations annulées : date, motif et prénom de qui a annulé
+select pg_temp.ck('annulée : date, motif et prénom seul (pas le nom de famille)',
+  (select count(*) = 1 and bool_and(cancelled_at is not null and cancel_reason = 'Erreur de saisie' and cancelled_by = 'Karim') from list_rentals_page('annulee', 1, 10)));
+select pg_temp.ck('annulée : pagination de 10 côté serveur, total 1', (select max(total_count) = 1 from list_rentals_page('annulee', 1, 10)));
+select pg_temp.ck('billets non annulés : aucune info d''annulation', (select bool_and(cancelled_at is null and cancel_reason is null) from list_rentals_page('toutes', 1, 50)));
+select pg_temp.ck('recherche trouve toujours l''annulée (nom du client), et le filtre de dates la garde sur sa période prévue',
+  (select count(*) = 1 from list_rentals_page('toutes', 1, 50, null, null, 'client un', now() + interval '39 day', now() + interval '60 day') where display_status = 'annulee'));
 select pg_temp.ck('relance : visible dans l''historique (prénom seulement)', (select count(*) = 1 from rental_history_authors('a1000000-0000-0000-0000-000000000001') where action = 'rental_reminder_call'));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
 select pg_temp.try('relance : refusée sur la location d''une autre agence', $$select note_reminder_call('a1000000-0000-0000-0000-000000000001')$$, 'rental_not_found');

@@ -1176,7 +1176,8 @@
           "traiter": "À TRAITER",
           "route": "SUR LA ROUTE",
           "venir": "À VENIR",
-          "termine": "TERMINÉES"
+          "termine": "TERMINÉES",
+          "annulee": "ANNULÉES"
         },
         "count_one": "{{count}} location",
         "count_other": "{{count}} locations",
@@ -1266,7 +1267,37 @@
         "unknownClient": "Client inconnu",
         "whatsappMessage": "Bonjour {{name}}, concernant votre location {{numero}} ({{vehicle}}).",
         "a11yTicket": "{{status}}, {{name}}, {{vehicle}}, {{from}} au {{to}}",
-        "a11yTile": "{{label}}, {{count}}"
+        "a11yTile": "{{label}}, {{count}}",
+        "showCancelled": "Afficher les locations annulées ({{count}})",
+        "hideCancelled": "Masquer les locations annulées",
+        "cancelled": {
+          "by": "Annulée par {{name}} le {{date}}",
+          "at": "Annulée le {{date}}",
+          "reason": "Motif : {{reason}}",
+          "noReason": "Motif non renseigné",
+          "planned": "Dates prévues"
+        },
+        "dates": {
+          "all": "Toutes les dates",
+          "chipLabel": "Filtre de dates : {{value}}",
+          "clear": "Retirer le filtre de dates",
+          "sheetTitle": "Période",
+          "custom": "Choisir des dates",
+          "back": "Retour aux choix rapides",
+          "pickStart": "Touchez le premier jour",
+          "pickEnd": "Touchez le dernier jour (ou appliquez pour un seul jour)",
+          "apply": "Appliquer",
+          "prevMonth": "Mois précédent",
+          "nextMonth": "Mois suivant",
+          "presets": {
+            "today": "Aujourd'hui",
+            "next7": "7 prochains jours",
+            "last7": "7 derniers jours",
+            "last30": "30 derniers jours",
+            "thisMonth": "Ce mois-ci",
+            "lastMonth": "Mois dernier"
+          }
+        }
       },
     "tickets": {
       "title": "Locations",

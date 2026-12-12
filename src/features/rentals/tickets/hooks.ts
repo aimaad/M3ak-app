@@ -1,17 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { fetchTicketCounts, fetchTicketPage } from './api';
+import { fetchTicketCounts, fetchTicketPage, type DateQuery } from './api';
 import type { ListFilter } from './model';
 
 export const ticketCountsKey = ['rentals', 'ticket-counts'] as const;
 
-export function useTicketCounts() {
-  return useQuery({ queryKey: ticketCountsKey, queryFn: fetchTicketCounts });
+export function useTicketCounts(dates?: DateQuery) {
+  return useQuery({ queryKey: [...ticketCountsKey, dates?.dateFrom ?? null, dates?.dateTo ?? null], queryFn: () => fetchTicketCounts(dates), placeholderData: keepPreviousData });
 }
 
-export function useTicketPage(filter: ListFilter, page: number, range?: { from: string | null; to: string | null }, per?: number, search?: string) {
-  return useQuery({ queryKey: ['rentals', 'ticket-page', filter, page, range?.from ?? null, range?.to ?? null, per ?? null, search ?? ''], queryFn: () => fetchTicketPage(filter, page, range, per, search), placeholderData: keepPreviousData });
+export function useTicketPage(filter: ListFilter, page: number, range?: { from: string | null; to: string | null }, per?: number, search?: string, dates?: DateQuery) {
+  return useQuery({ queryKey: ['rentals', 'ticket-page', filter, page, range?.from ?? null, range?.to ?? null, per ?? null, search ?? '', dates?.dateFrom ?? null, dates?.dateTo ?? null], queryFn: () => fetchTicketPage(filter, page, range, per, search, dates), placeholderData: keepPreviousData });
 }
 
 /** Horloge qui avance chaque seconde tant que `active` (écran visible) : pilote tous les compteurs à rebours d'un seul minuteur. */

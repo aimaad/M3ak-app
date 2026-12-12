@@ -12,7 +12,7 @@ export type Tile = 'retard' | 'cloturer' | 'route' | 'venir' | 'termine' | 'tout
 /** Ordre de la grille 3 × 2. */
 export const TILES: Tile[] = ['retard', 'cloturer', 'route', 'venir', 'termine', 'toutes'];
 
-export type PileId = 'traiter' | 'route' | 'venir' | 'termine';
+export type PileId = 'traiter' | 'route' | 'venir' | 'termine' | 'annulee';
 export type Pile = { id: PileId; filter: ListFilter };
 
 export const PILE_CAP = 4;
@@ -63,7 +63,8 @@ export function ringOf(row: TicketRow, nowMs: number): Ring {
     case 'today': case 'run': return { style: 'progress', ratio: progressOf(row, nowMs) / 100, glyph: '→' };
     case 'next': return { style: 'empty', ratio: 0, glyph: '◷' };
     case 'done': return { style: 'full', ratio: 1, glyph: '✓' };
-    case 'cancelled': return { style: 'empty', ratio: 0, glyph: '×' };
+    // Rond barré : le trait est dessiné par le billet, pas de symbole au centre.
+    case 'cancelled': return { style: 'empty', ratio: 0, glyph: '' };
   }
 }
 

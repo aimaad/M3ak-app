@@ -4,7 +4,7 @@ import { actionOf, chipsOf, daysUntil, hms, keyInfo, lateLabel, needsSecondTick,
 const base: TicketRow = {
   id: 'r1', numero: 'RES-2026-00001', displayStatus: 'sur_la_route', customerName: 'Sara', customerPhone: '+212600000000', vehicleId: 'v1', photoPath: null,
   vehicleLabel: 'Dacia Sandero', plate: '8921 | ب | 14', start: '2026-12-08T09:00:00', end: '2026-12-14T18:00:00', departedAt: '2026-12-08T09:00:00', returnedAt: null, days: 7,
-  contractStatus: 'signe', depositStatus: 'bloquee', caution: 2000, retained: null, amountsVisible: true, paymentStatus: 'en_attente', balanceDue: 600, advance: null, closureReason: null, retentionProposed: null,
+  contractStatus: 'signe', depositStatus: 'bloquee', caution: 2000, retained: null, amountsVisible: true, paymentStatus: 'en_attente', balanceDue: 600, advance: null, closureReason: null, retentionProposed: null, cancelledAt: null, cancelReason: null, cancelledBy: null,
 };
 const at = (s: string) => new Date(s).getTime();
 const hidden = (r: TicketRow): TicketRow => ({ ...r, amountsVisible: false, caution: null, retained: null, balanceDue: null, advance: null, retentionProposed: null });

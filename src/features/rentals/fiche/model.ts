@@ -26,7 +26,7 @@ export function rentalToTicketRow(rental: Rental, names: { customerName: string 
     start: rental.dateDebutPrevue, end: rental.dateFinPrevue, departedAt: rental.dateDepartReel, returnedAt: rental.dateRetourReel,
     days: rental.dureeJours ?? Math.max(1, Math.ceil((Date.parse(rental.dateFinPrevue) - Date.parse(rental.dateDebutPrevue)) / 86_400_000)),
     contractStatus: null, depositStatus: null, caution: null, retained: null, amountsVisible: rental.amountsVisible !== false,
-    vehicleId: rental.vehicleId, photoPath: null, paymentStatus: null, balanceDue: null, advance: null, closureReason: null, retentionProposed: null,
+    vehicleId: rental.vehicleId, photoPath: null, paymentStatus: null, balanceDue: null, advance: null, closureReason: null, retentionProposed: null, cancelledAt: null, cancelReason: null, cancelledBy: null,
   };
 }
 

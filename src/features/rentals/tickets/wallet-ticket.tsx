@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { memo, useState } from 'react';
 import { Image, Linking, Pressable, View } from 'react-native';
 import Animated, { Easing, FadeIn, LinearTransition, useReducedMotion } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Line } from 'react-native-svg';
 import { router } from 'expo-router';
 
 import { Brand, Palette } from '@/constants/theme';
@@ -43,6 +43,7 @@ function StatusRing({ row, nowMs, look }: { row: TicketRow; nowMs: number; look:
         {ring.style !== 'empty' && ring.style !== 'solid' ? (
           <Circle cx={20} cy={20} r={R} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${(CIRC * ring.ratio).toFixed(1)} ${CIRC.toFixed(1)}`} transform="rotate(-90 20 20)" />
         ) : null}
+        {kind === 'cancelled' ? <Line x1={10} y1={30} x2={30} y2={10} stroke={look.muted} strokeWidth={2.5} strokeLinecap="round" /> : null}
       </Svg>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         <HText weight="bold" size={14} color={glyphColor}>{ring.glyph}</HText>
@@ -102,7 +103,10 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
   };
   const pulseOn = kind === 'late' && Math.floor(nowMs / 1000) % 2 === 0;
 
-  const big = info.mode === 'countdown' ? hms(info.seconds) : info.mode === 'key' ? t(`locations.wallet.bigKey.${info.bigKey}`) : info.big;
+  const cancelledDate = dayMonth(row.cancelledAt ?? row.end, language);
+  const big = kind === 'cancelled' ? cancelledDate : info.mode === 'countdown' ? hms(info.seconds) : info.mode === 'key' ? t(`locations.wallet.bigKey.${info.bigKey}`) : info.big;
+  // Billet annulé fermé : la date d'annulation en grand, le motif (ou « annulée ») en dessous.
+  const smallText = kind === 'cancelled' ? (row.cancelReason ?? t('locations.wallet.small.cancelled')) : t(`locations.wallet.small.${info.small}`);
   const bigLong = info.mode !== 'countdown' && big.length > 4;
   const bigColor = kind === 'late' ? accent : look.fg;
   const chips = chipsOf(row).map((c) => t(`locations.wallet.chips.${c.key}`, { ...c.params, date: c.params?.at ? dayMonth(String(c.params.at), language) : undefined }));
@@ -133,13 +137,13 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
         </View>
         <View style={{ alignItems: 'flex-end', gap: 1 }}>
           <HText font={info.mode === 'countdown' ? 'text' : 'display'} weight="bold" size={info.mode === 'countdown' ? 17 : bigLong ? 16 : 22} color={bigColor} style={info.mode === 'countdown' ? { fontVariant: ['tabular-nums'], writingDirection: 'ltr' } : undefined}>{big}</HText>
-          <HText size={11} weight="semibold" color={look.muted}>{t(`locations.wallet.small.${info.small}`)}</HText>
+          <HText size={11} weight="semibold" color={look.muted} numberOfLines={1} style={kind === 'cancelled' ? { maxWidth: 120 } : undefined}>{smallText}</HText>
         </View>
       </Pressable>
 
       {open ? (
         <Animated.View entering={reduce ? undefined : FadeIn.duration(450).easing(EASE)} style={{ paddingHorizontal: 16, paddingBottom: 18, marginTop: -8, gap: 14 }}>
-          <Hero row={row} name={car} canAddPhoto={canAddPhoto} gray={kind === 'done'} />
+          <Hero row={row} name={car} canAddPhoto={canAddPhoto} gray={kind === 'done' || kind === 'cancelled'} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <HText size={12} color={look.muted}>{t(row.photoPath ? 'locations.wallet.photo.fromFleet' : 'locations.wallet.photo.none')}</HText>
             <HText size={11} color={look.muted} style={{ fontVariant: ['tabular-nums'], writingDirection: 'ltr' }}>{row.numero}</HText>
@@ -166,6 +170,12 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
               <HText size={12} color={look.muted}>{weekdayHour(row.end, language)}</HText>
             </View>
           </View>
+          {kind === 'cancelled' ? (
+            <View style={{ gap: 3 }}>
+              <HText size={12} weight="semibold" color={look.fg}>{row.cancelledBy ? t('locations.wallet.cancelled.by', { name: row.cancelledBy, date: cancelledDate }) : t('locations.wallet.cancelled.at', { date: cancelledDate })}</HText>
+              <HText size={12} color={look.muted}>{row.cancelReason ? t('locations.wallet.cancelled.reason', { reason: row.cancelReason }) : t('locations.wallet.cancelled.noReason')}</HText>
+            </View>
+          ) : null}
           {chips.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {chips.map((label, i) => (

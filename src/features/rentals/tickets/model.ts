@@ -38,6 +38,10 @@ export type TicketRow = {
   /** À clôturer : ce qui bloque (retenue à valider, caution à rendre, paiement à encaisser). */
   closureReason: 'retenue' | 'caution' | 'paiement' | null;
   retentionProposed: number | null;
+  /** Annulée : date, motif (annulation du départ) et PRÉNOM de qui a annulé, donnés par le serveur. */
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  cancelledBy: string | null;
 };
 
 export type TicketCounts = Record<TicketFilter, number>;
@@ -190,6 +194,9 @@ export function rowFromRpc(r: Record<string, unknown>): TicketRow {
     advance: num(r.acompte_prevu),
     closureReason: (['retenue', 'caution', 'paiement'].includes(r.closure_reason as string) ? r.closure_reason : null) as TicketRow['closureReason'],
     retentionProposed: num(r.retention_proposed),
+    cancelledAt: (r.cancelled_at as string | null) ?? null,
+    cancelReason: (r.cancel_reason as string | null) ?? null,
+    cancelledBy: (r.cancelled_by as string | null) ?? null,
   };
 }
 

@@ -1181,6 +1181,7 @@
           "toutes": "الكل"
         },
         "piles": {
+          "annulee": "ملغية",
           "traiter": "خاصها معالجة",
           "route": "فالطريق",
           "venir": "جاية",
@@ -1286,7 +1287,37 @@
         "unknownClient": "زبون مجهول",
         "whatsappMessage": "السلام {{name}}، بخصوص الكراء ديالك {{numero}} ({{vehicle}}).",
         "a11yTicket": "{{status}}، {{name}}، {{vehicle}}، من {{from}} حتى {{to}}",
-        "a11yTile": "{{label}}، {{count}}"
+        "a11yTile": "{{label}}، {{count}}",
+        "showCancelled": "عرض الكراءات الملغية ({{count}})",
+        "hideCancelled": "إخفاء الكراءات الملغية",
+        "cancelled": {
+          "by": "ألغاها {{name}} نهار {{date}}",
+          "at": "ملغية نهار {{date}}",
+          "reason": "السبب: {{reason}}",
+          "noReason": "السبب ما تذكرش",
+          "planned": "التواريخ المبرمجة"
+        },
+        "dates": {
+          "all": "جميع التواريخ",
+          "chipLabel": "فلتر التواريخ: {{value}}",
+          "clear": "إزالة فلتر التواريخ",
+          "sheetTitle": "الفترة",
+          "custom": "اختيار تواريخ",
+          "back": "الرجوع للاختيارات السريعة",
+          "pickStart": "اضغط على النهار الأول",
+          "pickEnd": "اضغط على النهار الأخير (أو طبّق لنهار واحد)",
+          "apply": "تطبيق",
+          "prevMonth": "الشهر السابق",
+          "nextMonth": "الشهر المقبل",
+          "presets": {
+            "today": "اليوم",
+            "next7": "الـ7 أيام الجاية",
+            "last7": "آخر 7 أيام",
+            "last30": "آخر 30 يوم",
+            "thisMonth": "هاد الشهر",
+            "lastMonth": "الشهر الفايت"
+          }
+        }
       },
     "tickets": {
       "title": "الكراءات",
