@@ -16,9 +16,10 @@ async function errorCode(error: unknown, data: unknown): Promise<string> {
   const direct = (data as { error?: string } | null)?.error;
   if (typeof direct === 'string') return direct;
   const context = (error as { context?: { status?: number; json?: () => Promise<unknown> } } | null)?.context;
-  const body = context?.json ? ((await context.json().catch(() => null)) as { error?: string } | null) : null;
+  const body = context?.json ? ((await context.json().catch(() => null)) as { error?: string; code?: string; message?: string } | null) : null;
   if (typeof body?.error === 'string') return body.error;
-  if (context?.status === 404) return 'function_not_deployed';
+  // Seule la passerelle Supabase répond « fonction introuvable » (code NOT_FOUND) : un autre 404 vient de la fonction elle-même (contrat introuvable).
+  if (context?.status === 404) return !body || body.code === 'NOT_FOUND' || /function was not found/i.test(body.message ?? '') ? 'function_not_deployed' : 'not_found';
   if ((error as { name?: string } | null)?.name === 'FunctionsFetchError') return 'network';
   return 'link_failed';
 }
