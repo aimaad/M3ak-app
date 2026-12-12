@@ -32,6 +32,7 @@ import {
   confirmKeyFor, feeSentence, fillTemplate, firstNameOf, fuelWord, initialsOf, ladderOf, lateHistory, lateSpan, localDay, localShort, localTime,
   maskPhone, minutesLateNow, shortName, type CallResult,
 } from './model';
+import { HistorySheet } from './history-sheet';
 import { issueNoticePdf } from './notice-pdf';
 import { shareLocalFile, shareRemoteFile } from './share-file';
 
@@ -189,7 +190,7 @@ export function LateTicketScreen(props: LateTicketProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
-  const [allHistory, setAllHistory] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   const [busy, setBusy] = useState<'notice' | 'file' | null>(null);
   const callPending = useRef(false);
@@ -311,6 +312,10 @@ export function LateTicketScreen(props: LateTicketProps) {
         <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={18} color={Palette.textPrimary} />
       </Pressable>
       <HText weight="bold" size={14} style={{ flex: 1, writingDirection: 'ltr' }}>{rental.numero}</HText>
+      <Pressable onPress={() => setHistoryOpen(true)} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')} style={{ height: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Ionicons name="time-outline" size={18} color={Palette.textPrimary} />
+        <HText weight="bold" size={12}>{t('locations.late.history.open')}</HText>
+      </Pressable>
       <Pressable onPress={() => setMenu((v) => !v)} accessibilityRole="button" accessibilityLabel={t('locations.late.menuLabel')} accessibilityState={{ expanded: menu }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="ellipsis-horizontal" size={20} color={Palette.textPrimary} />
       </Pressable>
@@ -342,7 +347,12 @@ export function LateTicketScreen(props: LateTicketProps) {
   const callsSub = ladder.calls.length === 0 ? t('locations.late.ladder.callNone') : t('locations.late.ladder.callSub', { count: ladder.calls.length, result: t(`locations.late.ladder.result.${last?.result ?? 'launched'}`) });
   const questionOpen = asking || (!!last && last.result === null && nowMs - Date.parse(last.at) < 30 * 60_000);
   const blocked = o.blocked[0] ?? null;
-  const showAllRows = allHistory ? history : history.slice(0, 3);
+  const historyRows = history.map((h) => {
+    const title = t(`locations.late.history.${h.key}`, { ...h.params, result: h.params.result ? t(`locations.late.ladder.result.${h.params.result}`) : '', fuel: typeof h.params.fuel === 'string' && h.params.fuel ? fuelLabel(h.params.fuel) : '' });
+    const stamp = h.endAt ? `${localShort(h.at, nowMs, language, todayLabel)} → ${localTime(h.endAt)}` : localShort(h.at, nowMs, language, todayLabel);
+    const by = h.by ? t('locations.late.history.by', { name: h.by }) : h.key === 'overdue' ? t('locations.late.history.auto') : null;
+    return { id: h.id, title, detail: by ? `${stamp} · ${by}` : stamp };
+  });
   const createdBy = team.find((e) => e.action === 'rental_created')?.firstName ?? null;
   const handedBy = team.find((e) => e.action === 'rental_started')?.firstName ?? null;
   const teamSub = createdBy && handedBy ? t('locations.late.file.teamSub', { by: createdBy, to: handedBy }) : createdBy ? t('locations.late.file.teamBy', { by: createdBy }) : handedBy ? t('locations.late.file.teamTo', { to: handedBy }) : undefined;
@@ -433,27 +443,39 @@ export function LateTicketScreen(props: LateTicketProps) {
             </View>
           ) : null}
 
-          {/* ---------- le locataire (avant « Que faire ? » : on sait à qui on a affaire avant d'agir) */}
-          <View style={{ ...card, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 }}>
-            <MicroLabel color={Palette.textSecondary} size={11} track={0.14}>{t('locations.late.client.title')}</MicroLabel>
-            <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" accessibilityLabel={`${customerName}, ${t('locations.late.client.profile')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingTop: 12, paddingBottom: 12 }}>
-              <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.graphite, alignItems: 'center', justifyContent: 'center' }}>
-                <HText weight="bold" size={16} color={Brand.white}>{initialsOf(customerName)}</HText>
+          {/* ---------- le client (avant « Que faire ? » : on sait à qui on a affaire avant d'agir) */}
+          <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border }}>
+            <View style={{ backgroundColor: Brand.graphite, padding: 18, gap: 16 }}>
+              <MicroLabel color="#9AA4A8" size={11} track={0.14}>{t('locations.late.client.title')}</MicroLabel>
+              <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" accessibilityLabel={`${customerName}, ${t('locations.late.client.profile')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2.5, borderColor: Brand.orange, backgroundColor: '#2D3437', alignItems: 'center', justifyContent: 'center' }}>
+                  <HText font="display" weight="bold" size={22} color={Brand.white}>{initialsOf(customerName)}</HText>
+                </View>
+                <View style={{ flex: 1, gap: 8 }}>
+                  <HText font="display" weight="bold" size={20} color={Brand.white}>{customerName}</HText>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    <View style={{ minHeight: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                      <HText weight="semibold" size={11} color={Brand.white}>{t('locations.late.client.rentals', { count: o.customer.rentals })}</HText>
+                    </View>
+                    <View style={{ minHeight: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: o.customer.previousLate > 0 ? Brand.orange : 'rgba(255,255,255,0.12)' }}>
+                      <HText weight="semibold" size={11} color={Brand.white}>{o.customer.previousLate > 0 ? t('locations.late.client.lateBefore', { count: o.customer.previousLate }) : t('locations.late.client.noLateBefore')}</HText>
+                    </View>
+                  </View>
+                </View>
+              </Pressable>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: Brand.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
+                  <Ionicons name="id-card-outline" size={18} color={Brand.graphite} />
+                  <HText weight="bold" size={13} color={Brand.graphite} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.client.docs')}</HText>
+                </Pressable>
+                <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
+                  <Ionicons name="person-outline" size={17} color={Brand.white} />
+                  <HText weight="bold" size={13} color={Brand.white} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.client.profileButton')}</HText>
+                </Pressable>
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <HText weight="bold" size={17}>{customerName}</HText>
-                <HText size={12} color={Palette.textSecondary}>{t('locations.late.client.rentals', { count: o.customer.rentals })}</HText>
-                <HText size={12} weight="semibold" color={o.customer.previousLate > 0 ? ORANGE_SOFT_FG : Palette.textSecondary}>
-                  {o.customer.previousLate > 0 ? t('locations.late.client.lateBefore', { count: o.customer.previousLate }) : t('locations.late.client.noLateBefore')}
-                </HText>
-              </View>
-              <Chevron />
-            </Pressable>
-            <View style={{ borderTopWidth: 1, borderTopColor: SEPARATOR }}>
-              <Row icon="id-card-outline" title={t('locations.late.client.docs')} sub={t('locations.late.client.docsSub')} onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} />
             </View>
             {o.canBlock ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderTopColor: SEPARATOR }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <IconTile name="ban-outline" tint={o.customer.blocked} />
                 <View style={{ flex: 1, gap: 1 }}>
                   <HText weight="bold" size={15}>{t('locations.late.client.blockTitle')}</HText>
@@ -462,7 +484,7 @@ export function LateTicketScreen(props: LateTicketProps) {
                 <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#C9CDCF' }} accessibilityLabel={t('locations.late.client.blockTitle')} />
               </View>
             ) : o.customer.blocked ? (
-              <View style={{ minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: SEPARATOR }}><HText weight="semibold" size={13} color={ORANGE_SOFT_FG}>{t('locations.late.client.blockedInfo')}</HText></View>
+              <View style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 }}><HText weight="semibold" size={13} color={ORANGE_SOFT_FG}>{t('locations.late.client.blockedInfo')}</HText></View>
             ) : null}
           </View>
 
@@ -545,38 +567,6 @@ export function LateTicketScreen(props: LateTicketProps) {
             </Pressable>
           ) : null}
 
-          {/* ---------- historique : les 3 derniers, puis la liste complète */}
-          <View style={{ ...card, padding: 16 }}>
-            <MicroLabel color={Palette.textSecondary} size={11} track={0.14}>{t('locations.late.history.title')}</MicroLabel>
-            <View style={{ paddingTop: 12 }}>
-              {allHistory ? history.map((h, i) => {
-                const title = t(`locations.late.history.${h.key}`, { ...h.params, result: h.params.result ? t(`locations.late.ladder.result.${h.params.result}`) : '', fuel: typeof h.params.fuel === 'string' && h.params.fuel ? fuelLabel(h.params.fuel) : '' });
-                const stamp = h.endAt ? `${localShort(h.at, nowMs, language, todayLabel)} → ${localTime(h.endAt)}` : localShort(h.at, nowMs, language, todayLabel);
-                const by = h.by ? t('locations.late.history.by', { name: h.by }) : h.key === 'overdue' ? t('locations.late.history.auto') : null;
-                return <HistoryRow key={h.id} title={title} detail={by ? `${stamp} · ${by}` : stamp} first={i === 0} last={i === history.length - 1} />;
-              }) : showAllRows.map((h, i) => {
-                const title = t(`locations.late.history.${h.key}`, { ...h.params, result: h.params.result ? t(`locations.late.ladder.result.${h.params.result}`) : '', fuel: typeof h.params.fuel === 'string' && h.params.fuel ? fuelLabel(h.params.fuel) : '' });
-                return (
-                  <View key={h.id} style={{ flexDirection: 'row', gap: 12 }}>
-                    <View style={{ alignItems: 'center' }}>
-                      <View style={{ width: 10, height: 10, borderRadius: 5, marginTop: 4, backgroundColor: i === 0 ? Brand.orange : '#C9CDCF' }} />
-                      {i < showAllRows.length - 1 ? <View style={{ width: 2, flex: 1, backgroundColor: SEPARATOR }} /> : null}
-                    </View>
-                    <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingBottom: 12 }}>
-                      <HText weight="semibold" size={13} style={{ flexShrink: 1 }}>{title}</HText>
-                      <HText size={12} color={Palette.textSecondary}>{localShort(h.at, nowMs, language, todayLabel)}</HText>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-            {history.length > 3 ? (
-              <Pressable onPress={() => setAllHistory((v) => !v)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-                <HText weight="bold" size={13}>{t(allHistory ? 'locations.late.history.less' : 'locations.late.history.all')}</HText>
-              </Pressable>
-            ) : null}
-          </View>
-
           {/* ---------- le dossier : des lignes qu'on touche */}
           <View style={{ ...card, paddingHorizontal: 16, paddingVertical: 6 }}>
             {props.contract ? (
@@ -628,6 +618,7 @@ export function LateTicketScreen(props: LateTicketProps) {
           </View>
         </ScrollView>
       </SafeAreaView>
+      <HistorySheet visible={historyOpen} onClose={() => setHistoryOpen(false)} rows={historyRows} />
       {busy ? (
         // Pendant la fabrication d'un document : un bandeau discret montre que le téléphone travaille, sans bloquer la navigation.
         <View pointerEvents="none" accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: 24, zIndex: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.graphite, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>

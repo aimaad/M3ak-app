@@ -163,6 +163,17 @@ describe('billet en retard', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/clients/[id]', params: { id: 'c1' } });
   });
 
+  it('l\'historique est une feuille ouverte par l\'icône en haut, fermée par la croix', async () => {
+    mockData = raw({ events: [{ action: 'rental_late_notice', at: '2026-10-20T10:00:00Z', first_name: 'Imad' }] });
+    await render(<LateTicketScreen {...props()} />);
+    expect(screen.queryByLabelText(fr.locations.late.history.close)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(fr.locations.late.history.open));
+    expect(screen.getAllByLabelText(fr.locations.late.history.close).length).toBeGreaterThan(0);
+    expect(screen.getByText('Mise en demeure établie')).toBeTruthy();
+    await fireEvent.press(screen.getAllByLabelText(fr.locations.late.history.close)[1]);
+    expect(screen.queryByLabelText(fr.locations.late.history.close)).toBeNull();
+  });
+
   it('le menu ⋯ propose Partager et BIBIP', async () => {
     mockData = raw();
     await render(<LateTicketScreen {...props()} />);

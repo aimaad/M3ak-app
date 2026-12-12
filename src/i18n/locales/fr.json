@@ -1251,14 +1251,15 @@
         "sub": "Proposer une autre voiture"
       },
       "client": {
+        "profileButton": "Fiche client",
         "blockTitle": "Bloquer ce client",
         "blockedInfo": "Client bloqué : il ne peut plus louer.",
         "blockConfirmTitle": "Bloquer {{name}} ?",
         "blockConfirmBody": "Ce client ne pourra plus louer dans votre agence tant que vous ne l'aurez pas débloqué.",
         "blockConfirmYes": "Bloquer",
-        "title": "LOCATAIRE",
-        "profile": "fiche du locataire",
-        "docs": "Documents du locataire",
+        "title": "CLIENT",
+        "profile": "fiche du client",
+        "docs": "Documents du client",
         "docsSub": "CIN, permis et autres pièces · voir",
         "blockHint": "Il ne pourra plus louer chez vous",
         "unblockConfirmTitle": "Débloquer {{name}} ?",
@@ -1272,6 +1273,9 @@
         "noLateBefore": "aucun retard avant"
       },
       "history": {
+        "empty": "Rien à afficher pour le moment.",
+        "close": "Fermer l'historique",
+        "open": "Historique",
         "title": "HISTORIQUE",
         "by": "par {{name}}",
         "auto": "automatique",
