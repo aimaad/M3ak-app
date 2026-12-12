@@ -17,6 +17,13 @@ describe('mise en demeure', () => {
     expect(text).toContain('15 octobre 2026');
   });
 
+  it('sans contrat signé : on cite la location, jamais un « contrat »', () => {
+    const text = noticeParagraphs({ ...base, contractSignedAt: null }).join('\n');
+    expect(text).toContain('Selon la location n° RES-1');
+    expect(text).not.toContain('contrat de location');
+    expect(noticeParagraphs(base).join('\n')).toContain('le contrat de location n° RES-1, signé le');
+  });
+
   it('aucune menace ni mention de sanction pénale', () => {
     const text = JSON.stringify(noticeDocument(base)).toLowerCase();
     for (const word of ['pénal', 'penal', 'police', 'plainte', 'poursuite', 'tribunal', 'prison', 'vol ', 'détournement']) expect(text).not.toContain(word);

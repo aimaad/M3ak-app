@@ -23,10 +23,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 /** Texte du courrier : des faits (dates, montants, références), sans menace ni mention de sanction. Français pour cette version. */
 export function noticeParagraphs(i: NoticeInput): string[] {
-  const contract = i.contractSignedAt ? `, signé le ${day(i.contractSignedAt)}` : '';
+  // Sans contrat signé, on ne parle pas de « contrat » : seule la location (sa référence) est un fait du dossier.
+  const basis = i.contractSignedAt ? `le contrat de location n° ${i.rentalNumero}, signé le ${day(i.contractSignedAt)}` : `la location n° ${i.rentalNumero}`;
   const parts: string[] = [
     `Madame, Monsieur ${i.customerName},`,
-    `Selon le contrat de location n° ${i.rentalNumero}${contract}, le véhicule ${i.vehicleLabel} (${i.plate}) devait être restitué à l’agence le ${dayTime(i.dueAt)}. À la date de ce courrier, le véhicule n’a pas été restitué : ${plural(i.daysLate, 'jour de retard entamé', 'jours de retard entamés')}.`,
+    `Selon ${basis}, le véhicule ${i.vehicleLabel} (${i.plate}) devait être restitué à l’agence le ${dayTime(i.dueAt)}. À la date de ce courrier, le véhicule n’a pas été restitué : ${plural(i.daysLate, 'jour de retard entamé', 'jours de retard entamés')}.`,
     'Nous vous demandons de restituer le véhicule à l’agence dans les meilleurs délais, ou de prendre contact avec elle pour convenir d’une prolongation de la location.',
   ];
   const lines: string[] = [];

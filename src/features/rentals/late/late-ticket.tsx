@@ -265,10 +265,19 @@ export function LateTicketScreen(props: LateTicketProps) {
   function stepAction(step: 3 | 4) {
     const run = step === 3 ? () => void makeNotice() : () => void makeFile();
     const key = confirmKeyFor(step, ladder);
-    if (!key) { run(); return; }
-    Alert.alert(t('common.appName'), t(`locations.late.ladder.confirm.${key}`), [
+    // Sans contrat signé, la mise en demeure est possible mais moins solide : on prévient, sans bloquer.
+    const warnContract = step === 3 && !props.contractSignedAt;
+    const ask = () => {
+      if (!key) { run(); return; }
+      Alert.alert(t('common.appName'), t(`locations.late.ladder.confirm.${key}`), [
+        { text: t('locations.late.ladder.confirm.no'), style: 'cancel' },
+        { text: t('locations.late.ladder.confirm.yes'), onPress: run },
+      ]);
+    };
+    if (!warnContract) { ask(); return; }
+    Alert.alert(t('common.appName'), t('locations.late.ladder.confirm.noContract'), [
       { text: t('locations.late.ladder.confirm.no'), style: 'cancel' },
-      { text: t('locations.late.ladder.confirm.yes'), onPress: run },
+      { text: t('locations.late.ladder.confirm.yes'), onPress: ask },
     ]);
   }
   function toggleBlock(next: boolean) {

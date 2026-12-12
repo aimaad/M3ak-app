@@ -1218,6 +1218,7 @@
           "noCall": "Le client n'a pas encore été appelé. Continuer ?",
           "noMessage": "Le client n'a pas encore été relancé par message. Continuer ?",
           "noNotice": "Aucune mise en demeure n'a été faite. Continuer ?",
+          "noContract": "Aucun contrat signé pour cette location : la mise en demeure sera moins solide. Continuer ?",
           "yes": "Continuer",
           "no": "Annuler"
         },
