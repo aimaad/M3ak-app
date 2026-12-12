@@ -1154,6 +1154,7 @@
         "endEarly": "Terminer plus tôt" }
     },
     "late": {
+      "vehicle": { "open": "Fiche de la voiture" },
       "menuLabel": "Plus d'actions",
       "menuShare": "Partager le billet",
       "menuShareHint": "Résumé sans montant, par WhatsApp",
@@ -1259,7 +1260,7 @@
         "blockConfirmYes": "Bloquer",
         "title": "CLIENT",
         "profile": "fiche du client",
-        "docs": "Documents du client",
+        "docs": "Fiche et documents du client",
         "docsSub": "CIN, permis et autres pièces · voir",
         "blockHint": "Il ne pourra plus louer chez vous",
         "unblockConfirmTitle": "Débloquer {{name}} ?",

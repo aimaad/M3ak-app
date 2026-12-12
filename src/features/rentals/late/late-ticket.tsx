@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Image, Linking, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedView } from '@/components/themed-view';
@@ -74,22 +73,6 @@ const card = { borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, 
 
 // ---------------------------------------------------------------- briques
 
-function Halo({ children }: { children: ReactNode }) {
-  const reduce = useReducedMotion();
-  const pulse = useSharedValue(0);
-  useEffect(() => {
-    if (reduce) return undefined;
-    pulse.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, true);
-    return undefined;
-  }, [reduce, pulse]);
-  const haloStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1.05 + pulse.value * 0.3 }], opacity: 0.35 - pulse.value * 0.2 }));
-  return (
-    <View style={{ width: 40, height: 40 }} accessible={false} importantForAccessibility="no-hide-descendants">
-      {reduce ? null : <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.orangeLight }, haloStyle]} />}
-      {children}
-    </View>
-  );
-}
 
 function Hero({ photoPath, name, plate, vehicleId, canAddPhoto }: { photoPath: string | null; name: string; plate: string; vehicleId: string; canAddPhoto: boolean }) {
   const { t } = useLanguage();
@@ -97,7 +80,7 @@ function Hero({ photoPath, name, plate, vehicleId, canAddPhoto }: { photoPath: s
   const [failed, setFailed] = useState<string | null>(null);
   const hasPhoto = !!photoPath && !!url && failed !== url;
   return (
-    <View style={{ height: 140, borderRadius: 18, overflow: 'hidden', backgroundColor: Brand.graphite }} accessible accessibilityRole="image" accessibilityLabel={`${t('locations.late.photoA11y')} ${name}`}>
+    <View style={{ height: 160, overflow: 'hidden', backgroundColor: Brand.graphite }} accessible accessibilityRole="image" accessibilityLabel={`${t('locations.late.photoA11y')} ${name}`}>
       <Image source={hasPhoto ? { uri: url } : DEFAULT_VEHICLE_IMAGE} resizeMode="cover" onError={() => url && setFailed(url)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 60, backgroundColor: 'rgba(20,24,25,0.6)' }} />
       {!hasPhoto && canAddPhoto ? (
@@ -183,7 +166,6 @@ export function LateTicketScreen(props: LateTicketProps) {
   const actions = useLateActions(rental.id);
   const team = useRentalTeam(rental.id).data ?? [];
   const nowMs = useNowTicker(focused, 30_000);
-  const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
   const [showMessage, setShowMessage] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -302,7 +284,6 @@ export function LateTicketScreen(props: LateTicketProps) {
     if (!o) return;
     actions.block.mutate({ customerId: o.customer.id, blocked: next }, { onError: () => Alert.alert(t('common.appName'), t('locations.late.client.blockError')) });
   }
-  const shareText = t('locations.fiche.shareMessage', { numero: rental.numero, customer: customerName, vehicle: props.vehicleLabel, from: dayMonth(rental.dateDebutPrevue, language), to: dayMonth(rental.dateFinPrevue, language) });
   const askDraft = t('locations.fiche.reportDraft', { numero: rental.numero, customer: customerName, vehicle: props.vehicleLabel });
 
   const header = (
@@ -315,8 +296,9 @@ export function LateTicketScreen(props: LateTicketProps) {
         <Ionicons name="time-outline" size={18} color={Palette.textPrimary} />
         <HText weight="bold" size={12}>{t('locations.late.history.open')}</HText>
       </Pressable>
-      <Pressable onPress={() => setMenu((v) => !v)} accessibilityRole="button" accessibilityLabel={t('locations.late.menuLabel')} accessibilityState={{ expanded: menu }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="ellipsis-horizontal" size={20} color={Palette.textPrimary} />
+      <Pressable onPress={() => router.push({ pathname: '/chat/[id]', params: { id: 'nouveau', draft: askDraft } })} accessibilityRole="button" accessibilityLabel={t('locations.late.menuAsk')} accessibilityHint={t('locations.late.menuAskHint')}
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.graphite, borderWidth: 2, borderColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="sparkles" size={19} color={Brand.orangeLight} />
       </Pressable>
     </View>
   );
@@ -367,33 +349,9 @@ export function LateTicketScreen(props: LateTicketProps) {
     <ThemedView className="flex-1">
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         {header}
-        {menu ? (
-          <>
-            <Pressable onPress={() => setMenu(false)} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 4 }} />
-            <View accessibilityRole="menu" style={{ position: 'absolute', end: 20, top: 64, zIndex: 5, width: 270, borderRadius: 18, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, padding: 6 }}>
-              <Pressable accessibilityRole="menuitem" onPress={() => { setMenu(false); void Linking.openURL(whatsappLink(null, shareText)); }} style={{ padding: 12, borderRadius: 12, gap: 2 }}>
-                <HText weight="bold" size={14}>{t('locations.late.menuShare')}</HText>
-                <HText size={12} color={Palette.textSecondary}>{t('locations.late.menuShareHint')}</HText>
-              </Pressable>
-              <Pressable accessibilityRole="menuitem" onPress={() => { setMenu(false); router.push({ pathname: '/chat/[id]', params: { id: 'nouveau', draft: askDraft } }); }} style={{ padding: 12, borderRadius: 12, gap: 2 }}>
-                <HText weight="bold" size={14}>{t('locations.late.menuAsk')}</HText>
-                <HText size={12} color={Palette.textSecondary}>{t('locations.late.menuAskHint')}</HText>
-              </Pressable>
-            </View>
-          </>
-        ) : null}
-
         <ScrollView contentContainerStyle={{ gap: 14, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           {/* ---------- le billet */}
           <View style={{ borderRadius: 26, backgroundColor: Brand.graphite, padding: 18, gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Halo>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
-                  <HText weight="bold" size={18} color={Brand.white}>!</HText>
-                </View>
-              </Halo>
-              <HText weight="bold" size={17} color={Brand.white} style={{ flex: 1 }}>{customerName}</HText>
-            </View>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexShrink: 1 }} accessible accessibilityLabel={`${span.value} ${unitWord} ${t('locations.late.overdueSince')}`}>
                 <HText font="display" weight="bold" size={56} color={Brand.orangeLight} style={{ lineHeight: 58 }}>{String(span.value)}</HText>
@@ -407,7 +365,6 @@ export function LateTicketScreen(props: LateTicketProps) {
                 <HText weight="bold" size={14} color={Brand.white}>{`${localDay(o.dueAt, language)} · ${localTime(o.dueAt)}`}</HText>
               </View>
             </View>
-            <Hero photoPath={props.vehiclePhotoPath} name={props.vehicleLabel} plate={props.plate} vehicleId={rental.vehicleId} canAddPhoto={props.canAddPhoto} />
           </View>
 
           {/* ---------- ce que le retard coûte */}
@@ -462,16 +419,10 @@ export function LateTicketScreen(props: LateTicketProps) {
                   </View>
                 </View>
               </Pressable>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: Brand.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
-                  <Ionicons name="id-card-outline" size={18} color={Brand.graphite} />
-                  <HText weight="bold" size={13} color={Brand.graphite} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.client.docs')}</HText>
-                </Pressable>
-                <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
-                  <Ionicons name="person-outline" size={17} color={Brand.white} />
-                  <HText weight="bold" size={13} color={Brand.white} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.client.profileButton')}</HText>
-                </Pressable>
-              </View>
+              <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 16, backgroundColor: Brand.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
+                <Ionicons name="id-card-outline" size={19} color={Brand.graphite} />
+                <HText weight="bold" size={14} color={Brand.graphite} style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.late.client.docs')}</HText>
+              </Pressable>
             </View>
             {o.canBlock ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 10 }}>
@@ -485,6 +436,17 @@ export function LateTicketScreen(props: LateTicketProps) {
             ) : o.customer.blocked ? (
               <View style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 }}><HText weight="semibold" size={13} color={ORANGE_SOFT_FG}>{t('locations.late.client.blockedInfo')}</HText></View>
             ) : null}
+          </View>
+
+          {/* ---------- la voiture : même logique que le client, un bouton vers sa fiche */}
+          <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border }}>
+            <Hero photoPath={props.vehiclePhotoPath} name={props.vehicleLabel} plate={props.plate} vehicleId={rental.vehicleId} canAddPhoto={props.canAddPhoto} />
+            <View style={{ padding: 14 }}>
+              <Pressable onPress={() => router.push({ pathname: '/flotte/[id]', params: { id: rental.vehicleId } })} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 16, backgroundColor: Brand.graphite, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
+                <Ionicons name="car-sport-outline" size={19} color={Brand.white} />
+                <HText weight="bold" size={14} color={Brand.white}>{t('locations.late.vehicle.open')}</HText>
+              </Pressable>
+            </View>
           </View>
 
           {/* ---------- que faire ? */}

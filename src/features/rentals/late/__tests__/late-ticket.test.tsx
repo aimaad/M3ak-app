@@ -174,12 +174,14 @@ describe('billet en retard', () => {
     expect(screen.queryByLabelText(fr.locations.late.history.close)).toBeNull();
   });
 
-  it('le menu ⋯ propose Partager et BIBIP', async () => {
+  it('plus de menu ⋯ : une icône BIBIP ouvre le chat, et la voiture a sa fiche', async () => {
     mockData = raw();
     await render(<LateTicketScreen {...props()} />);
-    await fireEvent.press(screen.getByLabelText(fr.locations.late.menuLabel));
-    expect(screen.getByText(fr.locations.late.menuShare)).toBeTruthy();
-    expect(screen.getByText(fr.locations.late.menuAsk)).toBeTruthy();
+    expect(screen.queryByLabelText(fr.locations.late.menuLabel)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(fr.locations.late.menuAsk));
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/chat/[id]' }));
+    await fireEvent.press(screen.getByText(fr.locations.late.vehicle.open));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/flotte/[id]', params: { id: 'v1' } });
   });
 
   it("l'étape 3 est visible dans l'échelle", async () => {
