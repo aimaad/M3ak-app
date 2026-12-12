@@ -157,9 +157,9 @@ describe('billet en retard', () => {
     mockData = raw();
     const view = await render(<LateTicketScreen {...props()} />);
     const text = JSON.stringify(view.toJSON());
-    expect(text.indexOf(fr.locations.late.client.open)).toBeGreaterThan(-1);
-    expect(text.indexOf(fr.locations.late.client.open)).toBeLessThan(text.indexOf(fr.locations.late.ladder.title));
-    await fireEvent.press(screen.getByText(fr.locations.late.client.open));
+    expect(text.indexOf(fr.locations.late.client.docs)).toBeGreaterThan(-1);
+    expect(text.indexOf(fr.locations.late.client.docs)).toBeLessThan(text.indexOf(fr.locations.late.ladder.heading));
+    await fireEvent.press(screen.getByText(fr.locations.late.client.docs));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/clients/[id]', params: { id: 'c1' } });
   });
 
