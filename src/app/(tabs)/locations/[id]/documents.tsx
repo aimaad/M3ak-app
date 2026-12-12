@@ -12,6 +12,7 @@ import { useCustomer } from '@/features/customers/hooks';
 import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { useDeposit } from '@/features/deposits/hooks';
 import { useDepartInspection, useRetourInspection } from '@/features/departure/hooks';
+import { shareRemoteFile } from '@/features/rentals/late/share-file';
 import { shareErrorKey, type ContractLink } from '@/features/departure/share';
 import { issueDepositReceipt, issuePaymentReceipt, type ReceiptContext } from '@/features/documents/receipts';
 import { usePaymentsForRental } from '@/features/payments/hooks';
@@ -117,7 +118,7 @@ export default function DocumentsScreen() {
   const offer = (title: string, link: ContractLink) => {
     const message = t('locations.documents.whatsapp', { customer: customerName, title, link: link.url });
     const buttons = [
-      ...(link.canOpen ? [{ text: t('locations.documents.open'), onPress: () => void Linking.openURL(link.url) }] : []),
+      ...(link.canOpen ? [{ text: t('locations.documents.open'), onPress: () => void shareRemoteFile(link.url, `${title.replace(/[^\w.-]+/g, '-')}.pdf`, 'application/pdf', 'com.adobe.pdf').catch((cause) => Alert.alert(t('common.appName'), t(shareErrorKey(cause)))) }] : []),
       { text: t('locations.documents.send'), onPress: () => sendWhatsapp(message) },
       { text: t('common.cancel'), style: 'cancel' as const },
     ];

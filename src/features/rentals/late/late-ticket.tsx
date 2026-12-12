@@ -268,7 +268,7 @@ export function LateTicketScreen(props: LateTicketProps) {
   }
   async function viewNotice() {
     if (!props.latestNotice) return;
-    try { void Linking.openURL((await createDocumentLink(props.latestNotice.id)).url); }
+    try { await shareRemoteFile((await createDocumentLink(props.latestNotice.id)).url, `mise-en-demeure-${props.latestNotice.n}.pdf`, 'application/pdf', 'com.adobe.pdf'); }
     catch (cause) { Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
   }
   function stepAction(step: 3 | 4) {
