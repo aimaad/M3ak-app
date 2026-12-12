@@ -111,8 +111,8 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
   return (
     <Animated.View
       layout={reduce ? undefined : LinearTransition.duration(450).easing(EASE)}
-      style={{ marginTop: index === 0 ? 0 : -OVERLAP, zIndex: index + 1, borderRadius: 22, overflow: 'hidden', backgroundColor: look.bg, borderWidth: look.dark ? 0 : 1, borderColor: Palette.border,
-        shadowColor: Palette.shadow, shadowOpacity: look.dark ? 0.2 : 0.08, shadowRadius: 9, shadowOffset: { width: 0, height: -6 }, elevation: open ? 6 : 2 }}
+      style={{ marginTop: index === 0 ? 0 : -OVERLAP, zIndex: index + 1, borderRadius: 22, overflow: 'hidden', backgroundColor: look.bg, borderWidth: open ? 2 : look.dark ? 0 : 1, borderColor: open ? Brand.orange : Palette.border,
+        shadowColor: Palette.shadow, shadowOpacity: open ? 0.3 : look.dark ? 0.2 : 0.08, shadowRadius: open ? 16 : 9, shadowOffset: { width: 0, height: open ? -2 : -6 }, elevation: open ? 10 : 2 }}
     >
       <Pressable
         onPress={onToggle}
