@@ -22,6 +22,7 @@ import { customerDocumentAlerts } from '@/features/customers/document-alerts';
 import { useAllCompliance } from '@/features/compliance/hooks';
 import { regularizationByVehicle } from '@/features/compliance/logic';
 import { MaintenanceRow } from '@/features/maintenance/maintenance-row';
+import { ContractsExportCard } from '@/features/reports/contracts-export-card';
 import { useOcrSettings } from '@/features/ocr/hooks';
 import { documentListAlerts, vehicleDocumentAlerts } from '@/features/vehicles/document-alerts';
 import { useLanguage } from '@/i18n/use-language';
@@ -132,7 +133,13 @@ export default function RapportsScreen() {
 
           {tab === 'finances' ? <FinancialSection metrics={metrics} /> : null}
 
-          {tab === 'activity' ? <OperationsSection metrics={metrics} /> : null}
+          {tab === 'activity' ? (
+            <>
+              <OperationsSection metrics={metrics} />
+              {/* Visible seulement pour le propriétaire et qui voit les montants (le serveur le contrôle aussi). */}
+              <ContractsExportCard />
+            </>
+          ) : null}
 
           {tab === 'fleet' ? (
             <>

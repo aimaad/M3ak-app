@@ -3172,6 +3172,7 @@
       "contract_closed": "{{actor}} a clôturé le contrat {{target}}",
       "contract_cancelled": "{{actor}} a annulé le contrat {{target}}",
       "contract_status_changed": "{{actor}} a modifié le contrat {{target}}",
+      "contract_exported": "{{actor}} a exporté les contrats de la période {{target}}",
       "deposit_blocked": "{{actor}} a enregistré une caution de {{amount}} sur la location {{target}}",
       "deposit_resolved": "{{actor}} a réglé la caution de la location {{target}}",
       "maintenance_created": "{{actor}} a planifié un entretien ({{maintenanceType}}) pour {{target}}",
@@ -3738,7 +3739,37 @@
     "priorities": "Priorités du jour",
     "stopped": "Véhicules à l'arrêt",
     "late": "Retours en retard",
-    "openLate": "Voir les retours en retard"
+    "openLate": "Voir les retours en retard",
+    "export": {
+      "title": "Exporter les contrats",
+      "hint": "Un fichier ZIP avec les PDF déjà enregistrés (contrats signés, avenants, reçus) et un sommaire pour Excel. Rien n'est refait : les originaux restent intacts.",
+      "period": "Période (3 mois au plus)",
+      "kinds": "À inclure",
+      "kind": {
+        "contracts": "Contrats signés",
+        "avenants": "Avenants",
+        "receipts": "Reçus de paiement et de caution"
+      },
+      "prepare": "Préparer l'export",
+      "preparing": "Préparation…",
+      "ready": "Export prêt : {{count}} fichier(s)",
+      "missing": "{{count}} PDF manquant(s) : ils sont signalés dans le sommaire.",
+      "linkValidity": "Le lien de téléchargement est valable 1 heure.",
+      "share": "Partager le fichier",
+      "errors": {
+        "export_forbidden": "Cet export est réservé au propriétaire et aux personnes qui voient les montants.",
+        "range_too_long": "La période ne peut pas dépasser 3 mois.",
+        "range_invalid": "La période choisie n'est pas valable.",
+        "kinds_invalid": "Choisissez au moins un type de document.",
+        "nothing_to_export": "Aucun document sur cette période.",
+        "export_too_large": "Trop de fichiers pour un seul export : choisissez une période plus courte.",
+        "function_not_deployed": "La fonction d'export n'est pas encore installée sur le serveur.",
+        "network": "Pas de connexion. Réessayez quand le réseau revient.",
+        "not_authenticated": "Votre session a expiré : reconnectez-vous.",
+        "export_failed": "L'export n'a pas pu être préparé. Réessayez.",
+        "unknown": "L'export n'a pas pu être préparé. Réessayez."
+      }
+    }
   },
   "vehicleAdd": {
     "back": "Retour",

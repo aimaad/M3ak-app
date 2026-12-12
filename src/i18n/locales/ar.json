@@ -3340,6 +3340,7 @@
       "contract_closed": "{{actor}} سد العقد {{target}}",
       "contract_cancelled": "{{actor}} لغى العقد {{target}}",
       "contract_status_changed": "{{actor}} بدل العقد {{target}}",
+      "contract_exported": "{{actor}} صدّر عقود الفترة {{target}}",
       "deposit_blocked": "{{actor}} سجل ضمانة ب {{amount}} فالكراء {{target}}",
       "deposit_resolved": "{{actor}} سوى الضمانة ديال الكراء {{target}}",
       "maintenance_created": "{{actor}} برمج صيانة ({{maintenanceType}}) لـ {{target}}",
@@ -3906,7 +3907,37 @@
     "priorities": "أولويات اليوم",
     "stopped": "السيارات المتوقفة",
     "late": "الإرجاعات المتأخرة",
-    "openLate": "عرض الإرجاعات المتأخرة"
+    "openLate": "عرض الإرجاعات المتأخرة",
+    "export": {
+      "title": "تصدير العقود",
+      "hint": "ملف ZIP فيه ملفات PDF المحفوظة (العقود الموقعة، الملاحق، الوصولات) وجدول ملخص لـ Excel. ما كيتعاود والو: الأصول كتبقى كما هي.",
+      "period": "الفترة (3 أشهر كحد أقصى)",
+      "kinds": "ما يتضمنه التصدير",
+      "kind": {
+        "contracts": "العقود الموقعة",
+        "avenants": "الملاحق",
+        "receipts": "وصولات الأداء والضمان"
+      },
+      "prepare": "تحضير التصدير",
+      "preparing": "كنحضر…",
+      "ready": "التصدير واجد: {{count}} ملف",
+      "missing": "{{count}} ملف PDF ناقص: كيتعلّم عليه فالملخص.",
+      "linkValidity": "رابط التحميل صالح ساعة وحدة.",
+      "share": "مشاركة الملف",
+      "errors": {
+        "export_forbidden": "هاد التصدير غير للمالك وللي كيشوف المبالغ.",
+        "range_too_long": "الفترة ما يمكنش تفوت 3 أشهر.",
+        "range_invalid": "الفترة المختارة ماشي صحيحة.",
+        "kinds_invalid": "اختار على الأقل نوع وحد من الوثائق.",
+        "nothing_to_export": "ماكاين حتى وثيقة فهاد الفترة.",
+        "export_too_large": "الملفات بزاف لتصدير واحد: اختار فترة أقصر.",
+        "function_not_deployed": "دالة التصدير باقي ما تثبتاتش فالسيرفر.",
+        "network": "ماكاينش الإنترنت. عاود ملي يرجع.",
+        "not_authenticated": "سالات الجلسة: دخل من جديد.",
+        "export_failed": "ما قدرناش نحضرو التصدير. عاود المحاولة.",
+        "unknown": "ما قدرناش نحضرو التصدير. عاود المحاولة."
+      }
+    }
   },
   "vehicleAdd": {
     "back": "رجوع",

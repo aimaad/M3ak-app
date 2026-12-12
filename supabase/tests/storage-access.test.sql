@@ -82,7 +82,8 @@ insert into samples values
   ('vehicle-documents', 'aaaaaaaa-0000-0000-0000-000000000001/f1000000-0000-0000-0000-000000000001/carte-grise.pdf', null),
   ('vehicle-photos', 'aaaaaaaa-0000-0000-0000-000000000001/f1000000-0000-0000-0000-000000000001/avant.jpg', null);
 grant all on samples to authenticated, anon;
-select pg_temp.ck('chaque bucket existant a un objet d''essai (un nouveau bucket doit être ajouté ici)', (select count(*) = 0 from storage.buckets b where b.id not in (select bucket from samples)), (select string_agg(id, ', ') from storage.buckets where id not in (select bucket from samples)));
+select pg_temp.ck('chaque bucket existant a un objet d''essai (un nouveau bucket doit être ajouté ici)', (select count(*) = 0 from storage.buckets b where b.id not in (select bucket from samples) and b.id <> 'contract-exports'), (select string_agg(id, ', ') from storage.buckets where id not in (select bucket from samples) and id <> 'contract-exports'));
+-- « contract-exports » (ZIP d'export) n'a volontairement AUCUNE règle d'accès : seul le serveur y écrit/lit ; vérifié dans contracts-export.test.sql
 select pg_temp.ck('tous les buckets sont privés', (select count(*) = 0 from storage.buckets where public), (select string_agg(id, ', ') from storage.buckets where public));
 insert into storage.objects (bucket_id, name, owner) select bucket, name, '00000000-0000-0000-0000-0000000000a1' from samples;
 -- le contrat cc…01 est scellé : l'objet « contrat.pdf » a son empreinte ; « brouillon.pdf » (même contrat, pas scellé) reste modifiable
