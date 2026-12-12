@@ -1244,6 +1244,7 @@
         "workingNotice": "جارٍ إعداد الإنذار الرسمي…",
         "workingFile": "جارٍ إعداد ملف عدم الإرجاع…",
         "workingHint": "يرجى الانتظار وعدم مغادرة الشاشة.",
+        "noticeNumber": "رقم {{n}}",
         "ownerOnly": "للمالك فقط",
         "callSub_zero": "لا مكالمة",
         "callSub_one": "مكالمة واحدة · {{result}}",
@@ -1264,6 +1265,9 @@
       "client": {
         "blockTitle": "حظر هذا العميل",
         "blockedInfo": "العميل محظور: لا يمكنه الكراء.",
+        "blockConfirmTitle": "حظر {{name}}؟",
+        "blockConfirmBody": "لن يتمكن هذا العميل من الكراء لدى وكالتك حتى تقوم بإلغاء الحظر.",
+        "blockConfirmYes": "حظر",
         "blockError": "تعذر تغيير الحظر. أعد المحاولة.",
         "rentals_zero": "لا كراء",
         "rentals_one": "كراء واحد",

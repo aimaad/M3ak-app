@@ -4,7 +4,7 @@ import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
 import { PRINT_SIZE } from '@/features/contracts/template-render';
 import { ShareError } from '@/features/departure/share';
 import { buildDocumentHtml, type DocAgency } from '@/features/documents/doc-html';
-import { createDocumentLink, uploadRentalDocument } from '@/features/rentals/extension/api';
+import { uploadRentalDocument } from '@/features/rentals/extension/api';
 import { loadImageForPdf } from '@/features/storage/api';
 import { displayCase } from '@/features/vehicles/detail/names';
 import { isolatePlate } from '@/features/vehicles/plate-bidi';
@@ -18,11 +18,11 @@ export type NoticeContext = {
 };
 
 /** Prépare la mise en demeure : le serveur numérote et donne les faits, l'app fabrique le PDF, le dépose (scellé à la première ouverture) et renvoie un lien d'ouverture. */
-/** Le PDF est enregistré et noté dans le journal AVANT d'essayer de l'ouvrir : si le lien échoue, la mise en demeure existe quand même (page Documents). */
-export async function issueNoticePdf(c: NoticeContext): Promise<{ numero: string; link: () => Promise<string> }> {
+/** Le PDF est enregistré et noté dans le journal une fois déposé ; on renvoie le fichier local pour le partager tout de suite (aucun téléchargement à refaire). */
+export async function issueNoticePdf(c: NoticeContext): Promise<{ numero: string; uri: string }> {
   const { facts, overview } = await issueLateNotice(c.rentalId);
   // Si une étape échoue avant que le PDF soit enregistré, rien ne doit rester : on libère le numéro réservé.
-  let documentId = '';
+  let localUri = '';
   try {
     if (!overview.amounts) throw new ShareError('notice_not_allowed');
     const logo = await loadImageForPdf(AGENCY_ASSETS_BUCKET, c.details?.logoUrl).catch(() => null);
@@ -33,11 +33,12 @@ export async function issueNoticePdf(c: NoticeContext): Promise<{ numero: string
       dueAt: overview.dueAt, daysLate: overview.daysStarted, mode: overview.mode, amounts: overview.amounts, contractSignedAt: c.contractSignedAt,
     });
     const { uri } = await Print.printToFileAsync({ html: buildDocumentHtml(doc), base64: false, width: PRINT_SIZE.width, height: PRINT_SIZE.height }).catch(() => { throw new ShareError('pdf_generation_failed'); });
-    documentId = await uploadRentalDocument({ agencyId: c.agencyId, rentalId: c.rentalId, kind: 'notice', refId: facts.noticeId, localUri: uri, label: 'mise-en-demeure' }).catch(() => { throw new ShareError('pdf_upload_failed'); });
+    await uploadRentalDocument({ agencyId: c.agencyId, rentalId: c.rentalId, kind: 'notice', refId: facts.noticeId, localUri: uri, label: 'mise-en-demeure' }).catch(() => { throw new ShareError('pdf_upload_failed'); });
+    localUri = uri;
   } catch (cause) {
     await cancelLateNotice(facts.noticeId).catch(() => undefined);
     throw cause;
   }
   await logLateNotice(c.rentalId, facts.noticeId);
-  return { numero: facts.numero, link: async () => (await createDocumentLink(documentId)).url };
+  return { numero: facts.numero, uri: localUri };
 }

@@ -37,7 +37,7 @@ import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, p
 import { canCancelDeparture, useDepartureCancellation } from '@/features/rentals/cancel-departure';
 import { CancelDepartureModal } from '@/features/rentals/cancel-departure-modal';
 import { useHistoryAuthors } from '@/features/rentals/fiche/authors';
-import { useAvenants } from '@/features/rentals/extension/hooks';
+import { useAvenants, useRentalDocuments } from '@/features/rentals/extension/hooks';
 import { avenantStateKey } from '@/features/rentals/extension/model';
 import { useCancelRental, useConfirmRental, useDepartureCheck, useDeparturePolicy, useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
@@ -59,6 +59,13 @@ function rentalConfirmedId(rental: { id: string; statut: string } | null | undef
   return rental && (rental.statut === 'confirmee' || rental.statut === 'reservee') ? rental.id : undefined;
 }
 
+/** Dernière mise en demeure déposée et son numéro d'ordre (même numérotation que la page Documents). */
+function latestNoticeOf(docs: { id: string; kind: string; createdAt: string }[]): { id: string; n: number } | null {
+  const notices = docs.filter((d) => d.kind === 'notice');
+  const last = notices[notices.length - 1];
+  return last ? { id: last.id, n: notices.length } : null;
+}
+
 export default function LocationDetailScreen() {
   // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
   useRefreshOnFocus([['rentals'], ['vehicles'], ['payments'], ['deposits'], ['contracts']]);
@@ -78,6 +85,7 @@ export default function LocationDetailScreen() {
   const departureCancellation = useDepartureCancellation(rental?.id).data ?? null;
   const [cancelDepartureOpen, setCancelDepartureOpen] = useState(false);
   const avenantsQuery = useAvenants(rental?.id);
+  const rentalDocs = useRentalDocuments(rental?.id);
   const avenants = avenantsQuery.data ?? [];
   const agencyQuery = useMyAgency();
   const agencyDetails = useAgencyDetails(agencyQuery.data?.agencyId);
@@ -216,6 +224,7 @@ export default function LocationDetailScreen() {
         canAddPhoto={canAddVehiclePhoto(role)} canCollect={visibility.collectNow} isOwner={role === 'owner'} canSeeTeam={role === 'owner' || role === 'manager'} agencyDetails={agencyDetails.data}
         contract={contract ? { id: contract.id, numero: contract.numero } : null}
         contractSignedAt={contract?.clientSignedAt ?? contract?.signedAt ?? null}
+        latestNotice={latestNoticeOf(rentalDocs.data ?? [])}
         departure={{ exists: !!departInspection && !departInspection.skipped, km: rental.kmDepart ?? departInspection?.kilometrage ?? inspectionDepart?.kilometrage ?? null, fuelEighths: departInspection?.fuelEighths ?? null }}
         authors={authors.data ?? []}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))}

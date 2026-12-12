@@ -13,3 +13,9 @@ export async function shareRemoteFile(url: string, filename: string, mimeType: s
   if (!(await Sharing.isAvailableAsync())) throw new ShareError('link_failed');
   await Sharing.shareAsync(download.uri, { mimeType, UTI: uti });
 }
+
+/** Fichier déjà sur le téléphone (ex. le PDF qu'on vient de fabriquer) : feuille de partage directe, sans téléchargement. */
+export async function shareLocalFile(uri: string, mimeType: string, uti: string): Promise<void> {
+  if (Platform.OS === 'web' || !(await Sharing.isAvailableAsync())) throw new ShareError('link_failed');
+  await Sharing.shareAsync(uri, { mimeType, UTI: uti });
+}

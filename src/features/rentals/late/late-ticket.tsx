@@ -12,6 +12,7 @@ import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { AddPaymentForm } from '@/features/payments/add-payment-form';
 import type { Payment } from '@/features/payments/types';
 import { shareErrorKey } from '@/features/departure/share';
+import { createDocumentLink } from '@/features/rentals/extension/api';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { CompactPlate } from '@/features/rentals/booking/ui';
 import type { HistoryAuthor } from '@/features/rentals/fiche/model';
@@ -32,7 +33,7 @@ import {
   maskPhone, minutesLateNow, shortName, type CallResult,
 } from './model';
 import { issueNoticePdf } from './notice-pdf';
-import { shareRemoteFile } from './share-file';
+import { shareLocalFile, shareRemoteFile } from './share-file';
 
 const ORANGE_SOFT_BG = '#FFF1EA';
 const ORANGE_SOFT_FG = '#A8431A';
@@ -58,6 +59,8 @@ export type LateTicketProps = {
   agencyDetails: Parameters<typeof issueNoticePdf>[0]['details'];
   contract: { id: string; numero: string } | null;
   contractSignedAt: string | null;
+  /** Dernière mise en demeure déposée (n° d'ordre = 1 pour la première) : ouverture directe depuis le billet. */
+  latestNotice: { id: string; n: number } | null;
   departure: { exists: boolean; km: number | null; fuelEighths: number | null };
   authors: HistoryAuthor[];
   onBack: () => void;
@@ -247,9 +250,10 @@ export function LateTicketScreen(props: LateTicketProps) {
   async function makeNotice() {
     setBusy('notice');
     try {
-      const { numero, link } = await issueNoticePdf(ctx);
+      const { uri } = await issueNoticePdf(ctx);
       void actions.refresh();
-      await shareRemoteFile(await link(), `mise-en-demeure-${numero}.pdf`, 'application/pdf', 'com.adobe.pdf');
+      setBusy(null);
+      await shareLocalFile(uri, 'application/pdf', 'com.adobe.pdf');
     } catch (cause) { void actions.refresh(); Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
     finally { setBusy(null); }
   }
@@ -261,6 +265,11 @@ export function LateTicketScreen(props: LateTicketProps) {
       await shareRemoteFile(zip.url, zip.fileName, 'application/zip', 'public.zip-archive');
     } catch (cause) { void actions.refresh(); Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
     finally { setBusy(null); }
+  }
+  async function viewNotice() {
+    if (!props.latestNotice) return;
+    try { void Linking.openURL((await createDocumentLink(props.latestNotice.id)).url); }
+    catch (cause) { Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
   }
   function stepAction(step: 3 | 4) {
     const run = step === 3 ? () => void makeNotice() : () => void makeFile();
@@ -281,6 +290,18 @@ export function LateTicketScreen(props: LateTicketProps) {
     ]);
   }
   function toggleBlock(next: boolean) {
+    if (!o) return;
+    // Bloquer un client n'est pas anodin : on demande de confirmer. Débloquer reste direct.
+    if (next) {
+      Alert.alert(t('locations.late.client.blockConfirmTitle', { name: o.customer.name }), t('locations.late.client.blockConfirmBody'), [
+        { text: t('locations.late.ladder.confirm.no'), style: 'cancel' },
+        { text: t('locations.late.client.blockConfirmYes'), onPress: () => doBlock(true) },
+      ]);
+      return;
+    }
+    doBlock(false);
+  }
+  function doBlock(next: boolean) {
     if (!o) return;
     actions.block.mutate({ customerId: o.customer.id, blocked: next }, { onError: () => Alert.alert(t('common.appName'), t('locations.late.client.blockError')) });
   }
@@ -459,8 +480,13 @@ export function LateTicketScreen(props: LateTicketProps) {
               ) : null}
             </Step>
 
-            <Step n={3} state={ladder.states[2]} title={t('locations.late.ladder.s3')} sub={ladder.noticeAt ? t('locations.late.ladder.noticeDone', { when: when(ladder.noticeAt) }) : undefined}
-              action={props.isOwner && a ? <SmallButton label={t(ladder.noticeAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(3)} disabled={busy !== null} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
+            <Step n={3} state={ladder.states[2]} title={t('locations.late.ladder.s3')} sub={ladder.noticeAt ? `${props.latestNotice ? t('locations.late.ladder.noticeNumber', { n: props.latestNotice.n }) + ' · ' : ''}${t('locations.late.ladder.noticeDone', { when: when(ladder.noticeAt) })}` : undefined}
+              action={props.isOwner && a ? (
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {props.latestNotice ? <SmallButton label={t('locations.late.ladder.show')} onPress={() => void viewNotice()} disabled={busy !== null} /> : null}
+                  <SmallButton label={t(ladder.noticeAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(3)} disabled={busy !== null} />
+                </View>
+              ) : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
 
             <Step n={4} state={ladder.states[3]} title={t('locations.late.ladder.s4')} sub={ladder.fileAt ? t('locations.late.ladder.fileDone', { when: when(ladder.fileAt) }) : undefined}
               action={props.isOwner ? <SmallButton label={t(ladder.fileAt ? 'locations.late.ladder.prepareAgain' : 'locations.late.ladder.prepare')} onPress={() => stepAction(4)} disabled={busy !== null} /> : <HText size={11} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>} />
@@ -597,12 +623,12 @@ export function LateTicketScreen(props: LateTicketProps) {
         </ScrollView>
       </SafeAreaView>
       {busy ? (
-        // Pendant la fabrication d'un document : un voile qui bloque l'écran et montre que le téléphone travaille.
-        <View accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 20, backgroundColor: 'rgba(32,37,39,0.55)', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
-          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 22, paddingVertical: 26, paddingHorizontal: 24, alignItems: 'center', gap: 14, maxWidth: 320 }}>
-            <ActivityIndicator size="large" color={Palette.primary} />
-            <HText weight="bold" size={15} style={{ textAlign: 'center' }}>{t(busy === 'notice' ? 'locations.late.ladder.workingNotice' : 'locations.late.ladder.workingFile')}</HText>
-            <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center' }}>{t('locations.late.ladder.workingHint')}</HText>
+        // Pendant la fabrication d'un document : un bandeau discret montre que le téléphone travaille, sans bloquer la navigation.
+        <View pointerEvents="none" accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: 24, zIndex: 20, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.graphite, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>
+          <ActivityIndicator color="#FFFFFF" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <HText weight="bold" size={13} color="#FFFFFF">{t(busy === 'notice' ? 'locations.late.ladder.workingNotice' : 'locations.late.ladder.workingFile')}</HText>
+            <HText size={11} color="#C9CDCF">{t('locations.late.ladder.workingHint')}</HText>
           </View>
         </View>
       ) : null}

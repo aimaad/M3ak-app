@@ -1,4 +1,5 @@
 /* eslint-disable import/first -- les « jest.mock » doivent précéder les imports */
+import { Alert } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
@@ -23,7 +24,8 @@ jest.mock('@/features/vehicles/api', () => ({ VEHICLE_PHOTOS_BUCKET: 'vehicle-ph
 jest.mock('@/features/rentals/tickets/api', () => ({ noteReminderCall: jest.fn(() => Promise.resolve()) }));
 jest.mock('@/features/payments/add-payment-form', () => ({ AddPaymentForm: () => null }));
 jest.mock('../file-pdf', () => ({ issueNonReturnZip: jest.fn() }));
-jest.mock('../share-file', () => ({ shareRemoteFile: jest.fn() }));
+jest.mock('../share-file', () => ({ shareRemoteFile: jest.fn(), shareLocalFile: jest.fn() }));
+jest.mock('@/features/rentals/extension/api', () => ({ createDocumentLink: jest.fn(() => Promise.resolve({ url: 'https://x/y.pdf' })) }));
 jest.mock('../notice-pdf', () => ({ issueNoticePdf: jest.fn() }));
 jest.mock('../hooks', () => ({
   useLateOverview: () => ({ data: mockData, isError: false, refetch: jest.fn(), dataUpdatedAt: Date.parse('2026-12-12T12:00:00Z') }),
@@ -51,7 +53,7 @@ const raw = (over: Record<string, unknown> = {}) => parseOverview({
 const props = (): LateTicketProps => ({
   rental: { id: 'r1', numero: 'RES-1', vehicleId: 'v1', agencyId: 'a1', dateDebutPrevue: '2026-10-11T10:00:00Z', dateFinPrevue: '2026-10-15T10:00:00Z', dureeJours: 4, dateDepartReel: '2026-10-11T10:05:00Z', carburantDepart: null, statutPaiement: 'non_paye', collectNow: 0 } as never,
   customer: { id: 'c1', nomComplet: 'Ahmed Bennani', telephone: '0661234542' } as never,
-  vehicleLabel: 'DACIA LOGAN', plate: '8921 | ب | 14', vehiclePhotoPath: null, agencyName: 'Agence Test', canAddPhoto: false, canCollect: false, isOwner: true, canSeeTeam: true, agencyDetails: null,
+  vehicleLabel: 'DACIA LOGAN', plate: '8921 | ب | 14', vehiclePhotoPath: null, agencyName: 'Agence Test', canAddPhoto: false, canCollect: false, isOwner: true, canSeeTeam: true, latestNotice: null, agencyDetails: null,
   contract: null, contractSignedAt: null, departure: { exists: false, km: 45000, fuelEighths: 8 }, authors: [],
   onBack: jest.fn(), onStartReturn: jest.fn(), onExtend: jest.fn(), onPaymentRecorded: jest.fn(),
 });
@@ -119,11 +121,34 @@ describe('billet en retard', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/locations/[id]', params: { id: 'r2' } });
   });
 
-  it('interrupteur « Bloquer ce client » appelle le serveur', async () => {
+  it('interrupteur « Bloquer ce client » : demande confirmation, puis appelle le serveur', async () => {
     mockData = raw();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await render(<LateTicketScreen {...props()} />);
     await fireEvent(screen.getByLabelText(fr.locations.late.client.blockTitle), 'valueChange', true);
+    expect(mockBlock).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    expect(alert.mock.calls[0][0]).toContain('Ahmed Bennani');
+    buttons.find((b) => b.text === fr.locations.late.client.blockConfirmYes)?.onPress?.();
     expect(mockBlock).toHaveBeenCalledWith({ customerId: 'c1', blocked: true }, expect.anything());
+    alert.mockRestore();
+  });
+
+  it('mise en demeure déjà établie : son numéro et « Voir » sont sur le billet, sans passer par Documents', async () => {
+    mockData = raw({ events: [{ action: 'rental_late_notice', at: '2026-10-20T10:00:00Z', first_name: 'Imad' }] });
+    await render(<LateTicketScreen {...props()} latestNotice={{ id: 'd1', n: 2 }} />);
+    expect(screen.getByText(/n°2 · établie/)).toBeTruthy();
+    expect(screen.getAllByText(fr.locations.late.ladder.show).length).toBeGreaterThan(0);
+  });
+
+  it('débloquer ne demande pas de confirmation', async () => {
+    mockData = raw({ customer: { id: 'c1', name: 'Ahmed Bennani', cin_masked: 'AB•••412', rentals: 3, previous_late: 1, address: null, blocked: true } });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await render(<LateTicketScreen {...props()} />);
+    await fireEvent(screen.getByLabelText(fr.locations.late.client.blockTitle), 'valueChange', false);
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockBlock).toHaveBeenCalledWith({ customerId: 'c1', blocked: false }, expect.anything());
+    alert.mockRestore();
   });
 
   it('le menu ⋯ propose Partager et BIBIP', async () => {

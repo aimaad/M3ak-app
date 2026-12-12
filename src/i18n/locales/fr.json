@@ -1236,6 +1236,7 @@
         "workingNotice": "Préparation de la mise en demeure…",
         "workingFile": "Préparation du dossier de non-restitution…",
         "workingHint": "Veuillez patienter, ne quittez pas l'écran.",
+        "noticeNumber": "n°{{n}}",
         "ownerOnly": "propriétaire seulement",
         "callSub_one": "{{count}} appel · {{result}}",
         "callSub_other": "{{count}} appels · {{result}}"
@@ -1252,6 +1253,9 @@
       "client": {
         "blockTitle": "Bloquer ce client",
         "blockedInfo": "Client bloqué : il ne peut plus louer.",
+        "blockConfirmTitle": "Bloquer {{name}} ?",
+        "blockConfirmBody": "Ce client ne pourra plus louer dans votre agence tant que vous ne l'aurez pas débloqué.",
+        "blockConfirmYes": "Bloquer",
         "blockError": "Impossible de modifier le blocage. Réessayez.",
         "rentals_one": "{{count}} location",
         "rentals_other": "{{count}} locations",
