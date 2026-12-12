@@ -9,11 +9,12 @@ import { useCreatePayment } from './hooks';
 import { PAYMENT_METHODS, type Payment, type PaymentMethod } from './types';
 import { Palette, Brand } from '@/constants/theme';
 
-export function AddPaymentForm({ agencyId, rentalId, onRecorded }: { agencyId: string; rentalId: string; onRecorded?: (payment: Payment) => void }) {
+/** `startExpanded` / `suggestedAmount` : la fiche « en retard » ouvre le formulaire d'un seul geste, avec le reste à payer déjà proposé (modifiable). */
+export function AddPaymentForm({ agencyId, rentalId, onRecorded, startExpanded = false, suggestedAmount }: { agencyId: string; rentalId: string; onRecorded?: (payment: Payment) => void; startExpanded?: boolean; suggestedAmount?: number }) {
   const { t } = useLanguage();
   const createPayment = useCreatePayment();
-  const [expanded, setExpanded] = useState(false);
-  const [montant, setMontant] = useState('');
+  const [expanded, setExpanded] = useState(startExpanded);
+  const [montant, setMontant] = useState(suggestedAmount && suggestedAmount > 0 ? String(Math.round(suggestedAmount)) : '');
   const [methode, setMethode] = useState<PaymentMethod>('especes');
 
   const montantValue = Number(montant);

@@ -30,6 +30,8 @@ import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useRentalAccessories } from '@/features/rentals/accessories';
+import { LateTicketScreen } from '@/features/rentals/late/late-ticket';
+import { canAddVehiclePhoto } from '@/features/vehicles/fleet-card';
 import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, HistoryRow, MainActionCard, PaymentRow, PhotoThumb, QuickActions, TicketHero } from '@/features/rentals/fiche/fiche-ui';
 import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow, withAuthors } from '@/features/rentals/fiche/model';
 import { canCancelDeparture, useDepartureCancellation } from '@/features/rentals/cancel-departure';
@@ -206,6 +208,23 @@ export default function LocationDetailScreen() {
   const ticketRow = rentalToTicketRow(rental, { customerName, customerPhone: customer?.telephone ?? null, vehicleLabel, plate });
   const kind = kindOf(ticketRow.displayStatus);
   const pill = pillOf(rental);
+  if (kind === 'late') {
+    return (
+      <LateTicketScreen
+        rental={rental} customer={customer ?? null} vehicleLabel={vehicleLabel} plate={plate}
+        vehiclePhotoPath={vehicle?.photos?.[0]?.path ?? null} agencyName={agencyQuery.data?.agencyName ?? ''}
+        canAddPhoto={canAddVehiclePhoto(role)} canCollect={visibility.collectNow}
+        contract={contract ? { id: contract.id, numero: contract.numero } : null}
+        contractSignedAt={contract?.clientSignedAt ?? contract?.signedAt ?? null}
+        departure={{ exists: !!departInspection && !departInspection.skipped, km: rental.kmDepart ?? departInspection?.kilometrage ?? inspectionDepart?.kilometrage ?? null, fuelEighths: departInspection?.fuelEighths ?? null, photos: departPhotos, damages: departInspection && !departInspection.skipped && damagesQuery.data ? damagesQuery.data.length : null }}
+        authors={authors.data ?? []}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))}
+        onStartReturn={startReturn}
+        onExtend={() => router.push({ pathname: '/locations/[id]/prolonger', params: { id: rental.id } })}
+        onPaymentRecorded={issueReceipt}
+      />
+    );
+  }
   const locale = language === 'ar' ? 'ar' : 'fr-FR';
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
   const fmtDateTime = (iso: string) => `${new Date(iso).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })} · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
