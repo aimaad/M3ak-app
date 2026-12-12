@@ -18,7 +18,6 @@ import type { DateQuery } from './api';
 import { DateChip, DateSheet } from './date-filter';
 import { queryOf, rangeOfFocus, sameRange, withPreset, type DateRange } from './date-range';
 import { focusQuery, parseFocus } from './focus';
-import { headerDate } from './format';
 import { useNowTicker, useTicketCounts, useTicketPage } from './hooks';
 import { EMPTY_COUNTS, pageCountOf, type ListFilter, type TicketCounts } from './model';
 import { needsSecondTick, PILE_CAP, PILE_MAX, pickTile, pilesOf, TERMINATED_PAGE, tileOfFocus, TILES, type PileId, type Tile } from './wallet';
@@ -120,7 +119,7 @@ function useDebounced(value: string, ms = 350): string {
 /** Liste mobile des locations : portefeuille de billets (piles qui se chevauchent), tuiles de filtre, recherche côté serveur. */
 export function WalletScreen() {
   useRefreshOnFocus([['rentals']]);
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const qc = useQueryClient();
   const tabInset = useTabBarInset();
   const agency = useMyAgency();
@@ -128,9 +127,6 @@ export function WalletScreen() {
   const canAddPhoto = role === 'owner' || role === 'manager';
   const focused = useIsFocused();
   const nowMs = useNowTicker(focused, 1000);
-  // En-tête : heure du téléphone, mise à jour chaque minute.
-  const headerMinute = Math.floor(nowMs / 60000);
-  const header = useMemo(() => headerDate(headerMinute * 60000, language), [headerMinute, language]);
 
   // Filtre de dates : gardé tant que l'écran reste ouvert (fiche puis retour), jamais d'une ouverture de l'app à l'autre.
   const [manualRange, setManualRange] = useState<DateRange | null>(null);
@@ -205,7 +201,6 @@ export function WalletScreen() {
           <View style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View style={{ gap: 3, flexShrink: 1 }}>
-                <HText weight="semibold" size={13} color={Palette.textSecondary}>{header}</HText>
                 <HText font="display" weight="bold" size={32} accessibilityRole="header">{t('locations.wallet.title')}</HText>
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
