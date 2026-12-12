@@ -393,7 +393,7 @@ export default function LocationDetailScreen() {
               </>
             )}
             {departInspection && !departInspection.skipped ? (
-              <Pressable onPress={() => router.push({ pathname: '/locations/[id]/inspection-depart', params: { id: rental.id } })} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 15, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => router.push({ pathname: '/locations/[id]/inspection-analyse', params: { id: rental.id, type: 'depart' } })} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 15, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
                 <HText weight="bold" size={13}>{t('locations.fiche.state.full')}</HText>
               </Pressable>
             ) : null}

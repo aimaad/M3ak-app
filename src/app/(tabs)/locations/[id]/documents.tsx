@@ -279,7 +279,7 @@ export default function DocumentsScreen() {
           <View style={card}>
             <Row title={t('locations.documents.departState')} icon="PDF" bg="#FFF1EA" fg="#B5481A" disabled={!departInspection || departInspection.skipped}
               sub={departInspection && !departInspection.skipped ? (rental.dateDepartReel ? fmt(rental.dateDepartReel) : t('locations.documents.signed')) : t('locations.documents.notDone')}
-              onPress={() => router.push({ pathname: '/locations/[id]/inspection-depart', params: { id: rental.id } })} />
+              onPress={() => router.push({ pathname: '/locations/[id]/inspection-analyse', params: { id: rental.id, type: 'depart' } })} />
             {payments.map((p) => {
               const doc = docOf('receipt_payment', p.id);
               const known = p.montant > 0;

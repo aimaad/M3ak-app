@@ -582,7 +582,7 @@ export function LateTicketScreen(props: LateTicketProps) {
                   </View>
                 )} />
             ) : <Row icon="document-text-outline" title={t('locations.late.file.contract')} sub={t('locations.late.file.noContract')} />}
-            <Row icon="camera-outline" title={t('locations.late.file.state')} sub={departSub} onPress={props.departure.exists ? () => router.push({ pathname: '/locations/[id]/inspection-depart', params: { id: rental.id } }) : undefined} />
+            <Row icon="camera-outline" title={t('locations.late.file.state')} sub={departSub} onPress={props.departure.exists ? () => router.push({ pathname: '/locations/[id]/inspection-analyse', params: { id: rental.id, type: 'depart' } }) : undefined} />
             {props.canSeeTeam ? (
               <>
                 <Row icon="people-outline" title={t('locations.late.file.team')} sub={teamSub ?? t('locations.late.file.teamNone')} onPress={team.length > 0 ? () => setTeamOpen((v) => !v) : undefined}
