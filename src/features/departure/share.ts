@@ -12,7 +12,7 @@ export class ShareError extends Error {
 }
 
 /** Lit le code d'erreur renvoyé par la fonction serveur, même quand elle répond par une erreur HTTP (le corps est alors dans `error.context`). */
-async function errorCode(error: unknown, data: unknown): Promise<string> {
+export async function errorCode(error: unknown, data: unknown): Promise<string> {
   const direct = (data as { error?: string } | null)?.error;
   if (typeof direct === 'string') return direct;
   const context = (error as { context?: { status?: number; json?: () => Promise<unknown> } } | null)?.context;

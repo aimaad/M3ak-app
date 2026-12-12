@@ -1,4 +1,4 @@
-import { ShareError } from '@/features/departure/share';
+import { errorCode, ShareError } from '@/features/departure/share';
 import { uploadFile } from '@/features/storage/api';
 import { getSupabase } from '@/lib/supabase';
 
@@ -57,8 +57,7 @@ export async function createDocumentLink(documentId: string): Promise<DocumentLi
   const { data, error } = await getSupabase().functions.invoke('document-link', { body: { documentId } });
   const d = data as { ok?: boolean; error?: string; url?: string; sha256?: string; expiresAt?: string; canOpen?: boolean } | null;
   if (error || !d || d.ok !== true || !d.url) {
-    const code = d?.error ?? ((error as { context?: { status?: number } } | null)?.context?.status === 404 ? 'function_not_deployed' : 'link_failed');
-    throw new ShareError(code);
+    throw new ShareError(await errorCode(error, data));
   }
   return { url: d.url, sha256: d.sha256 as string, expiresAt: d.expiresAt as string, canOpen: d.canOpen !== false };
 }

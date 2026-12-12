@@ -23,9 +23,12 @@ Deno.serve(async (request) => {
   }
   if (typeof body.documentId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.documentId)) return json({ ok: false, error: 'invalid_request' }, 400);
 
-  const { data: doc } = await supabase.from('rental_documents').select('id, agency_id, rental_id, pdf_path').eq('id', body.documentId).maybeSingle();
+  // Droit de voir ce document = lecture sous RLS des colonnes ouvertes (le chemin du fichier, lui, n'est pas lisible par l'appelant : on le lit avec le rôle service).
+  const { data: doc } = await supabase.from('rental_documents').select('id, agency_id, rental_id').eq('id', body.documentId).maybeSingle();
   if (!doc) return json({ ok: false, error: 'not_found' }, 404);
-  const path = doc.pdf_path as string;
+  const { data: stored } = await admin.from('rental_documents').select('pdf_path').eq('id', doc.id).maybeSingle();
+  const path = (stored?.pdf_path as string | undefined) ?? '';
+  if (!path) return json({ ok: false, error: 'pdf_missing' }, 409);
   // Le fichier lu avec le rôle service doit être DANS le dossier de cette location (<agence>/<location>/).
   if (!path.startsWith(`${doc.agency_id}/${doc.rental_id}/`)) return json({ ok: false, error: 'pdf_missing' }, 409);
 
