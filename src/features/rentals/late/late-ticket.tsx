@@ -25,6 +25,7 @@ import { DEFAULT_VEHICLE_IMAGE } from '@/features/vehicles/vehicle-image';
 import { useLanguage } from '@/i18n/use-language';
 
 import { useLateActions, useLateOverview } from './hooks';
+import { issueNoticePdf } from './notice-pdf';
 import {
   confirmKeyFor, feeSentence, fillTemplate, firstNameOf, fuelWord, initialsOf, ladderOf, lateHistory, lateSpan, maskPhone, minutesLateNow,
   moroccoDateTime, moroccoRelative, moroccoTime, paymentLine, type CallResult,
@@ -46,6 +47,9 @@ export type LateTicketProps = {
   agencyName: string;
   canAddPhoto: boolean;
   canCollect: boolean;
+  /** Propriétaire : seul à pouvoir préparer une mise en demeure ou un dossier de non-restitution. */
+  isOwner: boolean;
+  agencyDetails: Parameters<typeof issueNoticePdf>[0]['details'];
   contract: { id: string; numero: string } | null;
   contractSignedAt: string | null;
   departure: { exists: boolean; km: number | null; fuelEighths: number | null; photos: { id: string; url: string }[]; damages: number | null };
@@ -160,6 +164,7 @@ export function LateTicketScreen(props: LateTicketProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const callPending = useRef(false);
   const o = query.data ?? null;
 
@@ -210,12 +215,25 @@ export function LateTicketScreen(props: LateTicketProps) {
     actions.messageSent.mutate(undefined, { onError: () => undefined });
   }
   function soon() { Alert.alert(t('common.appName'), t('locations.late.ladder.soon')); }
+  async function makeNotice() {
+    setBusy(true);
+    try {
+      const { url } = await issueNoticePdf({
+        agencyId: rental.agencyId, rentalId: rental.id, rentalNumero: rental.numero, customerName, vehicleLabel: props.vehicleLabel, plate: props.plate,
+        agencyName: props.agencyName, contractSignedAt: props.contractSignedAt, details: props.agencyDetails,
+      });
+      void actions.refresh();
+      void Linking.openURL(url);
+    } catch { Alert.alert(t('common.appName'), t('locations.late.ladder.noticeError')); }
+    finally { setBusy(false); }
+  }
   function stepAction(step: 3 | 4) {
+    const run = step === 3 ? () => void makeNotice() : soon;
     const key = confirmKeyFor(step, ladder);
-    if (!key) { soon(); return; }
+    if (!key) { run(); return; }
     Alert.alert(t('common.appName'), t(`locations.late.ladder.confirm.${key}`), [
       { text: t('locations.late.ladder.confirm.no'), style: 'cancel' },
-      { text: t('locations.late.ladder.confirm.yes'), onPress: soon },
+      { text: t('locations.late.ladder.confirm.yes'), onPress: run },
     ]);
   }
   function toggleBlock(next: boolean) {
@@ -425,11 +443,11 @@ export function LateTicketScreen(props: LateTicketProps) {
             </Step>
 
             <Step n={3} state={ladder.states[2]} title={t('locations.late.ladder.s3')} sub={ladder.noticeAt ? t('locations.late.ladder.noticeDone', { when: when(ladder.noticeAt) }) : t('locations.late.ladder.noticeTodo')}>
-              <SmallButton label={t('locations.late.ladder.prepareNotice')} onPress={() => stepAction(3)} />
+              {props.isOwner && o.amounts ? <SmallButton label={t(ladder.noticeAt ? 'locations.late.ladder.prepareNoticeAgain' : 'locations.late.ladder.prepareNotice')} onPress={() => stepAction(3)} disabled={busy} /> : <HText size={12} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>}
             </Step>
 
             <Step n={4} state={ladder.states[3]} title={t('locations.late.ladder.s4')} sub={ladder.fileAt ? t('locations.late.ladder.fileDone', { when: when(ladder.fileAt) }) : t('locations.late.ladder.fileTodo')}>
-              <SmallButton label={t('locations.late.ladder.prepareFile')} onPress={() => stepAction(4)} />
+              {props.isOwner ? <SmallButton label={t('locations.late.ladder.prepareFile')} onPress={() => stepAction(4)} /> : <HText size={12} color={Palette.textSecondary}>{t('locations.late.ladder.ownerOnly')}</HText>}
             </Step>
 
             <View style={{ height: 1, backgroundColor: '#EEF0F0', marginVertical: 8 }} />

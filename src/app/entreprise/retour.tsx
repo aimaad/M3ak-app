@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -10,6 +10,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
+import { fetchNoticeReviewedAt, setNoticeReviewed } from '@/features/rentals/late/api';
+import { sampleNoticeParagraphs } from '@/features/rentals/late/notice';
 import { useDeparturePolicy } from '@/features/rentals/hooks';
 import { setEmployeesCanValidate } from '@/features/return/settings-api';
 import { useReturnRules, useSaveReturnRules } from '@/features/return/settings-hooks';
@@ -31,6 +33,13 @@ export default function ReturnRulesScreen() {
   async function toggleEmployees(next: boolean) {
     try { await setEmployeesCanValidate(agencyId as string, next); await queryClient.invalidateQueries({ queryKey: ['departure-policy', agencyId] }); }
     catch { Alert.alert(t('common.appName'), t('retour.rules.error')); }
+  }
+  const reviewedQuery = useQuery({ queryKey: ['late-notice-reviewed', agencyId], queryFn: () => fetchNoticeReviewedAt(agencyId as string), enabled: !!agencyId });
+  const reviewed = !!reviewedQuery.data;
+  const [reviewDone, setReviewDone] = useState(false);
+  async function markReviewed() {
+    try { await setNoticeReviewed(agencyId as string); setReviewDone(true); await queryClient.invalidateQueries({ queryKey: ['late-notice-reviewed', agencyId] }); }
+    catch { Alert.alert(t('common.appName'), t('retour.rules.notice.error')); }
   }
   const [edits, setEdits] = useState<ReturnRules | null>(null);
   const [saved, setSaved] = useState(false);
@@ -89,6 +98,18 @@ export default function ReturnRulesScreen() {
             ) : null}
             {saved ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.saved')}</ThemedText> : null}
             <Button label={t('retour.rules.save')} loading={save.isPending} onPress={submit} />
+
+            <View className="mt-4 gap-3 rounded-2xl border border-border bg-card p-4">
+              <ThemedText type="smallBold">{t('retour.rules.notice.title')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.notice.hint')}</ThemedText>
+              <ThemedText type="smallBold">{t('retour.rules.notice.preview')}</ThemedText>
+              <View className="gap-2 rounded-xl bg-background p-3">
+                {sampleNoticeParagraphs().map((p) => <ThemedText key={p} type="small">{p}</ThemedText>)}
+              </View>
+              <ThemedText type="small" style={{ color: reviewed ? Palette.success : Brand.orange }}>{t(reviewed ? 'retour.rules.notice.reviewed' : 'retour.rules.notice.notReviewed')}</ThemedText>
+              {reviewDone ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.notice.done')}</ThemedText> : null}
+              {reviewed ? null : <Button label={t('retour.rules.notice.button')} onPress={() => void markReviewed()} />}
+            </View>
           </ScrollView>
         )}
       </SafeAreaView>

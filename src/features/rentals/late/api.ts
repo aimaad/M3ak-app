@@ -1,6 +1,7 @@
 import { getSupabase } from '@/lib/supabase';
 
 import { parseOverview, type CallResult, type LateOverview } from './model';
+import type { NoticeFacts } from './notice';
 
 /** Tout ce que la fiche « en retard » affiche, calculé par le serveur (frais, réservations bloquées, client, relances). Montants masqués sans le droit. */
 export async function fetchLateOverview(rentalId: string): Promise<LateOverview> {
@@ -25,4 +26,27 @@ export async function noteLateMessage(rentalId: string): Promise<void> {
 export async function setCustomerBlocked(customerId: string, blocked: boolean, rentalId: string): Promise<void> {
   const { error } = await getSupabase().rpc('set_customer_blocked', { p_customer_id: customerId, p_blocked: blocked, p_rental_id: rentalId });
   if (error) throw error;
+}
+
+/** Mise en demeure : le serveur numérote, date et renvoie les faits (propriétaire qui voit les montants seulement). */
+export async function issueLateNotice(rentalId: string): Promise<{ facts: NoticeFacts; overview: LateOverview }> {
+  const { data, error } = await getSupabase().rpc('issue_late_notice', { p_rental_id: rentalId });
+  if (error) throw error;
+  const j = (data ?? {}) as Record<string, unknown>;
+  return {
+    facts: { noticeId: String(j.notice_id ?? ''), numero: String(j.numero ?? ''), issuedAt: String(j.issued_at ?? ''), reviewed: j.reviewed === true },
+    overview: parseOverview(j.overview),
+  };
+}
+
+/** « J'ai fait relire ce modèle » (propriétaire). */
+export async function setNoticeReviewed(agencyId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('set_notice_reviewed', { p_agency_id: agencyId });
+  if (error) throw error;
+}
+
+export async function fetchNoticeReviewedAt(agencyId: string): Promise<string | null> {
+  const { data, error } = await getSupabase().from('agency_late_settings').select('notice_reviewed_at').eq('agency_id', agencyId).maybeSingle();
+  if (error) throw error;
+  return (data as { notice_reviewed_at: string | null } | null)?.notice_reviewed_at ?? null;
 }

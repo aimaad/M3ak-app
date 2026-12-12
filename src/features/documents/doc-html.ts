@@ -17,6 +17,10 @@ export type DocInput = {
   rows: DocRow[];
   /** Phrase(s) sous le tableau. */
   note?: string | null;
+  /** Paragraphes de texte avant le tableau (courrier). */
+  paragraphs?: string[];
+  /** Mention en bas de page (ex. « Modèle à faire valider »). */
+  footer?: string | null;
   signatures?: DocSignature[];
 };
 
@@ -45,6 +49,8 @@ export function buildDocumentHtml(input: DocInput): string {
   td.v { font-weight: 600; text-align: right; }
   td.s { font-size: 16px; font-weight: 800; }
   .note { margin-top: 16px; font-size: 12px; line-height: 1.5; color: #4A5153; }
+  .p { margin: 0 0 12px; line-height: 1.55; font-size: 13px; }
+  .foot { position: fixed; bottom: 22px; left: 36px; right: 36px; text-align: center; font-size: 11px; font-weight: 700; color: #A8431A; border-top: 1px solid #E2E4E5; padding-top: 8px; }
   .sigs { margin-top: 28px; display: flex; gap: 16px; justify-content: space-between; page-break-inside: avoid; }
   .sig { flex: 1; border: 1px solid #C9CDCF; border-radius: 8px; padding: 8px; min-height: 96px; }
   .sl { font-size: 11px; font-weight: 700; color: #5E6466; }
@@ -54,8 +60,10 @@ export function buildDocumentHtml(input: DocInput): string {
   <div class="head"><div>${logo}</div><div class="ag"><b>${e(a.nom)}</b><br />${agencyLines.map(e).join('<br />')}</div></div>
   <h1>${e(input.title)}</h1>
   <div class="ref">${e(input.reference)} · ${e(input.dateLabel)}</div>
+  ${(input.paragraphs ?? []).map((p) => `<p class="p">${e(p)}</p>`).join('')}
   <table>${rows}</table>
   ${input.note ? `<div class="note">${e(input.note)}</div>` : ''}
   ${sigs ? `<div class="sigs">${sigs}</div>` : ''}
+  ${input.footer ? `<div class="foot">${e(input.footer)}</div>` : ''}
   </body></html>`;
 }
