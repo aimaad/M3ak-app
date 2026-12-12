@@ -200,6 +200,9 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
               <HText weight="bold" size={14} color={urgent ? Brand.white : look.ctaFg}>{t(`locations.wallet.actions.${action.labelKey}`)}</HText>
             </Pressable>
           </View>
+          <Pressable onPress={onToggle} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('locations.wallet.closeTicket')} style={{ alignSelf: 'center', width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: look.ghostBorder, marginTop: -4 }}>
+            <Ionicons name="chevron-up" size={20} color={look.fg} />
+          </Pressable>
         </Pressable>
         </Animated.View>
       ) : null}

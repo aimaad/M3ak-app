@@ -1267,6 +1267,7 @@
         "unknownClient": "Client inconnu",
         "whatsappMessage": "Bonjour {{name}}, concernant votre location {{numero}} ({{vehicle}}).",
         "a11yTicket": "{{status}}, {{name}}, {{vehicle}}, {{from}} au {{to}}",
+        "closeTicket": "Refermer la carte",
         "a11yTile": "{{label}}, {{count}}",
         "showCancelled": "Afficher les locations annulées ({{count}})",
         "hideCancelled": "Masquer les locations annulées",

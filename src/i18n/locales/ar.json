@@ -1287,6 +1287,7 @@
         "unknownClient": "زبون مجهول",
         "whatsappMessage": "السلام {{name}}، بخصوص الكراء ديالك {{numero}} ({{vehicle}}).",
         "a11yTicket": "{{status}}، {{name}}، {{vehicle}}، من {{from}} حتى {{to}}",
+        "closeTicket": "إغلاق البطاقة",
         "a11yTile": "{{label}}، {{count}}",
         "showCancelled": "عرض الكراءات الملغية ({{count}})",
         "hideCancelled": "إخفاء الكراءات الملغية",

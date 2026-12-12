@@ -77,4 +77,13 @@ describe('billet d\'une location annulée', () => {
     expect(toggle).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
   });
+
+  it('ouvert : la flèche referme la carte sans naviguer', async () => {
+    const toggle = jest.fn();
+    mockPush.mockClear();
+    await render(<WalletTicket row={row} nowMs={Date.parse('2026-12-12T12:00:00')} index={0} open onToggle={toggle} canAddPhoto={false} />);
+    await fireEvent.press(screen.getByLabelText('Refermer la carte'));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
 });
