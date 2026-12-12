@@ -9,7 +9,7 @@ import { loadImageForPdf } from '@/features/storage/api';
 import { displayCase } from '@/features/vehicles/detail/names';
 import { isolatePlate } from '@/features/vehicles/plate-bidi';
 
-import { issueLateNotice } from './api';
+import { issueLateNotice, logLateNotice } from './api';
 import { noticeDocument } from './notice';
 
 export type NoticeContext = {
@@ -18,7 +18,8 @@ export type NoticeContext = {
 };
 
 /** Prépare la mise en demeure : le serveur numérote et donne les faits, l'app fabrique le PDF, le dépose (scellé à la première ouverture) et renvoie un lien d'ouverture. */
-export async function issueNoticePdf(c: NoticeContext): Promise<{ url: string; numero: string }> {
+/** Le PDF est enregistré et noté dans le journal AVANT d'essayer de l'ouvrir : si le lien échoue, la mise en demeure existe quand même (page Documents). */
+export async function issueNoticePdf(c: NoticeContext): Promise<{ numero: string; link: () => Promise<string> }> {
   const { facts, overview } = await issueLateNotice(c.rentalId);
   if (!overview.amounts) throw new ShareError('notice_not_allowed');
   const logo = await loadImageForPdf(AGENCY_ASSETS_BUCKET, c.details?.logoUrl).catch(() => null);
@@ -30,6 +31,6 @@ export async function issueNoticePdf(c: NoticeContext): Promise<{ url: string; n
   });
   const { uri } = await Print.printToFileAsync({ html: buildDocumentHtml(doc), base64: false, width: PRINT_SIZE.width, height: PRINT_SIZE.height }).catch(() => { throw new ShareError('pdf_generation_failed'); });
   const documentId = await uploadRentalDocument({ agencyId: c.agencyId, rentalId: c.rentalId, kind: 'notice', refId: facts.noticeId, localUri: uri, label: 'mise-en-demeure' }).catch(() => { throw new ShareError('pdf_upload_failed'); });
-  const link = await createDocumentLink(documentId);
-  return { url: link.url, numero: facts.numero };
+  await logLateNotice(c.rentalId, facts.noticeId);
+  return { numero: facts.numero, link: async () => (await createDocumentLink(documentId)).url };
 }

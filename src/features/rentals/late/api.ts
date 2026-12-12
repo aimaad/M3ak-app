@@ -84,3 +84,9 @@ export async function fetchRentalTeam(rentalId: string): Promise<TeamEvent[]> {
   if (error) throw error;
   return ((data ?? []) as { action: string; at: string; first_name: string | null }[]).map((r) => ({ action: r.action, at: r.at, firstName: r.first_name }));
 }
+
+/** Écrit « mise en demeure établie » dans le journal, seulement si son PDF est bien enregistré (le serveur vérifie). */
+export async function logLateNotice(rentalId: string, noticeId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('log_late_notice', { p_rental_id: rentalId, p_notice_id: noticeId });
+  if (error) throw error;
+}

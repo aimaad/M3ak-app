@@ -15,7 +15,7 @@ describe('retour en arrière par glissement (iPhone)', () => {
   it('toutes les piles d\'écrans utilisent ces options (aucune ne redéfinit les siennes)', () => {
     for (const file of LAYOUTS) {
       const source: string = fs.readFileSync(path.join(APP, file), 'utf8');
-      expect(source).toContain('<Stack screenOptions={STACK_SCREEN_OPTIONS} />');
+      expect(source).toContain('<Stack screenOptions={STACK_SCREEN_OPTIONS}');
       expect(source).not.toContain('screenOptions={{ headerShown: false }}');
     }
   });

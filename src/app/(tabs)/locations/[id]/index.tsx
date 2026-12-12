@@ -213,7 +213,7 @@ export default function LocationDetailScreen() {
       <LateTicketScreen
         rental={rental} customer={customer ?? null} vehicleLabel={vehicleLabel} plate={plate}
         vehiclePhotoPath={vehicle?.photos?.[0]?.path ?? null} agencyName={agencyQuery.data?.agencyName ?? ''}
-        canAddPhoto={canAddVehiclePhoto(role)} canCollect={visibility.collectNow} isOwner={role === 'owner'} agencyDetails={agencyDetails.data}
+        canAddPhoto={canAddVehiclePhoto(role)} canCollect={visibility.collectNow} isOwner={role === 'owner'} canSeeTeam={role === 'owner' || role === 'manager'} agencyDetails={agencyDetails.data}
         contract={contract ? { id: contract.id, numero: contract.numero } : null}
         contractSignedAt={contract?.clientSignedAt ?? contract?.signedAt ?? null}
         departure={{ exists: !!departInspection && !departInspection.skipped, km: rental.kmDepart ?? departInspection?.kilometrage ?? inspectionDepart?.kilometrage ?? null, fuelEighths: departInspection?.fuelEighths ?? null }}

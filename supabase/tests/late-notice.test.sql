@@ -71,19 +71,23 @@ create temp table n1 as select public.issue_late_notice('a1000000-0000-0000-0000
 grant select on n1 to authenticated;
 select pg_temp.ck('numéro MED-<location>-1, modèle non relu', (select j ->> 'numero' = 'MED-RES-2026-00001-1' and not (j ->> 'reviewed')::boolean from n1));
 select pg_temp.ck('les faits viennent du serveur : frais 650, dû 750, total 1400', (select (j #>> '{overview,amounts,fee}')::numeric = 650 and (j #>> '{overview,amounts,balance}')::numeric = 750 and (j #>> '{overview,amounts,total_due}')::numeric = 1400 from n1));
-select pg_temp.ck('reprise : même numéro tant que le PDF n''est pas enregistré, sans nouvelle ligne du journal',
-  (select public.issue_late_notice('a1000000-0000-0000-0000-000000000001') ->> 'numero' = 'MED-RES-2026-00001-1' and (select count(*) from agency_audit_log where action = 'rental_late_notice') = 1));
+select pg_temp.ck('reprise : même numéro tant que le PDF n''est pas enregistré, et rien dans le journal tant que le PDF manque',
+  (select public.issue_late_notice('a1000000-0000-0000-0000-000000000001') ->> 'numero' = 'MED-RES-2026-00001-1' and (select count(*) from agency_audit_log where action = 'rental_late_notice') = 0));
+select pg_temp.try('journal refusé tant que le PDF n''est pas enregistré', format($$select public.log_late_notice('a1000000-0000-0000-0000-000000000001', %L)$$, (select j ->> 'notice_id' from n1)), 'document_missing');
 
 -- ===== PDF scellé comme le contrat
 select pg_temp.try('le PDF se dépose pour cette mise en demeure', format($$select public.register_rental_document('a1000000-0000-0000-0000-000000000001', 'notice', %L, 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/med-1.pdf')$$, (select j ->> 'notice_id' from n1)));
 select pg_temp.try('référence inconnue refusée', $$select public.register_rental_document('a1000000-0000-0000-0000-000000000001', 'notice', gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001/x.pdf')$$, 'document_ref_invalid');
+select pg_temp.try('journal : « établie » écrit une fois le PDF enregistré', format($$select public.log_late_notice('a1000000-0000-0000-0000-000000000001', %L)$$, (select j ->> 'notice_id' from n1)));
+select pg_temp.try('journal : un second appel n''écrit rien de plus', format($$select public.log_late_notice('a1000000-0000-0000-0000-000000000001', %L)$$, (select j ->> 'notice_id' from n1)));
+select pg_temp.ck('une seule ligne « mise en demeure établie »', (select count(*) = 1 from agency_audit_log where action = 'rental_late_notice'));
 select pg_temp.ck('une 2e mise en demeure reçoit le numéro 2',
   (select public.issue_late_notice('a1000000-0000-0000-0000-000000000001') ->> 'numero' = 'MED-RES-2026-00001-2'));
 
 -- ===== modèle relu
 select pg_temp.try('le propriétaire relit le modèle', $$select public.set_notice_reviewed('aaaaaaaa-0000-0000-0000-000000000001')$$);
 select pg_temp.ck('la mention disparaît pour les suivantes', (select (public.issue_late_notice('a1000000-0000-0000-0000-000000000001') ->> 'reviewed')::boolean));
-select pg_temp.ck('relecture et mise en demeure sont écrites dans le journal', (select count(*) filter (where action = 'rental_notice_reviewed') = 1 and count(*) filter (where action = 'rental_late_notice') = 2 from agency_audit_log));
+select pg_temp.ck('relecture et mise en demeure sont écrites dans le journal', (select count(*) filter (where action = 'rental_notice_reviewed') = 1 and count(*) filter (where action = 'rental_late_notice') = 1 from agency_audit_log));
 select pg_temp.ck('la table des mises en demeure n''est pas lisible directement', not has_table_privilege('authenticated', 'public.late_notices', 'select'));
 reset role;
 

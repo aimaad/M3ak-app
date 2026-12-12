@@ -259,6 +259,22 @@ export default function DocumentsScreen() {
             })}
           </View>
 
+          {documents.some((d) => d.kind === 'notice') ? (
+            <>
+              <MicroLabel>{t('locations.documents.sectionNotices')}</MicroLabel>
+              <View style={card}>
+                {documents.filter((d) => d.kind === 'notice').map((d, i, all) => {
+                  const title = t('locations.documents.noticeLine', { n: i + 1 });
+                  return (
+                    <Row key={d.id} title={title} icon="MED" bg="#FFF1EA" fg="#B5481A" last={i === all.length - 1} sub={d.createdAt ? fmt(d.createdAt) : ''}
+                      onPress={() => void guarded(`not-${d.id}`, async () => { offer(title, await createDocumentLink(d.id)); })}
+                      trailing={busy === `not-${d.id}` ? <ActivityIndicator color={Palette.primary} /> : undefined} />
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+
           <MicroLabel>{t('locations.documents.sectionState')}</MicroLabel>
           <View style={card}>
             <Row title={t('locations.documents.departState')} icon="PDF" bg="#FFF1EA" fg="#B5481A" disabled={!departInspection || departInspection.skipped}

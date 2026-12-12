@@ -11,6 +11,7 @@ import type { Customer } from '@/features/customers/types';
 import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { AddPaymentForm } from '@/features/payments/add-payment-form';
 import type { Payment } from '@/features/payments/types';
+import { shareErrorKey } from '@/features/departure/share';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { CompactPlate } from '@/features/rentals/booking/ui';
 import type { HistoryAuthor } from '@/features/rentals/fiche/model';
@@ -31,6 +32,7 @@ import {
   maskPhone, minutesLateNow, shortName, type CallResult,
 } from './model';
 import { issueNoticePdf } from './notice-pdf';
+import { shareRemoteFile } from './share-file';
 
 const ORANGE_SOFT_BG = '#FFF1EA';
 const ORANGE_SOFT_FG = '#A8431A';
@@ -51,6 +53,8 @@ export type LateTicketProps = {
   canCollect: boolean;
   /** Propriétaire : seul à pouvoir préparer une mise en demeure ou un dossier de non-restitution. */
   isOwner: boolean;
+  /** Propriétaire ou responsable : la ligne « Équipe » est affichée (le serveur ne donne les noms qu'à eux). */
+  canSeeTeam: boolean;
   agencyDetails: Parameters<typeof issueNoticePdf>[0]['details'];
   contract: { id: string; numero: string } | null;
   contractSignedAt: string | null;
@@ -243,10 +247,10 @@ export function LateTicketScreen(props: LateTicketProps) {
   async function makeNotice() {
     setBusy(true);
     try {
-      const { url } = await issueNoticePdf(ctx);
+      const { numero, link } = await issueNoticePdf(ctx);
       void actions.refresh();
-      void Linking.openURL(url);
-    } catch { Alert.alert(t('common.appName'), t('locations.late.ladder.noticeError')); }
+      await shareRemoteFile(await link(), `mise-en-demeure-${numero}.pdf`, 'application/pdf', 'com.adobe.pdf');
+    } catch (cause) { void actions.refresh(); Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
     finally { setBusy(false); }
   }
   async function makeFile() {
@@ -254,8 +258,8 @@ export function LateTicketScreen(props: LateTicketProps) {
     try {
       const zip = await issueNonReturnZip(ctx, history);
       void actions.refresh();
-      void Linking.openURL(zip.url);
-    } catch { Alert.alert(t('common.appName'), t('locations.late.ladder.fileError')); }
+      await shareRemoteFile(zip.url, zip.fileName, 'application/zip', 'public.zip-archive');
+    } catch (cause) { void actions.refresh(); Alert.alert(t('common.appName'), t(shareErrorKey(cause))); }
     finally { setBusy(false); }
   }
   function stepAction(step: 3 | 4) {
@@ -542,12 +546,12 @@ export function LateTicketScreen(props: LateTicketProps) {
                     <Chevron />
                   </View>
                 )} />
-            ) : null}
+            ) : <Row icon="document-text-outline" title={t('locations.late.file.contract')} sub={t('locations.late.file.noContract')} />}
             <Row icon="camera-outline" title={t('locations.late.file.state')} sub={departSub} onPress={props.departure.exists ? () => router.push({ pathname: '/locations/[id]/inspection-depart', params: { id: rental.id } }) : undefined} />
-            {team.length > 0 ? (
+            {props.canSeeTeam ? (
               <>
-                <Row icon="people-outline" title={t('locations.late.file.team')} sub={teamSub} onPress={() => setTeamOpen((v) => !v)}
-                  right={(
+                <Row icon="people-outline" title={t('locations.late.file.team')} sub={teamSub ?? t('locations.late.file.teamNone')} onPress={team.length > 0 ? () => setTeamOpen((v) => !v) : undefined}
+                  right={team.length > 0 ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <View style={{ flexDirection: 'row' }}>
                         {[createdBy, handedBy].filter((n): n is string => !!n).map((n, i) => (
@@ -558,8 +562,8 @@ export function LateTicketScreen(props: LateTicketProps) {
                       </View>
                       <Chevron />
                     </View>
-                  )} />
-                {teamOpen ? (
+                  ) : undefined} />
+                {teamOpen && team.length > 0 ? (
                   <View style={{ paddingStart: 52, paddingBottom: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: SEPARATOR }}>
                     {team.map((e, i) => (
                       <View key={`${e.action}-${i}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
@@ -571,6 +575,7 @@ export function LateTicketScreen(props: LateTicketProps) {
                 ) : null}
               </>
             ) : null}
+            <Row icon="folder-open-outline" title={t('locations.late.file.documents')} sub={t('locations.late.file.documentsSub')} onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })} />
             <Row icon="card-outline" tint={rentalDue} last title={t('locations.late.file.rental')} sub={rentalSub} subColor={rentalDue ? ORANGE_SOFT_FG : undefined}
               onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })}
               right={canCollectNow ? (

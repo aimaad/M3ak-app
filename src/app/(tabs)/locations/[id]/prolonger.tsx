@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Alert, Animated, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -49,6 +50,17 @@ export default function ExtendScreen() {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drawing, setDrawing] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Glisser la petite barre vers le bas referme la feuille (en plus de la croix).
+  const [dragY] = useState(() => new Animated.Value(0));
+  const grabber = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_, g) => g.dy > 4,
+    onPanResponderMove: (_, g) => { if (g.dy > 0) dragY.setValue(g.dy); },
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > 90 || g.vy > 0.8) router.back();
+      else Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
+    },
+  }), [dragY]);
   useSigningLock(drawing);
   const handleDrawing = useCallback((v: boolean) => setDrawing(v), []);
   const handlePad = useCallback((p: string[], s: { width: number; height: number }) => { setPaths(p); setSize(s); }, []);
@@ -131,11 +143,19 @@ export default function ExtendScreen() {
 
   const sheet = (children: React.ReactNode) => (
     <View style={{ flex: 1, backgroundColor: '#3A4144' }}>
-      <Pressable style={{ height: 70 }} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} />
-      <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F6F6F5', borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
-        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#C9CDCF', marginTop: 10 }} />
-        {children}
-      </SafeAreaView>
+      <Pressable style={{ height: 40 }} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} />
+      <Animated.View style={{ flex: 1, transform: [{ translateY: dragY }] }}>
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F6F6F5', borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
+          <View {...grabber.panHandlers} style={{ height: 44, justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={t('locations.extend.close')}>
+            <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#C9CDCF' }} />
+          </View>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} hitSlop={6}
+            style={{ position: 'absolute', end: 14, top: 6, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ECEEEE' }}>
+            <Ionicons name="close" size={20} color="#202527" />
+          </Pressable>
+          {children}
+        </SafeAreaView>
+      </Animated.View>
     </View>
   );
 
