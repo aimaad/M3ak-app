@@ -1159,22 +1159,12 @@
       "menuShareHint": "Résumé sans montant, par WhatsApp",
       "menuAsk": "Demander à BIBIP",
       "menuAskHint": "Ouvre le chat avec cette location déjà indiquée",
-      "status": "EN RETARD",
       "overdueSince": "de retard",
-      "dueOn": "Devait rentrer le",
       "unit": {
         "dayOne": "jour",
         "dayMany": "jours",
         "hour": "h",
         "minute": "min"
-      },
-      "info": {
-        "departure": "DÉPART",
-        "duration": "DURÉE PRÉVUE",
-        "atDeparture": "AU DÉPART",
-        "days": "{{count}} jour(s)",
-        "km": "{{km}} km",
-        "unknown": "—"
       },
       "fuel": {
         "full": "plein",
@@ -1183,45 +1173,27 @@
         "quarter": "1/4",
         "reserve": "réserve"
       },
-      "carLink": "Fiche voiture",
       "photoA11y": "Photo de la voiture",
       "cost": {
-        "title": "CE QUE LE RETARD COÛTE",
-        "estimate": "estimation",
         "feeTile": "Frais de retard",
         "totalTile": "Total dû",
         "dueTile": "Location à payer",
-        "perDay": "MAD · {{daily}} par jour de retard commencé",
-        "perHour": "MAD · {{perHour}} par heure, au plus {{daily}} par jour",
-        "currency": "MAD",
-        "totalSub": "MAD · location {{balance}} + retard",
-        "rentalLine": "Location prévue · {{days}} jour(s) × {{daily}} MAD",
-        "none": "{{amount}} MAD · rien payé",
-        "partial": "{{amount}} MAD restent à payer",
-        "paid": "payée",
-        "deposit": "Caution bloquée : {{amount}} MAD",
-        "noDeposit": "Aucune caution bloquée",
+        "perDay": "{{daily}} MAD / jour",
+        "perHour": "{{perHour}} MAD / h · max {{daily}} / jour",
+        "totalSub": "dont location {{balance}}",
         "covers": "couvre {{percent}} %",
-        "note": "Calcul selon votre réglage « {{mode}} ». Le montant final se valide à la clôture.",
-        "noteNone": "Le retard n'est pas facturé (réglage de l'agence). Seules la location due et la caution comptent.",
-        "mode": {
-          "hourly": "facturer à l'heure",
-          "daily": "facturer par jour",
-          "extend": "le client doit prolonger",
-          "none": "ne pas facturer"
-        },
         "running": "Frais de retard en cours",
-        "depositShort": "La caution ne couvre pas tout"
+        "depositShort": "La caution ne couvre pas tout",
+        "caution": "Caution {{amount}}",
+        "dueSub": "à payer"
       },
       "ladder": {
         "title": "QUE FAIRE ?",
-        "heading": "Relancer, puis monter d'un cran si le client ne répond pas",
-        "s1": "Appeler le client",
-        "s2": "Message de relance",
+        "s1": "Appeler",
+        "s2": "Envoyer un message",
         "s3": "Mise en demeure",
         "s4": "Déclarer la non-restitution",
-        "callNone": "Aucun appel pour l'instant",
-        "callSome": "{{count}} appel(s) · dernier {{when}} · {{result}}",
+        "callNone": "aucun appel",
         "today": "aujourd'hui",
         "result": {
           "joint": "joint",
@@ -1229,7 +1201,6 @@
           "voicemail": "message laissé",
           "launched": "appel lancé"
         },
-        "callButton": "Appeler · {{phone}}",
         "callButtonNoPhone": "Pas de numéro enregistré",
         "question": "Résultat de l'appel ?",
         "answer": {
@@ -1237,23 +1208,12 @@
           "no_answer": "Pas de réponse",
           "voicemail": "Message laissé"
         },
-        "msgNotSent": "Pas encore envoyé · prêt ci-dessous",
-        "msgSent": "Envoyé {{when}}",
         "sendWhatsapp": "Envoyer sur WhatsApp",
         "edit": "Modifier",
         "editDone": "Terminé",
         "messageA11y": "Message de relance",
-        "noticeTodo": "Lettre officielle avec le contrat, à envoyer si pas de réponse sous 48 h",
-        "noticeDone": "Établie {{when}}",
-        "fileTodo": "Dossier ZIP : page de garde, historique, contrat, reçus, mises en demeure, photos de départ",
         "fileError": "Impossible de préparer le dossier. Réessayez.",
-        "fileDone": "Préparé {{when}}",
-        "prepareNotice": "Préparer la mise en demeure",
-        "prepareNoticeAgain": "Refaire une mise en demeure",
-        "ownerOnly": "Réservé au propriétaire.",
         "noticeError": "Impossible de préparer la mise en demeure. Réessayez.",
-        "prepareFile": "Préparer le dossier",
-        "soon": "Cette étape arrive bientôt.",
         "confirm": {
           "noCall": "Le client n'a pas encore été appelé. Continuer ?",
           "noMessage": "Le client n'a pas encore été relancé par message. Continuer ?",
@@ -1261,11 +1221,20 @@
           "yes": "Continuer",
           "no": "Annuler"
         },
-        "answered": "LE CLIENT A RÉPONDU ?",
         "returns": "Il rend la voiture",
-        "returnsHint": "Commencer le retour",
         "keeps": "Il la garde",
-        "keepsHint": "Prolonger et régulariser"
+        "callButton": "Appeler",
+        "msgNotSent": "pas encore envoyé",
+        "msgSent": "envoyé {{when}}",
+        "show": "Voir",
+        "hide": "Masquer",
+        "noticeDone": "établie {{when}}",
+        "fileDone": "préparé {{when}}",
+        "prepare": "Préparer",
+        "prepareAgain": "Refaire",
+        "ownerOnly": "propriétaire seulement",
+        "callSub_one": "{{count}} appel · {{result}}",
+        "callSub_other": "{{count}} appels · {{result}}"
       },
       "message": {
         "default": "Bonjour {{name}}, la {{vehicle}} louée chez {{agency}} devait être rendue le {{date}}. Merci de nous contacter aujourd'hui pour la rendre ou prolonger.{{fee}}",
@@ -1273,28 +1242,21 @@
         "feeHour": " Frais de retard en cours : {{perHour}} MAD par heure (au plus {{daily}} MAD par jour)."
       },
       "blocks": {
-        "title": "CE QUE LE RETARD BLOQUE",
-        "none": "Aucune réservation bloquée par ce retard",
-        "reservedOn": "Réservé sur cette {{vehicle}}",
-        "line": "{{name}} · {{from}} → {{to}}",
-        "propose": "Proposer une autre voiture à {{name}}"
+        "title": "Bloque la réservation de {{name}}",
+        "sub": "Proposer une autre voiture"
       },
       "client": {
-        "title": "LE CLIENT",
-        "cin": "CIN {{cin}}",
-        "rentals": "{{count}} location(s)",
-        "lateBefore": "{{count}} retard(s) avant celui-ci",
-        "noLateBefore": "aucun retard avant celui-ci",
-        "card": "Fiche client",
-        "address": "Adresse",
         "blockTitle": "Bloquer ce client",
-        "blockHint": "Il ne pourra plus louer tant que ce retard n'est pas réglé",
         "blockedInfo": "Client bloqué : il ne peut plus louer.",
-        "blockError": "Impossible de modifier le blocage. Réessayez."
+        "blockError": "Impossible de modifier le blocage. Réessayez.",
+        "rentals_one": "{{count}} location",
+        "rentals_other": "{{count}} locations",
+        "lateBefore_one": "{{count}} retard avant",
+        "lateBefore_other": "{{count}} retards avant",
+        "noLateBefore": "aucun retard avant"
       },
       "history": {
-        "title": "RELANCES ET HISTORIQUE",
-        "tz": "heure du Maroc",
+        "title": "HISTORIQUE",
         "by": "par {{name}}",
         "auto": "automatique",
         "callResult": "Appel · {{result}}",
@@ -1308,32 +1270,39 @@
         "customerUnblocked": "Client débloqué",
         "overdue": "Retour prévu dépassé",
         "departed": "Voiture remise · {{km}} km · {{fuel}}",
-        "contractSigned": "Contrat signé"
+        "contractSigned": "Contrat signé",
+        "all": "Tout l'historique",
+        "less": "Réduire",
+        "today": "auj."
       },
       "file": {
-        "title": "LE DOSSIER",
         "contract": "Contrat",
-        "contractSigned": "{{numero}} · signé le {{date}}",
-        "contractToSign": "{{numero}} · à signer",
         "signedPill": "Signé",
         "state": "État au départ",
-        "stateSub": "{{count}} photo(s) · {{damages}}",
-        "noDamage": "aucun dommage",
-        "damages": "{{count}} dommage(s) noté(s)",
+        "km": "{{km}} km",
         "stateNone": "Pas d'état des lieux au départ",
-        "payment": "Paiement de la location",
-        "paymentNone": "{{days}} jour(s) × {{daily}} MAD · rien payé",
-        "paymentPartial": "{{days}} jour(s) × {{daily}} MAD · {{paid}} MAD payés",
-        "paymentPaid": "{{days}} jour(s) × {{daily}} MAD",
-        "dueRight": "MAD dus",
         "paidPill": "Payé",
         "toPay": "Reste à payer",
-        "collect": "Encaisser {{amount}} MAD",
-        "detail": "Détail"
+        "stateSub": "{{date}} · {{details}}",
+        "team": "Équipe",
+        "teamSub": "Réservée par {{by}} · remise par {{to}}",
+        "teamBy": "Réservée par {{by}}",
+        "teamTo": "Remise par {{to}}",
+        "rental": "Location",
+        "dueSub": "{{amount}} MAD dus",
+        "collect": "Encaisser",
+        "teamEvent": {
+          "rental_created": "Réservation créée",
+          "contract_signed": "Contrat signé",
+          "departure_check_confirmed": "Départ validé",
+          "rental_started": "Clés remises",
+          "payment_recorded": "Paiement encaissé"
+        }
       },
       "loadError": "Impossible de charger la fiche du retard.",
       "retry": "Réessayer",
-      "actionError": "Action impossible. Vérifiez la connexion et réessayez."
+      "actionError": "Action impossible. Vérifiez la connexion et réessayez.",
+      "dueShort": "prévu le"
     },
     "wallet": {
         "title": "Locations",

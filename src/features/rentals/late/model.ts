@@ -108,20 +108,27 @@ export function maskPhone(phone: string | null | undefined): string | null {
 export const firstNameOf = (full: string): string => full.trim().split(/\s+/)[0] ?? '';
 export const initialsOf = (full: string): string => full.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toLocaleUpperCase();
 
-/** Heure du Maroc (le serveur écrit en Africa/Casablanca) : « sam. 12 déc. · 02:06 ». */
-export function moroccoDateTime(iso: string, language: string): string {
-  const d = new Date(iso);
-  const locale = language === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR';
-  const day = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Casablanca' }).format(d);
-  return `${day} · ${moroccoTime(iso)}`;
+/**
+ * Dates de la fiche : toujours à l'heure LOCALE du téléphone, comme tout le reste de l'application (le serveur garde des instants exacts).
+ * Ainsi « Retour prévu dépassé » affiche exactement l'heure de retour prévue qu'on voit en haut du billet.
+ */
+export function localTime(iso: string): string {
+  return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
 }
-export function moroccoTime(iso: string): string {
-  return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Casablanca' }).format(new Date(iso));
+const dayKeyLocal = (iso: string | number) => { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+/** « 14 oct. » */
+export function localDay(iso: string, language: string): string {
+  return new Intl.DateTimeFormat(language === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'short' }).format(new Date(iso)).replace('.', '');
 }
-const dayKeyMorocco = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date(iso));
-/** « aujourd'hui 02:06 » si c'est aujourd'hui (heure du Maroc), sinon la date. */
-export function moroccoRelative(iso: string, nowMs: number, language: string, todayLabel: string): string {
-  return dayKeyMorocco(iso) === dayKeyMorocco(new Date(nowMs).toISOString()) ? `${todayLabel} ${moroccoTime(iso)}` : moroccoDateTime(iso, language);
+/** « 14 oct. 18:00 » ou, si c'est aujourd'hui, « auj. 15:56 ». */
+export function localShort(iso: string, nowMs: number, language: string, todayLabel: string): string {
+  return dayKeyLocal(iso) === dayKeyLocal(nowMs) ? `${todayLabel} ${localTime(iso)}` : `${localDay(iso, language)} ${localTime(iso)}`;
+}
+/** « Karim Benali » → « Karim B. » */
+export function shortName(full: string): string {
+  const [first, ...rest] = full.trim().split(/\s+/);
+  const last = rest.at(-1);
+  return last ? `${first} ${last.charAt(0).toLocaleUpperCase()}.` : first ?? '';
 }
 
 // ---------------------------------------------------------------- appels : regroupement

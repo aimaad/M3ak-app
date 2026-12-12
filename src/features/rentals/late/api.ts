@@ -75,3 +75,12 @@ export async function saveLateMessages(agencyId: string, messages: LateMessages)
   const { error } = await getSupabase().from('agency_late_settings').upsert({ agency_id: agencyId, message_fr: clean(messages.fr), message_ar: clean(messages.ar), updated_at: new Date().toISOString() }, { onConflict: 'agency_id' });
   if (error) throw error;
 }
+
+export type TeamEvent = { action: string; at: string; firstName: string | null };
+
+/** « Équipe » : qui a réservé, remis, encaissé. Le serveur ne répond qu'au propriétaire et aux responsables (liste vide pour un employé). */
+export async function fetchRentalTeam(rentalId: string): Promise<TeamEvent[]> {
+  const { data, error } = await getSupabase().rpc('rental_team', { p_rental_id: rentalId });
+  if (error) throw error;
+  return ((data ?? []) as { action: string; at: string; first_name: string | null }[]).map((r) => ({ action: r.action, at: r.at, firstName: r.first_name }));
+}

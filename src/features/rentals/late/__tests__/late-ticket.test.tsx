@@ -11,6 +11,7 @@ const mockPush = jest.fn();
 const mockBlock = jest.fn();
 const mockCallResult = jest.fn();
 let mockData: unknown = null;
+let mockTeam: { action: string; at: string; firstName: string | null }[] = [];
 
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) }, useIsFocused: () => true }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -21,9 +22,11 @@ jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn
 jest.mock('@/features/vehicles/api', () => ({ VEHICLE_PHOTOS_BUCKET: 'vehicle-photos' }));
 jest.mock('@/features/rentals/tickets/api', () => ({ noteReminderCall: jest.fn(() => Promise.resolve()) }));
 jest.mock('@/features/payments/add-payment-form', () => ({ AddPaymentForm: () => null }));
+jest.mock('../file-pdf', () => ({ issueNonReturnZip: jest.fn() }));
 jest.mock('../notice-pdf', () => ({ issueNoticePdf: jest.fn() }));
 jest.mock('../hooks', () => ({
   useLateOverview: () => ({ data: mockData, isError: false, refetch: jest.fn(), dataUpdatedAt: Date.parse('2026-12-12T12:00:00Z') }),
+  useRentalTeam: () => ({ data: mockTeam }),
   useLateActions: () => ({ callResult: { mutate: mockCallResult }, messageSent: { mutate: jest.fn() }, block: { mutate: mockBlock, isPending: false }, refresh: jest.fn() }),
 }));
 jest.mock('react-native-reanimated', () => {
@@ -48,7 +51,7 @@ const props = (): LateTicketProps => ({
   rental: { id: 'r1', numero: 'RES-1', vehicleId: 'v1', agencyId: 'a1', dateDebutPrevue: '2026-10-11T10:00:00Z', dateFinPrevue: '2026-10-15T10:00:00Z', dureeJours: 4, dateDepartReel: '2026-10-11T10:05:00Z', carburantDepart: null, statutPaiement: 'non_paye', collectNow: 0 } as never,
   customer: { id: 'c1', nomComplet: 'Ahmed Bennani', telephone: '0661234542' } as never,
   vehicleLabel: 'DACIA LOGAN', plate: '8921 | ب | 14', vehiclePhotoPath: null, agencyName: 'Agence Test', canAddPhoto: false, canCollect: false, isOwner: true, agencyDetails: null,
-  contract: null, contractSignedAt: null, departure: { exists: false, km: 45000, fuelEighths: 8, photos: [], damages: null }, authors: [],
+  contract: null, contractSignedAt: null, departure: { exists: false, km: 45000, fuelEighths: 8 }, authors: [],
   onBack: jest.fn(), onStartReturn: jest.fn(), onExtend: jest.fn(), onPaymentRecorded: jest.fn(),
 });
 
@@ -56,6 +59,22 @@ beforeEach(() => { mockPush.mockClear(); mockBlock.mockClear(); mockCallResult.m
 afterEach(() => jest.restoreAllMocks());
 
 describe('billet en retard', () => {
+  it('la ligne « Équipe » est absente quand le serveur ne renvoie rien (employé)', async () => {
+    mockData = raw();
+    mockTeam = [];
+    await render(<LateTicketScreen {...props()} />);
+    expect(screen.queryByText(fr.locations.late.file.team)).toBeNull();
+  });
+
+  it('la ligne « Équipe » montre qui a réservé et qui a remis (propriétaire / responsable)', async () => {
+    mockData = raw();
+    mockTeam = [{ action: 'rental_created', at: '2026-10-11T09:00:00Z', firstName: 'Youssef' }, { action: 'rental_started', at: '2026-10-11T10:00:00Z', firstName: 'Imad' }];
+    await render(<LateTicketScreen {...props()} />);
+    expect(screen.getByText(fr.locations.late.file.team)).toBeTruthy();
+    expect(screen.getByText('Réservée par Youssef · remise par Imad')).toBeTruthy();
+    mockTeam = [];
+  });
+
   it('affiche le retard une fois, le nom complet et les montants du mode « par jour »', async () => {
     mockData = raw();
     await render(<LateTicketScreen {...props()} />);
@@ -79,12 +98,13 @@ describe('billet en retard', () => {
     await render(<LateTicketScreen {...props()} />);
     expect(screen.queryByText(fr.locations.late.cost.feeTile)).toBeNull();
     expect(screen.getByText(fr.locations.late.cost.dueTile)).toBeTruthy();
+    expect(screen.queryByText(fr.locations.late.cost.totalTile)).toBeNull();
   });
 
   it('affiche la réservation bloquée et ouvre sa fiche', async () => {
     mockData = raw();
     await render(<LateTicketScreen {...props()} />);
-    await fireEvent.press(screen.getByText('Proposer une autre voiture à Youssef'));
+    await fireEvent.press(screen.getByText('Bloque la réservation de Youssef A.'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/locations/[id]', params: { id: 'r2' } });
   });
 
@@ -95,10 +115,9 @@ describe('billet en retard', () => {
     expect(mockBlock).toHaveBeenCalledWith({ customerId: 'c1', blocked: true }, expect.anything());
   });
 
-  it('pas de bouton Adresse sans adresse ; le menu ⋯ propose Partager et BIBIP', async () => {
+  it('le menu ⋯ propose Partager et BIBIP', async () => {
     mockData = raw();
     await render(<LateTicketScreen {...props()} />);
-    expect(screen.queryByText(fr.locations.late.client.address)).toBeNull();
     await fireEvent.press(screen.getByLabelText(fr.locations.late.menuLabel));
     expect(screen.getByText(fr.locations.late.menuShare)).toBeTruthy();
     expect(screen.getByText(fr.locations.late.menuAsk)).toBeTruthy();
@@ -107,6 +126,6 @@ describe('billet en retard', () => {
   it("l'étape 3 est visible dans l'échelle", async () => {
     mockData = raw();
     await render(<LateTicketScreen {...props()} />);
-    expect(screen.getByText(fr.locations.late.ladder.prepareNotice)).toBeTruthy();
+    expect(screen.getAllByText(fr.locations.late.ladder.prepare).length).toBe(2);
   });
 });

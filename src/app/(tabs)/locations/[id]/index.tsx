@@ -216,7 +216,7 @@ export default function LocationDetailScreen() {
         canAddPhoto={canAddVehiclePhoto(role)} canCollect={visibility.collectNow} isOwner={role === 'owner'} agencyDetails={agencyDetails.data}
         contract={contract ? { id: contract.id, numero: contract.numero } : null}
         contractSignedAt={contract?.clientSignedAt ?? contract?.signedAt ?? null}
-        departure={{ exists: !!departInspection && !departInspection.skipped, km: rental.kmDepart ?? departInspection?.kilometrage ?? inspectionDepart?.kilometrage ?? null, fuelEighths: departInspection?.fuelEighths ?? null, photos: departPhotos, damages: departInspection && !departInspection.skipped && damagesQuery.data ? damagesQuery.data.length : null }}
+        departure={{ exists: !!departInspection && !departInspection.skipped, km: rental.kmDepart ?? departInspection?.kilometrage ?? inspectionDepart?.kilometrage ?? null, fuelEighths: departInspection?.fuelEighths ?? null }}
         authors={authors.data ?? []}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))}
         onStartReturn={startReturn}

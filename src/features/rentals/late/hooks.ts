@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { fetchLateOverview, noteCallResult, noteLateMessage, setCustomerBlocked } from './api';
+import { fetchLateOverview, fetchRentalTeam, noteCallResult, noteLateMessage, setCustomerBlocked } from './api';
 import type { CallResult } from './model';
 
 export const lateOverviewKey = (rentalId: string) => ['rentals', rentalId, 'late-overview'] as const;
@@ -22,4 +22,9 @@ export function useLateActions(rentalId: string) {
     }),
     refresh,
   };
+}
+
+/** « Équipe » de la location (vide si le serveur refuse : employé). */
+export function useRentalTeam(rentalId: string | undefined) {
+  return useQuery({ queryKey: ['rentals', rentalId ?? '', 'team'], queryFn: () => fetchRentalTeam(rentalId as string), enabled: !!rentalId });
 }

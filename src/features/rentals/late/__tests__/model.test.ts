@@ -1,6 +1,6 @@
 import {
   callEntries, confirmKeyFor, feeSentence, fillTemplate, firstNameOf, fuelWord, groupCalls, initialsOf, ladderOf, lateHistory, lateSpan, maskPhone,
-  minutesLateNow, moroccoRelative, moroccoTime, parseOverview, paymentLine, type LateEvent,
+  minutesLateNow, localShort, localTime, shortName, parseOverview, paymentLine, type LateEvent,
 } from '../model';
 
 const ev = (action: string, at: string, firstName: string | null = 'Imad', result: string | null = null): LateEvent => ({ action, at, firstName, result });
@@ -36,11 +36,15 @@ describe('petits formats', () => {
     expect(firstNameOf('Imadeddine Bouchnef')).toBe('Imadeddine');
     expect(initialsOf('Imadeddine Bouchnef')).toBe('IB');
   });
-  it('heure du Maroc (juillet : UTC+1)', () => {
-    expect(moroccoTime('2026-07-12T01:06:00Z')).toBe('02:06');
-    expect(moroccoRelative('2026-07-12T01:06:00Z', Date.parse('2026-07-12T10:00:00Z'), 'fr', "aujourd'hui")).toBe("aujourd'hui 02:06");
-    expect(moroccoRelative('2026-07-10T01:06:00Z', Date.parse('2026-07-12T10:00:00Z'), 'fr', "aujourd'hui")).toContain('02:06');
-    expect(moroccoRelative('2026-07-10T01:06:00Z', Date.parse('2026-07-12T10:00:00Z'), 'fr', "aujourd'hui")).not.toContain("aujourd'hui");
+  it('heure du téléphone : « retour prévu dépassé » a exactement l\'heure de retour prévue', () => {
+    const due = new Date(2026, 9, 14, 18, 0).toISOString(); // 14 oct. 18:00, heure locale
+    expect(localTime(due)).toBe('18:00');
+    expect(localShort(due, new Date(2026, 9, 14, 20, 0).getTime(), 'fr', 'auj.')).toBe('auj. 18:00');
+    expect(localShort(due, new Date(2026, 11, 12, 20, 0).getTime(), 'fr', 'auj.')).toMatch(/^14 oct\.? 18:00$/);
+  });
+  it('nom court', () => {
+    expect(shortName('Karim Benali')).toBe('Karim B.');
+    expect(shortName('Karim')).toBe('Karim');
   });
 });
 
