@@ -72,7 +72,7 @@ export function notificationRoute(linkType: NotificationLinkType | null, linkId:
     case 'rental':
       return linkId ? { pathname: '/locations/[id]', params: { id: linkId } } : { pathname: '/locations' };
     case 'contract':
-      return linkId ? { pathname: '/contrats/[id]', params: { id: linkId } } : { pathname: '/contrats' };
+      return linkId ? { pathname: '/contrats/[id]', params: { id: linkId } } : { pathname: '/locations', params: { tile: 'venir' } };
     case 'vehicle':
       return linkId ? { pathname: '/flotte/[id]', params: { id: linkId } } : { pathname: '/flotte' };
     case 'customer':

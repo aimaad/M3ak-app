@@ -139,25 +139,30 @@ export function WalletScreen() {
   const search = useDebounced(query.trim());
 
   // Chiffre touché sur l'accueil (?focus=…&period=…) : la tuile correspondante est active ; la liste reste filtrée par le serveur jusqu'au retrait.
-  const params = useLocalSearchParams<{ focus?: string; period?: string }>();
+  const params = useLocalSearchParams<{ focus?: string; period?: string; tile?: string }>();
   const focusKey = `${params.focus ?? ''}|${params.period ?? ''}`;
   const [focusCleared, setFocusCleared] = useState<string | null>(null);
   const parsed = parseFocus(params.focus, params.period);
   const activeFocus = parsed && focusCleared !== focusKey ? parsed : null;
   const focusRange = useMemo(() => (activeFocus ? focusQuery(activeFocus.focus, activeFocus.period) : null), [activeFocus?.focus, activeFocus?.period]); // eslint-disable-line react-hooks/exhaustive-deps
-  const activeTile: Tile = activeFocus ? tileOfFocus(activeFocus.focus) : tile;
+  // Lien direct vers une tuile (?tile=venir : par exemple « contrats à signer » dans une notification), retiré dès qu'on choisit une autre tuile.
+  const [tileParamCleared, setTileParamCleared] = useState<string | null>(null);
+  const urlTile = TILES.includes(params.tile as Tile) && tileParamCleared !== params.tile ? (params.tile as Tile) : null;
+  const baseTile: Tile = urlTile ?? tile;
+  const activeTile: Tile = activeFocus ? tileOfFocus(activeFocus.focus) : baseTile;
 
   const choose = (picked: Tile) => {
     setFocusCleared(focusKey);
-    setTile(activeFocus ? picked : pickTile(tile, picked));
+    setTileParamCleared(params.tile ?? null);
+    setTile(activeFocus ? picked : pickTile(baseTile, picked));
     setOpenId(undefined);
     setTermPage(1);
   };
 
   const piles = useMemo(() => {
     if (focusRange) return [{ id: pilesOf(activeTile)[0].id, filter: focusRange.filter as ListFilter, range: { from: focusRange.from, to: focusRange.to } }];
-    return pilesOf(tile).map((p) => ({ ...p, range: undefined }));
-  }, [focusRange, activeTile, tile]);
+    return pilesOf(baseTile).map((p) => ({ ...p, range: undefined }));
+  }, [focusRange, activeTile, baseTile]);
   const firstPileId = (piles.find((p) => (focusRange ? true : PILE_COUNT_KEY[p.id](c) > 0)) ?? piles[0]).id;
   const toggle = (id: string) => setOpenId((cur) => ((cur === undefined ? false : cur === id) ? null : id));
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['rentals'] }); };
@@ -189,18 +194,6 @@ export function WalletScreen() {
               </View>
             </View>
 
-            <View accessibilityRole="tablist" accessibilityLabel={t('locations.wallet.sections')} style={{ height: 44, borderRadius: 14, backgroundColor: '#E9EAEA', padding: 4, flexDirection: 'row', gap: 4 }}>
-              {(['rentals', 'contracts', 'calendar'] as const).map((tab) => {
-                const active = tab === 'rentals';
-                return (
-                  <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => { if (tab === 'contracts') router.push('/contrats'); else if (tab === 'calendar') router.push('/locations/calendrier'); }}
-                    style={{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? Brand.white : 'transparent' }}>
-                    <HText weight={active ? 'bold' : 'medium'} size={14} color={active ? Brand.graphite : Palette.textSecondary}>{t(`locations.wallet.tabs.${tab}`)}</HText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             {searching ? <SearchBox value={query} onChangeText={setQuery} placeholder={t('locations.wallet.searchPlaceholder')} active={query.length > 0} autoFocus /> : null}
 
             {!searchActive ? (
@@ -215,7 +208,7 @@ export function WalletScreen() {
               <HText weight="semibold" size={12} color={Palette.textSecondary} style={{ paddingBottom: 10 }}>{t('locations.wallet.searchResults', { count: results.data?.total ?? 0 })}</HText>
               {results.isLoading ? <ActivityIndicator color={Palette.primary} /> : null}
               {(results.data?.rows ?? []).map((row, i) => (
-                <WalletTicket key={row.id} row={row} index={i} open={openId === row.id} onToggle={() => toggle(row.id)} canAddPhoto={canAddPhoto} nowMs={needsSecondTick(row, nowMs) ? nowMs : Math.floor(nowMs / 60000) * 60000} />
+                <WalletTicket key={row.id} row={row} index={i} open={openId === undefined ? (results.data?.total ?? 0) === 1 : openId === row.id} onToggle={() => toggle(row.id)} canAddPhoto={canAddPhoto} nowMs={needsSecondTick(row, nowMs) ? nowMs : Math.floor(nowMs / 60000) * 60000} />
               ))}
               {!results.isLoading && (results.data?.total ?? 0) === 0 ? <HText color={Palette.textSecondary} style={{ textAlign: 'center', paddingTop: 24 }}>{t('locations.wallet.searchEmpty')}</HText> : null}
             </View>
@@ -229,12 +222,12 @@ export function WalletScreen() {
               ) : null}
               {piles.map((p) => (
                 <Pile key={`${p.id}-${p.filter}`} id={p.id} filter={p.filter} range={p.range} paged={p.id === 'termine' || !!focusRange} page={termPage} onPage={setTermPage}
-                  firstPile={p.id === firstPileId} openId={openId} onToggle={toggle} nowMs={nowMs} canAddPhoto={canAddPhoto} hideWhenEmpty={tile === 'toutes' && !focusRange} />
+                  firstPile={p.id === firstPileId} openId={openId} onToggle={toggle} nowMs={nowMs} canAddPhoto={canAddPhoto} hideWhenEmpty={baseTile === 'toutes' && !focusRange} />
               ))}
               {!counts.isLoading && tileCountOf(activeTile, c) === 0 && !focusRange ? (
                 <View style={{ marginTop: 24, padding: 24, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: Palette.border, alignItems: 'center', gap: 12 }}>
                   <HText weight="semibold">{t('locations.wallet.empty')}</HText>
-                  {tile !== 'toutes' ? <Pressable onPress={() => choose('toutes')} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: Brand.graphite, justifyContent: 'center' }}><HText weight="semibold" color={Brand.white}>{t('locations.wallet.seeAll')}</HText></Pressable> : null}
+                  {baseTile !== 'toutes' ? <Pressable onPress={() => choose('toutes')} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: Brand.graphite, justifyContent: 'center' }}><HText weight="semibold" color={Brand.white}>{t('locations.wallet.seeAll')}</HText></Pressable> : null}
                 </View>
               ) : null}
             </View>

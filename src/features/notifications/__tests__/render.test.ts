@@ -74,6 +74,7 @@ describe('notificationView', () => {
 describe('notificationRoute', () => {
   it('ouvre la location, le contrat, le véhicule ou le client concerné', () => {
     expect(notificationRoute('rental', 'r1')).toEqual({ pathname: '/locations/[id]', params: { id: 'r1' } });
+    expect(notificationRoute('contract', null)).toEqual({ pathname: '/locations', params: { tile: 'venir' } });
     expect(notificationRoute('contract', 'c1')).toEqual({ pathname: '/contrats/[id]', params: { id: 'c1' } });
     expect(notificationRoute('vehicle', 'v1')).toEqual({ pathname: '/flotte/[id]', params: { id: 'v1' } });
     expect(notificationRoute('customer', 'u1')).toEqual({ pathname: '/clients/[id]', params: { id: 'u1' } });

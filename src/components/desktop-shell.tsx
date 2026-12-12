@@ -26,7 +26,6 @@ const NAV: NavItem[] = [
   { segment: 'flotte', href: '/flotte', labelKey: 'flotte.title', icon: 'car-outline' },
   { segment: 'clients', href: '/clients', labelKey: 'clients.title', icon: 'people-outline' },
   { segment: 'locations', href: '/locations', labelKey: 'locations.title', icon: 'key-outline' },
-  { segment: 'contrats', href: '/contrats', labelKey: 'contract.listTitle', icon: 'document-text-outline' },
   { segment: 'maintenance', href: '/maintenance', labelKey: 'maintenance.title', icon: 'construct-outline' },
   { segment: 'chat', href: '/chat', labelKey: 'chat.title', icon: 'chatbubbles-outline' },
   { segment: 'equipe', href: '/equipe', labelKey: 'equipe.title', icon: 'briefcase-outline' },

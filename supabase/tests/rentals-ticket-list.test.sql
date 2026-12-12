@@ -42,6 +42,8 @@ select gen_random_uuid(), 'aaaaaaaa-0000-0000-0000-000000000001', 'f1000000-0000
 from generate_series(1, 14) i;
 insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, duree_jours, prix_jour_applique, sous_total, accessoires_total, prix_total)
 values ('b1000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002', 'f2000000-0000-0000-0000-000000000002', 'c2000000-0000-0000-0000-000000000002', 'confirmee', now() + interval '5 day', now() + interval '6 day', 1, 300, 300, 0, 300);
+insert into contracts (id, agency_id, rental_id, numero, customer_nom, vehicle_immatriculation, vehicle_marque, vehicle_modele, date_debut_prevue, date_fin_prevue)
+values ('c0000000-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004', 'CTR-2026-00042', 'Client Un', '5-A-5', 'Dacia', 'Sandero', now() + interval '20 day', now() + interval '22 day');
 set session_replication_role = origin;
 
 set role authenticated;
@@ -67,6 +69,8 @@ select pg_temp.ck('« toutes » masque l''annulée ; le filtre annulée la montr
 select pg_temp.ck('recherche : une annulée est trouvable par le nom du client', (select count(*) = 19 from list_rentals_page('toutes', 1, 50, null, null, 'client un')));
 select pg_temp.ck('recherche par plaque (sans tirets ni espaces)', (select count(*) >= 1 and bool_and(plate = '1-A-1') from list_rentals_page('toutes', 1, 50, null, null, '1a1')));
 select pg_temp.ck('recherche par référence', (select bool_or(id = 'a1000000-0000-0000-0000-000000000003') from list_rentals_page('toutes', 1, 50, null, null, (select numero from rentals_v where id = 'a1000000-0000-0000-0000-000000000003'))));
+select pg_temp.ck('recherche par numéro de contrat (CTR-…) : la location correspondante, et elle seule', (select count(*) = 1 and bool_and(id = 'a1000000-0000-0000-0000-000000000004') from list_rentals_page('toutes', 1, 50, null, null, 'CTR-2026-00042')));
+select pg_temp.ck('recherche par numéro de contrat sans les tirets de casse : « ctr-2026-00042 »', (select count(*) = 1 from list_rentals_page('toutes', 1, 50, null, null, 'ctr-2026-00042')));
 select pg_temp.ck('recherche sans résultat', (select count(*) = 0 from list_rentals_page('toutes', 1, 50, null, null, 'zzzzzz')));
 select pg_temp.ck('pile « à traiter » : en retard (1) puis à clôturer (0)', (select count(*) = 1 and min(display_status) = 'en_retard' from list_rentals_page('traiter', 1, 10)));
 select pg_temp.ck('le billet porte le véhicule et sa photo (ou NULL)', (select bool_and(vehicle_id is not null) from list_rentals_page('retard', 1, 10)));
