@@ -10,12 +10,15 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
-import { fetchNoticeReviewedAt, setNoticeReviewed } from '@/features/rentals/late/api';
+import { fetchLateMessages, fetchNoticeReviewedAt, saveLateMessages, setNoticeReviewed } from '@/features/rentals/late/api';
+import { fillTemplate } from '@/features/rentals/late/model';
 import { sampleNoticeParagraphs } from '@/features/rentals/late/notice';
 import { useDeparturePolicy } from '@/features/rentals/hooks';
 import { setEmployeesCanValidate } from '@/features/return/settings-api';
 import { useReturnRules, useSaveReturnRules } from '@/features/return/settings-hooks';
 import { DEFAULT_RETURN_RULES, type LateMode, type ReturnRules } from '@/features/return/settings-api';
+import ar from '@/i18n/locales/ar.json';
+import fr from '@/i18n/locales/fr.json';
 import { useLanguage } from '@/i18n/use-language';
 
 const MODES: LateMode[] = ['hourly', 'daily', 'extend', 'none'];
@@ -40,6 +43,23 @@ export default function ReturnRulesScreen() {
   async function markReviewed() {
     try { await setNoticeReviewed(agencyId as string); setReviewDone(true); await queryClient.invalidateQueries({ queryKey: ['late-notice-reviewed', agencyId] }); }
     catch { Alert.alert(t('common.appName'), t('retour.rules.notice.error')); }
+  }
+  const messagesQuery = useQuery({ queryKey: ['late-messages', agencyId], queryFn: () => fetchLateMessages(agencyId as string), enabled: !!agencyId });
+  const [msgFr, setMsgFr] = useState<string | null>(null);
+  const [msgAr, setMsgAr] = useState<string | null>(null);
+  const [msgSaved, setMsgSaved] = useState(false);
+  const defaultFr = fr.locations.late.message.default;
+  const defaultAr = ar.locations.late.message.default;
+  const shownFr = msgFr ?? messagesQuery.data?.fr ?? defaultFr;
+  const shownAr = msgAr ?? messagesQuery.data?.ar ?? defaultAr;
+  async function saveMessages(reset: boolean) {
+    try {
+      await saveLateMessages(agencyId as string, reset ? { fr: null, ar: null } : { fr: shownFr === defaultFr ? null : shownFr, ar: shownAr === defaultAr ? null : shownAr });
+      if (reset) { setMsgFr(null); setMsgAr(null); }
+      setMsgSaved(true);
+      await queryClient.invalidateQueries({ queryKey: ['late-messages', agencyId] });
+      await queryClient.invalidateQueries({ queryKey: ['rentals'] });
+    } catch { Alert.alert(t('common.appName'), t('retour.rules.message.error')); }
   }
   const [edits, setEdits] = useState<ReturnRules | null>(null);
   const [saved, setSaved] = useState(false);
@@ -98,6 +118,22 @@ export default function ReturnRulesScreen() {
             ) : null}
             {saved ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.saved')}</ThemedText> : null}
             <Button label={t('retour.rules.save')} loading={save.isPending} onPress={submit} />
+
+            <View className="mt-4 gap-3 rounded-2xl border border-border bg-card p-4">
+              <ThemedText type="smallBold">{t('retour.rules.message.title')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.message.hint')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.message.variables')}</ThemedText>
+              <FormField label={t('retour.rules.message.fr')} value={shownFr} onChangeText={(v) => { setMsgSaved(false); setMsgFr(v); }} multiline maxLength={1000} />
+              <FormField label={t('retour.rules.message.ar')} value={shownAr} onChangeText={(v) => { setMsgSaved(false); setMsgAr(v); }} multiline maxLength={1000} />
+              <ThemedText type="smallBold">{t('retour.rules.message.preview')}</ThemedText>
+              <View className="gap-2 rounded-xl bg-background p-3">
+                <ThemedText type="small">{fillTemplate(shownFr, fr.retour.rules.message.sample)}</ThemedText>
+                <ThemedText type="small">{fillTemplate(shownAr, ar.retour.rules.message.sample)}</ThemedText>
+              </View>
+              {msgSaved ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.message.saved')}</ThemedText> : null}
+              <Button label={t('retour.rules.message.save')} onPress={() => void saveMessages(false)} />
+              <Pressable onPress={() => void saveMessages(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}><ThemedText type="smallBold" themeColor="textSecondary">{t('retour.rules.message.reset')}</ThemedText></Pressable>
+            </View>
 
             <View className="mt-4 gap-3 rounded-2xl border border-border bg-card p-4">
               <ThemedText type="smallBold">{t('retour.rules.notice.title')}</ThemedText>

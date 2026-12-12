@@ -58,3 +58,20 @@ export async function issueNonReturnFile(rentalId: string): Promise<{ facts: { f
   const j = (data ?? {}) as Record<string, unknown>;
   return { facts: { fileId: String(j.file_id ?? ''), numero: String(j.numero ?? ''), issuedAt: String(j.issued_at ?? '') }, overview: parseOverview(j.overview) };
 }
+
+export type LateMessages = { fr: string | null; ar: string | null };
+
+/** Modèles du message de relance de l'agence (vide = modèle par défaut de l'application). */
+export async function fetchLateMessages(agencyId: string): Promise<LateMessages> {
+  const { data, error } = await getSupabase().from('agency_late_settings').select('message_fr, message_ar').eq('agency_id', agencyId).maybeSingle();
+  if (error) throw error;
+  const r = data as { message_fr: string | null; message_ar: string | null } | null;
+  return { fr: r?.message_fr ?? null, ar: r?.message_ar ?? null };
+}
+
+/** Enregistre les modèles (propriétaire seulement : la sécurité de la base refuse les autres). Un texte vide revient au modèle par défaut. */
+export async function saveLateMessages(agencyId: string, messages: LateMessages): Promise<void> {
+  const clean = (v: string | null) => (v && v.trim() !== '' ? v.trim().slice(0, 1000) : null);
+  const { error } = await getSupabase().from('agency_late_settings').upsert({ agency_id: agencyId, message_fr: clean(messages.fr), message_ar: clean(messages.ar), updated_at: new Date().toISOString() }, { onConflict: 'agency_id' });
+  if (error) throw error;
+}
