@@ -15,5 +15,9 @@ export function lookOf(kind: TicketKind): WalletLook {
     default: return { bg: '#ECEDED', fg: Brand.graphite, muted: Palette.textSecondary, track: Palette.border, perf: '#DADDDE', chipBg: '#F1F2F2', chipFg: '#4A5153', ghostBorder: '#DADDDE', dark: false, ctaBg: Brand.graphite, ctaFg: Brand.white };
   }
 }
-/** Urgence (retard, à clôturer) : bouton orange et texte orange. */
-export const URGENT_TEXT = Brand.orangeLight;
+const LIGHT = { bg: Brand.white, fg: Brand.graphite, muted: Palette.textSecondary, track: Palette.border, perf: '#DADDDE', chipBg: '#F1F2F2', chipFg: '#4A5153', ghostBorder: '#DADDDE', dark: false, ctaBg: Brand.graphite, ctaFg: Brand.white };
+
+/** Billet ouvert : l'inverse de son habillage fermé (sombre → clair, clair → sombre) pour bien le distinguer de la pile. */
+export function openLookOf(kind: TicketKind): WalletLook {
+  return lookOf(kind).dark ? LIGHT : { ...DARK, bg: Brand.graphite, ctaBg: Brand.white, ctaFg: Brand.graphite };
+}

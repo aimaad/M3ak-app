@@ -19,7 +19,7 @@ import { noteReminderCall } from './api';
 import { dayMonthCaps, dayMonth, weekdayHour } from './format';
 import { kindOf, progressOf, type TicketRow } from './model';
 import { actionOf, chipsOf, hms, isUrgent, keyInfo, ringOf } from './wallet';
-import { lookOf, URGENT_TEXT } from './wallet-style';
+import { lookOf, openLookOf, type WalletLook } from './wallet-style';
 
 const OVERLAP = 18;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
@@ -28,14 +28,14 @@ const R = 17;
 const CIRC = 2 * Math.PI * R;
 
 /** Anneau de statut (40 px) : avancement du séjour autour d'une icône. */
-function StatusRing({ row, nowMs }: { row: TicketRow; nowMs: number }) {
+function StatusRing({ row, nowMs, look }: { row: TicketRow; nowMs: number; look: WalletLook }) {
   const kind = kindOf(row.displayStatus);
-  const look = lookOf(kind);
+  const accent = look.dark ? Brand.orangeLight : Brand.orange;
   const ring = ringOf(row, nowMs);
   const orange = Brand.orange;
   const track = kind === 'late' ? orange : look.dark ? 'rgba(255,255,255,0.14)' : Palette.border;
-  const color = kind === 'late' ? orange : kind === 'close' ? Brand.orangeLight : look.dark ? Brand.white : Brand.graphite;
-  const glyphColor = kind === 'late' ? Brand.white : kind === 'close' ? Brand.orangeLight : look.fg;
+  const color = kind === 'late' ? orange : kind === 'close' ? accent : look.dark ? Brand.white : Brand.graphite;
+  const glyphColor = kind === 'late' ? Brand.white : kind === 'close' ? accent : look.fg;
   return (
     <View style={{ width: RING, height: RING }} accessible={false} importantForAccessibility="no-hide-descendants">
       <Svg width={RING} height={RING} viewBox="0 0 40 40">
@@ -83,7 +83,8 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
   const { t, language } = useLanguage();
   const reduce = useReducedMotion();
   const kind = kindOf(row.displayStatus);
-  const look = lookOf(kind);
+  const look = open ? openLookOf(kind) : lookOf(kind);
+  const accent = look.dark ? Brand.orangeLight : Brand.orange;
   const urgent = isUrgent(kind);
   const info = keyInfo(row, nowMs);
   const action = actionOf(row, nowMs);
@@ -103,10 +104,10 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
 
   const big = info.mode === 'countdown' ? hms(info.seconds) : info.mode === 'key' ? t(`locations.wallet.bigKey.${info.bigKey}`) : info.big;
   const bigLong = info.mode !== 'countdown' && big.length > 4;
-  const bigColor = kind === 'late' ? URGENT_TEXT : look.fg;
+  const bigColor = kind === 'late' ? accent : look.fg;
   const chips = chipsOf(row).map((c) => t(`locations.wallet.chips.${c.key}`, { ...c.params, date: c.params?.at ? dayMonth(String(c.params.at), language) : undefined }));
   const progress = kind === 'late' || kind === 'close' ? 100 : kind === 'run' || kind === 'today' ? progressOf(row, nowMs) : kind === 'done' ? 100 : 0;
-  const barColor = urgent ? Brand.orangeLight : look.fg;
+  const barColor = urgent ? accent : look.fg;
 
   return (
     <Animated.View
@@ -121,11 +122,11 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
         accessibilityLabel={t('locations.wallet.a11yTicket', { status: statusLabel, name, vehicle: car, from: dayMonth(row.start, language), to: dayMonth(row.end, language) })}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 22, minHeight: 76 }}
       >
-        <StatusRing row={row} nowMs={nowMs} />
+        <StatusRing row={row} nowMs={nowMs} look={look} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {kind === 'late' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: Brand.orangeLight, opacity: pulseOn ? 1 : 0.35 }} /> : null}
-            <HText weight="bold" size={10} track={0.14} color={urgent ? Brand.orangeLight : look.dark ? Brand.mutedOnDark : Palette.textSecondary}>{statusLabel}</HText>
+            {kind === 'late' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent, opacity: pulseOn ? 1 : 0.35 }} /> : null}
+            <HText weight="bold" size={10} track={0.14} color={urgent ? accent : look.dark ? Brand.mutedOnDark : Palette.textSecondary}>{statusLabel}</HText>
           </View>
           <HText weight="bold" size={15} color={look.fg} numberOfLines={1}>{name}</HText>
           <HText size={12} color={look.muted} numberOfLines={1}>{`${car} · ${dates}`}</HText>
