@@ -141,14 +141,26 @@ describe('billet en retard', () => {
     expect(screen.getAllByText(fr.locations.late.ladder.show).length).toBeGreaterThan(0);
   });
 
-  it('débloquer ne demande pas de confirmation', async () => {
+  it('débloquer demande aussi confirmation', async () => {
     mockData = raw({ customer: { id: 'c1', name: 'Ahmed Bennani', cin_masked: 'AB•••412', rentals: 3, previous_late: 1, address: null, blocked: true } });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await render(<LateTicketScreen {...props()} />);
     await fireEvent(screen.getByLabelText(fr.locations.late.client.blockTitle), 'valueChange', false);
-    expect(alert).not.toHaveBeenCalled();
+    expect(mockBlock).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    buttons.find((b) => b.text === fr.locations.late.client.unblockConfirmYes)?.onPress?.();
     expect(mockBlock).toHaveBeenCalledWith({ customerId: 'c1', blocked: false }, expect.anything());
     alert.mockRestore();
+  });
+
+  it('le locataire est au-dessus de « Que faire ? » et ses documents sont accessibles', async () => {
+    mockData = raw();
+    const view = await render(<LateTicketScreen {...props()} />);
+    const text = JSON.stringify(view.toJSON());
+    expect(text.indexOf(fr.locations.late.client.title)).toBeGreaterThan(-1);
+    expect(text.indexOf(fr.locations.late.client.title)).toBeLessThan(text.indexOf(fr.locations.late.ladder.title));
+    await fireEvent.press(screen.getByText(fr.locations.late.client.docs));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/clients/[id]', params: { id: 'c1' } });
   });
 
   it('le menu ⋯ propose Partager et BIBIP', async () => {

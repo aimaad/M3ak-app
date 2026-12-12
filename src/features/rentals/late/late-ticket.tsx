@@ -291,15 +291,12 @@ export function LateTicketScreen(props: LateTicketProps) {
   }
   function toggleBlock(next: boolean) {
     if (!o) return;
-    // Bloquer un client n'est pas anodin : on demande de confirmer. Débloquer reste direct.
-    if (next) {
-      Alert.alert(t('locations.late.client.blockConfirmTitle', { name: o.customer.name }), t('locations.late.client.blockConfirmBody'), [
-        { text: t('locations.late.ladder.confirm.no'), style: 'cancel' },
-        { text: t('locations.late.client.blockConfirmYes'), onPress: () => doBlock(true) },
-      ]);
-      return;
-    }
-    doBlock(false);
+    // Bloquer ou débloquer un client n'est pas anodin : on demande toujours de confirmer.
+    const k = next ? 'block' : 'unblock';
+    Alert.alert(t(`locations.late.client.${k}ConfirmTitle`, { name: o.customer.name }), t(`locations.late.client.${k}ConfirmBody`), [
+      { text: t('locations.late.ladder.confirm.no'), style: 'cancel' },
+      { text: t(`locations.late.client.${k}ConfirmYes`), onPress: () => doBlock(next) },
+    ]);
   }
   function doBlock(next: boolean) {
     if (!o) return;
@@ -436,6 +433,39 @@ export function LateTicketScreen(props: LateTicketProps) {
             </View>
           ) : null}
 
+          {/* ---------- le locataire (avant « Que faire ? » : on sait à qui on a affaire avant d'agir) */}
+          <View style={{ ...card, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 }}>
+            <MicroLabel color={Palette.textSecondary} size={11} track={0.14}>{t('locations.late.client.title')}</MicroLabel>
+            <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" accessibilityLabel={`${customerName}, ${t('locations.late.client.profile')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingTop: 12, paddingBottom: 12 }}>
+              <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: Brand.graphite, alignItems: 'center', justifyContent: 'center' }}>
+                <HText weight="bold" size={16} color={Brand.white}>{initialsOf(customerName)}</HText>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <HText weight="bold" size={17}>{customerName}</HText>
+                <HText size={12} color={Palette.textSecondary}>{t('locations.late.client.rentals', { count: o.customer.rentals })}</HText>
+                <HText size={12} weight="semibold" color={o.customer.previousLate > 0 ? ORANGE_SOFT_FG : Palette.textSecondary}>
+                  {o.customer.previousLate > 0 ? t('locations.late.client.lateBefore', { count: o.customer.previousLate }) : t('locations.late.client.noLateBefore')}
+                </HText>
+              </View>
+              <Chevron />
+            </Pressable>
+            <View style={{ borderTopWidth: 1, borderTopColor: SEPARATOR }}>
+              <Row icon="id-card-outline" title={t('locations.late.client.docs')} sub={t('locations.late.client.docsSub')} onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} />
+            </View>
+            {o.canBlock ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderTopColor: SEPARATOR }}>
+                <IconTile name="ban-outline" tint={o.customer.blocked} />
+                <View style={{ flex: 1, gap: 1 }}>
+                  <HText weight="bold" size={15}>{t('locations.late.client.blockTitle')}</HText>
+                  <HText size={12} weight={o.customer.blocked ? 'semibold' : 'regular'} color={o.customer.blocked ? ORANGE_SOFT_FG : Palette.textSecondary}>{t(o.customer.blocked ? 'locations.late.client.blockedInfo' : 'locations.late.client.blockHint')}</HText>
+                </View>
+                <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#C9CDCF' }} accessibilityLabel={t('locations.late.client.blockTitle')} />
+              </View>
+            ) : o.customer.blocked ? (
+              <View style={{ minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: SEPARATOR }}><HText weight="semibold" size={13} color={ORANGE_SOFT_FG}>{t('locations.late.client.blockedInfo')}</HText></View>
+            ) : null}
+          </View>
+
           {/* ---------- que faire ? */}
           <View style={{ borderRadius: 24, backgroundColor: Palette.card, borderWidth: 1.5, borderColor: Brand.orange, padding: 16 }}>
             <MicroLabel color="#B5481A" size={11} track={0.14}>{t('locations.late.ladder.title')}</MicroLabel>
@@ -514,30 +544,6 @@ export function LateTicketScreen(props: LateTicketProps) {
               <Chevron />
             </Pressable>
           ) : null}
-
-          {/* ---------- le client */}
-          <View style={{ ...card, paddingHorizontal: 16, paddingVertical: 6 }}>
-            <Pressable onPress={() => router.push({ pathname: '/clients/[id]', params: { id: o.customer.id } })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F2F2', alignItems: 'center', justifyContent: 'center' }}>
-                <HText weight="bold" size={13}>{initialsOf(customerName)}</HText>
-              </View>
-              <View style={{ flex: 1, gap: 1 }}>
-                <HText weight="bold" size={15}>{customerName}</HText>
-                <HText size={12} color={Palette.textSecondary}>
-                  {[t('locations.late.client.rentals', { count: o.customer.rentals }), o.customer.previousLate > 0 ? t('locations.late.client.lateBefore', { count: o.customer.previousLate }) : t('locations.late.client.noLateBefore')].join(' · ')}
-                </HText>
-              </View>
-              <Chevron />
-            </Pressable>
-            {o.canBlock ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderTopWidth: 1, borderTopColor: SEPARATOR }}>
-                <HText weight="semibold" size={14} style={{ flex: 1 }}>{t('locations.late.client.blockTitle')}</HText>
-                <Switch value={o.customer.blocked} onValueChange={toggleBlock} disabled={actions.block.isPending} trackColor={{ true: Brand.orange, false: '#C9CDCF' }} accessibilityLabel={t('locations.late.client.blockTitle')} />
-              </View>
-            ) : o.customer.blocked ? (
-              <View style={{ minHeight: 44, justifyContent: 'center', borderTopWidth: 1, borderTopColor: SEPARATOR }}><HText weight="semibold" size={13}>{t('locations.late.client.blockedInfo')}</HText></View>
-            ) : null}
-          </View>
 
           {/* ---------- historique : les 3 derniers, puis la liste complète */}
           <View style={{ ...card, padding: 16 }}>
