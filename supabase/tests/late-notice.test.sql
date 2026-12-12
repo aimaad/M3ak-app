@@ -89,6 +89,12 @@ select pg_temp.try('le propriétaire relit le modèle', $$select public.set_noti
 select pg_temp.ck('la mention disparaît pour les suivantes', (select (public.issue_late_notice('a1000000-0000-0000-0000-000000000001') ->> 'reviewed')::boolean));
 select pg_temp.ck('relecture et mise en demeure sont écrites dans le journal', (select count(*) filter (where action = 'rental_notice_reviewed') = 1 and count(*) filter (where action = 'rental_late_notice') = 1 from agency_audit_log));
 select pg_temp.ck('la table des mises en demeure n''est pas lisible directement', not has_table_privilege('authenticated', 'public.late_notices', 'select'));
+-- ===== échec de fabrication : rien ne reste
+select pg_temp.try('annuler une mise en demeure dont le PDF existe : refusé', format($$select public.cancel_late_notice(%L)$$, (select j ->> 'notice_id' from n1)), 'notice_has_document');
+create temp table n3 as select public.issue_late_notice('a1000000-0000-0000-0000-000000000001') as j;
+grant select on n3 to authenticated;
+select pg_temp.try('annuler une mise en demeure sans PDF', format($$select public.cancel_late_notice(%L)$$, (select j ->> 'notice_id' from n3)));
 reset role;
+select pg_temp.ck('le numéro réservé a disparu', (select count(*) = 0 from public.late_notices where id = (select (j ->> 'notice_id')::uuid from n3)));
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

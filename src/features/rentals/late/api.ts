@@ -90,3 +90,12 @@ export async function logLateNotice(rentalId: string, noticeId: string): Promise
   const { error } = await getSupabase().rpc('log_late_notice', { p_rental_id: rentalId, p_notice_id: noticeId });
   if (error) throw error;
 }
+
+/** Fabrication échouée : supprime le numéro réservé (refusé si le PDF est déjà enregistré). Ne lève jamais : c'est un nettoyage. */
+export async function cancelLateNotice(noticeId: string): Promise<void> {
+  await getSupabase().rpc('cancel_late_notice', { p_notice_id: noticeId });
+}
+
+export async function cancelNonReturnFile(fileId: string): Promise<void> {
+  await getSupabase().rpc('cancel_non_return_file', { p_file_id: fileId });
+}

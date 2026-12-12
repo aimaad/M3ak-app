@@ -9,7 +9,7 @@ import { loadImageForPdf } from '@/features/storage/api';
 import { displayCase } from '@/features/vehicles/detail/names';
 import { isolatePlate } from '@/features/vehicles/plate-bidi';
 
-import { issueLateNotice, logLateNotice } from './api';
+import { cancelLateNotice, issueLateNotice, logLateNotice } from './api';
 import { noticeDocument } from './notice';
 
 export type NoticeContext = {
@@ -21,16 +21,23 @@ export type NoticeContext = {
 /** Le PDF est enregistré et noté dans le journal AVANT d'essayer de l'ouvrir : si le lien échoue, la mise en demeure existe quand même (page Documents). */
 export async function issueNoticePdf(c: NoticeContext): Promise<{ numero: string; link: () => Promise<string> }> {
   const { facts, overview } = await issueLateNotice(c.rentalId);
-  if (!overview.amounts) throw new ShareError('notice_not_allowed');
-  const logo = await loadImageForPdf(AGENCY_ASSETS_BUCKET, c.details?.logoUrl).catch(() => null);
-  const doc = noticeDocument({
-    ...facts, logoDataUri: logo,
-    agency: { nom: c.details?.nom ?? c.agencyName, raisonSociale: c.details?.raisonSociale, adresse: c.details?.adresse, ville: c.details?.ville, telephone: c.details?.telephone, email: c.details?.email },
-    customerName: c.customerName, rentalNumero: c.rentalNumero, vehicleLabel: displayCase(c.vehicleLabel), plate: isolatePlate(c.plate),
-    dueAt: overview.dueAt, daysLate: overview.daysStarted, mode: overview.mode, amounts: overview.amounts, contractSignedAt: c.contractSignedAt,
-  });
-  const { uri } = await Print.printToFileAsync({ html: buildDocumentHtml(doc), base64: false, width: PRINT_SIZE.width, height: PRINT_SIZE.height }).catch(() => { throw new ShareError('pdf_generation_failed'); });
-  const documentId = await uploadRentalDocument({ agencyId: c.agencyId, rentalId: c.rentalId, kind: 'notice', refId: facts.noticeId, localUri: uri, label: 'mise-en-demeure' }).catch(() => { throw new ShareError('pdf_upload_failed'); });
+  // Si une étape échoue avant que le PDF soit enregistré, rien ne doit rester : on libère le numéro réservé.
+  let documentId = '';
+  try {
+    if (!overview.amounts) throw new ShareError('notice_not_allowed');
+    const logo = await loadImageForPdf(AGENCY_ASSETS_BUCKET, c.details?.logoUrl).catch(() => null);
+    const doc = noticeDocument({
+      ...facts, logoDataUri: logo,
+      agency: { nom: c.details?.nom ?? c.agencyName, raisonSociale: c.details?.raisonSociale, adresse: c.details?.adresse, ville: c.details?.ville, telephone: c.details?.telephone, email: c.details?.email },
+      customerName: c.customerName, rentalNumero: c.rentalNumero, vehicleLabel: displayCase(c.vehicleLabel), plate: isolatePlate(c.plate),
+      dueAt: overview.dueAt, daysLate: overview.daysStarted, mode: overview.mode, amounts: overview.amounts, contractSignedAt: c.contractSignedAt,
+    });
+    const { uri } = await Print.printToFileAsync({ html: buildDocumentHtml(doc), base64: false, width: PRINT_SIZE.width, height: PRINT_SIZE.height }).catch(() => { throw new ShareError('pdf_generation_failed'); });
+    documentId = await uploadRentalDocument({ agencyId: c.agencyId, rentalId: c.rentalId, kind: 'notice', refId: facts.noticeId, localUri: uri, label: 'mise-en-demeure' }).catch(() => { throw new ShareError('pdf_upload_failed'); });
+  } catch (cause) {
+    await cancelLateNotice(facts.noticeId).catch(() => undefined);
+    throw cause;
+  }
   await logLateNotice(c.rentalId, facts.noticeId);
   return { numero: facts.numero, link: async () => (await createDocumentLink(documentId)).url };
 }
