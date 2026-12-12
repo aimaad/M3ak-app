@@ -120,7 +120,7 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
         shadowColor: Palette.shadow, shadowOpacity: open ? 0.3 : look.dark ? 0.2 : 0.08, shadowRadius: open ? 16 : 9, shadowOffset: { width: 0, height: open ? -2 : -6 }, elevation: open ? 10 : 2 }}
     >
       <Pressable
-        onPress={onToggle}
+        onPress={open ? main : onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={t('locations.wallet.a11yTicket', { status: statusLabel, name, vehicle: car, from: dayMonth(row.start, language), to: dayMonth(row.end, language) })}
@@ -142,7 +142,9 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
       </Pressable>
 
       {open ? (
-        <Animated.View entering={reduce ? undefined : FadeIn.duration(450).easing(EASE)} style={{ paddingHorizontal: 16, paddingBottom: 18, marginTop: -8, gap: 14 }}>
+        <Animated.View entering={reduce ? undefined : FadeIn.duration(450).easing(EASE)}>
+        {/* Carte ouverte : un appui n'importe où dans la carte ouvre la page suivante (comme le gros bouton). */}
+        <Pressable onPress={main} accessible={false} style={{ paddingHorizontal: 16, paddingBottom: 18, marginTop: -8, gap: 14 }}>
           <Hero row={row} name={car} canAddPhoto={canAddPhoto} gray={kind === 'done' || kind === 'cancelled'} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <HText size={12} color={look.muted}>{t(row.photoPath ? 'locations.wallet.photo.fromFleet' : 'locations.wallet.photo.none')}</HText>
@@ -198,6 +200,7 @@ function WalletTicketBase({ row, nowMs, index, open, onToggle, canAddPhoto }: Pr
               <HText weight="bold" size={14} color={urgent ? Brand.white : look.ctaFg}>{t(`locations.wallet.actions.${action.labelKey}`)}</HText>
             </Pressable>
           </View>
+        </Pressable>
         </Animated.View>
       ) : null}
     </Animated.View>

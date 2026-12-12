@@ -7,7 +7,8 @@ import fr from '@/i18n/locales/fr.json';
 const mockLookup = (dict: unknown, key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], dict) as string;
 const mockTranslate = (key: string, options?: Record<string, unknown>) => (mockLookup(fr, key) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => String(options?.[name] ?? ''));
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
@@ -55,5 +56,25 @@ describe('billet d\'une location annulée', () => {
     expect(screen.getByText('Motif non renseigné')).toBeTruthy();
     expect(screen.getByText(/^Annulée le /)).toBeTruthy();
     expect(screen.queryByText(/Annulée par/)).toBeNull();
+  });
+
+  it('ouvert : un appui n\'importe où sur la carte (zone des dates, en-tête) ouvre la page suivante, sans refermer', async () => {
+    const toggle = jest.fn();
+    mockPush.mockClear();
+    await render(<WalletTicket row={row} nowMs={Date.parse('2026-12-12T12:00:00')} index={0} open onToggle={toggle} canAddPhoto={false} />);
+    await fireEvent.press(screen.getByText('Motif : Erreur de saisie'));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByText('Sara Benali'));
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(toggle).not.toHaveBeenCalled();
+  });
+
+  it('fermé : un appui ouvre la carte (rien ne navigue)', async () => {
+    const toggle = jest.fn();
+    mockPush.mockClear();
+    await render(<WalletTicket row={row} nowMs={Date.parse('2026-12-12T12:00:00')} index={0} open={false} onToggle={toggle} canAddPhoto={false} />);
+    await fireEvent.press(screen.getByText('Sara Benali'));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });
