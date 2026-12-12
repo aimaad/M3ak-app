@@ -59,6 +59,7 @@ describe('lecture de la base de calcul écrite par le serveur', () => {
     expect(describeBasis('fuel:12.5:15.00')).toEqual({ key: 'retour.basis.fuel', params: { litres: 12.5, price: 15 } });
     expect(describeBasis('late:hourly:190:60:50.00:1:0:4:300.00')).toEqual({ key: 'retour.basis.late', params: { minutes: 190, tolerance: 60, rate: 50, capped: 1, days: 0, hours: 4, daily: 300 } });
     expect(describeBasis('late:hourly:3000:60:50.00:1:2:2:300.00')?.key).toBe('retour.basis.lateDays');
+    expect(describeBasis('late:daily:1800:60:2:300.00')).toEqual({ key: 'retour.basis.lateDaily', params: { minutes: 1800, tolerance: 60, days: 2, daily: 300 } });
     expect(describeBasis('extend:1:300.00:0:90')).toEqual({ key: 'retour.basis.extend', params: { days: 1, daily: 300, minutes: 90 } });
     expect(describeBasis('extend:0.06:300.00:1:90')?.key).toBe('retour.basis.extendProrata');
     expect(describeBasis('equipment:cric')).toEqual({ key: 'retour.basis.equipment', params: { equipment: 'cric' } });

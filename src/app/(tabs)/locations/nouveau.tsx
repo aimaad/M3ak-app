@@ -319,9 +319,11 @@ export default function NouvelleReservationScreen() {
           ? t('locations.form.errors.conflict')
           : message.includes('amounts_edit_not_allowed') || message.includes('rental_pricing_manager_only')
             ? t('locations.booking.errors.pricingManagerOnly')
-            : message.includes('customer_id_required')
-              ? t('locations.wizard.identityRequiredBody', { name: customer.nomComplet })
-              : t('locations.form.createError')
+            : message.includes('customer_blocked')
+              ? t('locations.booking.errors.customerBlocked')
+              : message.includes('customer_id_required')
+                ? t('locations.wizard.identityRequiredBody', { name: customer.nomComplet })
+                : t('locations.form.createError')
       );
     } finally {
       setSubmitting(null);

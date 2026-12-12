@@ -16,9 +16,9 @@ import { useReturnRules, useSaveReturnRules } from '@/features/return/settings-h
 import { DEFAULT_RETURN_RULES, type LateMode, type ReturnRules } from '@/features/return/settings-api';
 import { useLanguage } from '@/i18n/use-language';
 
-const MODES: LateMode[] = ['hourly', 'extend', 'none'];
+const MODES: LateMode[] = ['hourly', 'daily', 'extend', 'none'];
 
-/** Réglages › Règles de retour (propriétaire) : que faire d'un retard ? Trois modes au choix. */
+/** Réglages › Règles de retour (propriétaire) : que faire d'un retard ? Quatre modes au choix. */
 export default function ReturnRulesScreen() {
   const { t } = useLanguage();
   const agency = useMyAgency();
@@ -74,13 +74,7 @@ export default function ReturnRulesScreen() {
               <FormField label={t('retour.rules.tolerance')} value={tolerance ?? String(rules.toleranceMinutes)} onChangeText={(v) => { setSaved(false); setTolerance(v.replace(/\D/g, '')); }} keyboardType="number-pad" unit="min" />
             ) : null}
             {rules.lateMode === 'hourly' ? (
-              <>
-                <FormField label={t('retour.rules.perHour')} value={rate ?? String(rules.feePerHour)} onChangeText={(v) => { setSaved(false); setRate(v.replace(/[^\d.,]/g, '')); }} keyboardType="decimal-pad" unit="MAD" />
-                <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
-                  <View className="flex-1"><ThemedText type="smallBold">{t('retour.rules.cap')}</ThemedText><ThemedText type="small" themeColor="textSecondary">{t('retour.rules.capHint')}</ThemedText></View>
-                  <Switch value={rules.capToDay} onValueChange={(v) => update({ capToDay: v })} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={t('retour.rules.cap')} />
-                </View>
-              </>
+              <FormField label={t('retour.rules.perHour')} value={rate ?? String(rules.feePerHour)} onChangeText={(v) => { setSaved(false); setRate(v.replace(/[^\d.,]/g, '')); }} keyboardType="decimal-pad" unit="MAD" />
             ) : null}
             {rules.lateMode === 'extend' ? (
               <View className="gap-2">

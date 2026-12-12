@@ -67,6 +67,8 @@ export function describeBasis(basis: string | null | undefined): Basis | null {
     case 'fuel': return { key: 'retour.basis.fuel', params: { litres: Number(a), price: Number(b) } };
     // Retard à l'heure : « late:hourly:minutes:tolérance:tarif:plafond(0/1):jours:heures:prix_du_jour »
     case 'late': {
+      // Retard par jour : « late:daily:minutes:tolérance:jours:prix_du_jour »
+      if (a === 'daily') return { key: 'retour.basis.lateDaily', params: { minutes: Number(b), tolerance: Number(c), days: Number(parts[4]), daily: Number(parts[5]) } };
       if (a !== 'hourly') return null;
       const days = Number(parts[6]);
       return { key: days > 0 ? 'retour.basis.lateDays' : 'retour.basis.late', params: { minutes: Number(b), tolerance: Number(c), rate: Number(parts[4]), capped: Number(parts[5]), days, hours: Number(parts[7]), daily: Number(parts[8]) } };

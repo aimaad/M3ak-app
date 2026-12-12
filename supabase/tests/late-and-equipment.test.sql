@@ -72,7 +72,17 @@ select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000007')
 select pg_temp.ck('50 min de retard (dans la tolérance) : aucune ligne', pg_temp.line(7, 'retard') is null and pg_temp.line(7, 'prolongation') is null);
 update agency_inspection_settings set late_cap_to_day = false;
 select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000006');
-select pg_temp.ck('plafond désactivé : 7 h = 350', pg_temp.line(6, 'retard') = 350);
+select pg_temp.ck('plafond PERMANENT (migration 0144) : même en le désactivant, 7 h = 300 (prix d''une journée)', pg_temp.line(6, 'retard') = 300 and (select late_cap_to_day from agency_inspection_settings limit 1));
+
+-- ----- mode « par jour » : chaque jour de retard ENTAMÉ au prix du jour
+update agency_inspection_settings set late_mode = 'daily';
+select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000004', true);
+select pg_temp.ck('par jour : 30 h de retard = 2 jours entamés × 300 = 600', pg_temp.line(4, 'retard') = 600);
+select pg_temp.ck('par jour : la ligne dit sa base de calcul', (select basis = 'late:daily:1800:60:2:300.00' from deposit_settlement_lines l join deposit_settlements s on s.id = l.settlement_id where s.rental_id = 'a1000000-0000-0000-0000-000000000004' and kind = 'retard'));
+select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000003', true);
+select pg_temp.ck('par jour : 7 h de retard = 1 jour entamé = 300', pg_temp.line(3, 'retard') = 300);
+select public.compute_deposit_settlement('a1000000-0000-0000-0000-000000000007', true);
+select pg_temp.ck('par jour : 50 min (dans la tolérance) : aucune ligne', pg_temp.line(7, 'retard') is null);
 
 -- ----- mode « le client doit prolonger »
 update agency_inspection_settings set late_mode = 'extend';

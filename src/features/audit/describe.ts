@@ -6,6 +6,7 @@ type T = (key: string, params?: Record<string, unknown>) => string;
 const KNOWN_ACTIONS = new Set([
   'rental_created', 'rental_confirmed', 'rental_started', 'rental_started_noncompliant', 'rental_completed', 'rental_cancelled', 'rental_status_changed', 'rental_dates_changed',
   'payment_recorded', 'payment_status_changed',
+  'rental_reminder_call', 'rental_call_result', 'rental_late_message', 'customer_blocked', 'customer_unblocked',
   'customer_created', 'customer_updated', 'customer_archived', 'customer_reactivated',
   'customer_document_added', 'customer_document_deleted', 'customer_note_added', 'customer_note_edited', 'customer_note_deleted',
   'vehicle_created', 'vehicle_archived', 'vehicle_reactivated', 'vehicle_price_changed',

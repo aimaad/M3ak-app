@@ -10,7 +10,7 @@ export async function setEmployeesCanValidate(agencyId: string, value: boolean):
   if (error) throw error;
 }
 
-export type LateMode = 'hourly' | 'extend' | 'none';
+export type LateMode = 'hourly' | 'daily' | 'extend' | 'none';
 export type ReturnRules = { lateMode: LateMode; toleranceMinutes: number; feePerHour: number; capToDay: boolean; extensionProrata: boolean };
 
 export const DEFAULT_RETURN_RULES: ReturnRules = { lateMode: 'hourly', toleranceMinutes: 60, feePerHour: 50, capToDay: true, extensionProrata: false };
