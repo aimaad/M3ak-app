@@ -97,6 +97,7 @@ export default function ExtendScreen() {
   const extraDays = newEnd
     ? Math.max(1, late ? (p?.late?.futureDays ?? Math.ceil((Date.parse(newEnd) - nowMs) / 86_400_000)) : (p?.extraDays ?? daysBetween(rental.dateFinPrevue, newEnd)))
     : 0;
+  const started = rental.statut === 'en_cours';
   const hasConflict = p ? !p.free : false;
   const cancelOk = hasConflict && cancelFor === newEnd;
   const conflict = hasConflict && !cancelOk;
@@ -255,6 +256,13 @@ export default function ExtendScreen() {
         </View>
       ) : null}
 
+      {!late ? (
+        <View style={{ borderRadius: 18, padding: 14, gap: 2, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E4E5' }}>
+          <HText weight="bold" size={14}>{t(rental.statut === 'en_cours' ? 'locations.extend.context.running' : 'locations.extend.context.upcoming', { date: fmtDay(rental.statut === 'en_cours' ? rental.dateFinPrevue : rental.dateDebutPrevue) })}</HText>
+          <HText size={12} color="#4A5153">{t(rental.statut === 'en_cours' ? 'locations.extend.context.runningNote' : 'locations.extend.context.upcomingNote')}</HText>
+        </View>
+      ) : null}
+
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, height: 74, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E4E5', paddingHorizontal: 14, justifyContent: 'center', gap: 2 }}>
           <MicroLabel>{t('locations.extend.planned')}</MicroLabel>
@@ -320,8 +328,8 @@ export default function ExtendScreen() {
           ) : (
             <>
               <HText weight="bold" size={14}>{t('locations.extend.conflict.title')}</HText>
-              <HText size={12} color="#4A5153">{t('locations.extend.conflict.text', { client: p.conflictClient ?? conflictNames, date: p.conflictFrom ? fmtDay(p.conflictFrom) : '', time: p.conflictFrom ? fmtTime(p.conflictFrom) : '', current: customerName })}</HText>
-              <HText weight="semibold" size={12} color="#4A5153">{cancellable ? t('locations.extend.conflict.advice', { client: p.conflictClient ?? conflictNames, current: customerName }) : t('locations.extend.conflict.startedText', { client: conflictNames })}</HText>
+              <HText size={12} color="#4A5153">{t(started ? 'locations.extend.conflict.text' : 'locations.extend.conflict.upcomingText', { client: p.conflictClient ?? conflictNames, date: p.conflictFrom ? fmtDay(p.conflictFrom) : '', time: p.conflictFrom ? fmtTime(p.conflictFrom) : '', current: customerName })}</HText>
+              <HText weight="semibold" size={12} color="#4A5153">{cancellable ? t(started ? 'locations.extend.conflict.advice' : 'locations.extend.conflict.upcomingAdvice', { client: p.conflictClient ?? conflictNames, current: customerName }) : t('locations.extend.conflict.startedText', { client: conflictNames })}</HText>
             </>
           )}
         </View>
@@ -349,9 +357,9 @@ export default function ExtendScreen() {
       <View style={{ gap: 10, paddingBottom: 12 }}>
         {conflict ? (
           <>
-            <Pressable onPress={goReturn} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527', paddingHorizontal: 16, paddingVertical: 10 }}>
+            {started ? <Pressable onPress={goReturn} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527', paddingHorizontal: 16, paddingVertical: 10 }}>
               <HText weight="bold" size={15} color="#FFFFFF" style={{ textAlign: 'center' }}>{t('locations.extend.conflict.returnCta')}</HText>
-            </Pressable>
+            </Pressable> : null}
             {cancellable ? (
               <Pressable onPress={askCancelAndExtend} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#CA531D', paddingHorizontal: 16, paddingVertical: 10 }}>
                 <HText weight="bold" size={14} color="#A8431A" style={{ textAlign: 'center' }}>{t('locations.extend.conflict.forceCta')}</HText>

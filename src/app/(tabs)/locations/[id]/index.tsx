@@ -10,7 +10,7 @@ import { Card } from '@/components/card';
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
 import { useAgencyDetails, useMyAgency, useMyProfile } from '@/features/agency/hooks';
 import { issuePaymentReceipt } from '@/features/documents/receipts';
 import type { Payment } from '@/features/payments/types';
@@ -32,6 +32,7 @@ import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useRentalAccessories } from '@/features/rentals/accessories';
 import { ClosureCard } from '@/features/rentals/dossier/closure-card';
 import { closureChecklist } from '@/features/rentals/dossier/closure';
+import { OutcomeCard } from '@/features/rentals/dossier/outcome-card';
 import { DossierHero } from '@/features/rentals/dossier/dossier-hero';
 import { HistorySheet } from '@/features/rentals/late/history-sheet';
 import { LateTicketScreen } from '@/features/rentals/late/late-ticket';
@@ -267,6 +268,15 @@ export default function LocationDetailScreen() {
     avenants: avenants.map((a) => ({ numero: a.numero, extraDays: a.extraDays, mode: a.mode, agreedAt: a.agreedAt, signedAt: a.signedAt, by: a.createdByFirstName })),
   }), authors.data ?? []).map((e) => (e.key === 'departureCancelled' && departureCancellation ? { ...e, params: { motif: departureCancellation.motif } } : e));
 
+  const outcomeRows: string[] = rental.statut === 'annulee'
+    ? [t('locations.dossier.outcome.cancelledOn', { date: fmtDate(rental.updatedAt) }), departureCancellation?.motif ? t('locations.dossier.outcome.reason', { motif: departureCancellation.motif }) : null].filter((x): x is string => !!x)
+    : [
+      rental.dateRetourReel ? t('locations.dossier.outcome.returnedOn', { date: fmtDate(rental.dateRetourReel) }) : null,
+      rental.kmRetour != null && rental.kmDepart != null && rental.kmRetour >= rental.kmDepart ? t('locations.dossier.outcome.km', { km: (rental.kmRetour - rental.kmDepart).toLocaleString('fr-FR') }) : null,
+      amountsVisible && deposit && deposit.montantRetenu > 0 ? t('locations.dossier.outcome.retained', { amount: Math.round(deposit.montantRetenu).toLocaleString('fr-FR') }) : null,
+      amountsVisible && deposit && deposit.montantRestitue > 0 ? t('locations.dossier.outcome.restituted', { amount: Math.round(deposit.montantRestitue).toLocaleString('fr-FR') }) : null,
+      amountsVisible && paid > 0 ? t('locations.dossier.outcome.paid', { amount: Math.round(paid).toLocaleString('fr-FR') }) : null,
+    ].filter((x): x is string => !!x);
   const closureItems = closureChecklist({
     settlementPending: !!settlement && !settlement.validatedAt,
     depositHeld: !!deposit && deposit.montantBloque > 0 && (deposit.statut === 'bloquee' || deposit.statut === 'partiellement_retenue'),
@@ -321,6 +331,14 @@ export default function LocationDetailScreen() {
             ]}
           />
 
+          {kind === 'done' || kind === 'cancelled' ? (
+            <OutcomeCard
+              title={t(kind === 'done' ? 'locations.dossier.outcome.doneTitle' : 'locations.dossier.outcome.cancelTitle')} rows={outcomeRows}
+              ctaLabel={t('locations.dossier.outcome.rentAgain', { name: customer?.nomComplet?.split(' ')[0] ?? customerName })} ctaNote={t('locations.dossier.outcome.rentAgainNote')}
+              onCta={customer ? () => router.push({ pathname: '/locations/nouveau', params: { fromRental: rental.id, customerId: rental.customerId } }) : null}
+            />
+          ) : null}
+
           {kind === 'close' ? (
             <>
               <ClosureCard
@@ -348,7 +366,17 @@ export default function LocationDetailScreen() {
               onPress={isDepartPhase ? startDepart : startReturn}
             />
           ) : null}
-                    {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
+          {rental.statut === 'en_cours' && canExtend ? (
+            <View style={{ gap: 6 }}>
+              <Pressable onPress={() => router.push({ pathname: '/locations/[id]/prolonger', params: { id: rental.id } })} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, borderWidth: 1.5, borderColor: Brand.orange, backgroundColor: Palette.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+                <Ionicons name="calendar-outline" size={18} color="#A8431A" />
+                <HText weight="bold" size={15} color="#A8431A" style={{ flexShrink: 1, textAlign: 'center' }}>{t('locations.dossier.extendCta')}</HText>
+              </Pressable>
+              <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center' }}>{t('locations.dossier.extendNote')}</HText>
+            </View>
+          ) : null}
+
+          {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
           {rental.statut === 'terminee' && amountsVisible && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection?.version === 2 ? (
             <Button label={t('retour.retenue.validateAll')} onPress={() => router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } })} />
           ) : null}

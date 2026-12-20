@@ -1920,7 +1920,9 @@
       "optionsLine": "Options · {{count}} j. en plus",
       "payExtra": "À payer en plus",
       "priceNote": "Prix par jour fixé dans vos réglages. La caution ne change pas.",
+      "context": { "running": "En route · retour prévu le {{date}}", "runningNote": "Le client a la voiture. Choisissez sa nouvelle date de retour.", "upcoming": "Pas encore partie · départ le {{date}}", "upcomingNote": "La voiture n'est pas encore chez le client : vous changez la date de retour de la réservation." },
       "conflict": {
+        "upcomingText": "{{client}} a réservé cette voiture le {{date}} à {{time}}, avant la nouvelle date de retour de {{current}}.", "upcomingAdvice": "Choisissez une date de retour plus proche, ou annulez la réservation de {{client}} pour garder cette voiture.",
         "title": "Cette voiture est déjà réservée",
         "text": "{{client}} doit la prendre le {{date}} à {{time}}. Tant que {{current}} ne l'a pas rendue, cette réservation est en danger.",
         "advice": "Le plus simple : faites le retour de {{current}} pour clôturer sa location. La voiture sera libre pour {{client}}.",
@@ -2304,6 +2306,21 @@
       "checking": "Vérification des disponibilités…"
     },
     "dossier": {
+        "outcome": {
+          "doneTitle": "BILAN DE LA LOCATION",
+          "cancelTitle": "RÉSERVATION ANNULÉE",
+          "returnedOn": "Voiture rendue le {{date}}",
+          "km": "{{km}} km parcourus",
+          "retained": "Retenue sur la caution : {{amount}} MAD",
+          "restituted": "Caution rendue : {{amount}} MAD",
+          "paid": "Total payé : {{amount}} MAD",
+          "cancelledOn": "Annulée le {{date}}",
+          "reason": "Motif : {{motif}}",
+          "rentAgain": "Louer à nouveau à {{name}}",
+          "rentAgainNote": "Ses informations sont reprises : il ne reste qu'à choisir la voiture et les dates."
+        },
+        "extendCta": "Prolonger la location",
+        "extendNote": "Si le client garde la voiture plus longtemps, prolongez ici : un avenant est préparé.",
         "close": {
           "title": "CLÔTURER LE DOSSIER",
           "intro": "La voiture est rendue et déjà disponible à la location. Il reste à régler :",
