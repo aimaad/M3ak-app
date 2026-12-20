@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Card } from '@/components/card';
 import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Shadows, Palette, Brand } from '@/constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { Brand, Palette } from '@/constants/theme';
+import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { useCustomers } from '@/features/customers/hooks';
 import type { Customer } from '@/features/customers/types';
 import { RENTAL_STATUS_FILTERS, type RentalStatusFilter } from '@/features/rentals/filters';
@@ -23,7 +23,6 @@ import type { Rental } from '@/features/rentals/types';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
 import { isolatePlate } from '@/features/vehicles/plate-bidi';
-import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
 function toDateKey(iso: string): string {
@@ -45,41 +44,51 @@ function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
 }
 
+const CARD = { borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E8E6' } as const;
+const GREEN = '#1A7F53';
+
+/** Planning : quelles voitures sont libres (par jour ou par période), et toutes les locations avec leur calendrier. */
 export default function CalendrierScreen() {
   const { t, language } = useLanguage();
   setCalendarLocale(language);
+  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const rentalsQuery = useRentals();
   const vehiclesQuery = useVehicles();
   const customersQuery = useCustomers();
 
   const [statusFilter, setStatusFilter] = useState<RentalStatusFilter>('tous');
   const [vehicleFilter, setVehicleFilter] = useState<string | 'tous'>('tous');
-  // Période choisie (une touche = un jour, deux touches = une période). Sans choix : aujourd'hui pour les voitures libres, tout pour les locations.
+  // Période choisie (un jour, ou du jour A au jour B). Sans choix : aujourd'hui pour les voitures libres, tout pour les locations.
   const [period, setPeriod] = useState<{ start: string; end: string } | null>(null);
   const [tab, setTab] = useState<'free' | 'rentals'>('free');
+  const [monthOpen, setMonthOpen] = useState(false);
   const [today] = useState(() => localDayKey(new Date()));
 
-  const vehiclesById = useMemo(() => {
-    const map = new Map<string, Vehicle>();
-    for (const v of vehiclesQuery.data ?? []) map.set(v.id, v);
-    return map;
-  }, [vehiclesQuery.data]);
+  const allRentals = useMemo(() => rentalsQuery.data ?? [], [rentalsQuery.data]);
+  const fleet = useMemo(() => (vehiclesQuery.data ?? []).filter((v) => !v.archivedAt), [vehiclesQuery.data]);
+  const vehiclesById = useMemo(() => new Map((vehiclesQuery.data ?? []).map((v) => [v.id, v] as const)), [vehiclesQuery.data]);
+  const customersById = useMemo(() => new Map<string, Customer>((customersQuery.data ?? []).map((c) => [c.id, c] as const)), [customersQuery.data]);
 
-  const customersById = useMemo(() => {
-    const map = new Map<string, Customer>();
-    for (const c of customersQuery.data ?? []) map.set(c.id, c);
-    return map;
-  }, [customersQuery.data]);
+  const fromDay = period?.start ?? today;
+  const toDay = period?.end ?? today;
+  const range = useMemo(() => periodRange(fromDay, toDay), [fromDay, toDay]);
+  const availability = useMemo(() => vehicleAvailability(fleet, allRentals, range), [fleet, allRentals, range]);
+  const total = availability.available.length + availability.unavailable.length;
 
-  const filteredRentals = useMemo(() => {
-    return (rentalsQuery.data ?? []).filter((r) => {
-      if (statusFilter !== 'tous' && r.statut !== statusFilter) return false;
-      if (vehicleFilter !== 'tous' && r.vehicleId !== vehicleFilter) return false;
-      return true;
-    });
-  }, [rentalsQuery.data, statusFilter, vehicleFilter]);
+  // Bande des 21 prochains jours : le nombre de voitures libres chaque jour, d'un coup d'œil.
+  const strip = useMemo(() => {
+    const out: { key: string; weekday: string; day: number; free: number }[] = [];
+    const base = new Date(`${today}T12:00:00`);
+    for (let i = 0; i < 21; i++) {
+      const d = new Date(base.getTime() + i * 86_400_000);
+      const key = localDayKey(d);
+      out.push({ key, weekday: d.toLocaleDateString(locale, { weekday: 'short' }), day: d.getDate(), free: vehicleAvailability(fleet, allRentals, periodRange(key, key)).available.length });
+    }
+    return out;
+  }, [today, fleet, allRentals, locale]);
 
-  const overlapping = useMemo(() => overlappingRentalIds(rentalsQuery.data ?? []), [rentalsQuery.data]);
+  const filteredRentals = useMemo(() => allRentals.filter((r) => (statusFilter === 'tous' || r.statut === statusFilter) && (vehicleFilter === 'tous' || r.vehicleId === vehicleFilter)), [allRentals, statusFilter, vehicleFilter]);
+  const overlapping = useMemo(() => overlappingRentalIds(allRentals), [allRentals]);
 
   const daysWithBookings = useMemo(() => {
     const map = new Map<string, Rental[]>();
@@ -96,43 +105,50 @@ export default function CalendrierScreen() {
   const markedDates = useMemo(() => {
     const marks: Record<string, object> = {};
     for (const [day, rentals] of daysWithBookings.entries()) {
-      // Un point par statut présent ce jour-là (3 au plus), de la couleur du statut.
       const statuses = [...new Set(rentals.map((rental) => rental.statut))].slice(0, 3);
       marks[day] = { dots: statuses.map((status) => ({ key: status, color: RENTAL_STATUS_STYLES[status].dot })) };
     }
-    const from = period?.start ?? today;
-    const to = period?.end ?? today;
-    for (const day of eachDayInRange(from, to)) {
-      const edge = day === from || day === to;
+    for (const day of eachDayInRange(fromDay, toDay)) {
+      const edge = day === fromDay || day === toDay;
       marks[day] = { ...(marks[day] ?? {}), selected: true, selectedColor: edge ? Palette.primary : '#F4C2A8' };
     }
     return marks;
-  }, [daysWithBookings, period, today]);
-
-  const legendStatuses = useMemo(
-    () => RENTAL_STATUS_FILTERS.filter((status): status is Exclude<RentalStatusFilter, 'tous' | 'reservee'> => status !== 'tous' && status !== 'reservee'),
-    []
-  );
-
-  const allRentals = useMemo(() => rentalsQuery.data ?? [], [rentalsQuery.data]);
-  const fromDay = period?.start ?? today;
-  const toDay = period?.end ?? today;
-  const range = useMemo(() => periodRange(fromDay, toDay), [fromDay, toDay]);
+  }, [daysWithBookings, fromDay, toDay]);
 
   const visibleRentals = useMemo(() => {
-    const list = period
-      ? filteredRentals.filter((r) => r.dateDebutPrevue.slice(0, 10) <= period.end && r.dateFinPrevue.slice(0, 10) >= period.start)
-      : filteredRentals;
+    const list = period ? filteredRentals.filter((r) => r.dateDebutPrevue.slice(0, 10) <= period.end && r.dateFinPrevue.slice(0, 10) >= period.start) : filteredRentals;
     return [...list].sort((a, b) => a.dateDebutPrevue.localeCompare(b.dateDebutPrevue));
   }, [period, filteredRentals]);
 
-  // Voitures libres sur la période choisie (même règle que l'assistant de nouvelle location) et celles qui ne le sont pas, avec la raison.
-  const availability = useMemo(
-    () => vehicleAvailability((vehiclesQuery.data ?? []).filter((v) => !v.archivedAt), allRentals, range),
-    [vehiclesQuery.data, allRentals, range]
-  );
-
+  const legendStatuses = RENTAL_STATUS_FILTERS.filter((status): status is Exclude<RentalStatusFilter, 'tous' | 'reservee'> => status !== 'tous' && status !== 'reservee');
   const isLoading = rentalsQuery.isLoading || vehiclesQuery.isLoading || customersQuery.isLoading;
+  const dayLabel = (key: string) => formatDay(`${key}T12:00:00`);
+  const periodLabel = fromDay === toDay
+    ? (fromDay === today ? t('locations.calendar.today') : dayLabel(fromDay))
+    : t('locations.calendar.period', { from: dayLabel(fromDay), to: dayLabel(toDay) });
+  const freeRatio = total > 0 ? availability.available.length / total : 0;
+
+  const monthCalendar = (
+    <View style={{ ...CARD, overflow: 'hidden', paddingBottom: 8 }}>
+      <Calendar
+        key={language}
+        firstDay={1}
+        markingType="multi-dot"
+        markedDates={markedDates}
+        onDayPress={(day: DateData) => setPeriod((prev) => nextPeriod(prev, day.dateString))}
+        enableSwipeMonths
+        theme={CALENDAR_THEME}
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, paddingTop: 8 }}>
+        {legendStatuses.map((status) => (
+          <View key={status} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: RENTAL_STATUS_STYLES[status].dot }} />
+            <HText size={12} color={Palette.textSecondary}>{t(`locations.status.${status}`)}</HText>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 
   return (
     <ThemedView className="flex-1">
@@ -142,203 +158,163 @@ export default function CalendrierScreen() {
           showBack
           right={
             <Pressable onPress={() => router.dismissTo('/locations')} hitSlop={8}>
-              <ThemedText type="small" themeColor="primary">
-                {t('locations.calendar.viewList')}
-              </ThemedText>
+              <HText weight="bold" size={14} color={Palette.primary}>{t('locations.calendar.viewList')}</HText>
             </Pressable>
           }
         />
 
-        <View className="flex-row gap-2 px-6 pb-3">
+        {/* Onglets : une seule question à la fois */}
+        <View style={{ marginHorizontal: 24, marginBottom: 12, height: 46, borderRadius: 16, backgroundColor: '#E4E6E5', padding: 4, flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
           {(['free', 'rentals'] as const).map((key) => (
             <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityState={{ selected: tab === key }}
-              className={`min-h-11 flex-1 items-center justify-center rounded-full border ${tab === key ? 'border-graphite bg-graphite' : 'border-border bg-card'}`}>
-              <ThemedText type="smallBold" style={{ color: tab === key ? Brand.white : Palette.textPrimary }}>{t(key === 'free' ? 'locations.calendar.tabFree' : 'locations.calendar.tabRentals')}</ThemedText>
+              style={{ flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === key ? '#FFFFFF' : 'transparent' }}>
+              <HText weight={tab === key ? 'bold' : 'medium'} size={14} color={tab === key ? '#202527' : Palette.textSecondary}>{t(key === 'free' ? 'locations.calendar.tabFree' : 'locations.calendar.tabRentals')}</HText>
             </Pressable>
           ))}
         </View>
 
-        {tab === 'rentals' ? (
-        <View className="gap-2 px-6 pb-3">
-          <ScrollView horizontal className="grow-0 shrink-0" showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            {RENTAL_STATUS_FILTERS.filter((s) => s !== 'reservee').map((status) => (
-              <Pressable
-                key={status}
-                onPress={() => setStatusFilter(status)}
-                className={`rounded-full border px-4 py-2 ${
-                  statusFilter === status ? 'border-graphite bg-graphite' : 'border-border bg-card'
-                }`}
-              >
-                <ThemedText type="small" style={{ color: statusFilter === status ? Brand.white : Palette.textPrimary }}>
-                  {t(`locations.status.${status}`)}
-                </ThemedText>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <ScrollView horizontal className="grow-0 shrink-0" showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            <Pressable
-              onPress={() => setVehicleFilter('tous')}
-              className={`rounded-full border px-4 py-2 ${
-                vehicleFilter === 'tous' ? 'border-graphite bg-graphite' : 'border-border bg-card'
-              }`}
-            >
-              <ThemedText type="small" style={{ color: vehicleFilter === 'tous' ? Brand.white : Palette.textPrimary }}>
-                {t('locations.calendar.allVehicles')}
-              </ThemedText>
-            </Pressable>
-            {(vehiclesQuery.data ?? []).map((v) => (
-              <Pressable
-                key={v.id}
-                onPress={() => setVehicleFilter(v.id)}
-                className={`rounded-full border px-4 py-2 ${
-                  vehicleFilter === v.id ? 'border-graphite bg-graphite' : 'border-border bg-card'
-                }`}
-              >
-                <ThemedText type="small" style={{ color: vehicleFilter === v.id ? Brand.white : Palette.textPrimary }}>
-                  {isolatePlate(v.immatriculation)}
-                </ThemedText>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-        ) : null}
-
         {isLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color={Palette.primary} />
-          </View>
+          <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View>
         ) : (
-          <View className="flex-1">
-            <Card padded={false} className="mx-6 overflow-hidden pb-2">
-              <Calendar
-                key={language}
-                firstDay={1}
-                markingType="multi-dot"
-                markedDates={markedDates}
-                onDayPress={(day: DateData) => setPeriod((prev) => nextPeriod(prev, day.dateString))}
-                enableSwipeMonths
-                theme={CALENDAR_THEME}
-              />
-              <View className="flex-row flex-wrap gap-x-4 gap-y-2 px-4 pt-3">
-                {legendStatuses.map((status) => (
-                  <View key={status} className="flex-row items-center gap-1.5">
-                    <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: RENTAL_STATUS_STYLES[status].dot }} />
-                    <ThemedText type="small" style={{ color: Palette.textSecondary, fontSize: 12 }}>
-                      {t(`locations.status.${status}`)}
-                    </ThemedText>
-                  </View>
-                ))}
-              </View>
-            </Card>
-
-            <View className="min-h-11 flex-row items-center justify-between gap-3 px-6">
-              <ThemedText type="smallBold" className="flex-1">
-                {fromDay === toDay
-                  ? t('locations.calendar.periodOne', { day: formatDay(`${fromDay}T12:00:00`) })
-                  : t('locations.calendar.period', { from: formatDay(`${fromDay}T12:00:00`), to: formatDay(`${toDay}T12:00:00`) })}
-              </ThemedText>
-              {period ? (
-                <Pressable onPress={() => setPeriod(null)} hitSlop={8} accessibilityRole="button">
-                  <ThemedText type="smallBold" themeColor="primary">{t('locations.calendar.resetPeriod')}</ThemedText>
-                </Pressable>
-              ) : (
-                <ThemedText type="small" themeColor="textSecondary" className="flex-1 text-right">{t('locations.calendar.pickHint')}</ThemedText>
-              )}
-            </View>
-
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, gap: 14 }} showsVerticalScrollIndicator={false}>
             {tab === 'free' ? (
-              <ScrollView contentContainerClassName="gap-3 px-6 pb-10 pt-2">
-                {availability.available.length + availability.unavailable.length === 0 ? (
-                  <ThemedText type="default" themeColor="textSecondary" className="pt-10 text-center">{t('locations.calendar.noFleet')}</ThemedText>
-                ) : (
-                  <ThemedText type="smallBold">{t('locations.calendar.freeSummary', { free: availability.available.length, total: availability.available.length + availability.unavailable.length })}</ThemedText>
-                )}
-                {availability.available.length === 0 && availability.unavailable.length > 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">{t('locations.calendar.noFree')}</ThemedText>
+              <>
+                {/* 1. Quel jour ? */}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+                  {strip.map((d) => {
+                    const inPeriod = d.key >= fromDay && d.key <= toDay;
+                    const edge = d.key === fromDay || d.key === toDay;
+                    return (
+                      <Pressable key={d.key} onPress={() => setPeriod({ start: d.key, end: d.key })} accessibilityRole="button" accessibilityState={{ selected: inPeriod }}
+                        style={{ width: 58, height: 84, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: edge ? '#202527' : inPeriod ? '#F4C2A8' : '#FFFFFF', borderWidth: 1, borderColor: edge ? '#202527' : '#E7E8E6' }}>
+                        <HText size={12} color={edge ? '#C9CDCF' : Palette.textSecondary}>{d.weekday}</HText>
+                        <HText weight="bold" size={20} font="display" color={edge ? '#FFFFFF' : '#202527'}>{String(d.day)}</HText>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: d.free > 0 ? GREEN : '#EC7A45' }} />
+                          <HText weight="bold" size={11} color={edge ? '#FFFFFF' : '#4A5153'}>{String(d.free)}</HText>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
+                  <Pressable onPress={() => setMonthOpen((v) => !v)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
+                    <Ionicons name="calendar-outline" size={18} color={Palette.primary} />
+                    <HText weight="bold" size={13} color={Palette.primary}>{t(monthOpen ? 'locations.calendar.hideMonth' : 'locations.calendar.chooseDates')}</HText>
+                  </Pressable>
+                  {period ? (
+                    <Pressable onPress={() => setPeriod(null)} hitSlop={8} accessibilityRole="button">
+                      <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.calendar.resetPeriod')}</HText>
+                    </Pressable>
+                  ) : null}
+                </View>
+                {monthOpen ? <><HText size={12} color={Palette.textSecondary}>{t('locations.calendar.pickHint')}</HText>{monthCalendar}</> : null}
+
+                {/* 2. Le résultat en un coup d'œil */}
+                <View style={{ borderRadius: 24, backgroundColor: '#202527', padding: 18, gap: 10 }}>
+                  <MicroLabel color="#C9CDCF">{`${t('locations.calendar.heroLabel')} · ${periodLabel}`}</MicroLabel>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                    <HText weight="bold" font="display" size={44} color="#FFFFFF">{String(availability.available.length)}</HText>
+                    <HText size={15} color="#C9CDCF">{t('locations.calendar.heroOf', { total })}</HText>
+                  </View>
+                  <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
+                    <View style={{ width: `${Math.round(freeRatio * 100)}%`, height: 8, backgroundColor: '#7BC47F' }} />
+                  </View>
+                </View>
+
+                {total === 0 ? (
+                  <HText size={14} color={Palette.textSecondary} style={{ textAlign: 'center', paddingTop: 12 }}>{t('locations.calendar.noFleet')}</HText>
                 ) : null}
+                {total > 0 && availability.available.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.calendar.noFree')}</HText> : null}
+
+                {/* 3. Les voitures libres, avec le bouton pour louer */}
                 {availability.available.map((vehicle) => {
                   const next = nextBookingStart(vehicle.id, allRentals, range.end);
                   return (
-                    <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4" style={Shadows.card}>
-                      <View className="h-3 w-3 rounded-full" style={{ backgroundColor: Palette.success }} />
-                      <View className="flex-1 gap-0.5">
-                        <ThemedText type="smallBold">{displayName(vehicle)}</ThemedText>
-                        <ThemedText type="small" themeColor="textSecondary">{isolatePlate(vehicle.immatriculation)}</ThemedText>
-                        <ThemedText type="small" style={{ color: Palette.success }}>
-                          {next ? t('locations.calendar.freeUntil', { date: formatDay(next) }) : t('locations.calendar.freeNoLimit')}
-                        </ThemedText>
+                    <View key={vehicle.id} style={{ ...CARD, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: GREEN }} />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <HText weight="bold" size={15}>{displayName(vehicle)}</HText>
+                        <HText size={13} color={Palette.textSecondary}>{isolatePlate(vehicle.immatriculation)}</HText>
+                        <HText weight="semibold" size={12} color={GREEN}>{next ? t('locations.calendar.freeUntil', { date: formatDay(next) }) : t('locations.calendar.freeNoLimit')}</HText>
                       </View>
-                      <Pressable
-                        onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: fromDay, endDate: toDay } })}
-                        accessibilityRole="button"
-                        className="min-h-11 justify-center rounded-full bg-graphite px-5"
-                      >
-                        <ThemedText type="smallBold" style={{ color: Brand.white }}>{t('locations.calendar.rent')}</ThemedText>
+                      <Pressable onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: fromDay, endDate: toDay } })} accessibilityRole="button"
+                        style={{ minHeight: 44, borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orange }}>
+                        <HText weight="bold" size={14} color="#FFFFFF">{t('locations.calendar.rent')}</HText>
                       </Pressable>
                     </View>
                   );
                 })}
-                {availability.unavailable.length > 0 ? (
-                  <ThemedText type="smallBold" themeColor="textSecondary" className="pt-3">{t('locations.calendar.busyTitle')}</ThemedText>
-                ) : null}
+
+                {/* 4. Les autres, avec la raison */}
+                {availability.unavailable.length > 0 ? <MicroLabel>{t('locations.calendar.busyTitle')}</MicroLabel> : null}
                 {availability.unavailable.map(({ vehicle, reason }) => (
-                  <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4" style={{ opacity: 0.85 }}>
-                    <View className="h-3 w-3 rounded-full" style={{ backgroundColor: reason.kind === 'late' ? Brand.orange : Palette.textSecondary }} />
-                    <View className="flex-1 gap-0.5">
-                      <ThemedText type="smallBold">{displayName(vehicle)}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">{isolatePlate(vehicle.immatriculation)}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">
+                  <View key={vehicle.id} style={{ ...CARD, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FAFAF9' }}>
+                    <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: reason.kind === 'late' ? '#EC7A45' : '#C9CDCF' }} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <HText weight="bold" size={14} color="#4A5153">{displayName(vehicle)}</HText>
+                      <HText size={12} color={Palette.textSecondary}>{isolatePlate(vehicle.immatriculation)}</HText>
+                      <HText weight="semibold" size={12} color={reason.kind === 'late' ? '#A8431A' : '#4A5153'}>
                         {reason.kind === 'booked' ? t('locations.wizard.reasons.booked', { date: formatDay(reason.freeFrom) })
                           : reason.kind === 'late' ? t('locations.calendar.lateReason', { date: formatDay(reason.expectedSince) })
                           : t(`locations.wizard.reasons.${reason.kind}`)}
-                      </ThemedText>
+                      </HText>
                     </View>
                   </View>
                 ))}
-              </ScrollView>
+              </>
             ) : (
-            <FlatList
-              data={visibleRentals}
-              keyExtractor={(item) => item.id}
-              contentContainerClassName="gap-3 px-6 pb-10 pt-4"
-              renderItem={({ item }) => {
-                const vehicle = vehiclesById.get(item.vehicleId);
-                const customer = customersById.get(item.customerId);
-                const label = `${vehicle ? displayName(vehicle) : t('locations.unknownVehicle')} · ${
-                  customer?.nomComplet ?? t('locations.unknownCustomer')
-                }`;
-                return (
-                  <Pressable
-                    onPress={() => router.push(`/locations/${item.id}`)}
-                    className="flex-row overflow-hidden rounded-2xl border border-border bg-card"
-                    style={Shadows.card}
-                  >
-                    <View style={{ width: 5, backgroundColor: RENTAL_STATUS_STYLES[item.statut].dot }} />
-                    <View className="flex-1 gap-2 p-4">
-                      <View className="flex-row items-start justify-between gap-2">
-                        <ThemedText type="smallBold" className="flex-1">
-                          {label}
-                        </ThemedText>
-                        <RentalStatusBadge status={item.statut} />
+              <>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
+                  {RENTAL_STATUS_FILTERS.filter((s) => s !== 'reservee').map((status) => (
+                    <Pressable key={status} onPress={() => setStatusFilter(status)} accessibilityRole="button" accessibilityState={{ selected: statusFilter === status }}
+                      style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: statusFilter === status ? '#202527' : '#FFFFFF', borderWidth: 1, borderColor: statusFilter === status ? '#202527' : '#E7E8E6' }}>
+                      <HText weight="semibold" size={13} color={statusFilter === status ? '#FFFFFF' : '#202527'}>{t(`locations.status.${status}`)}</HText>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
+                  {(['tous', ...fleet.map((v) => v.id)] as const).map((id) => (
+                    <Pressable key={id} onPress={() => setVehicleFilter(id)} accessibilityRole="button" accessibilityState={{ selected: vehicleFilter === id }}
+                      style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: vehicleFilter === id ? '#202527' : '#FFFFFF', borderWidth: 1, borderColor: vehicleFilter === id ? '#202527' : '#E7E8E6' }}>
+                      <HText weight="semibold" size={13} color={vehicleFilter === id ? '#FFFFFF' : '#202527'}>{id === 'tous' ? t('locations.calendar.allVehicles') : isolatePlate(vehiclesById.get(id)?.immatriculation ?? '')}</HText>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+
+                {monthCalendar}
+                <HText size={12} color={Palette.textSecondary}>{t('locations.calendar.pickHint')}</HText>
+                {period ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <HText weight="bold" size={14}>{periodLabel}</HText>
+                    <Pressable onPress={() => setPeriod(null)} hitSlop={8} accessibilityRole="button"><HText weight="bold" size={13} color={Palette.primary}>{t('locations.calendar.resetPeriod')}</HText></Pressable>
+                  </View>
+                ) : null}
+
+                {visibleRentals.length === 0 ? (
+                  <HText size={14} color={Palette.textSecondary} style={{ textAlign: 'center', paddingTop: 24 }}>{t('locations.calendar.empty')}</HText>
+                ) : null}
+                {visibleRentals.map((item) => {
+                  const vehicle = vehiclesById.get(item.vehicleId);
+                  const customer = customersById.get(item.customerId);
+                  return (
+                    <Pressable key={item.id} onPress={() => router.push(`/locations/${item.id}`)} accessibilityRole="button" style={{ ...CARD, flexDirection: 'row', overflow: 'hidden' }}>
+                      <View style={{ width: 6, backgroundColor: RENTAL_STATUS_STYLES[item.statut].dot }} />
+                      <View style={{ flex: 1, padding: 14, gap: 6 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                          <HText weight="bold" size={14} style={{ flex: 1 }}>{`${vehicle ? displayName(vehicle) : t('locations.unknownVehicle')} · ${customer?.nomComplet ?? t('locations.unknownCustomer')}`}</HText>
+                          <RentalStatusBadge status={item.statut} />
+                        </View>
+                        <HText size={13} color={Palette.textSecondary}>{`${item.numero} · ${formatDay(item.dateDebutPrevue)} → ${formatDay(item.dateFinPrevue)}`}</HText>
+                        {overlapping.has(item.id) ? <OverlapBadge /> : null}
                       </View>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {item.numero} · {formatDay(item.dateDebutPrevue)} → {formatDay(item.dateFinPrevue)}
-                      </ThemedText>
-                      {overlapping.has(item.id) ? <OverlapBadge /> : null}
-                    </View>
-                  </Pressable>
-                );
-              }}
-              ListEmptyComponent={
-                <View className="items-center pt-12">
-                  <ThemedText type="default" themeColor="textSecondary">
-                    {t('locations.calendar.empty')}
-                  </ThemedText>
-                </View>
-              }
-            />
+                    </Pressable>
+                  );
+                })}
+              </>
             )}
-          </View>
+          </ScrollView>
         )}
       </SafeAreaView>
     </ThemedView>

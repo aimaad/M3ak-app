@@ -57,7 +57,7 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
 
   return (
     <View className="gap-3 rounded-3xl border border-border bg-card p-4">
-      <ThemedText type="smallBold">{t('departure.etat.skippedSummary', { reason: reasonLabel })}</ThemedText>
+      <ThemedText type="smallBold">{reasonLabel ? t('departure.etat.skippedSummary', { reason: reasonLabel }) : t('departure.etat.skippedNoReason')}</ThemedText>
       {inspection.skippedAt ? (
         <ThemedText type="small" themeColor="textSecondary">
           {t('departure.etat.skippedBy', { when: new Date(inspection.skippedAt).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), who: inspection.skippedByName ?? '—' })}
@@ -68,7 +68,7 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
       <Segmented label={t('departure.etat.fuel')} options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))} value={fuel ?? (inspection.fuelEighths != null ? String(inspection.fuelEighths) : null)} onChange={setFuel} />
       <Button variant="secondary" icon="camera-outline" label={inspection.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')} onPress={() => router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId } })} />
       <Button label={t('departure.etat.saveContinue')} loading={saving} onPress={save} />
-      {onUndo ? <Pressable onPress={onUndo} className="self-start py-1"><ThemedText type="small" themeColor="primary">{t('departure.etat.undoSkip')}</ThemedText></Pressable> : null}
+      {onUndo ? <Button variant="secondary" icon="camera-outline" label={t('departure.etat.undoSkip')} onPress={onUndo} /> : null}
     </View>
   );
 }

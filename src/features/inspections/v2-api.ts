@@ -25,8 +25,10 @@ export async function startInspectionV2(input: { agencyId: string; vehicleId: st
     query = query.eq('version', 2).eq('etat', 'brouillon').eq('type', input.type).eq('vehicle_id', input.vehicleId).is('rental_id', null);
   }
   const { data: existing } = await query.order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (existing) {
-    if ((existing as { version: number }).version !== 2) throw new Error('inspection_exists_v1');
+  // Une ancienne inspection (version 1) simplement « passée » n'est pas une vraie inspection : on en démarre une nouvelle. Une ancienne inspection réellement faite reste intacte.
+  const old = existing as { version: number; skipped?: boolean } | null;
+  if (old && old.version !== 2 && old.skipped !== true) throw new Error('inspection_exists_v1');
+  if (existing && (existing as { version: number }).version === 2) {
     // Une inspection « passée » qu'on décide finalement de faire redevient une inspection à faire (la raison reste au journal).
     if ((existing as { skipped?: boolean }).skipped) await supabase.from('inspections').update({ skipped: false }).eq('id', (existing as Row).id);
     return fromRow(existing as Row);
