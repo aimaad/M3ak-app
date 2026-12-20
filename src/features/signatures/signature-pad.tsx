@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -18,11 +18,50 @@ type PadProps = {
   onDrawingChange?: (drawing: boolean) => void;
 };
 
-/** Zone de signature à main levée : un doigt = un trait, bouton Effacer. */
+/** Distance minimale (px) entre deux points gardés : allège le tracé sans le dégrader. */
+const MIN_STEP = 1.2;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Trait en cours : objet modifiable (pas un état affiché) ; le dessin n'est mis à jour qu'une fois par image. */
+class LiveStroke {
+  points: Point[] = [];
+  frame: number | null = null;
+  start(p: Point) { this.points = [p]; }
+  /** Ajoute un point si le doigt a vraiment bougé ; renvoie vrai si le trait a changé. */
+  add(p: Point): boolean {
+    const last = this.points[this.points.length - 1];
+    if (last && Math.abs(last.x - p.x) < MIN_STEP && Math.abs(last.y - p.y) < MIN_STEP) return false;
+    this.points.push(p);
+    return true;
+  }
+  take(): Point[] { const p = this.points; this.points = []; return p; }
+  cancelFrame() { if (this.frame !== null) { cancelAnimationFrame(this.frame); this.frame = null; } }
+  schedule(run: () => void) { if (this.frame === null) this.frame = requestAnimationFrame(() => { this.frame = null; run(); }); }
+}
+
+/**
+ * Zone de signature à main levée : un doigt = un trait, bouton Effacer.
+ * Fluide : le trait en cours vit dans une référence et n'est redessiné qu'une fois par image (pas de recopie de tous les points à chaque mouvement) ;
+ * le parent n'est prévenu qu'à la fin d'un trait (il ne se redessine donc pas pendant que l'on signe).
+ */
 export function SignaturePad({ height, clearLabel, placeholder, onChange, onDrawingChange }: PadProps) {
-  const [strokes, setStrokes] = useState<Point[][]>([]);
+  const [donePaths, setDonePaths] = useState<string[]>([]);
+  const [livePath, setLivePath] = useState('');
   const [width, setWidth] = useState(0);
   const [measuredHeight, setMeasuredHeight] = useState(height ?? 0);
+  // Trait en cours : objet modifiable (pas un état affiché), redessiné une fois par image.
+  const [live] = useState(() => new LiveStroke());
+
+  const flush = useCallback(() => setLivePath(strokeToPath(live.points)), [live]);
+  useEffect(() => () => live.cancelFrame(), [live]);
+
+  const finishStroke = useCallback(() => {
+    live.cancelFrame();
+    const d = strokeToPath(live.take());
+    setLivePath('');
+    if (d) setDonePaths((current) => [...current, d]);
+    onDrawingChange?.(false);
+  }, [live, onDrawingChange]);
 
   const responder = useMemo(
     () =>
@@ -34,28 +73,25 @@ export function SignaturePad({ height, clearLabel, placeholder, onChange, onDraw
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (event) => {
           onDrawingChange?.(true);
-          const point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY };
-          setStrokes((current) => [...current, [point]]);
+          live.start({ x: r1(event.nativeEvent.locationX), y: r1(event.nativeEvent.locationY) });
+          live.schedule(flush);
         },
         onPanResponderMove: (event) => {
-          const point = { x: event.nativeEvent.locationX, y: event.nativeEvent.locationY };
-          setStrokes((current) => {
-            if (current.length === 0) return current;
-            const last = current[current.length - 1];
-            return [...current.slice(0, -1), [...last, point]];
-          });
+          if (live.add({ x: r1(event.nativeEvent.locationX), y: r1(event.nativeEvent.locationY) })) live.schedule(flush);
         },
-        onPanResponderRelease: () => onDrawingChange?.(false),
-        onPanResponderTerminate: () => onDrawingChange?.(false),
+        onPanResponderRelease: finishStroke,
+        onPanResponderTerminate: finishStroke,
       }),
-    [onDrawingChange]
+    [live, onDrawingChange, flush, finishStroke]
   );
 
-  const paths = useMemo(() => strokes.map(strokeToPath).filter(Boolean), [strokes]);
-
   useEffect(() => {
-    onChange(paths, { width, height: measuredHeight });
-  }, [paths, width, measuredHeight, onChange]);
+    onChange(donePaths, { width, height: measuredHeight });
+  }, [donePaths, width, measuredHeight, onChange]);
+
+  const paths = donePaths;
+  const strokes = paths;
+  const clear = () => { live.cancelFrame(); live.take(); setLivePath(''); setDonePaths([]); };
 
   return (
     <View className={height ? 'gap-2' : 'flex-1 gap-2'}>
@@ -77,9 +113,10 @@ export function SignaturePad({ height, clearLabel, placeholder, onChange, onDraw
             {paths.map((d, index) => (
               <Path key={index} d={d} fill="none" stroke="#111111" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
             ))}
+            {livePath ? <Path d={livePath} fill="none" stroke="#111111" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /> : null}
           </Svg>
         </View>
-        {paths.length === 0 ? (
+        {paths.length === 0 && !livePath ? (
           <View pointerEvents="none" className="flex-1 items-center justify-center px-6">
             <ThemedText type="small" themeColor="textSecondary" className="text-center">
               {placeholder}
@@ -87,7 +124,7 @@ export function SignaturePad({ height, clearLabel, placeholder, onChange, onDraw
           </View>
         ) : null}
       </View>
-      <Pressable onPress={() => setStrokes([])} disabled={strokes.length === 0} className="self-end rounded-full border border-border bg-card px-4 py-2">
+      <Pressable onPress={clear} disabled={strokes.length === 0 && !livePath} className="self-end rounded-full border border-border bg-card px-4 py-2">
         <ThemedText type="small" style={{ color: strokes.length === 0 ? Palette.primary : Palette.textPrimary, opacity: strokes.length === 0 ? 0.4 : 1 }}>
           {clearLabel}
         </ThemedText>

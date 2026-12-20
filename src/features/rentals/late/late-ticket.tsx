@@ -14,6 +14,7 @@ import { shareErrorKey } from '@/features/departure/share';
 import { createDocumentLink } from '@/features/rentals/extension/api';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { CompactPlate } from '@/features/rentals/booking/ui';
+import { MainActionCard } from '@/features/rentals/fiche/fiche-ui';
 import type { HistoryAuthor } from '@/features/rentals/fiche/model';
 import { noteReminderCall } from '@/features/rentals/tickets/api';
 import { dayMonth, dayMonthCaps } from '@/features/rentals/tickets/format';
@@ -67,6 +68,8 @@ export type LateTicketProps = {
   authors: HistoryAuthor[];
   onBack: () => void;
   onStartReturn: () => void;
+  /** Même carte « Retour du client » que sur une location normale : les 3 étapes (état, retenue, clôture) et « Commencer / Reprendre le retour ». */
+  returnFlow: { steps: { key: string; label: string; status: 'done' | 'current' | 'locked' }[]; resume: boolean } | null;
   onExtend: () => void;
   onPaymentRecorded: (payment: Payment) => void;
 };
@@ -489,6 +492,16 @@ export function LateTicketScreen(props: LateTicketProps) {
               </Pressable>
             </View>
           </View>
+
+          {props.returnFlow ? (
+            <MainActionCard
+              title={t('departure.dossier.returnTitle')}
+              dateLabel={when(props.rental.dateFinPrevue)}
+              steps={props.returnFlow.steps}
+              cta={t(props.returnFlow.resume ? 'retour.etat.resume' : 'departure.dossier.returnStart')}
+              onPress={props.onStartReturn}
+            />
+          ) : null}
 
           {/* ---------- réservation bloquée (une seule ligne ; rien s'il n'y en a pas) */}
           {blocked ? (

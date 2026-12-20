@@ -53,7 +53,7 @@ const raw = (over: Record<string, unknown> = {}) => parseOverview({
 const props = (): LateTicketProps => ({
   rental: { id: 'r1', numero: 'RES-1', vehicleId: 'v1', agencyId: 'a1', dateDebutPrevue: '2026-10-11T10:00:00Z', dateFinPrevue: '2026-10-15T10:00:00Z', dureeJours: 4, dateDepartReel: '2026-10-11T10:05:00Z', carburantDepart: null, statutPaiement: 'non_paye', collectNow: 0 } as never,
   customer: { id: 'c1', nomComplet: 'Ahmed Bennani', telephone: '0661234542' } as never,
-  vehicleLabel: 'DACIA LOGAN', plate: '8921 | ب | 14', vehiclePhotoPath: null, agencyName: 'Agence Test', canAddPhoto: false, canCollect: false, isOwner: true, canSeeTeam: true, latestNotice: null, agencyDetails: null,
+  vehicleLabel: 'DACIA LOGAN', plate: '8921 | ب | 14', vehiclePhotoPath: null, agencyName: 'Agence Test', canAddPhoto: false, canCollect: false, isOwner: true, canSeeTeam: true, latestNotice: null, returnFlow: null, agencyDetails: null,
   contract: null, contractSignedAt: null, departure: { exists: false, km: 45000, fuelEighths: 8 }, authors: [],
   onBack: jest.fn(), onStartReturn: jest.fn(), onExtend: jest.fn(), onPaymentRecorded: jest.fn(),
 });

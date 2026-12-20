@@ -229,6 +229,7 @@ export default function LocationDetailScreen() {
         authors={authors.data ?? []}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))}
         onStartReturn={startReturn}
+        returnFlow={rental.statut === 'en_cours' && usesNewReturnFlow(departInspection) ? { steps: retour.steps.map((s) => ({ key: s.key, label: t(`retour.steps.${s.key}`), status: s.status })), resume: retour.steps.some((s) => s.status === 'done') } : null}
         onExtend={() => router.push({ pathname: '/locations/[id]/prolonger', params: { id: rental.id } })}
         onPaymentRecorded={issueReceipt}
       />

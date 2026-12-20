@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Alert, Animated, PanResponder, Pressable, ScrollView, View } from 'react-native';
@@ -176,6 +176,8 @@ export default function ExtendScreen() {
 
   const sheet = (children: React.ReactNode) => (
     <View style={{ flex: 1, backgroundColor: '#3A4144' }}>
+      {/* Pas de geste de fermeture (glisser vers le bas, bord de l'écran) pendant la signature : on ferme avec la croix. */}
+      <Stack.Screen options={{ gestureEnabled: step !== 'client' && !drawing, fullScreenGestureEnabled: false }} />
       <Pressable style={{ height: 40 }} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} />
       <Animated.View style={{ flex: 1, transform: [{ translateY: dragY }] }}>
         <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F6F6F5', borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>

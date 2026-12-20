@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -74,6 +74,8 @@ function ReturnCloseScreen() {
   if (!rental || !vehicle) return <SafeAreaView className="flex-1 items-center justify-center bg-background"><ActivityIndicator color={Palette.primary} /></SafeAreaView>;
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right', 'bottom']}>
+      {/* L'avenant peut se signer ici : pas de geste de retour qui ferait quitter l'écran en signant. */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <ReturnHeader current="cloture" subtitle={subtitle} />
       <ScrollView contentContainerStyle={{ gap: 14, padding: 20 }}>
         <ThemedText type="subtitle">{closed ? t('retour.cloture.done') : t('retour.cloture.title')}</ThemedText>
