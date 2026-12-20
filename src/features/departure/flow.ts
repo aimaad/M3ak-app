@@ -15,7 +15,7 @@ export type InspectionState =
   | { kind: 'draft' }
   | { kind: 'validated' }
   | { kind: 'signed' }
-  | { kind: 'skipped'; hasReason: boolean; hasKm: boolean; hasDashboardPhoto: boolean };
+  | { kind: 'skipped'; hasReason: boolean; hasKm: boolean; hasFuel: boolean; hasDashboardPhoto: boolean };
 
 /** « Documents » est fait quand le serveur autorise le départ ET que la vérification a été confirmée (ou n'est pas exigée). */
 export function documentsDone(check: DepartureCheck | null | undefined): boolean {
@@ -27,10 +27,11 @@ export function documentsDone(check: DepartureCheck | null | undefined): boolean
   return !check.enforced && check.blockingCount > 0;
 }
 
-/** « État » : inspection validée (ou signée), ou passée AVEC raison, kilométrage et photo du tableau de bord. */
+/** « État » : inspection validée (ou signée), ou passée AVEC raison, kilométrage et carburant (ou photo du tableau de bord). */
 export function etatDone(inspection: InspectionState): boolean {
   if (inspection.kind === 'validated' || inspection.kind === 'signed') return true;
-  if (inspection.kind === 'skipped') return inspection.hasReason && inspection.hasKm && inspection.hasDashboardPhoto;
+  // Kilométrage ET carburant saisis à la main suffisent ; la photo du tableau de bord n'est qu'une autre façon de les relever (facultative).
+  if (inspection.kind === 'skipped') return inspection.hasReason && inspection.hasKm && (inspection.hasFuel || inspection.hasDashboardPhoto);
   return false;
 }
 

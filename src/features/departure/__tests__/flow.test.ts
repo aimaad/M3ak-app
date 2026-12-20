@@ -11,7 +11,7 @@ const check = (over: Partial<DepartureCheck> = {}, confirmed = true): DepartureC
   enforced: true, ok: true, canDepart: true, ...over,
 });
 const validated: InspectionState = { kind: 'validated' };
-const skippedOk: InspectionState = { kind: 'skipped', hasReason: true, hasKm: true, hasDashboardPhoto: true };
+const skippedOk: InspectionState = { kind: 'skipped', hasReason: true, hasKm: true, hasFuel: true, hasDashboardPhoto: false };
 
 describe('étapes du départ', () => {
   it('documents : fait quand le serveur autorise et que la vérification est confirmée', () => {
@@ -30,8 +30,11 @@ describe('étapes du départ', () => {
     expect(etatDone(validated)).toBe(true);
     expect(etatDone({ kind: 'signed' })).toBe(true);
     expect(etatDone(skippedOk)).toBe(true);
-    expect(etatDone({ kind: 'skipped', hasReason: true, hasKm: true, hasDashboardPhoto: false })).toBe(false);
-    expect(etatDone({ kind: 'skipped', hasReason: false, hasKm: true, hasDashboardPhoto: true })).toBe(false);
+    expect(etatDone({ kind: 'skipped', hasReason: true, hasKm: true, hasFuel: false, hasDashboardPhoto: false })).toBe(false);
+    expect(etatDone({ kind: 'skipped', hasReason: true, hasKm: true, hasFuel: true, hasDashboardPhoto: false })).toBe(true);
+    expect(etatDone({ kind: 'skipped', hasReason: true, hasKm: true, hasFuel: false, hasDashboardPhoto: true })).toBe(true);
+    expect(etatDone({ kind: 'skipped', hasReason: true, hasKm: false, hasFuel: true, hasDashboardPhoto: true })).toBe(false);
+    expect(etatDone({ kind: 'skipped', hasReason: false, hasKm: true, hasFuel: true, hasDashboardPhoto: true })).toBe(false);
     expect(etatDone({ kind: 'draft' })).toBe(false);
     expect(etatDone({ kind: 'none' })).toBe(false);
   });

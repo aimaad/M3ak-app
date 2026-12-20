@@ -28,7 +28,7 @@ describe('étapes du retour', () => {
   });
 
   it('une inspection passée avec raison, kilométrage et tableau de bord compte pour l\'état', () => {
-    const skipped = { kind: 'skipped', hasReason: true, hasKm: true, hasDashboardPhoto: true } as const;
+    const skipped = { kind: 'skipped', hasReason: true, hasKm: true, hasFuel: true, hasDashboardPhoto: false } as const;
     expect(returnSteps({ role: 'owner', inspection: skipped, rentalClosed: false, settlementDone: false }).currentKey).toBe('retenue');
     expect(closeBlockReason({ inspection: skipped, mode: 'facultative' })).toBeNull();
     expect(closeBlockReason({ inspection: { kind: 'draft' }, mode: 'obligatoire' })).toBe('etat');

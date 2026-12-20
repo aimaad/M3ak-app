@@ -47,7 +47,7 @@ function ReturnStateScreen() {
   const fuel = fuelDelta(departInspection?.fuelEighths, retour?.fuelEighths);
   // Inspection passée : ce qui empêche encore de continuer, dit clairement (au lieu d'un bouton gris sans explication).
   const missing = state.kind === 'skipped' && !done && retour
-    ? [!retour.skipReasonCode ? t('retour.etat.missingReason') : null, retour.kilometrage === null ? t('retour.etat.missingKm') : null, !retour.hasDashboardPhoto ? t('retour.etat.missingPhoto') : null].filter(Boolean).join(', ')
+    ? [!retour.skipReasonCode ? t('retour.etat.missingReason') : null, retour.kilometrage === null ? t('retour.etat.missingKm') : null, retour.fuelEighths === null && !retour.hasDashboardPhoto ? t('retour.etat.missingFuel') : null].filter(Boolean).join(', ')
     : '';
   const reasonLabel = retour?.skipReasonCode ? t(`departure.etat.reasons.${retour.skipReasonCode}`) : '';
 

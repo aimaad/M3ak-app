@@ -63,7 +63,7 @@ async function loadInspectionOfRental(rentalId: string, types: string[]): Promis
 /** Traduit la ligne en état d'écran. Une ancienne inspection (version 1) terminée compte comme validée ; une ancienne inspection ignorée n'a pas de raison. */
 export function toInspectionState(row: DepartInspection | null): InspectionState {
   if (!row) return { kind: 'none' };
-  if (row.skipped) return { kind: 'skipped', hasReason: row.skipReasonCode !== null, hasKm: row.kilometrage !== null, hasDashboardPhoto: row.hasDashboardPhoto };
+  if (row.skipped) return { kind: 'skipped', hasReason: row.skipReasonCode !== null, hasKm: row.kilometrage !== null, hasFuel: row.fuelEighths !== null, hasDashboardPhoto: row.hasDashboardPhoto };
   if (row.version === 1) return row.statut === 'terminee' || row.statut === 'validee' ? { kind: 'validated' } : { kind: 'draft' };
   if (row.etat === 'signee') return { kind: 'signed' };
   if (row.etat === 'analysee') return { kind: 'validated' };

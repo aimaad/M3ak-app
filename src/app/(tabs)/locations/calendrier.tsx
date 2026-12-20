@@ -159,11 +159,11 @@ export default function CalendrierScreen() {
         <ScreenHeader
           title={t('locations.calendar.title')}
           showBack
-          right={
+          right={canRent ? (
             <Pressable onPress={() => router.dismissTo('/locations')} hitSlop={8}>
               <HText weight="bold" size={14} color={Palette.primary}>{t('locations.calendar.viewList')}</HText>
             </Pressable>
-          }
+          ) : undefined}
         />
 
         {/* Onglets : une seule question à la fois */}
