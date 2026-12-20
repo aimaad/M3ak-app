@@ -2027,13 +2027,27 @@
       "error": "Impossible d'enregistrer ce retour."
     },
     "calendar": {
-      "title": "Calendrier",
+      "title": "Planning",
       "today": "Aujourd'hui",
       "empty": "Aucune réservation ce jour-là.",
       "filterByStatus": "Statut",
       "filterByVehicle": "Véhicule",
       "allVehicles": "Tous les véhicules",
-      "viewList": "Vue liste"
+      "viewList": "Vue liste",
+      "tabFree": "Voitures libres",
+      "tabRentals": "Locations",
+      "period": "Période : {{from}} → {{to}}",
+      "periodOne": "Jour : {{day}}",
+      "pickHint": "Touchez un jour, puis un 2e jour pour choisir une période.",
+      "resetPeriod": "Revenir à aujourd'hui",
+      "freeSummary": "{{free}} voiture(s) libre(s) sur {{total}}",
+      "freeUntil": "Libre jusqu'au {{date}}",
+      "freeNoLimit": "Libre, aucune réservation après",
+      "rent": "Louer",
+      "busyTitle": "Pas disponibles",
+      "lateReason": "En retard : devait rentrer le {{date}}",
+      "noFree": "Aucune voiture libre sur cette période.",
+      "noFleet": "Aucune voiture dans la flotte."
     },
     "drivers": {
       "sectionTitle": "Conducteurs",
@@ -5628,6 +5642,7 @@
       "saveContinue": "Enregistrer",
       "skippedSummary": "Inspection passée · {{reason}}",
       "undoSkip": "Faire l'inspection finalement",
+      "skippedBy": "Passée le {{when}} par {{who}}. Ce n'est pas vous ? Faites l'inspection ci-dessous.",
       "kmRequired": "Indiquez le kilométrage",
       "continue": "Continuer"
     },

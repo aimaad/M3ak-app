@@ -14,7 +14,8 @@ import type { Customer } from '@/features/customers/types';
 import { RENTAL_STATUS_FILTERS, type RentalStatusFilter } from '@/features/rentals/filters';
 import { useRentals } from '@/features/rentals/hooks';
 import { setCalendarLocale } from '@/features/rentals/calendar-locale';
-import { overlappingRentalIds } from '@/features/rentals/availability';
+import { overlappingRentalIds, vehicleAvailability } from '@/features/rentals/availability';
+import { localDayKey, nextBookingStart, nextPeriod, periodRange } from '@/features/rentals/planning';
 import { OverlapBadge } from '@/features/rentals/overlap-badge';
 import { CALENDAR_THEME } from '@/features/rentals/calendar-theme';
 import { RENTAL_STATUS_STYLES, RentalStatusBadge } from '@/features/rentals/rental-status-badge';
@@ -53,7 +54,10 @@ export default function CalendrierScreen() {
 
   const [statusFilter, setStatusFilter] = useState<RentalStatusFilter>('tous');
   const [vehicleFilter, setVehicleFilter] = useState<string | 'tous'>('tous');
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  // Période choisie (une touche = un jour, deux touches = une période). Sans choix : aujourd'hui pour les voitures libres, tout pour les locations.
+  const [period, setPeriod] = useState<{ start: string; end: string } | null>(null);
+  const [tab, setTab] = useState<'free' | 'rentals'>('free');
+  const [today] = useState(() => localDayKey(new Date()));
 
   const vehiclesById = useMemo(() => {
     const map = new Map<string, Vehicle>();
@@ -94,27 +98,39 @@ export default function CalendrierScreen() {
     for (const [day, rentals] of daysWithBookings.entries()) {
       // Un point par statut présent ce jour-là (3 au plus), de la couleur du statut.
       const statuses = [...new Set(rentals.map((rental) => rental.statut))].slice(0, 3);
-      marks[day] = {
-        dots: statuses.map((status) => ({ key: status, color: RENTAL_STATUS_STYLES[status].dot })),
-        selected: day === selectedDay,
-        selectedColor: Palette.primary,
-      };
+      marks[day] = { dots: statuses.map((status) => ({ key: status, color: RENTAL_STATUS_STYLES[status].dot })) };
     }
-    if (selectedDay && !marks[selectedDay]) {
-      marks[selectedDay] = { selected: true, selectedColor: Palette.primary };
+    const from = period?.start ?? today;
+    const to = period?.end ?? today;
+    for (const day of eachDayInRange(from, to)) {
+      const edge = day === from || day === to;
+      marks[day] = { ...(marks[day] ?? {}), selected: true, selectedColor: edge ? Palette.primary : '#F4C2A8' };
     }
     return marks;
-  }, [daysWithBookings, selectedDay]);
+  }, [daysWithBookings, period, today]);
 
   const legendStatuses = useMemo(
     () => RENTAL_STATUS_FILTERS.filter((status): status is Exclude<RentalStatusFilter, 'tous' | 'reservee'> => status !== 'tous' && status !== 'reservee'),
     []
   );
 
+  const allRentals = useMemo(() => rentalsQuery.data ?? [], [rentalsQuery.data]);
+  const fromDay = period?.start ?? today;
+  const toDay = period?.end ?? today;
+  const range = useMemo(() => periodRange(fromDay, toDay), [fromDay, toDay]);
+
   const visibleRentals = useMemo(() => {
-    const list = selectedDay ? (daysWithBookings.get(selectedDay) ?? []) : filteredRentals;
+    const list = period
+      ? filteredRentals.filter((r) => r.dateDebutPrevue.slice(0, 10) <= period.end && r.dateFinPrevue.slice(0, 10) >= period.start)
+      : filteredRentals;
     return [...list].sort((a, b) => a.dateDebutPrevue.localeCompare(b.dateDebutPrevue));
-  }, [selectedDay, daysWithBookings, filteredRentals]);
+  }, [period, filteredRentals]);
+
+  // Voitures libres sur la période choisie (même règle que l'assistant de nouvelle location) et celles qui ne le sont pas, avec la raison.
+  const availability = useMemo(
+    () => vehicleAvailability((vehiclesQuery.data ?? []).filter((v) => !v.archivedAt), allRentals, range),
+    [vehiclesQuery.data, allRentals, range]
+  );
 
   const isLoading = rentalsQuery.isLoading || vehiclesQuery.isLoading || customersQuery.isLoading;
 
@@ -133,6 +149,16 @@ export default function CalendrierScreen() {
           }
         />
 
+        <View className="flex-row gap-2 px-6 pb-3">
+          {(['free', 'rentals'] as const).map((key) => (
+            <Pressable key={key} onPress={() => setTab(key)} accessibilityRole="tab" accessibilityState={{ selected: tab === key }}
+              className={`min-h-11 flex-1 items-center justify-center rounded-full border ${tab === key ? 'border-graphite bg-graphite' : 'border-border bg-card'}`}>
+              <ThemedText type="smallBold" style={{ color: tab === key ? Brand.white : Palette.textPrimary }}>{t(key === 'free' ? 'locations.calendar.tabFree' : 'locations.calendar.tabRentals')}</ThemedText>
+            </Pressable>
+          ))}
+        </View>
+
+        {tab === 'rentals' ? (
         <View className="gap-2 px-6 pb-3">
           <ScrollView horizontal className="grow-0 shrink-0" showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {RENTAL_STATUS_FILTERS.filter((s) => s !== 'reservee').map((status) => (
@@ -175,6 +201,7 @@ export default function CalendrierScreen() {
             ))}
           </ScrollView>
         </View>
+        ) : null}
 
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
@@ -188,7 +215,7 @@ export default function CalendrierScreen() {
                 firstDay={1}
                 markingType="multi-dot"
                 markedDates={markedDates}
-                onDayPress={(day: DateData) => setSelectedDay((prev) => (prev === day.dateString ? null : day.dateString))}
+                onDayPress={(day: DateData) => setPeriod((prev) => nextPeriod(prev, day.dateString))}
                 enableSwipeMonths
                 theme={CALENDAR_THEME}
               />
@@ -204,14 +231,72 @@ export default function CalendrierScreen() {
               </View>
             </Card>
 
-            {selectedDay ? (
-              <Pressable onPress={() => setSelectedDay(null)} className="min-h-11 justify-center px-6">
-                <ThemedText type="smallBold" themeColor="primary">
-                  {`${formatDay(selectedDay)} · ${t('locations.calendar.viewList')}`}
-                </ThemedText>
-              </Pressable>
-            ) : null}
+            <View className="min-h-11 flex-row items-center justify-between gap-3 px-6">
+              <ThemedText type="smallBold" className="flex-1">
+                {fromDay === toDay
+                  ? t('locations.calendar.periodOne', { day: formatDay(`${fromDay}T12:00:00`) })
+                  : t('locations.calendar.period', { from: formatDay(`${fromDay}T12:00:00`), to: formatDay(`${toDay}T12:00:00`) })}
+              </ThemedText>
+              {period ? (
+                <Pressable onPress={() => setPeriod(null)} hitSlop={8} accessibilityRole="button">
+                  <ThemedText type="smallBold" themeColor="primary">{t('locations.calendar.resetPeriod')}</ThemedText>
+                </Pressable>
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary" className="flex-1 text-right">{t('locations.calendar.pickHint')}</ThemedText>
+              )}
+            </View>
 
+            {tab === 'free' ? (
+              <ScrollView contentContainerClassName="gap-3 px-6 pb-10 pt-2">
+                {availability.available.length + availability.unavailable.length === 0 ? (
+                  <ThemedText type="default" themeColor="textSecondary" className="pt-10 text-center">{t('locations.calendar.noFleet')}</ThemedText>
+                ) : (
+                  <ThemedText type="smallBold">{t('locations.calendar.freeSummary', { free: availability.available.length, total: availability.available.length + availability.unavailable.length })}</ThemedText>
+                )}
+                {availability.available.length === 0 && availability.unavailable.length > 0 ? (
+                  <ThemedText type="small" themeColor="textSecondary">{t('locations.calendar.noFree')}</ThemedText>
+                ) : null}
+                {availability.available.map((vehicle) => {
+                  const next = nextBookingStart(vehicle.id, allRentals, range.end);
+                  return (
+                    <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4" style={Shadows.card}>
+                      <View className="h-3 w-3 rounded-full" style={{ backgroundColor: Palette.success }} />
+                      <View className="flex-1 gap-0.5">
+                        <ThemedText type="smallBold">{displayName(vehicle)}</ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">{isolatePlate(vehicle.immatriculation)}</ThemedText>
+                        <ThemedText type="small" style={{ color: Palette.success }}>
+                          {next ? t('locations.calendar.freeUntil', { date: formatDay(next) }) : t('locations.calendar.freeNoLimit')}
+                        </ThemedText>
+                      </View>
+                      <Pressable
+                        onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: fromDay, endDate: toDay } })}
+                        accessibilityRole="button"
+                        className="min-h-11 justify-center rounded-full bg-graphite px-5"
+                      >
+                        <ThemedText type="smallBold" style={{ color: Brand.white }}>{t('locations.calendar.rent')}</ThemedText>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+                {availability.unavailable.length > 0 ? (
+                  <ThemedText type="smallBold" themeColor="textSecondary" className="pt-3">{t('locations.calendar.busyTitle')}</ThemedText>
+                ) : null}
+                {availability.unavailable.map(({ vehicle, reason }) => (
+                  <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4" style={{ opacity: 0.85 }}>
+                    <View className="h-3 w-3 rounded-full" style={{ backgroundColor: reason.kind === 'late' ? Brand.orange : Palette.textSecondary }} />
+                    <View className="flex-1 gap-0.5">
+                      <ThemedText type="smallBold">{displayName(vehicle)}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">{isolatePlate(vehicle.immatriculation)}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {reason.kind === 'booked' ? t('locations.wizard.reasons.booked', { date: formatDay(reason.freeFrom) })
+                          : reason.kind === 'late' ? t('locations.calendar.lateReason', { date: formatDay(reason.expectedSince) })
+                          : t(`locations.wizard.reasons.${reason.kind}`)}
+                      </ThemedText>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            ) : (
             <FlatList
               data={visibleRentals}
               keyExtractor={(item) => item.id}
@@ -252,6 +337,7 @@ export default function CalendrierScreen() {
                 </View>
               }
             />
+            )}
           </View>
         )}
       </SafeAreaView>

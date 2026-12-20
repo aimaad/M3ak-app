@@ -2113,7 +2113,21 @@
       "filterByStatus": "الحالة",
       "filterByVehicle": "السيارة",
       "allVehicles": "جميع السيارات",
-      "viewList": "لائحة"
+      "viewList": "لائحة",
+      "tabFree": "الطوموبيلات الفارغة",
+      "tabRentals": "الكراءات",
+      "period": "الفترة: {{from}} ← {{to}}",
+      "periodOne": "النهار: {{day}}",
+      "pickHint": "ضغط على نهار، ومن بعد على نهار تاني باش تختار فترة.",
+      "resetPeriod": "رجع لليوم",
+      "freeSummary": "{{free}} طوموبيل فارغة من {{total}}",
+      "freeUntil": "فارغة حتى لـ {{date}}",
+      "freeNoLimit": "فارغة، ما كاين حتى حجز من بعد",
+      "rent": "كري",
+      "busyTitle": "ما متوفرينش",
+      "lateReason": "متأخرة: كان خاصها ترجع نهار {{date}}",
+      "noFree": "ما كاينة حتى طوموبيل فارغة فهاد الفترة.",
+      "noFleet": "ما كاينة حتى طوموبيل فالأسطول."
     },
     "drivers": {
       "sectionTitle": "السائقون",
@@ -5808,6 +5822,7 @@
       "saveContinue": "حفظ",
       "skippedSummary": "تم تجاوز المعاينة · {{reason}}",
       "undoSkip": "إجراء المعاينة في النهاية",
+      "skippedBy": "تم تجاوزها نهار {{when}} من طرف {{who}}. ما نتا اللي دّيتي؟ دير المعاينة من تحت.",
       "kmRequired": "أدخل عدد الكيلومترات",
       "continue": "متابعة"
     },

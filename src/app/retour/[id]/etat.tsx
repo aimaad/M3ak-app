@@ -64,7 +64,7 @@ function ReturnStateScreen() {
         <ScrollView contentContainerStyle={{ gap: 14, padding: 20, paddingBottom: 140 }}>
           <ThemedText type="subtitle">{t('retour.etat.title')}</ThemedText>
           {state.kind === 'skipped' && retour && rental ? (
-            <SkippedDashboard inspection={retour} agencyId={rental.agencyId} reasonLabel={reasonLabel} onSaved={() => void retourQuery.refetch()} onUndo={skippable ? start : undefined} />
+            <SkippedDashboard inspection={retour} agencyId={rental.agencyId} reasonLabel={reasonLabel} onSaved={() => void retourQuery.refetch()} onUndo={start} />
           ) : done ? (
             <View className="gap-3 rounded-3xl border border-border bg-card p-4">
               <ThemedText type="smallBold" style={{ color: Palette.success }}>✓ {t('retour.etat.validated')}</ThemedText>

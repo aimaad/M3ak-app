@@ -58,6 +58,11 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
   return (
     <View className="gap-3 rounded-3xl border border-border bg-card p-4">
       <ThemedText type="smallBold">{t('departure.etat.skippedSummary', { reason: reasonLabel })}</ThemedText>
+      {inspection.skippedAt ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('departure.etat.skippedBy', { when: new Date(inspection.skippedAt).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), who: inspection.skippedByName ?? '—' })}
+        </ThemedText>
+      ) : null}
       <ThemedText type="small" themeColor="textSecondary">{t('departure.etat.dashboardNote')}</ThemedText>
       <FormField label={t('departure.etat.km')} value={kmText} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={kmText ? undefined : t('departure.etat.kmRequired')} showError={showError} />
       <Segmented label={t('departure.etat.fuel')} options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))} value={fuel ?? (inspection.fuelEighths != null ? String(inspection.fuelEighths) : null)} onChange={setFuel} />
