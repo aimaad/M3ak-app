@@ -1922,7 +1922,7 @@
         "text": "{{client}} doit la prendre le {{date}} à {{time}}. Tant que {{current}} ne l'a pas rendue, cette réservation est en danger.",
         "advice": "Le plus simple : faites le retour de {{current}} pour clôturer sa location. La voiture sera libre pour {{client}}.",
         "startedText": "{{client}} est déjà parti avec cette voiture : la prolonger est impossible. Faites le retour.",
-        "returnCta": "Faire le retour maintenant",
+        "returnCta": "Faire le retour, puis lui donner une autre voiture",
         "forceCta": "Prolonger quand même et annuler la réservation",
         "confirmTitle": "Annuler la réservation de {{clients}} ?",
         "confirmBody": "Si vous prolongez, la réservation de {{clients}} sera ANNULÉE et la voiture restera chez {{current}}. Pensez à prévenir le client{{refund}}.",
@@ -5895,6 +5895,9 @@
       "working": "Clôture…",
       "done": "Retour clôturé",
       "doneNote": "Le véhicule est de retour.",
+      "otherTitle": "{{name}} doit repartir avec une autre voiture",
+      "otherNote": "Le retour est terminé : la voiture est libre pour la réservation suivante. Choisissez maintenant une autre voiture libre pour ce client.",
+      "otherCta": "Lui donner une autre voiture",
       "blocked": "L'état au retour doit être validé d'abord.",
       "error": "La clôture a échoué. Vérifiez la connexion et réessayez.",
       "home": "Voir le dossier"

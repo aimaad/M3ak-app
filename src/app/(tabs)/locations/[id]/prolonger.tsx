@@ -21,6 +21,7 @@ import { useExtendRental, useExtensionPreview } from '@/features/rentals/extensi
 import { daysBetween, earliestLateEnd, endFromCalendarDay, EXTENSION_OPTIONS, extensionErrorKey, canCancelConflicts, isLateAt, lateDuration, newEndForDays, type ExtensionMode, type PayWhen } from '@/features/rentals/extension/model';
 import { useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
+import { wantOtherVehicle } from '@/features/return/follow-up';
 import { useLanguage } from '@/i18n/use-language';
 
 
@@ -141,6 +142,8 @@ export default function ExtendScreen() {
 
   function goReturn() {
     if (!rental) return;
+    // Le client en retard doit rendre cette voiture (retour obligatoire) ; à la clôture, l'app lui propose une AUTRE voiture.
+    wantOtherVehicle(rental.id);
     router.replace({ pathname: '/retour/[id]/etat', params: { id: rental.id } });
   }
 

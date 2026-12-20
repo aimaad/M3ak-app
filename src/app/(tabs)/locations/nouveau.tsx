@@ -65,9 +65,9 @@ export default function NouvelleReservationScreen() {
   const saveDrivers = useSaveRentalDrivers();
 
   // Venu des Disponibilités de l'accueil : ?vehicleId=…&date=AAAA-MM-JJ ouvre l'étape 1 avec la date, et la voiture est déjà choisie à l'étape 2.
-  const params = useLocalSearchParams<{ vehicleId?: string; date?: string; endDate?: string }>();
+  const params = useLocalSearchParams<{ vehicleId?: string; date?: string; endDate?: string; customerId?: string }>();
   const [today] = useState(() => new Date());
-  const [draft, setDraft] = useState<BookingDraft>(() => ({ ...initialDraft({ date: params.date, endDate: params.endDate }, today), vehicleId: params.vehicleId ?? null }));
+  const [draft, setDraft] = useState<BookingDraft>(() => ({ ...initialDraft({ date: params.date, endDate: params.endDate }, today), vehicleId: params.vehicleId ?? null, customerId: params.customerId ?? null }));
   const update = useCallback((patch: Partial<BookingDraft>) => setDraft((current) => ({ ...current, ...patch })), []);
   const [step, setStep] = useState<BookingStep>('dates');
   const [month, setMonth] = useState(() => `${(draft.start ?? localDay(today)).slice(0, 7)}-01`);
