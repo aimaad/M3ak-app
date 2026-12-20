@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
@@ -50,6 +50,9 @@ const GREEN = '#1A7F53';
 /** Planning : quelles voitures sont libres (par jour ou par période), et toutes les locations avec leur calendrier. */
 export default function CalendrierScreen() {
   const { t, language } = useLanguage();
+  // Ouvert depuis la prolongation d'une location en retard : on regarde seulement, on ne peut pas louer d'ici.
+  const { consult } = useLocalSearchParams<{ consult?: string }>();
+  const canRent = consult !== '1';
   setCalendarLocale(language);
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const rentalsQuery = useRentals();
@@ -179,6 +182,12 @@ export default function CalendrierScreen() {
           <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, gap: 14 }} showsVerticalScrollIndicator={false}>
             {tab === 'free' ? (
               <>
+                {!canRent ? (
+                  <View style={{ borderRadius: 16, padding: 12, backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45' }}>
+                    <HText weight="semibold" size={13} color="#A8431A">{t('locations.calendar.consultOnly')}</HText>
+                  </View>
+                ) : null}
+
                 {/* 1. Quel jour ? */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
                   {strip.map((d) => {
@@ -239,10 +248,12 @@ export default function CalendrierScreen() {
                         <HText size={13} color={Palette.textSecondary}>{isolatePlate(vehicle.immatriculation)}</HText>
                         <HText weight="semibold" size={12} color={GREEN}>{next ? t('locations.calendar.freeUntil', { date: formatDay(next) }) : t('locations.calendar.freeNoLimit')}</HText>
                       </View>
+                      {canRent ? (
                       <Pressable onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: fromDay, endDate: toDay } })} accessibilityRole="button"
                         style={{ minHeight: 44, borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orange }}>
                         <HText weight="bold" size={14} color="#FFFFFF">{t('locations.calendar.rent')}</HText>
                       </Pressable>
+                      ) : null}
                     </View>
                   );
                 })}

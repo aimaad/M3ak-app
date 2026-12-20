@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { clearOtherVehicle, wantsOtherVehicle } from '@/features/return/follow-up';
+import { clearOtherVehicle, otherVehicleEndDay, wantsOtherVehicle } from '@/features/return/follow-up';
 import { localDayKey } from '@/features/rentals/planning';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
@@ -89,7 +89,7 @@ function ReturnCloseScreen() {
           <View className="gap-2 rounded-3xl p-4" style={{ backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45' }}>
             <ThemedText type="smallBold" style={{ color: '#A8431A' }}>{t('retour.cloture.otherTitle', { name: customer?.nomComplet ?? '' })}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">{t('retour.cloture.otherNote')}</ThemedText>
-            <Button label={t('retour.cloture.otherCta')} onPress={() => { clearOtherVehicle(rental.id); router.replace({ pathname: '/locations/nouveau', params: { customerId: rental.customerId, date: localDayKey(new Date()) } }); }} />
+            <Button label={t('retour.cloture.otherCta')} onPress={() => { router.replace({ pathname: '/locations/nouveau', params: { fromRental: rental.id, customerId: rental.customerId, date: localDayKey(new Date()), endDate: otherVehicleEndDay(rental.id) ?? '' } }); clearOtherVehicle(rental.id); }} />
           </View>
         ) : null}
         {closed ? <Button label={t('retour.cloture.home')} onPress={() => router.dismissTo(`/locations/${id}`)} /> : <Button label={t('retour.cloture.button')} loadingLabel={t('retour.cloture.working')} loading={working} disabled={blocked || !contract} onPress={close} />}

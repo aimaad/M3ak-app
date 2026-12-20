@@ -129,3 +129,15 @@ export function canSaveAsPending(draft: Pick<BookingDraft, 'start' | 'end' | 'he
 export function placeFor(draft: Pick<BookingDraft, 'delivery' | 'adresse'>): string | null {
   return draft.delivery && draft.adresse.trim() ? draft.adresse.trim() : null;
 }
+
+/** Heure de départ proposée pour une location qui commence aujourd'hui : la première heure de la liste qui n'est pas passée (sinon la dernière). */
+export function departureHourFrom(now: Date): string {
+  const current = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return DEPARTURE_HOURS.find((h) => h >= current) ?? DEPARTURE_HOURS[DEPARTURE_HOURS.length - 1];
+}
+
+/** Heure locale (HH:MM) d'un instant : sert à reprendre l'heure de retour d'une location précédente. */
+export function localTime(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

@@ -14,7 +14,7 @@ import { HText } from '@/features/dashboard/home-ui';
 import { outOfStockKey, RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { bookedDates, reassignProposals, vehicleAvailability } from '@/features/rentals/availability';
 import { ClientStep } from '@/features/rentals/booking/client-step';
-import { accessoriesTotal, useRentableAccessories, withQuantity } from '@/features/rentals/accessories';
+import { accessoriesTotal, useRentableAccessories, useRentalAccessories, withQuantity } from '@/features/rentals/accessories';
 import { equipmentName } from '@/features/return/flow';
 import { ConfirmStep } from '@/features/rentals/booking/confirm-step';
 import { DatesStep } from '@/features/rentals/booking/dates-step';
@@ -23,9 +23,13 @@ import { addDays, dayAvailability, localDay } from '@/features/rentals/booking/d
 import {
   BOOKING_STEPS,
   canSaveAsPending,
+  DEFAULT_CAUTION,
+  DEFAULT_DEPARTURE_HOUR,
   datesProblem,
   depositAmount,
+  departureHourFrom,
   initialDraft,
+  localTime,
   placeFor,
   toISO,
   type BookingDraft,
@@ -36,7 +40,8 @@ import { licenceStatus } from '@/features/rentals/booking/licence';
 import { recommendVehicle } from '@/features/rentals/booking/recommend';
 import { BookingBar, BookingHeader, RecapChips } from '@/features/rentals/booking/ui';
 import { VehicleStep, type VehicleChoice } from '@/features/rentals/booking/vehicle-step';
-import { useCreateRental, useDeparturePolicy, useRentals, useSaveRentalDrivers } from '@/features/rentals/hooks';
+import { useCreateRental, useDeparturePolicy, useRental, useRentalAdditionalDrivers, useRentals, useSaveRentalDrivers } from '@/features/rentals/hooks';
+import { candidateFromDriver } from '@/features/customers/driver-candidates';
 import { computeDurationDays, computeRentalPrice } from '@/features/rentals/pricing';
 import { rentalDriversErrorKey } from '@/features/rentals/rental-drivers';
 import { validateRentalForm } from '@/features/rentals/validation';
@@ -65,7 +70,7 @@ export default function NouvelleReservationScreen() {
   const saveDrivers = useSaveRentalDrivers();
 
   // Venu des Disponibilités de l'accueil : ?vehicleId=…&date=AAAA-MM-JJ ouvre l'étape 1 avec la date, et la voiture est déjà choisie à l'étape 2.
-  const params = useLocalSearchParams<{ vehicleId?: string; date?: string; endDate?: string; customerId?: string }>();
+  const params = useLocalSearchParams<{ vehicleId?: string; date?: string; endDate?: string; customerId?: string; fromRental?: string }>();
   const [today] = useState(() => new Date());
   const [draft, setDraft] = useState<BookingDraft>(() => ({ ...initialDraft({ date: params.date, endDate: params.endDate }, today), vehicleId: params.vehicleId ?? null, customerId: params.customerId ?? null }));
   const update = useCallback((patch: Partial<BookingDraft>) => setDraft((current) => ({ ...current, ...patch })), []);
@@ -83,6 +88,12 @@ export default function NouvelleReservationScreen() {
   const customers = useMemo(() => customersQuery.data ?? [], [customersQuery.data]);
   const rentals = useMemo(() => rentalsQuery.data ?? [], [rentalsQuery.data]);
   const ready = vehiclesQuery.isSuccess && rentalsQuery.isSuccess;
+
+  // « Lui donner une autre voiture » : tout ce que le client avait déjà donné pour la location précédente est repris.
+  const prevRental = useRental(params.fromRental).data ?? null;
+  const prevDrivers = useRentalAdditionalDrivers(params.fromRental);
+  const prevAccessories = useRentalAccessories(params.fromRental);
+  const prefilledFromPrev = useRef(false);
 
   // ---- Période et voitures libres
   const problem = datesProblem(draft);
@@ -221,6 +232,27 @@ export default function NouvelleReservationScreen() {
     if (stepIndex > 0) goTo(BOOKING_STEPS[stepIndex - 1]);
     else safeBack();
   }, [stepIndex, goTo]);
+
+  useEffect(() => {
+    if (!params.fromRental || prefilledFromPrev.current || !prevRental || !prevDrivers.isSuccess || !prevAccessories.isSuccess || !customersQuery.isSuccess) return;
+    prefilledFromPrev.current = true;
+    const accessories: Record<string, number> = {};
+    for (const line of prevAccessories.data ?? []) if (line.quantity > 0) accessories[line.key] = line.quantity;
+    const today = localDay(new Date());
+    update({
+      customerId: prevRental.customerId,
+      drivers: { principal: null, additional: (prevDrivers.data ?? []).map((d) => candidateFromDriver(d, customersQuery.data ?? [])) },
+      accessories,
+      caution: prevRental.cautionMontant > 0 ? prevRental.cautionMontant : DEFAULT_CAUTION,
+      cautionMode: prevRental.cautionMode ?? 'carte',
+      heureDepart: params.date === today ? departureHourFrom(new Date()) : DEFAULT_DEPARTURE_HOUR,
+      heureRetour: localTime(prevRental.dateFinPrevue),
+    });
+    // Les dates sont connues (aujourd'hui → date voulue par le client) : on passe directement au choix de la voiture.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (params.date && params.endDate) goTo('voiture');
+    // Préremplissage unique, une fois les données de la location précédente chargées.
+  }, [params.fromRental, params.date, params.endDate, prevRental, prevDrivers.isSuccess, prevDrivers.data, prevAccessories.isSuccess, prevAccessories.data, customersQuery.isSuccess, customersQuery.data, update, goTo]);
 
   // Le bouton « retour » du téléphone recule d'une étape ; il ne quitte que depuis la première.
   useEffect(() => {
@@ -463,6 +495,11 @@ export default function NouvelleReservationScreen() {
         <BookingHeader step={step} onLeave={() => safeBack()} onBack={goBack} onGoTo={goTo} />
         <View style={{ height: 14 }} />
         <RecapChips chips={recap} />
+        {params.fromRental && prevRental ? (
+          <View style={{ marginHorizontal: 20, marginTop: 10, borderRadius: 16, padding: 12, backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45' }}>
+            <HText weight="semibold" size={13} color="#A8431A">{t('locations.wizard.fromPrevious', { name: customers.find((c) => c.id === prevRental.customerId)?.nomComplet ?? '', numero: prevRental.numero })}</HText>
+          </View>
+        ) : null}
         <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: step === 'confirmer' ? 190 : SCROLL_SPACE, gap: 16 }}>
           {content}
           {submitError ? (

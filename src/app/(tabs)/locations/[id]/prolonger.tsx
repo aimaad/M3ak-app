@@ -143,7 +143,7 @@ export default function ExtendScreen() {
   function goReturn() {
     if (!rental) return;
     // Le client en retard doit rendre cette voiture (retour obligatoire) ; à la clôture, l'app lui propose une AUTRE voiture.
-    wantOtherVehicle(rental.id);
+    wantOtherVehicle(rental.id, newEnd ? newEnd.slice(0, 10) : null);
     router.replace({ pathname: '/retour/[id]/etat', params: { id: rental.id } });
   }
 
@@ -357,7 +357,7 @@ export default function ExtendScreen() {
                 <HText weight="bold" size={14} color="#A8431A">{t('locations.extend.conflict.forceCta')}</HText>
               </Pressable>
             ) : null}
-            <Pressable onPress={() => router.push('/locations/calendrier')} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => router.push({ pathname: '/locations/calendrier', params: { consult: '1' } })} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
               <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.extend.ctaPlanning')}</HText>
             </Pressable>
           </>

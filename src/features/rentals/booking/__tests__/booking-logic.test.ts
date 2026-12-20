@@ -1,7 +1,7 @@
 import { dayAvailability } from '../day-availability';
 import { customerBadge, recentCustomerIds } from '../customer-badges';
 import { confirmationMessage, messageLanguage, whatsappLink } from '../confirmation-message';
-import { canSaveAsPending, datesProblem, depositAmount, displayTotal, initialDraft, percentAmount, placeFor, quickRange } from '../draft';
+import { canSaveAsPending, datesProblem, depositAmount, departureHourFrom, displayTotal, initialDraft, localTime, percentAmount, placeFor, quickRange } from '../draft';
 import { licenceExpiresDuring, licenceStatus } from '../licence';
 import { recommendVehicle } from '../recommend';
 
@@ -277,5 +277,16 @@ describe('glisser pour choisir les jours', () => {
     expect(dragRange('2026-11-14', '2026-11-10', '2026-11-05')).toEqual({ start: '2026-11-10', end: '2026-11-14' });
     expect(dragRange('2026-11-10', '2026-11-02', '2026-11-05')).toEqual({ start: '2026-11-05', end: '2026-11-10' });
     expect(dragRange('2026-11-10', '2026-11-10', '2026-11-05')).toEqual({ start: '2026-11-10', end: '2026-11-10' });
+  });
+});
+
+describe('autre voiture pour un client en retard : valeurs reprises', () => {
+  it('heure de départ = première heure de la liste non passée', () => {
+    expect(departureHourFrom(new Date(2032, 0, 10, 8, 30))).toBe('09:00');
+    expect(departureHourFrom(new Date(2032, 0, 10, 12, 5))).toBe('14:00');
+    expect(departureHourFrom(new Date(2032, 0, 10, 21, 0))).toBe('18:00');
+  });
+  it('heure locale d\'un instant', () => {
+    expect(localTime(new Date(2032, 0, 10, 7, 5).toISOString())).toBe('07:05');
   });
 });

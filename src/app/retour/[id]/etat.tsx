@@ -45,6 +45,10 @@ function ReturnStateScreen() {
   const subtitle = [vehicle ? displayName(vehicle) : '', customer?.nomComplet ?? ''].filter(Boolean).join(' · ');
   const km = kmDelta(departInspection?.kilometrage ?? rental?.kmDepart, retour?.kilometrage);
   const fuel = fuelDelta(departInspection?.fuelEighths, retour?.fuelEighths);
+  // Inspection passée : ce qui empêche encore de continuer, dit clairement (au lieu d'un bouton gris sans explication).
+  const missing = state.kind === 'skipped' && !done && retour
+    ? [!retour.skipReasonCode ? t('retour.etat.missingReason') : null, retour.kilometrage === null ? t('retour.etat.missingKm') : null, !retour.hasDashboardPhoto ? t('retour.etat.missingPhoto') : null].filter(Boolean).join(', ')
+    : '';
   const reasonLabel = retour?.skipReasonCode ? t(`departure.etat.reasons.${retour.skipReasonCode}`) : '';
 
   function start() {
@@ -92,7 +96,8 @@ function ReturnStateScreen() {
           ) : null}
         </ScrollView>
       )}
-      <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-background px-4 pb-6 pt-3">
+      <View className="absolute bottom-0 left-0 right-0 gap-2 border-t border-border bg-background px-4 pb-6 pt-3">
+        {missing ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.etat.missingHint', { items: missing })}</ThemedText> : null}
         <Button label={t('retour.etat.continue')} disabled={!done} onPress={() => router.push({ pathname: manager ? '/retour/[id]/retenue' : '/retour/[id]/cloture', params: { id } })} />
       </View>
       <SkipSheet visible={sheet} onClose={() => setSheet(false)} pending={skip.isPending} onConfirm={confirmSkip} />
