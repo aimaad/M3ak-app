@@ -1,4 +1,5 @@
 // Éléments communs « passer l'inspection » (départ et retour) : la feuille avec la raison obligatoire, et le minimum demandé quand on passe.
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, TextInput, View } from 'react-native';
@@ -66,9 +67,18 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
       <ThemedText type="small" themeColor="textSecondary">{t('departure.etat.dashboardNote')}</ThemedText>
       <FormField label={t('departure.etat.km')} value={kmText} onChangeText={setKm} thousands unit="km" keyboardType="number-pad" error={kmText ? undefined : t('departure.etat.kmRequired')} showError={showError} />
       <Segmented label={t('departure.etat.fuel')} options={['0', '1', '2', '3', '4', '5', '6', '7', '8'].map((v) => ({ value: v, label: v }))} value={fuel ?? (inspection.fuelEighths != null ? String(inspection.fuelEighths) : null)} onChange={setFuel} />
-      <Button variant="secondary" icon="camera-outline" label={inspection.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')} onPress={() => router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId } })} />
+      <Pressable onPress={() => router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId } })} accessibilityRole="button" className="flex-row items-center gap-3 rounded-2xl border border-border px-3 py-3">
+        <Ionicons name={inspection.hasDashboardPhoto ? 'checkmark-circle' : 'camera-outline'} size={20} color={inspection.hasDashboardPhoto ? Palette.success : Palette.textSecondary} />
+        <ThemedText type="small" style={{ flex: 1, flexShrink: 1 }}>{inspection.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')}</ThemedText>
+        <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+      </Pressable>
       <Button label={t('departure.etat.saveContinue')} loading={saving} onPress={save} />
-      {onUndo ? <Button variant="secondary" icon="camera-outline" label={t('departure.etat.undoSkip')} onPress={onUndo} /> : null}
+      {onUndo ? (
+        <Pressable onPress={onUndo} accessibilityRole="button" className="flex-row items-center justify-center gap-2 pt-1" style={{ minHeight: 36 }}>
+          <Ionicons name="clipboard-outline" size={16} color={Palette.primary} />
+          <ThemedText type="smallBold" style={{ color: Palette.primary, flexShrink: 1, textAlign: 'center' }}>{t('departure.etat.undoSkip')}</ThemedText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

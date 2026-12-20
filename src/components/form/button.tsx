@@ -36,8 +36,9 @@ export function Button({ label, onPress, variant = 'primary', loading = false, d
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: off, busy: loading }}
         style={{
-          height,
+          minHeight: height,
           borderRadius: height / 2,
+          paddingVertical: 10,
           borderWidth: variant === 'secondary' || variant === 'danger' ? 1.5 : 0,
           borderColor: disabled ? 'transparent' : palette.border,
           backgroundColor: disabled && variant !== 'link' ? Palette.border : palette.bg,
@@ -49,7 +50,7 @@ export function Button({ label, onPress, variant = 'primary', loading = false, d
         }}
       >
         {loading ? <ActivityIndicator size="small" color={palette.ink} /> : icon ? <Ionicons name={icon} size={18} color={disabled ? Palette.textSecondary : palette.ink} /> : null}
-        <HText weight="semibold" size={variant === 'link' ? 14 : 15} color={disabled ? Palette.textSecondary : palette.ink}>
+        <HText weight="semibold" size={variant === 'link' ? 14 : 15} color={disabled ? Palette.textSecondary : palette.ink} style={{ flexShrink: 1, textAlign: 'center' }}>
           {loading ? (loadingLabel ?? t('form.saving')) : label}
         </HText>
       </Pressable>

@@ -349,12 +349,12 @@ export default function ExtendScreen() {
       <View style={{ gap: 10, paddingBottom: 12 }}>
         {conflict ? (
           <>
-            <Pressable onPress={goReturn} accessibilityRole="button" style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527' }}>
-              <HText weight="bold" size={15} color="#FFFFFF">{t('locations.extend.conflict.returnCta')}</HText>
+            <Pressable onPress={goReturn} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527', paddingHorizontal: 16, paddingVertical: 10 }}>
+              <HText weight="bold" size={15} color="#FFFFFF" style={{ textAlign: 'center' }}>{t('locations.extend.conflict.returnCta')}</HText>
             </Pressable>
             {cancellable ? (
-              <Pressable onPress={askCancelAndExtend} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#CA531D', paddingHorizontal: 12 }}>
-                <HText weight="bold" size={14} color="#A8431A">{t('locations.extend.conflict.forceCta')}</HText>
+              <Pressable onPress={askCancelAndExtend} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#CA531D', paddingHorizontal: 16, paddingVertical: 10 }}>
+                <HText weight="bold" size={14} color="#A8431A" style={{ textAlign: 'center' }}>{t('locations.extend.conflict.forceCta')}</HText>
               </Pressable>
             ) : null}
             <Pressable onPress={() => router.push({ pathname: '/locations/calendrier', params: { consult: '1' } })} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>

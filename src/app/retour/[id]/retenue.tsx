@@ -160,7 +160,7 @@ function ReturnSettlementScreen() {
       });
       step = 'pdf';
       const { uri } = await Print.printToFileAsync({ html, base64: false });
-      const path = `${rental.agencyId}/settlements/${rental.id}/rapport-${Date.now()}.pdf`;
+      const path = `${rental.agencyId}/${rental.id}/rapport-${Date.now()}.pdf`;
       step = 'envoi';
       await uploadFile('contract-pdfs', path, uri, 'application/pdf');
       step = 'scellage';
