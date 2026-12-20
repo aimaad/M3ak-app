@@ -14,8 +14,8 @@ export async function fetchExtensionPreview(rentalId: string, newEndIso: string,
   return previewFromRpc(data);
 }
 
-export async function extendRental(args: { rentalId: string; newEndIso: string; mode: ExtensionMode; pay: PayWhen; signaturePath: string | null }): Promise<{ avenantId: string; numero: number }> {
-  const { data, error } = await getSupabase().rpc('extend_rental', { p_rental_id: args.rentalId, p_new_end: args.newEndIso, p_mode: args.mode, p_pay_when: args.pay, p_signature_path: args.signaturePath });
+export async function extendRental(args: { rentalId: string; newEndIso: string; mode: ExtensionMode; pay: PayWhen; signaturePath: string | null; cancelConflicts?: boolean }): Promise<{ avenantId: string; numero: number }> {
+  const { data, error } = await getSupabase().rpc('extend_rental', { p_rental_id: args.rentalId, p_new_end: args.newEndIso, p_mode: args.mode, p_pay_when: args.pay, p_signature_path: args.signaturePath, p_cancel_conflicts: args.cancelConflicts === true });
   if (error) throw error;
   const d = data as { avenant_id: string; numero: number };
   return { avenantId: d.avenant_id, numero: d.numero };

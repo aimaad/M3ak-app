@@ -1917,6 +1917,20 @@
       "optionsLine": "Options · {{count}} j. en plus",
       "payExtra": "À payer en plus",
       "priceNote": "Prix par jour fixé dans vos réglages. La caution ne change pas.",
+      "conflict": {
+        "title": "Cette voiture est déjà réservée",
+        "text": "{{client}} doit la prendre le {{date}} à {{time}}. Tant que {{current}} ne l'a pas rendue, cette réservation est en danger.",
+        "advice": "Le plus simple : faites le retour de {{current}} pour clôturer sa location. La voiture sera libre pour {{client}}.",
+        "startedText": "{{client}} est déjà parti avec cette voiture : la prolonger est impossible. Faites le retour.",
+        "returnCta": "Faire le retour maintenant",
+        "forceCta": "Prolonger quand même et annuler la réservation",
+        "confirmTitle": "Annuler la réservation de {{clients}} ?",
+        "confirmBody": "Si vous prolongez, la réservation de {{clients}} sera ANNULÉE et la voiture restera chez {{current}}. Pensez à prévenir le client{{refund}}.",
+        "refund": " et à lui rembourser son acompte",
+        "confirmYes": "Oui, annuler et prolonger",
+        "willCancel": "La réservation de {{clients}} sera annulée quand vous validerez la prolongation.",
+        "keep": "Garder cette réservation"
+      },
       "late": {
         "title": "En retard de {{duration}}",
         "durDaysHours": "{{days}} j {{hours}} h",
@@ -1960,6 +1974,7 @@
         "rental_not_extendable": "Cette location ne peut plus être prolongée.",
         "extension_not_after_end": "La nouvelle date doit être après le retour prévu.",
         "extension_not_after_now": "Une location en retard ne peut pas être prolongée vers une date déjà passée.",
+        "extend_conflict_started": "Le client de l'autre réservation est déjà parti avec la voiture : impossible de la prolonger.",
         "extension_too_long": "Prolongation trop longue (90 jours au maximum).",
         "extension_signature_required": "La signature du client est nécessaire.",
         "rental_not_found": "Location introuvable.",

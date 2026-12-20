@@ -1,4 +1,4 @@
-import { avenantFromRow, avenantStateKey, daysBetween, earliestLateEnd, endFromCalendarDay, extensionErrorKey, isLateAt, lateDuration, maxFreeDays, newEndAfterDays, newEndForDays, pendingAvenants, previewFromRpc } from '../model';
+import { canCancelConflicts, avenantFromRow, avenantStateKey, daysBetween, earliestLateEnd, endFromCalendarDay, extensionErrorKey, isLateAt, lateDuration, maxFreeDays, newEndAfterDays, newEndForDays, pendingAvenants, previewFromRpc } from '../model';
 
 describe('prolongation : dates', () => {
   it('ajoute n jours à la même heure', () => {
@@ -75,5 +75,23 @@ describe('prolongation d\'une location en retard', () => {
     const p = previewFromRpc({ old_end: end, new_end: end, late: { minutes: 4350, days_started: 4, mode: 'daily', tolerance: 60, future_days: 2, fee: 950 } });
     expect(p.late).toEqual({ minutes: 4350, daysStarted: 4, mode: 'daily', tolerance: 60, futureDays: 2, fee: 950 });
     expect(previewFromRpc({ late: null }).late).toBeNull();
+  });
+});
+
+describe('prolongation : réservations qui gênent', () => {
+  const row = (started: boolean) => ({ id: 'x', numero: 'RES-1', client: 'Client Deux', start: '2032-01-17T10:00:00Z', end: '2032-01-19T10:00:00Z', started, has_payment: true });
+  it('lit la liste des réservations qui gênent', () => {
+    const p = previewFromRpc({ conflicts: [row(false)] });
+    expect(p.conflicts).toEqual([{ id: 'x', numero: 'RES-1', client: 'Client Deux', start: '2032-01-17T10:00:00Z', end: '2032-01-19T10:00:00Z', started: false, hasPayment: true }]);
+    expect(previewFromRpc({}).conflicts).toEqual([]);
+  });
+  it('annulation possible seulement si aucune n\'est déjà partie', () => {
+    expect(canCancelConflicts(previewFromRpc({ conflicts: [row(false)] }).conflicts)).toBe(true);
+    expect(canCancelConflicts(previewFromRpc({ conflicts: [row(false), row(true)] }).conflicts)).toBe(false);
+    expect(canCancelConflicts([])).toBe(false);
+  });
+  it('code d\'erreur « déjà parti » distinct du conflit simple', () => {
+    expect(extensionErrorKey(new Error('extend_conflict_started'))).toBe('locations.extend.errors.extend_conflict_started');
+    expect(extensionErrorKey(new Error('extend_conflict'))).toBe('locations.extend.errors.extend_conflict');
   });
 });

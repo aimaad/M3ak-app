@@ -18,7 +18,7 @@ import { setCalendarLocale } from '@/features/rentals/calendar-locale';
 import { BOOKED_DAY_MARK, CALENDAR_THEME } from '@/features/rentals/calendar-theme';
 import { buildAndUploadAvenantPdf } from '@/features/rentals/extension/avenant-document';
 import { useExtendRental, useExtensionPreview } from '@/features/rentals/extension/hooks';
-import { daysBetween, earliestLateEnd, endFromCalendarDay, EXTENSION_OPTIONS, extensionErrorKey, isLateAt, lateDuration, maxFreeDays, newEndForDays, type ExtensionMode, type PayWhen } from '@/features/rentals/extension/model';
+import { daysBetween, earliestLateEnd, endFromCalendarDay, EXTENSION_OPTIONS, extensionErrorKey, canCancelConflicts, isLateAt, lateDuration, newEndForDays, type ExtensionMode, type PayWhen } from '@/features/rentals/extension/model';
 import { useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
@@ -41,6 +41,8 @@ export default function ExtendScreen() {
 
   // Instant fixé à l'ouverture : sert à savoir si la location est en retard et à partir de quand compter les jours (le serveur recalcule tout).
   const [nowMs] = useState(() => Date.now());
+  // Date de retour pour laquelle l'employé a confirmé l'annulation des réservations qui gênent (change de date = à reconfirmer).
+  const [cancelFor, setCancelFor] = useState<string | null>(null);
   const [days, setDays] = useState<number | null>(2);
   const [customEnd, setCustomEnd] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -94,8 +96,13 @@ export default function ExtendScreen() {
   const extraDays = newEnd
     ? Math.max(1, late ? (p?.late?.futureDays ?? Math.ceil((Date.parse(newEnd) - nowMs) / 86_400_000)) : (p?.extraDays ?? daysBetween(rental.dateFinPrevue, newEnd)))
     : 0;
-  const conflict = p ? !p.free : false;
-  const maxDays = p && !p.free ? maxFreeDays(rental.dateFinPrevue, p.conflictFrom) : null;
+  const hasConflict = p ? !p.free : false;
+  const cancelOk = hasConflict && cancelFor === newEnd;
+  const conflict = hasConflict && !cancelOk;
+  const conflicts = p?.conflicts ?? [];
+  const cancellable = canCancelConflicts(conflicts);
+  const conflictNames = conflicts.map((c) => c.client).filter(Boolean).join(', ');
+  const conflictPaid = conflicts.some((c) => c.hasPayment);
   const plusLabel = t(extraDays === 1 ? 'locations.extend.plusOne' : 'locations.extend.plusMany', { count: extraDays });
 
   async function run(signaturePath: string | null) {
@@ -103,7 +110,7 @@ export default function ExtendScreen() {
     setError(null);
     setBusy(true);
     try {
-      const done = await extend.mutateAsync({ rentalId: rental.id, newEndIso: newEnd, mode, pay, signaturePath });
+      const done = await extend.mutateAsync({ rentalId: rental.id, newEndIso: newEnd, mode, pay, signaturePath, cancelConflicts: cancelOk });
       let pdfOk = true;
       try {
         await buildAndUploadAvenantPdf({
@@ -124,12 +131,29 @@ export default function ExtendScreen() {
   }
 
   function onPrimary() {
-    if (!p || !p.free || !newEnd) return;
+    if (!p || (!p.free && !cancelOk) || !newEnd) return;
     if (mode === 'present') { setPaths([]); setStep('client'); return; }
     Alert.alert(t('locations.extend.remote.confirmTitle'), t('locations.extend.remote.confirmBody', { name: customerName, date: fmtDay(newEnd) }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('locations.extend.remote.confirmYes'), onPress: () => void run(null) },
     ]);
+  }
+
+  function goReturn() {
+    if (!rental) return;
+    router.replace({ pathname: '/retour/[id]/etat', params: { id: rental.id } });
+  }
+
+  function askCancelAndExtend() {
+    if (!newEnd) return;
+    Alert.alert(
+      t('locations.extend.conflict.confirmTitle', { clients: conflictNames }),
+      t('locations.extend.conflict.confirmBody', { clients: conflictNames, current: customerName, refund: conflictPaid ? t('locations.extend.conflict.refund') : '' }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('locations.extend.conflict.confirmYes'), style: 'destructive', onPress: () => setCancelFor(newEnd) },
+      ],
+    );
   }
 
   async function signAndExtend() {
@@ -269,7 +293,7 @@ export default function ExtendScreen() {
         ) : null}
       </View>
 
-      <View accessibilityRole="alert" style={{ borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: p ? (availGood ? '#E5F5EC' : '#FCE8EC') : '#FFFFFF', borderWidth: 1, borderColor: p ? (availGood ? '#A8DCC0' : '#F0A5B4') : '#E2E4E5' }}>
+      <View accessibilityRole="alert" style={{ borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: p ? (availGood ? '#E5F5EC' : cancelOk ? '#FFF3EB' : '#FCE8EC') : '#FFFFFF', borderWidth: 1, borderColor: p ? (availGood ? '#A8DCC0' : cancelOk ? '#EC7A45' : '#F0A5B4') : '#E2E4E5' }}>
         <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: p ? (availGood ? '#1A7F53' : '#C42B4B') : '#C9CDCF' }}>
           {preview.isFetching && !p ? <ActivityIndicator color="#FFFFFF" size="small" /> : <HText weight="bold" size={14} color="#FFFFFF">{availGood ? '✓' : '!'}</HText>}
         </View>
@@ -281,16 +305,24 @@ export default function ExtendScreen() {
               <HText weight="bold" size={14}>{t('locations.extend.free', { date: fmtDay(p.newEnd) })}</HText>
               <HText size={12} color="#4A5153">{t('locations.extend.freeText')}</HText>
             </>
+          ) : cancelOk ? (
+            <>
+              <HText weight="bold" size={14} color="#A8431A">{t('locations.extend.conflict.willCancel', { clients: conflictNames })}</HText>
+              <Pressable onPress={() => setCancelFor(null)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}>
+                <HText weight="bold" size={13} color="#A8431A">{t('locations.extend.conflict.keep')}</HText>
+              </Pressable>
+            </>
           ) : (
             <>
-              <HText weight="bold" size={14}>{t('locations.extend.busy', { date: p.conflictFrom ? fmtDay(p.conflictFrom) : '' })}</HText>
-              <HText size={12} color="#4A5153">{t(maxDays !== null ? 'locations.extend.busyText' : 'locations.extend.busyTextNoMax', { client: p.conflictClient ?? '', time: p.conflictFrom ? fmtTime(p.conflictFrom) : '', max: maxDays ?? 0 })}</HText>
+              <HText weight="bold" size={14}>{t('locations.extend.conflict.title')}</HText>
+              <HText size={12} color="#4A5153">{t('locations.extend.conflict.text', { client: p.conflictClient ?? conflictNames, date: p.conflictFrom ? fmtDay(p.conflictFrom) : '', time: p.conflictFrom ? fmtTime(p.conflictFrom) : '', current: customerName })}</HText>
+              <HText weight="semibold" size={12} color="#4A5153">{cancellable ? t('locations.extend.conflict.advice', { client: p.conflictClient ?? conflictNames, current: customerName }) : t('locations.extend.conflict.startedText', { client: conflictNames })}</HText>
             </>
           )}
         </View>
       </View>
 
-      {p?.amountsVisible && p.extraTotal !== null && availGood ? (
+      {p?.amountsVisible && p.extraTotal !== null && (availGood || cancelOk) ? (
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E4E5', paddingVertical: 14, paddingHorizontal: 16 }}>
           {late && p.late && p.late.fee !== null && p.late.fee > 0 ? <Line label={t('locations.extend.late.feeLine', { rule: t(`locations.extend.late.rule.${p.late.mode}`) })} value={mad(p.late.fee)} /> : null}
           <Line label={t(late ? 'locations.extend.late.daysFromToday' : 'locations.extend.daysLine', { count: extraDays, price: Math.round(p.perDay ?? 0).toLocaleString('fr-FR') })} value={mad(p.daysPrice ?? 0)} />
@@ -301,7 +333,7 @@ export default function ExtendScreen() {
           </View>
           <HText size={11} color={Palette.textSecondary}>{t('locations.extend.priceNote')}</HText>
         </View>
-      ) : availGood ? (
+      ) : availGood || cancelOk ? (
         <HText size={12} color={Palette.textSecondary}>{t('locations.extend.priceHidden')}</HText>
       ) : null}
 
@@ -311,9 +343,19 @@ export default function ExtendScreen() {
       {error ? <HText size={13} color={Palette.error}>{error}</HText> : null}
       <View style={{ gap: 10, paddingBottom: 12 }}>
         {conflict ? (
-          <Pressable onPress={() => router.push('/locations/calendrier')} accessibilityRole="button" style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527' }}>
-            <HText weight="bold" size={15} color="#FFFFFF">{t('locations.extend.ctaPlanning')}</HText>
-          </Pressable>
+          <>
+            <Pressable onPress={goReturn} accessibilityRole="button" style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#202527' }}>
+              <HText weight="bold" size={15} color="#FFFFFF">{t('locations.extend.conflict.returnCta')}</HText>
+            </Pressable>
+            {cancellable ? (
+              <Pressable onPress={askCancelAndExtend} accessibilityRole="button" style={{ minHeight: 50, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#CA531D', paddingHorizontal: 12 }}>
+                <HText weight="bold" size={14} color="#A8431A">{t('locations.extend.conflict.forceCta')}</HText>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => router.push('/locations/calendrier')} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.extend.ctaPlanning')}</HText>
+            </Pressable>
+          </>
         ) : (
           <Pressable onPress={onPrimary} disabled={!p || busy} accessibilityRole="button" style={{ height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orange, opacity: !p || busy ? 0.5 : 1 }}>
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <HText weight="bold" size={15} color="#FFFFFF">{t(mode === 'present' ? 'locations.extend.ctaSign' : 'locations.extend.cta')}</HText>}

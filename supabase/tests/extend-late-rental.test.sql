@@ -58,6 +58,25 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select pg_temp.ck('pas en retard : aucun bloc retard, +2 jours = 600', (select p ->> 'late' is null and (p ->> 'extra_total')::numeric = 600 from (select extension_preview('a1000000-0000-0000-0000-000000000002', (select date_fin_prevue + interval '2 days' from rentals_v where id = 'a1000000-0000-0000-0000-000000000002')) p) s));
 reset role;
-select pg_temp.ck('journal : le retard est noté dans l''événement avenant_created', (select count(*) = 1 from agency_audit_log where action = 'avenant_created' and details ->> 'late_minutes' is not null));
+-- Conflit : la voiture est déjà réservée juste après le retour prévu
+set session_replication_role = replica;
+insert into vehicles (id, agency_id, immatriculation, marque, modele, prix_jour, statut) values ('f2000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', '2-B-2', 'Dacia', 'Sandero', 300, 'disponible'), ('f3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '3-C-3', 'Dacia', 'Duster', 300, 'disponible');
+insert into rentals (id, agency_id, vehicle_id, customer_id, statut, date_debut_prevue, date_fin_prevue, duree_jours, prix_jour_applique, sous_total, accessoires_total, prix_total, caution_montant, acompte_prevu, acompte_paye) values
+  ('a3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '3 days', now() - interval '1 day', 2, 300, 600, 0, 600, 0, 0, 0),
+  ('a4000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', 'confirmee', now() + interval '1 day', now() + interval '3 days', 2, 300, 600, 0, 600, 0, 200, 200),
+  ('a5000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '3 days', now() - interval '1 day', 2, 300, 600, 0, 600, 0, 0, 0),
+  ('a6000000-0000-0000-0000-000000000006', 'aaaaaaaa-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000003', 'c1000000-0000-0000-0000-000000000001', 'en_cours', now() - interval '1 day', now() + interval '3 days', 4, 300, 1200, 0, 1200, 0, 0, 0);
+set session_replication_role = origin;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+select pg_temp.ck('conflit : l''aperçu liste la réservation gênante (client, acompte)', (select not (p ->> 'free')::boolean and jsonb_array_length(p -> 'conflicts') = 1 and (p -> 'conflicts' -> 0 ->> 'has_payment')::boolean and not (p -> 'conflicts' -> 0 ->> 'started')::boolean from (select extension_preview('a3000000-0000-0000-0000-000000000003', now() + interval '2 days') p) s));
+select pg_temp.try('conflit : sans demande explicite, la prolongation est refusée', $$select extend_rental('a3000000-0000-0000-0000-000000000003', now() + interval '2 days', 'distance', 'au_retour')$$, 'extend_conflict');
+select pg_temp.ck('conflit : l''autre réservation est intacte', (select statut::text = 'confirmee' from rentals_v where id = 'a4000000-0000-0000-0000-000000000004'));
+select pg_temp.try('conflit : prolonger en annulant la réservation (employé)', $$select extend_rental('a3000000-0000-0000-0000-000000000003', now() + interval '2 days', 'distance', 'au_retour', null, true)$$);
+select pg_temp.ck('conflit : l''autre réservation est annulée, la prolongation appliquée', (select (select statut::text from rentals_v where id = 'a4000000-0000-0000-0000-000000000004') = 'annulee' and (select date_fin_prevue > now() from rentals_v where id = 'a3000000-0000-0000-0000-000000000003')));
+select pg_temp.try('conflit : jamais d''annulation d''une location déjà partie', $$select extend_rental('a5000000-0000-0000-0000-000000000005', now() + interval '2 days', 'distance', 'au_retour', null, true)$$, 'extend_conflict_started');
+reset role;
+select pg_temp.ck('journal : l''annulation est notée', (select count(*) = 1 from agency_audit_log where action = 'rental_cancelled_for_extension'));
+select pg_temp.ck('journal : le retard est noté dans l''événement avenant_created', (select count(*) = 2 from agency_audit_log where action = 'avenant_created' and details ->> 'late_minutes' is not null));
 
 select case when ok then 'OK  ' else 'FAIL' end as r, name, case when ok then '' else detail end as detail from res order by n;

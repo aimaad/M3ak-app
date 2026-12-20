@@ -33,7 +33,24 @@ export type ExtensionPreview = {
   extraTotal: number | null;
   /** Location en retard : durée du retard, règle de l'agence, jours prolongés à partir d'aujourd'hui, frais de retard (null sans le droit de voir les montants). */
   late: LateExtension | null;
+  /** Toutes les réservations qui gênent la prolongation. */
+  conflicts: ConflictingRental[];
 };
+
+export type ConflictingRental = { id: string; numero: string; client: string; start: string; end: string; started: boolean; hasPayment: boolean };
+
+/** On ne peut annuler que des réservations pas encore parties. */
+export function canCancelConflicts(conflicts: ConflictingRental[]): boolean {
+  return conflicts.length > 0 && conflicts.every((c) => !c.started);
+}
+
+function conflictsFromRpc(raw: unknown): ConflictingRental[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((x) => {
+    const c = x as Record<string, unknown>;
+    return { id: String(c.id), numero: String(c.numero ?? ''), client: String(c.client ?? ''), start: String(c.start ?? ''), end: String(c.end ?? ''), started: c.started === true, hasPayment: c.has_payment === true };
+  });
+}
 
 export type LateExtension = { minutes: number; daysStarted: number; mode: 'hourly' | 'daily' | 'extend' | 'none'; tolerance: number; futureDays: number; fee: number | null };
 
@@ -78,7 +95,7 @@ export function previewFromRpc(data: unknown): ExtensionPreview {
     oldEnd: String(d.old_end ?? ''), newEnd: String(d.new_end ?? ''), extraDays: Number(d.extra_days ?? 0), free: d.free === true,
     conflictFrom: (d.conflict_from as string | null) ?? null, conflictClient: (d.conflict_client as string | null) ?? null,
     amountsVisible: d.amounts_visible === true, perDay: num(d.per_day), daysPrice: num(d.days_price), optionsPrice: num(d.options_price),
-    optionsPerDay: num(d.options_per_day), extraTotal: num(d.extra_total), late: lateFromRpc(d.late),
+    optionsPerDay: num(d.options_per_day), extraTotal: num(d.extra_total), late: lateFromRpc(d.late), conflicts: conflictsFromRpc(d.conflicts),
   };
 }
 
@@ -119,7 +136,7 @@ export function avenantStateKey(a: Pick<Avenant, 'status'>): 'signed' | 'remoteP
 /** Codes d'erreur renvoyés par le serveur → clé de traduction. */
 export function extensionErrorKey(error: unknown): string {
   const message = error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : '';
-  for (const code of ['extend_conflict', 'rental_not_extendable', 'extension_not_after_end', 'extension_not_after_now', 'extension_too_long', 'extension_signature_required', 'rental_not_found']) {
+  for (const code of ['extend_conflict_started', 'extend_conflict', 'rental_not_extendable', 'extension_not_after_end', 'extension_not_after_now', 'extension_too_long', 'extension_signature_required', 'rental_not_found']) {
     if (message.includes(code)) return `locations.extend.errors.${code}`;
   }
   return 'locations.extend.errors.unknown';
