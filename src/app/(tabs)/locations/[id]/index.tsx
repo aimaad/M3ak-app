@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ReactNode } from 'react';
-import { Redirect, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,10 +30,14 @@ import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useRentalAccessories } from '@/features/rentals/accessories';
+import { ClosureCard } from '@/features/rentals/dossier/closure-card';
+import { closureChecklist } from '@/features/rentals/dossier/closure';
+import { DossierHero } from '@/features/rentals/dossier/dossier-hero';
+import { HistorySheet } from '@/features/rentals/late/history-sheet';
 import { LateTicketScreen } from '@/features/rentals/late/late-ticket';
 import { canAddVehiclePhoto } from '@/features/vehicles/fleet-card';
-import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, HistoryRow, MainActionCard, PaymentRow, PhotoThumb, QuickActions, TicketHero } from '@/features/rentals/fiche/fiche-ui';
-import { canCancelRental, canExtendRental, dayStrip, fuelLabel, historyEvents, paidPercent, paymentState, pillOf, rentalToTicketRow, withAuthors } from '@/features/rentals/fiche/model';
+import { CardTitle, Card as FicheCard, ContractRow, FicheHeader, MainActionCard, PaymentRow, PhotoThumb, QuickActions } from '@/features/rentals/fiche/fiche-ui';
+import { canCancelRental, canExtendRental, fuelLabel, historyEvents, paidPercent, paymentState, rentalToTicketRow, withAuthors } from '@/features/rentals/fiche/model';
 import { canCancelDeparture, useDepartureCancellation } from '@/features/rentals/cancel-departure';
 import { CancelDepartureModal } from '@/features/rentals/cancel-departure-modal';
 import { useHistoryAuthors } from '@/features/rentals/fiche/authors';
@@ -44,8 +48,7 @@ import { OverlapBadge, ReassignBadge } from '@/features/rentals/overlap-badge';
 import { RentalAccessoriesSection } from '@/features/rentals/rental-accessories-section';
 import { RentalDriversSection } from '@/features/rentals/rental-drivers-section';
 import { RentalJourney } from '@/features/rentals/rental-journey';
-import { dayOfRental, clockOf, kindOf, progressOf } from '@/features/rentals/tickets/model';
-import { useNowTicker } from '@/features/rentals/tickets/hooks';
+import { kindOf } from '@/features/rentals/tickets/model';
 import { canValidateRetenue, returnSteps, usesNewReturnFlow } from '@/features/return/flow';
 import { useSettlement } from '@/features/return/hooks';
 import { useReturnRules } from '@/features/return/settings-hooks';
@@ -84,6 +87,8 @@ export default function LocationDetailScreen() {
   const authors = useHistoryAuthors(rental?.id);
   const departureCancellation = useDepartureCancellation(rental?.id).data ?? null;
   const [cancelDepartureOpen, setCancelDepartureOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [collectingClose, setCollectingClose] = useState(false);
   const avenantsQuery = useAvenants(rental?.id);
   const rentalDocs = useRentalDocuments(rental?.id);
   const avenants = avenantsQuery.data ?? [];
@@ -215,7 +220,6 @@ export default function LocationDetailScreen() {
   };
   const ticketRow = rentalToTicketRow(rental, { customerName, customerPhone: customer?.telephone ?? null, vehicleLabel, plate });
   const kind = kindOf(ticketRow.displayStatus);
-  const pill = pillOf(rental);
   if (kind === 'late') {
     return (
       <LateTicketScreen
@@ -263,34 +267,40 @@ export default function LocationDetailScreen() {
     avenants: avenants.map((a) => ({ numero: a.numero, extraDays: a.extraDays, mode: a.mode, agreedAt: a.agreedAt, signedAt: a.signedAt, by: a.createdByFirstName })),
   }), authors.data ?? []).map((e) => (e.key === 'departureCancelled' && departureCancellation ? { ...e, params: { motif: departureCancellation.motif } } : e));
 
-  const newReturnFlow = usesNewReturnFlow(departInspection);
-  const showMain = isDepartPhase || (rental.statut === 'en_cours' && newReturnFlow);
+  const closureItems = closureChecklist({
+    settlementPending: !!settlement && !settlement.validatedAt,
+    depositHeld: !!deposit && deposit.montantBloque > 0 && (deposit.statut === 'bloquee' || deposit.statut === 'partiellement_retenue'),
+    balance: amountsVisible ? balance : 0,
+  });
+  // Le bouton « Rendre la voiture » est toujours là pour une location en cours, quelle que soit l'ancienne inspection de départ.
+  const showMain = isDepartPhase || rental.statut === 'en_cours';
   const mainSteps = isDepartPhase ? depart.steps.map((s) => ({ key: s.key, label: t(`departure.steps.${s.key}`), status: s.status })) : retour.steps.map((s) => ({ key: s.key, label: t(`retour.steps.${s.key}`), status: s.status }));
 
+  const heroInfo = [rental.lieuDepart ?? t('locations.fiche.agency'), startKm !== null && rental.statut !== 'en_attente_confirmation' && rental.statut !== 'confirmee' ? t('locations.fiche.info.kmStart', { km: startKm.toLocaleString('fr-FR') }) : null, fuel && rental.dateDepartReel ? t('locations.fiche.info.fuel', { level: fuel }) : null].filter(Boolean).join(' · ');
   const ticketCard = (
-    <LiveTicket
-      row={ticketRow} pill={pill} kind={kind} focusedKey={rental.id}
-      place={rental.lieuDepart ?? t('locations.fiche.agency')}
-      infoRest={[
-        startKm !== null && rental.statut !== 'en_attente_confirmation' && rental.statut !== 'confirmee' ? t('locations.fiche.info.kmStart', { km: startKm.toLocaleString('fr-FR') }) : null,
-        fuel && rental.dateDepartReel ? t('locations.fiche.info.fuel', { level: fuel }) : null,
-      ].filter(Boolean).join(' · ')}
-      textClock={rental.statut === 'terminee' && rental.dateRetourReel ? t('locations.fiche.returnedOn', { date: fmtDate(rental.dateRetourReel) }) : rental.statut === 'annulee' ? t('locations.fiche.cancelled') : null}
-      contractRow={contract ? (
-        <ContractRow
-          ok={!!contractSignedAt}
-          title={t(contractSignedAt ? 'locations.fiche.contract.signed' : 'locations.fiche.contract.toSign', { numero: contract.numero })}
-          sub={contractSignedAt ? t('locations.fiche.contract.signedOn', { date: fmtDateTime(contractSignedAt) }) : t('locations.fiche.contract.toSignHint')}
-          onPress={() => router.push(`/contrats/${contract.id}`)}
-        />
+    <>
+      <DossierHero
+        row={ticketRow} customerId={rental.customerId} customerSub={phone} vehiclePhotoPath={vehicle?.photos?.[0]?.path ?? null} canAddPhoto={canAddVehiclePhoto(role)}
+        closedText={rental.statut === 'terminee' && rental.dateRetourReel && kind === 'done' ? t('locations.fiche.returnedOn', { date: fmtDate(rental.dateRetourReel) }) : rental.statut === 'annulee' ? t('locations.fiche.cancelled') : null}
+        info={heroInfo}
+      />
+      {contract ? (
+        <FicheCard gap={0}>
+          <ContractRow
+            ok={!!contractSignedAt}
+            title={t(contractSignedAt ? 'locations.fiche.contract.signed' : 'locations.fiche.contract.toSign', { numero: contract.numero })}
+            sub={contractSignedAt ? t('locations.fiche.contract.signedOn', { date: fmtDateTime(contractSignedAt) }) : t('locations.fiche.contract.toSignHint')}
+            onPress={() => router.push(`/contrats/${contract.id}`)}
+          />
+        </FicheCard>
       ) : null}
-    />
+    </>
   );
 
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <FicheHeader numero={rental.numero} onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))} onShare={share} />
+        <FicheHeader numero={rental.numero} onBack={() => (router.canGoBack() ? router.back() : router.replace('/locations'))} onShare={share} onHistory={() => setHistoryOpen(true)} />
 
         <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 }}>
           {overlappingRentalIds(vehicleRentalsQuery.data ?? []).has(rental.id) ? (
@@ -311,6 +321,16 @@ export default function LocationDetailScreen() {
             ]}
           />
 
+          {kind === 'close' ? (
+            <>
+              <ClosureCard
+                items={closureItems} canAct={retenueVisible || visibility.collectNow}
+                onValidate={(target) => (target === 'retenue' ? router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } }) : setCollectingClose((v) => !v))}
+              />
+              {collectingClose && balance > 0 ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} startExpanded suggestedAmount={balance} onRecorded={(p) => { setCollectingClose(false); issueReceipt(p); void queryClient.invalidateQueries({ queryKey: ['rentals'] }); }} /> : null}
+            </>
+          ) : null}
+
           {rental.statut === 'en_attente_confirmation' ? (
             <View className="gap-3 rounded-3xl border border-border bg-card p-4">
               <ThemedText type="subtitle">{t('departure.dossier.confirmCard')}</ThemedText>
@@ -328,8 +348,7 @@ export default function LocationDetailScreen() {
               onPress={isDepartPhase ? startDepart : startReturn}
             />
           ) : null}
-          {rental.statut === 'en_cours' && !newReturnFlow ? <RentalJourney {...journeyProps} /> : null}
-          {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
+                    {rental.statut === 'terminee' ? <RentalJourney {...journeyProps} /> : null}
           {rental.statut === 'terminee' && amountsVisible && rental.cautionMontant > 0 && !settlement?.validatedAt && retourInspection?.version === 2 ? (
             <Button label={t('retour.retenue.validateAll')} onPress={() => router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } })} />
           ) : null}
@@ -409,6 +428,7 @@ export default function LocationDetailScreen() {
           {avenants.length > 0 ? (
             <FicheCard gap={8}>
               <CardTitle>{t('locations.fiche.avenants.title')}</CardTitle>
+              <HText size={12} color={Palette.textSecondary}>{t('locations.fiche.avenants.hint')}</HText>
               {avenants.map((a) => (
                 <Pressable key={a.id} onPress={() => router.push({ pathname: '/locations/[id]/documents', params: { id: rental.id } })} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', gap: 2 }}>
                   <HText weight="semibold" size={14}>{t('locations.fiche.avenants.line', { numero: a.numero, days: a.extraDays, date: fmtDate(a.newEnd) })}</HText>
@@ -418,58 +438,29 @@ export default function LocationDetailScreen() {
             </FicheCard>
           ) : null}
 
-          <FicheCard gap={4}>
-            <View style={{ paddingBottom: 10 }}><CardTitle right={<HText size={11} color={Palette.textSecondary}>{t('locations.fiche.history.serverTime')}</HText>}>{t('locations.fiche.history.title')}</CardTitle></View>
-            {events.map((e, i) => (
-              <HistoryRow key={`${e.key}-${e.at}-${i}`} title={t(`locations.fiche.history.${e.key}`, e.params)} detail={e.by ? `${fmtDateTime(e.at)} · ${t('locations.fiche.history.by', { name: e.by })}` : fmtDateTime(e.at)} first={i === 0} last={i === events.length - 1} />
-            ))}
-          </FicheCard>
-
           {rental.notes ? <Card><ThemedText type="small" themeColor="textSecondary">{rental.notes}</ThemedText></Card> : null}
 
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 22, paddingVertical: 4 }}>
-            {rental.statut === 'en_cours' ? (
-              <Pressable onPress={startReturn} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('locations.fiche.footer.endEarly')}</HText></Pressable>
-            ) : null}
-            <Pressable
-              onPress={() => router.push({ pathname: '/chat/[id]', params: { id: 'nouveau', draft: t('locations.fiche.reportDraft', { numero: rental.numero, customer: customerName, vehicle: vehicleLabel }) } })}
-              accessibilityRole="button"
-              style={{ minHeight: 44, justifyContent: 'center' }}
-            >
-              <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.fiche.footer.report')}</HText>
-            </Pressable>
-            {canCancelDeparture(role, rental.statut) ? (
-              <Pressable onPress={() => setCancelDepartureOpen(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('locations.fiche.cancelDeparture.button')}</HText></Pressable>
-            ) : null}
-            {canCancel ? (
-              <Pressable onPress={handleCancel} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><HText weight="bold" size={13} color="#A3213D">{t('departure.dossier.cancel')}</HText></Pressable>
-            ) : null}
+          <View style={{ borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+            {[
+              rental.statut === 'en_cours' ? { key: 'early', icon: 'arrow-undo-outline' as const, label: t('locations.fiche.footer.endEarly'), danger: true, onPress: startReturn } : null,
+              {
+                key: 'report', icon: 'chatbubble-ellipses-outline' as const, label: t('locations.fiche.footer.report'), danger: false,
+                onPress: () => router.push({ pathname: '/chat/[id]', params: { id: 'nouveau', draft: t('locations.fiche.reportDraft', { numero: rental.numero, customer: customerName, vehicle: vehicleLabel }) } }),
+              },
+              canCancelDeparture(role, rental.statut) ? { key: 'cancelDeparture', icon: 'close-circle-outline' as const, label: t('locations.fiche.cancelDeparture.button'), danger: true, onPress: () => setCancelDepartureOpen(true) } : null,
+              canCancel ? { key: 'cancel', icon: 'trash-outline' as const, label: t('departure.dossier.cancel'), danger: true, onPress: handleCancel } : null,
+            ].filter((x): x is NonNullable<typeof x> => x !== null).map((row, i) => (
+              <Pressable key={row.key} onPress={row.onPress} accessibilityRole="button" style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: '#EEF0F0' }}>
+                <Ionicons name={row.icon} size={20} color={row.danger ? '#A3213D' : Palette.textSecondary} />
+                <HText weight="bold" size={14} color={row.danger ? '#A3213D' : Palette.textPrimary} style={{ flex: 1, flexShrink: 1 }}>{row.label}</HText>
+                <Ionicons name={language === 'ar' ? 'chevron-back' : 'chevron-forward'} size={16} color="#9AA4A8" />
+              </Pressable>
+            ))}
           </View>
         </ScrollView>
+        <HistorySheet visible={historyOpen} onClose={() => setHistoryOpen(false)} rows={events.map((e, i) => ({ id: `${e.key}-${e.at}-${i}`, title: t(`locations.fiche.history.${e.key}`, e.params), detail: e.by ? `${fmtDateTime(e.at)} · ${t('locations.fiche.history.by', { name: e.by })}` : fmtDateTime(e.at) }))} />
         <CancelDepartureModal rentalId={rental.id} visible={cancelDepartureOpen} onClose={() => setCancelDepartureOpen(false)} />
       </SafeAreaView>
     </ThemedView>
-  );
-}
-
-/** Billet avec compte à rebours en direct : seul ce bloc se redessine chaque seconde (pas toute la fiche). */
-function LiveTicket({ row, pill, kind, focusedKey, place, infoRest, textClock, contractRow }: { row: ReturnType<typeof rentalToTicketRow>; pill: ReturnType<typeof pillOf>; kind: ReturnType<typeof kindOf>; focusedKey: string; place: string; infoRest: string; textClock: string | null; contractRow: ReactNode }) {
-  const { t } = useLanguage();
-  const focused = useIsFocused();
-  const nowMs = useNowTicker(focused && (kind === 'late' || kind === 'today' || kind === 'run' || kind === 'next'), 1000);
-  const clock = clockOf(row, nowMs);
-  const day = kind === 'run' || kind === 'today' || kind === 'late' ? dayOfRental(row, nowMs) : null;
-  const info = [day ? t('locations.fiche.info.day', { day: day.day, total: day.total }) : null, infoRest].filter(Boolean).join(' · ');
-  const strip = kind === 'run' || kind === 'today' || kind === 'late' || kind === 'next' ? dayStrip(row.days, kind === 'next' ? null : dayOfRental(row, nowMs).day) : null;
-  return (
-    <TicketHero
-      key={focusedKey}
-      customerName={row.customerName ?? t('locations.tickets.unknownClient')} pill={pill} kind={kind}
-      start={row.start} end={row.end} days={row.days} progress={progressOf(row, nowMs)}
-      vehicleLabel={row.vehicleLabel} plate={row.plate} place={place}
-      clock={textClock ? { mode: 'text', key: 'closedFile' } : clock} clockLabel={t(`locations.tickets.label.${kind}`)}
-      clockText={textClock ?? (clock.mode === 'text' ? t(`locations.tickets.clock.${clock.key}`) : null)}
-      strip={strip} info={info} contractRow={contractRow} nowMs={nowMs}
-    />
   );
 }

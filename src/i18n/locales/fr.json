@@ -1149,7 +1149,7 @@
           "unknown": "Impossible d'annuler le départ pour le moment. Réessayez."
         }
       },
-      "avenants": { "title": "AVENANTS", "line": "Avenant n°{{numero}} · +{{days}} j · retour le {{date}}", "signed": "Signé", "remotePending": "Accord à distance · à signer au retour" }, "history": { "avenantPresent": "Prolongée · avenant n°{{numero}} signé par le client (+{{days}} j)", "avenantRemote": "Prolongée · avenant n°{{numero}}, accord à distance (+{{days}} j)", "avenantSigned": "Avenant n°{{numero}} signé par le client au retour", "by": "par {{name}}", "startAdvanced": "Départ avancé", "departureCancelled": "Départ annulé (erreur) · {{motif}}", "reminderCall": "Client relancé par téléphone", "priceChanged": "Prix modifié", "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
+      "avenants": { "title": "PROLONGATIONS", "hint": "Chaque prolongation est confirmée par un avenant : une page ajoutée au contrat, signée par le client, qui note la nouvelle date de retour et le prix en plus.", "line": "Prolongation n°{{numero}} (avenant) · +{{days}} j · retour le {{date}}", "signed": "Signé", "remotePending": "Accord à distance · à signer au retour" }, "history": { "avenantPresent": "Prolongée · avenant n°{{numero}} signé par le client (+{{days}} j)", "avenantRemote": "Prolongée · avenant n°{{numero}}, accord à distance (+{{days}} j)", "avenantSigned": "Avenant n°{{numero}} signé par le client au retour", "by": "par {{name}}", "startAdvanced": "Départ avancé", "departureCancelled": "Départ annulé (erreur) · {{motif}}", "reminderCall": "Client relancé par téléphone", "priceChanged": "Prix modifié", "title": "HISTORIQUE", "created": "Réservation créée", "contractSigned": "Contrat signé par le client", "inspectionValidated": "État des lieux validé · {{photos}} photos", "departed": "Voiture remise · {{km}} km", "payment": "Paiement reçu · {{amount}} MAD", "paymentHidden": "Paiement reçu", "returned": "Voiture rendue", "closed": "Location clôturée", "cancelled": "Réservation annulée", "serverTime": "heure du serveur" },
       "footer": { "report": "Signaler un problème",
         "endEarly": "Terminer plus tôt" }
     },
@@ -1275,6 +1275,9 @@
         "noLateBefore": "aucun retard avant"
       },
       "history": {
+        "prev": "Précédent",
+        "next": "Suivant",
+        "page": "Page {{page}} sur {{pages}}",
         "empty": "Rien à afficher pour le moment.",
         "close": "Fermer l'historique",
         "open": "Historique",
@@ -2301,6 +2304,16 @@
       "checking": "Vérification des disponibilités…"
     },
     "dossier": {
+        "close": {
+          "title": "CLÔTURER LE DOSSIER",
+          "intro": "La voiture est rendue et déjà disponible à la location. Il reste à régler :",
+          "allDone": "Tout est réglé : le dossier est clôturé.",
+          "items": { "retenue": "Retenue sur la caution validée", "caution": "Caution rendue au client", "paiement": "Reste à payer encaissé" },
+          "cta": "Valider la clôture",
+          "ctaPay": "Encaisser le reste",
+          "managerOnly": "Le propriétaire ou le responsable valide la clôture."
+        },
+        "returnCardNote": "La voiture est chez le client : rendez-la ici quand il revient.",
       "vehicleSection": "Voiture",
       "currentKm": "Kilométrage actuel",
       "listPrice": "Prix catalogue / jour",

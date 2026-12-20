@@ -3,17 +3,21 @@ import { useMemo, useState } from 'react';
 import { Animated, Modal, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
 import { HText, MicroLabel } from '@/features/dashboard/home-ui';
+import { paginate } from '@/features/rentals/dossier/closure';
 import { HistoryRow } from '@/features/rentals/fiche/fiche-ui';
 import { useLanguage } from '@/i18n/use-language';
 
 export type HistorySheetRow = { id: string; title: string; detail: string };
+const PAGE_SIZE = 8;
 
 /** Historique complet : une feuille qui monte du bas ; on la ferme avec la croix, en touchant à côté ou en glissant la petite barre vers le bas. */
 export function HistorySheet({ visible, onClose, rows }: { visible: boolean; onClose: () => void; rows: HistorySheetRow[] }) {
   const { t } = useLanguage();
   const [dragY] = useState(() => new Animated.Value(0));
+  const [page, setPage] = useState(1);
+  const view = paginate(rows, page, PAGE_SIZE);
   const grabber = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (_, g) => g.dy > 4,
@@ -42,10 +46,21 @@ export function HistorySheet({ visible, onClose, rows }: { visible: boolean; onC
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 }}>
-              {rows.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.late.history.empty')}</HText> : rows.map((r, i) => (
-                <HistoryRow key={r.id} title={r.title} detail={r.detail} first={i === 0} last={i === rows.length - 1} />
+              {rows.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.late.history.empty')}</HText> : view.rows.map((r, i) => (
+                <HistoryRow key={r.id} title={r.title} detail={r.detail} first={i === 0} last={i === view.rows.length - 1} />
               ))}
             </ScrollView>
+            {view.pages > 1 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, gap: 10 }}>
+                <Pressable onPress={() => setPage(view.page - 1)} disabled={view.page <= 1} accessibilityRole="button" accessibilityState={{ disabled: view.page <= 1 }} style={{ minHeight: 44, minWidth: 100, borderRadius: 16, backgroundColor: '#ECEEEE', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: view.page <= 1 ? 0.4 : 1 }}>
+                  <HText weight="bold" size={13}>{t('locations.late.history.prev')}</HText>
+                </Pressable>
+                <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center', flexShrink: 1 }}>{t('locations.late.history.page', { page: view.page, pages: view.pages })}</HText>
+                <Pressable onPress={() => setPage(view.page + 1)} disabled={view.page >= view.pages} accessibilityRole="button" accessibilityState={{ disabled: view.page >= view.pages }} style={{ minHeight: 44, minWidth: 100, borderRadius: 16, backgroundColor: Brand.graphite, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: view.page >= view.pages ? 0.4 : 1 }}>
+                  <HText weight="bold" size={13} color={Brand.white}>{t('locations.late.history.next')}</HText>
+                </Pressable>
+              </View>
+            ) : null}
           </SafeAreaView>
         </Animated.View>
       </View>

@@ -38,7 +38,7 @@ export function CardTitle({ children, right }: { children: string; right?: React
 }
 
 /** En-tête : retour, « BILLET DE LOCATION » + numéro, partage. */
-export function FicheHeader({ numero, onBack, onShare }: { numero: string; onBack: () => void; onShare: () => void }) {
+export function FicheHeader({ numero, onBack, onShare, onHistory }: { numero: string; onBack: () => void; onShare: () => void; onHistory?: () => void }) {
   const { t, language } = useLanguage();
   const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
@@ -50,6 +50,11 @@ export function FicheHeader({ numero, onBack, onShare }: { numero: string; onBac
         <MicroLabel color={Palette.textSecondary} size={11}>{t('locations.fiche.title')}</MicroLabel>
         <HText weight="bold" size={14} style={{ writingDirection: 'ltr' }}>{numero}</HText>
       </View>
+      {onHistory ? (
+        <Pressable onPress={onHistory} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')} style={round}>
+          <Ionicons name="time-outline" size={19} color={Palette.textPrimary} />
+        </Pressable>
+      ) : null}
       <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={t('locations.fiche.share')} style={round}>
         <Ionicons name="share-outline" size={18} color={Palette.textPrimary} />
       </Pressable>

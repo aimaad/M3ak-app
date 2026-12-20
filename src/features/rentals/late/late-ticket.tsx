@@ -80,7 +80,7 @@ const card = { borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, 
 // ---------------------------------------------------------------- briques
 
 
-function VehicleTile({ photoPath, name, plate, vehicleId, canAddPhoto }: { photoPath: string | null; name: string; plate: string; vehicleId: string; canAddPhoto: boolean }) {
+export function VehicleTile({ photoPath, name, plate, vehicleId, canAddPhoto }: { photoPath: string | null; name: string; plate: string; vehicleId: string; canAddPhoto: boolean }) {
   const { t } = useLanguage();
   const { data: url } = useSignedUrl(VEHICLE_PHOTOS_BUCKET, photoPath ?? undefined);
   const [failed, setFailed] = useState<string | null>(null);

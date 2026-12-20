@@ -1157,7 +1157,7 @@
           "unknown": "ما قدرناش نلغيو دابا. عاود جرب."
         }
       },
-      "avenants": { "title": "الملاحق", "line": "الملحق رقم {{numero}} · +{{days}} أيام · الرجوع نهار {{date}}", "signed": "موقّع", "remotePending": "موافقة عن بعد · خاصو يتوقّع فالرجوع" }, "history": { "avenantPresent": "تمدّد الكراء · الملحق رقم {{numero}} وقّعو الزبون (+{{days}} أيام)", "avenantRemote": "تمدّد الكراء · الملحق رقم {{numero}}، موافقة عن بعد (+{{days}} أيام)", "avenantSigned": "الزبون وقّع الملحق رقم {{numero}} فالرجوع", "by": "من طرف {{name}}", "startAdvanced": "تقدّم الانطلاق", "departureCancelled": "تلغى الانطلاق (غلطة) · {{motif}}", "reminderCall": "تعيّط للزبون باش نذكّروه", "priceChanged": "تبدّل الثمن", "title": "السجل", "created": "تسجّل الحجز", "contractSigned": "الزبون وقّع العقد", "inspectionValidated": "تأكّد فحص الحالة · {{photos}} صور", "departed": "تسلّمات الطوموبيل · {{km}} كلم", "payment": "توصّلنا بأداء · {{amount}} درهم", "paymentHidden": "توصّلنا بأداء", "returned": "رجعات الطوموبيل", "closed": "تقفل الكراء", "cancelled": "تلغى الحجز", "serverTime": "توقيت الخادم" },
+      "avenants": { "title": "التمديدات", "hint": "كل تمديد كيتأكد بملحق: ورقة كتزاد للعقد، كيوقّعها الزبون، وفيها تاريخ الرجوع الجديد والثمن الزايد.", "line": "التمديد رقم {{numero}} (ملحق) · +{{days}} أيام · الرجوع نهار {{date}}", "signed": "موقّع", "remotePending": "موافقة عن بعد · خاصو يتوقّع فالرجوع" }, "history": { "avenantPresent": "تمدّد الكراء · الملحق رقم {{numero}} وقّعو الزبون (+{{days}} أيام)", "avenantRemote": "تمدّد الكراء · الملحق رقم {{numero}}، موافقة عن بعد (+{{days}} أيام)", "avenantSigned": "الزبون وقّع الملحق رقم {{numero}} فالرجوع", "by": "من طرف {{name}}", "startAdvanced": "تقدّم الانطلاق", "departureCancelled": "تلغى الانطلاق (غلطة) · {{motif}}", "reminderCall": "تعيّط للزبون باش نذكّروه", "priceChanged": "تبدّل الثمن", "title": "السجل", "created": "تسجّل الحجز", "contractSigned": "الزبون وقّع العقد", "inspectionValidated": "تأكّد فحص الحالة · {{photos}} صور", "departed": "تسلّمات الطوموبيل · {{km}} كلم", "payment": "توصّلنا بأداء · {{amount}} درهم", "paymentHidden": "توصّلنا بأداء", "returned": "رجعات الطوموبيل", "closed": "تقفل الكراء", "cancelled": "تلغى الحجز", "serverTime": "توقيت الخادم" },
       "footer": { "report": "التبليغ على مشكل",
         "endEarly": "أنهِ قبل الوقت" }
     },
@@ -1295,6 +1295,9 @@
         "noLateBefore": "لا تأخير من قبل"
       },
       "history": {
+        "prev": "السابق",
+        "next": "التالي",
+        "page": "الصفحة {{page}} من {{pages}}",
         "empty": "لا شيء للعرض حاليا.",
         "close": "إغلاق السجل",
         "open": "السجل",
@@ -2389,6 +2392,16 @@
       "availableCount_many": "{{count}} سيارات فارغة فهاد التواريخ"
     },
     "dossier": {
+        "close": {
+          "title": "إغلاق الملف",
+          "intro": "الطوموبيل رجعات وواجدة للكراء. بقا غير:",
+          "allDone": "كلشي تسوّى: الملف تقفل.",
+          "items": { "retenue": "الخصم من الضمان تأكّد", "caution": "الضمان رجع للزبون", "paiement": "الباقي من الأداء تقبض" },
+          "cta": "تأكيد الإغلاق",
+          "ctaPay": "قبض الباقي",
+          "managerOnly": "المالك أو المسؤول هو لي كيأكّد الإغلاق."
+        },
+        "returnCardNote": "الطوموبيل عند الزبون: رجّعها هنا ملي يرجع.",
       "vehicleSection": "السيارة",
       "currentKm": "العداد الحالي",
       "listPrice": "السعر المرجعي / اليوم",

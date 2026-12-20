@@ -17,7 +17,7 @@ export function useSettlementActions(rentalId: string) {
     sign: useMutation({ mutationFn: (i: { settlementId: string; path: string; sha256: string }) => signSettlement(i.settlementId, i.path, i.sha256), onSuccess: refresh }),
     validate: useMutation({
       mutationFn: (settlementId: string) => validateSettlement(settlementId),
-      onSuccess: () => { void refresh(); void client.invalidateQueries({ queryKey: ['deposit', rentalId] }); void client.invalidateQueries({ queryKey: ['payments'] }); },
+      onSuccess: () => { void refresh(); void client.invalidateQueries({ queryKey: ['deposit', rentalId] }); void client.invalidateQueries({ queryKey: ['payments'] }); void client.invalidateQueries({ queryKey: ['rentals'] }); void client.invalidateQueries({ queryKey: ['vehicles'] }); },
     }),
   };
 }
