@@ -4,12 +4,15 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Card, PressableCard } from '@/components/card';
+import { Card } from '@/components/card';
 import { ScreenHeader } from '@/components/screen-header';
 import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Palette } from '@/constants/theme';
+import { HistorySheet } from '@/features/rentals/late/history-sheet';
 import { useMyAgency } from '@/features/agency/hooks';
 import { CustomerDocumentsSection } from '@/features/customers/customer-documents-section';
 import { CustomerNotesSection } from '@/features/customers/customer-notes-section';
@@ -23,7 +26,6 @@ import {
 import { useSession } from '@/features/auth/session-context';
 import { deriveRentalIncidents } from '@/features/rentals/incidents';
 import { useCustomerRentals } from '@/features/rentals/hooks';
-import { RentalStatusBadge } from '@/features/rentals/rental-status-badge';
 import { useAllPayments } from '@/features/payments/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
@@ -46,6 +48,7 @@ export default function ClientDetailScreen() {
   const setConsent = useSetCustomerConsent();
   const { data: rentals = [] } = useCustomerRentals(customer?.id);
   const { data: allPayments = [] } = useAllPayments();
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const isManager = agencyQuery.data?.role === 'owner' || agencyQuery.data?.role === 'manager';
 
@@ -89,11 +92,16 @@ export default function ClientDetailScreen() {
           showBack
           right={
             customer ? (
-              <Pressable onPress={() => router.push(`/clients/${customer.id}/modifier`)} hitSlop={8}>
-                <ThemedText type="small" themeColor="primary">
-                  {t('customer.edit')}
-                </ThemedText>
-              </Pressable>
+              <View className="flex-row items-center gap-4">
+                <Pressable onPress={() => setHistoryOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')}>
+                  <Ionicons name="time-outline" size={22} color={Palette.textPrimary} />
+                </Pressable>
+                <Pressable onPress={() => router.push(`/clients/${customer.id}/modifier`)} hitSlop={8}>
+                  <ThemedText type="small" themeColor="primary">
+                    {t('customer.edit')}
+                  </ThemedText>
+                </Pressable>
+              </View>
             ) : undefined
           }
         />
@@ -185,54 +193,6 @@ export default function ClientDetailScreen() {
             </View>
 
             <View className="gap-2">
-              <ThemedText type="smallBold">{t('customer.historySection')}</ThemedText>
-              {rentals.length === 0 ? (
-                <View className="gap-1 rounded-3xl border border-dashed border-border bg-card p-4">
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('customer.historyPlaceholder')}
-                  </ThemedText>
-                </View>
-              ) : (
-                <View className="gap-2">
-                  {rentals.map((rental) => (
-                    <PressableCard
-                      key={rental.id}
-                      onPress={() => router.push(`/locations/${rental.id}`)}
-                      padded={false}
-                      className="gap-1 px-4 py-3"
-                    >
-                      <View className="flex-row items-center justify-between">
-                        <ThemedText type="small">{rental.numero}</ThemedText>
-                        <RentalStatusBadge status={rental.statut} />
-                      </View>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {formatShortDate(rental.dateDebutPrevue)} → {formatShortDate(rental.dateFinPrevue)}
-                        {rental.prixTotal != null ? ` · ${rental.prixTotal.toLocaleString('fr-FR')} MAD` : ''}
-                      </ThemedText>
-                      {incidents.some((incident) => incident.rentalId === rental.id) ? (
-                        <View className="flex-row flex-wrap gap-1 pt-1">
-                          {incidents
-                            .filter((incident) => incident.rentalId === rental.id)
-                            .map((incident) => (
-                              <View
-                                key={incident.type}
-                                className="rounded-full px-2 py-0.5"
-                                style={{ backgroundColor: Palette.errorSoft }}
-                              >
-                                <ThemedText type="small" style={{ color: Palette.error, fontSize: 11 }}>
-                                  {t(`customer.incidents.${incident.type}`)}
-                                </ThemedText>
-                              </View>
-                            ))}
-                        </View>
-                      ) : null}
-                    </PressableCard>
-                  ))}
-                </View>
-              )}
-            </View>
-
-            <View className="gap-2">
               <ThemedText type="smallBold">{t('customer.paymentsSection')}</ThemedText>
               {customerPayments.length === 0 ? (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -287,6 +247,18 @@ export default function ClientDetailScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
+      <HistorySheet
+        visible={historyOpen} onClose={() => setHistoryOpen(false)}
+        rows={rentals.map((rental) => {
+          const flags = incidents.filter((incident) => incident.rentalId === rental.id).map((incident) => t(`customer.incidents.${incident.type}`));
+          return {
+            id: rental.id,
+            title: `${rental.numero} · ${t(`locations.status.${rental.statut}`)}`,
+            detail: [`${formatShortDate(rental.dateDebutPrevue)} → ${formatShortDate(rental.dateFinPrevue)}`, rental.prixTotal != null ? `${rental.prixTotal.toLocaleString('fr-FR')} MAD` : null, ...flags].filter(Boolean).join(' · '),
+            onPress: () => router.push(`/locations/${rental.id}`),
+          };
+        })}
+      />
     </ThemedView>
   );
 }

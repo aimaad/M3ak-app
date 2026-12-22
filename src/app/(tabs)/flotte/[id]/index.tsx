@@ -28,7 +28,8 @@ import { buildDues } from '@/features/vehicles/detail/dues';
 import { buildHistory, type HistoryEvent } from '@/features/vehicles/detail/history';
 import { DuesSection } from '@/features/vehicles/detail/dues-section';
 import { MaintenanceSection } from '@/features/vehicles/detail/maintenance-section';
-import { DocumentsRow, HistoryCard, SpecsGrid } from '@/features/vehicles/detail/sections-view';
+import { HistorySheet } from '@/features/rentals/late/history-sheet';
+import { DocumentsRow, SpecsGrid, describeEvent } from '@/features/vehicles/detail/sections-view';
 import { buildSpecs } from '@/features/vehicles/detail/specs';
 import { DetailHeader } from '@/features/vehicles/detail/detail-header';
 import { displayName } from '@/features/vehicles/detail/names';
@@ -88,6 +89,7 @@ export default function VehicleDetailScreen() {
   );
   const block = vehicle ? archiveBlock(vehicle, rentals, customers, now) : null;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [reasonOpen, setReasonOpen] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   // Positions des sections (pour « Voir l'entretien ») : relevées à la mise en page
@@ -263,6 +265,7 @@ export default function VehicleDetailScreen() {
             onShare={shareSheet}
             onMore={() => setMenuOpen(true)}
             onPhotos={goPhotos}
+            onHistory={() => setHistoryOpen(true)}
           >
             {vehicle.archivedAt ? (
               <View style={{ borderRadius: 22, padding: 16, gap: 12, backgroundColor: Brand.surfaceOnDark, borderWidth: 1, borderColor: Brand.strokeOnDark }}>
@@ -302,7 +305,6 @@ export default function VehicleDetailScreen() {
             ) : null}
             <DuesSection readOnly vehicle={vehicle} rows={figures?.dues ?? []} now={now} onEdit={(target) => editDues(target?.kind ?? null, target?.key ?? null)} />
             <SpecsGrid tiles={buildSpecs(vehicle)} description={vehicle.description?.trim() || null} onEdit={goEdit} onTile={goEdit} />
-            <HistoryCard events={history.slice(0, 4)} onOpen={openEvent} onSeeAll={() => router.push({ pathname: '/flotte/[id]/historique', params: { id: vehicle.id } })} />
             {showPrice ? (
             <View>
               <ThemedText type="smallBold" className="mb-2">
@@ -347,6 +349,15 @@ export default function VehicleDetailScreen() {
         </ScrollView>
       )}
 
+      {vehicle ? (
+        <HistorySheet
+          visible={historyOpen} onClose={() => setHistoryOpen(false)}
+          rows={history.map((event) => {
+            const d = describeEvent(event, t, language);
+            return { id: event.key, title: d.title, detail: [d.sub, d.amount].filter(Boolean).join(' · '), onPress: event.kind === 'compliance' ? undefined : () => openEvent(event) };
+          })}
+        />
+      ) : null}
       <MoreMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

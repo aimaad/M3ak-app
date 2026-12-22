@@ -437,22 +437,25 @@ describe('fiche véhicule', () => {
 
     it('historique : aucune ligne → message ; avec une location terminée → ligne et montant (propriétaire)', async () => {
       await render(<VehicleDetailScreen />);
-      expect(screen.getByText("Aucun historique pour l'instant.")).toBeTruthy();
+      await fireEvent.press(screen.getByLabelText('Historique'));
+      expect(screen.getByText('Rien à afficher pour le moment.')).toBeTruthy();
     });
 
-    it('historique : location terminée avec montant pour le propriétaire, « Tout voir » ouvre l’écran complet', async () => {
+    it('historique : l\u2019icône ouvre la feuille ; location terminée avec montant pour le propriétaire, un toucher ouvre la location', async () => {
       mockState.rentals = [rentalRow({ id: 'h1', statut: 'terminee', dateRetourReel: at(-1), prixTotal: 3500 })];
       await render(<VehicleDetailScreen />);
+      await fireEvent.press(screen.getByLabelText('Historique'));
       expect(screen.getByText('Location · Fouad B.')).toBeTruthy();
-      expect(screen.getByText(/^3.?500 MAD$/)).toBeTruthy();
-      await fireEvent.press(screen.getByLabelText('Tout voir'));
-      expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/flotte/[id]/historique', params: { id: 'v1' } });
+      expect(screen.getByText(/3.?500 MAD/)).toBeTruthy();
+      await fireEvent.press(screen.getByLabelText('Location · Fouad B.'));
+      expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/locations/[id]', params: { id: 'h1' } });
     });
 
     it('historique, employé : la ligne est là, le montant n’y est pas', async () => {
       mockState.role = 'employee';
       mockState.rentals = [rentalRow({ id: 'h1', statut: 'terminee', dateRetourReel: at(-1), prixTotal: 3500 })];
       await render(<VehicleDetailScreen />);
+      await fireEvent.press(screen.getByLabelText('Historique'));
       expect(screen.getByText('Location · Fouad B.')).toBeTruthy();
       expect(screen.queryByText(/3.?500/)).toBeNull();
     });
@@ -460,6 +463,7 @@ describe('fiche véhicule', () => {
     it('historique : inspection de départ sans dommage', async () => {
       mockState.inspections = [{ id: 'i1', rentalId: 'r1', type: 'depart', statut: 'terminee', skipped: false, dateInspection: at(-2), damageCount: 0 }];
       await render(<VehicleDetailScreen />);
+      await fireEvent.press(screen.getByLabelText('Historique'));
       expect(screen.getByText('Inspection de départ')).toBeTruthy();
       expect(screen.getByText(/aucun dommage$/)).toBeTruthy();
     });

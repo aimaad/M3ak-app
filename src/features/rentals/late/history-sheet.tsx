@@ -9,7 +9,7 @@ import { paginate } from '@/features/rentals/dossier/closure';
 import { HistoryRow } from '@/features/rentals/fiche/fiche-ui';
 import { useLanguage } from '@/i18n/use-language';
 
-export type HistorySheetRow = { id: string; title: string; detail: string };
+export type HistorySheetRow = { id: string; title: string; detail: string; onPress?: () => void };
 const PAGE_SIZE = 8;
 
 /** Historique complet : une feuille qui monte du bas ; on la ferme avec la croix, en touchant à côté ou en glissant la petite barre vers le bas. */
@@ -46,9 +46,12 @@ export function HistorySheet({ visible, onClose, rows }: { visible: boolean; onC
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 }}>
-              {rows.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.late.history.empty')}</HText> : view.rows.map((r, i) => (
-                <HistoryRow key={r.id} title={r.title} detail={r.detail} first={i === 0} last={i === view.rows.length - 1} />
-              ))}
+              {rows.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.late.history.empty')}</HText> : view.rows.map((r, i) => {
+                const row = <HistoryRow title={r.title} detail={r.detail} first={i === 0} last={i === view.rows.length - 1} />;
+                return r.onPress ? (
+                  <Pressable key={r.id} onPress={() => { onClose(); r.onPress?.(); }} accessibilityRole="button" accessibilityLabel={r.title}>{row}</Pressable>
+                ) : <View key={r.id}>{row}</View>;
+              })}
             </ScrollView>
             {view.pages > 1 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 16, gap: 10 }}>

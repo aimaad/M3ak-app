@@ -46,6 +46,7 @@ export function DetailHeader({
   onShare,
   onMore,
   onPhotos,
+  onHistory,
   children,
 }: {
   vehicle: Vehicle;
@@ -55,6 +56,7 @@ export function DetailHeader({
   onShare: () => void;
   onMore: () => void;
   onPhotos: () => void;
+  onHistory?: () => void;
   children?: ReactNode;
 }) {
   const { t, language } = useLanguage();
@@ -75,6 +77,7 @@ export function DetailHeader({
         <View style={{ position: 'absolute', start: 20, end: 20, top: insets.top + 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <HeaderCircle icon={isRTL(language) ? 'chevron-forward' : 'chevron-back'} label={t('vehicleDetail.back')} onPress={onBack} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
+            {onHistory ? <HeaderCircle icon="time-outline" label={t('locations.late.history.open')} onPress={onHistory} /> : null}
             <HeaderCircle icon="share-outline" label={t('vehicleDetail.share')} onPress={onShare} />
             <HeaderCircle icon="ellipsis-horizontal" label={t('vehicleDetail.more')} onPress={onMore} />
           </View>
