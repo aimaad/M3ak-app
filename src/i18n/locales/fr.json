@@ -2427,6 +2427,15 @@
     "signConfirmBody": "Confirmez-vous qu'une signature (papier ou manuelle) a réellement eu lieu avec le client ? Cette action est horodatée et vous sera attribuée.",
     "signError": "Impossible de signer ce contrat.",
     "signedOn": "Signé le {{date}}",
+    "detail": {
+      "label": "CONTRAT",
+      "vehicle": "VÉHICULE",
+      "client": "CLIENT",
+      "depart": "DÉPART",
+      "retour": "RETOUR",
+      "days": "{{count}} jours",
+      "signedAt": "Signé le {{date}} à {{time}}"
+    },
     "cancelAction": "Annuler le contrat",
     "generatePdf": "Générer le PDF",
     "regeneratePdf": "Régénérer le PDF",

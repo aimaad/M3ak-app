@@ -7,17 +7,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ScreenHeader } from '@/components/screen-header';
-import { InfoRow } from '@/components/info-row';
+import { useUndo } from '@/components/undo-toast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAgencyDetails, useAgencyMembers, useMyAgency } from '@/features/agency/hooks';
 import { useContractTemplate } from '@/features/contracts/template-hooks';
 import { assertContractIsComplete, buildContractHtml, generateContractPdf } from '@/features/contracts/contract-pdf';
 import { canPrintInBrowser, printHtmlInBrowser } from '@/lib/print-html';
-import { ContractStatusBadge } from '@/features/contracts/contract-status-badge';
+import { BlackButton, ContractHeader, ContractTicket, PAGE_BG, SignaturesCard } from '@/features/contracts/detail/contract-ticket';
 import { useCancelContract, useContract, useMarkReadyToSign, useUploadContractPdf } from '@/features/contracts/hooks';
 import { usePaymentsForRental } from '@/features/payments/hooks';
 import { useRental } from '@/features/rentals/hooks';
+import { useVehicle } from '@/features/vehicles/hooks';
 import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
 import { CONTRACT_PDFS_BUCKET } from '@/features/contracts/api';
 import { storedPdfIsCurrent } from '@/features/contracts/stored-pdf';
@@ -28,10 +29,6 @@ import { SignatureView } from '@/features/signatures/signature-pad';
 import { useLanguage } from '@/i18n/use-language';
 import { friendlyErrorKey } from '@/lib/user-errors';
 import { Palette } from '@/constants/theme';
-
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 
 export default function ContratDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,7 +46,10 @@ export default function ContratDetailScreen() {
   const cancelContract = useCancelContract();
   const uploadPdf = useUploadContractPdf();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const [pdfError, setPdfError] = useState<string | null>(null);
+  const { showUndo } = useUndo();
+  const vehicle = useVehicle(rental?.vehicleId).data;
+  // Échec de génération : un toast court, rien d'autre sur la page.
+  const setPdfError = (message: string | null) => { if (message) showUndo({ message, actionLabel: t('common.close'), onUndo: () => undefined, durationMs: 5000 }); };
 
   /** PDF déjà généré et à jour : on l'affiche, sans le refaire. Si le téléchargement échoue, on le régénère. */
   async function handleOpenPdf() {
@@ -164,36 +164,26 @@ export default function ContratDetailScreen() {
   const canCancel = contract.statut === 'preparation' || contract.statut === 'pret_a_signer' || contract.statut === 'signe';
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: PAGE_BG }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={contract.numero} showBack />
+        <ContractHeader numero={contract.numero} status={contract.statut} onBack={() => router.back()} />
 
-        <ScrollView contentContainerClassName="gap-6 px-6 pb-10">
-          <ContractStatusBadge status={contract.statut} />
-
-          <Card padded={false} className="px-4">
-            <InfoRow label={t('locations.vehicle')} value={`${contract.vehicleMarque} ${contract.vehicleModele} · ${contract.vehicleImmatriculation}`} />
-            <InfoRow label={t('locations.customer')} value={contract.customerNom} />
-            {contract.driverNom ? <InfoRow label={t('locations.driver')} value={contract.driverNom} /> : null}
-            {contract.autresConducteurs.length > 0 ? (
-              <InfoRow label={t('contract.additionalDrivers')} value={contract.autresConducteurs.join(', ')} />
-            ) : null}
-            <InfoRow label={t('locations.period')} value={`${formatDateTime(contract.dateDebutPrevue)} → ${formatDateTime(contract.dateFinPrevue)}`} />
-            {contract.amountsVisible !== false ? (
-              <>
-                <InfoRow label={t('locations.prixTotal')} value={contract.prixTotal != null ? `${contract.prixTotal.toLocaleString('fr-FR')} MAD` : '—'} />
-                <View className="flex-row items-center justify-between py-3">
-                  <ThemedText type="default" themeColor="textSecondary">
-                    {t('locations.cautionBlocked')}
-                  </ThemedText>
-                  <ThemedText type="smallBold">{`${contract.cautionMontant.toLocaleString('fr-FR')} MAD`}</ThemedText>
-                </View>
-              </>
-            ) : null}
-          </Card>
+        <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 40 }}>
+          <ContractTicket
+            photoPath={vehicle?.photos?.[0]?.path ?? null} vehicleName={`${contract.vehicleMarque} ${contract.vehicleModele}`} plate={contract.vehicleImmatriculation}
+            customerName={contract.customerNom} start={contract.dateDebutPrevue} end={contract.dateFinPrevue}
+            days={rental?.dureeJours ?? Math.max(1, Math.ceil((new Date(contract.dateFinPrevue).getTime() - new Date(contract.dateDebutPrevue).getTime()) / 86400000))}
+            total={contract.prixTotal} caution={contract.cautionMontant} showAmounts={contract.amountsVisible !== false}
+          />
+          {contract.driverNom || contract.autresConducteurs.length > 0 ? (
+            <Card className="mx-4 gap-1">
+              {contract.driverNom ? <ThemedText type="small">{`${t('locations.driver')} : ${contract.driverNom}`}</ThemedText> : null}
+              {contract.autresConducteurs.length > 0 ? <ThemedText type="small">{`${t('contract.additionalDrivers')} : ${contract.autresConducteurs.join(', ')}`}</ThemedText> : null}
+            </Card>
+          ) : null}
 
           {contract.conditionsParticulieres ? (
-            <View className="gap-2">
+            <View className="gap-2 px-4">
               <ThemedText type="smallBold">{t('contract.fields.conditionsParticulieres')}</ThemedText>
               <Card>
                 <ThemedText type="default">{contract.conditionsParticulieres}</ThemedText>
@@ -201,35 +191,16 @@ export default function ContratDetailScreen() {
             </View>
           ) : null}
 
-          {contract.signedAt ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('contract.signedOn', { date: formatDateTime(contract.signedAt) })}
-            </ThemedText>
-          ) : null}
-
           {contract.clientSignaturePath ? (
-            <View className="gap-2">
-              <ThemedText type="smallBold">{t('contract.sign.signatures')}</ThemedText>
-              <Card className="flex-row items-center justify-around gap-3">
-                <View className="items-center gap-1">
-                  {clientSignature.data ? <SignatureView signature={clientSignature.data} height={70} /> : <ActivityIndicator color={Palette.primary} />}
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('contract.sign.clientLabel')}
-                  </ThemedText>
-                </View>
-                {contract.agencySignaturePath ? (
-                  <View className="items-center gap-1">
-                    {agencySignature.data ? <SignatureView signature={agencySignature.data} height={70} /> : <ActivityIndicator color={Palette.primary} />}
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('contract.sign.agencyLabel')}
-                    </ThemedText>
-                  </View>
-                ) : null}
-              </Card>
-            </View>
+            <SignaturesCard
+              signedLine={contract.signedAt ? t('contract.detail.signedAt', { date: new Date(contract.signedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), time: new Date(contract.signedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }) : null}
+              clientName={contract.customerNom} agencyName={agencyQuery.data?.agencyName ?? ''}
+              client={clientSignature.data ? <SignatureView signature={clientSignature.data} height={70} /> : <ActivityIndicator color={Palette.primary} />}
+              agency={contract.agencySignaturePath ? (agencySignature.data ? <SignatureView signature={agencySignature.data} height={70} /> : <ActivityIndicator color={Palette.primary} />) : null}
+            />
           ) : null}
 
-          <View className="gap-2">
+          <View className="gap-2 px-4">
             {canMarkReady ? (
               <Button
                 label={t('contract.markReadyAction')}
@@ -268,20 +239,15 @@ export default function ContratDetailScreen() {
 
             {contract.amountsVisible === false ? (
               <ThemedText type="small" themeColor="textSecondary">{t('contract.amountsHidden')}</ThemedText>
-            ) : (
-            <Button
-              label={canPrintInBrowser ? t('contract.print') : hasCurrentPdf ? t('contract.viewPdf') : contract.pdfPath ? t('contract.regeneratePdf') : t('contract.generatePdf')}
-              variant="secondary"
-              onPress={hasCurrentPdf && !canPrintInBrowser ? handleOpenPdf : handleGeneratePdf}
-              disabled={isGeneratingPdf}
-              loading={isGeneratingPdf}
-            />
-            )}
-            {pdfError ? (
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {pdfError}
-              </ThemedText>
             ) : null}
+            {contract.amountsVisible === false ? null : (
+              <View style={{ marginHorizontal: -16 }}>
+                <BlackButton
+                  label={canPrintInBrowser ? t('contract.print') : hasCurrentPdf ? t('contract.viewPdf') : contract.pdfPath ? t('contract.regeneratePdf') : t('contract.generatePdf')}
+                  onPress={hasCurrentPdf && !canPrintInBrowser ? handleOpenPdf : handleGeneratePdf} busy={isGeneratingPdf}
+                />
+              </View>
+            )}
 
             {canMarkReady || canSign ? (
               <Button

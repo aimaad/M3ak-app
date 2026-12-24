@@ -2519,6 +2519,15 @@
     "signConfirmBody": "واجد بأن التوقيع (ورقي أو يدوي) تم فعلاً مع الزبون؟ هاد الإجراء غادي يسجل بالتاريخ والوقت وينسب ليك.",
     "signError": "تعذر توقيع هاد العقد.",
     "signedOn": "توقع نهار {{date}}",
+    "detail": {
+      "label": "العقد",
+      "vehicle": "الطوموبيل",
+      "client": "الزبون",
+      "depart": "الانطلاق",
+      "retour": "الرجوع",
+      "days": "{{count}} أيام",
+      "signedAt": "توقّع نهار {{date}} على {{time}}"
+    },
     "cancelAction": "لغي العقد",
     "generatePdf": "صاوب PDF",
     "regeneratePdf": "رجع صاوب PDF",
