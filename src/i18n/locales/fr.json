@@ -994,6 +994,20 @@
       "autre_justificatif": "Autre justificatif",
       "autre": "Autre document"
     },
+    "scan": {
+      "progress_one": "{{count}} face sur 2",
+      "progress_other": "{{count}} faces sur 2",
+      "rectoSub": "Nom, numéro, date de naissance",
+      "versoSub": "Catégories, fin de validité",
+      "taken": "Photo prise",
+      "hintReady": "Prêt : l'analyse lit les deux faces d'un coup.",
+      "hintOne": "Il manque encore une face du permis.",
+      "tips": {
+        "flat": "Posé à plat",
+        "light": "Bien éclairé",
+        "frame": "Entier dans le cadre"
+      }
+    },
     "create": {
       "subtitle": "Le plus rapide : scannez le permis, le reste se remplit tout seul.",
       "scanTitle": "Scanner le permis de conduire",

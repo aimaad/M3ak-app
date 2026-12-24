@@ -6,10 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { ZoomableImage } from '@/components/zoomable-image';
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { HText } from '@/features/dashboard/home-ui';
 import { Palette } from '@/constants/theme';
 import { setCustomerCreationDraft } from '@/features/customers/customer-creation-draft';
 import {
@@ -24,6 +24,7 @@ import {
   type LicenceScanErrorCode,
 } from '@/features/customers/licence-ocr';
 import { scanErrorMessageKey } from '@/features/ocr/availability';
+import { AnalyzeButton, FaceCard, PrivacyNote, ScanProgress, TipPills } from '@/features/customers/list/scan-steps';
 import { useOcrSettings } from '@/features/ocr/hooks';
 import { OcrInactiveNotice } from '@/features/ocr/ocr-inactive-notice';
 import { useLanguage } from '@/i18n/use-language';
@@ -124,7 +125,7 @@ export default function ScannerPermisScreen() {
   const errorMessageKey = scanErrorMessageKey(errorCode);
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         <ScreenHeader title={t('customer.create.scanTitle')} showBack />
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10">
@@ -138,41 +139,16 @@ export default function ScannerPermisScreen() {
           ) : null}
 
           {status === 'idle' && availability === 'active' ? (
-            <Card className="gap-4">
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('customer.ocr.scanHint')}
-              </ThemedText>
-              {(['recto', 'verso'] as const).map((face) => (
-                <View key={face} className="gap-2">
-                  <ThemedText type="smallBold">{t(`vehicle.quickCreate.face.${face}`)}</ThemedText>
-                  {photos[face] ? (
-                    <View style={{ height: 150 }}>
-                      <ZoomableImage uri={photos[face] as string} label={t(`vehicle.quickCreate.face.${face}`)} style={{ borderRadius: 16 }} />
-                    </View>
-                  ) : null}
-                  <View className="flex-row gap-2">
-                    <Button
-                      label={photos[face] ? t('vehicle.quickCreate.photoChange') : t('common.camera')}
-                      variant={photos[face] ? 'secondary' : 'primary'}
-                      size="sm"
-                      icon="camera-outline"
-                      style={{ flex: 1 }}
-                      onPress={() => choosePhoto(face, 'camera')}
-                    />
-                    <Button label={t('common.gallery')} variant="secondary" size="sm" icon="images-outline" style={{ flex: 1 }} onPress={() => choosePhoto(face, 'library')} />
-                  </View>
-                </View>
+            <>
+              <ScanProgress count={(photos.recto ? 1 : 0) + (photos.verso ? 1 : 0)} />
+              <HText size={13} color={Palette.textSecondary}>{t('customer.ocr.scanHint')}</HText>
+              {(['recto', 'verso'] as const).map((face, i) => (
+                <FaceCard key={face} face={face} index={i + 1} uri={photos[face]} current={face === 'recto' ? !photos.recto : !!photos.recto && !photos.verso} onPick={(source) => choosePhoto(face, source)} />
               ))}
-              <ThemedText type="small" themeColor="textSecondary">
-                {photos.recto && photos.verso ? '' : t('customer.ocr.bothRequired')}
-              </ThemedText>
-              <Button label={t('customer.ocr.analyzeBoth')} disabled={!photos.recto || !photos.verso} onPress={analyze} />
-              <View className="rounded-2xl bg-background px-4 py-3">
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('ocr.privacyCloud')}
-                </ThemedText>
-              </View>
-            </Card>
+              <TipPills />
+              <AnalyzeButton ready={!!photos.recto && !!photos.verso} onPress={analyze} hint={photos.recto && photos.verso ? t('customer.scan.hintReady') : photos.recto || photos.verso ? t('customer.scan.hintOne') : t('customer.ocr.bothRequired')} />
+              <PrivacyNote text={t('ocr.privacyCloud')} />
+            </>
           ) : null}
 
           {status === 'processing' ? (
