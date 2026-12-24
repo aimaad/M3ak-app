@@ -9,6 +9,7 @@ import { Palette } from '@/constants/theme';
 import { useAmountRights } from '@/features/agency/amount-rights';
 import { parseAdvanceConflict, type AdvanceStartResult } from '@/features/contracts/api';
 import { useAdvanceRentalStart, usePriceDecision } from '@/features/contracts/hooks';
+import { errorDetail } from '@/features/return/error-detail';
 import { useRental } from '@/features/rentals/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -30,6 +31,14 @@ export function DepartureDayPanel({ rentalId, plannedDay, onContinue, onAdvanced
   const [decided, setDecided] = useState<'recalculated' | 'kept' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** Message précis quand le serveur donne la cause ; sinon le message général suivi de la cause courte (pour pouvoir la diagnostiquer). */
+  function errorText(e: unknown): string {
+    const detail = errorDetail(e);
+    if (detail.startsWith('rental_end_in_past')) return t('departure.dayGate.endInPast');
+    if (detail.startsWith('rental_departure_already_recorded_or_invalid_state')) return t('departure.dayGate.invalidState');
+    return `${t('departure.dayGate.error')} (${detail})`;
+  }
+
   function onAdvance() {
     setError(null);
     advance.mutate(rentalId, {
@@ -38,7 +47,7 @@ export function DepartureDayPanel({ rentalId, plannedDay, onContinue, onAdvanced
         const conflict = parseAdvanceConflict(e);
         setError(conflict
           ? t('departure.dayGate.conflict', { client: conflict.client, start: formatLocalStamp(conflict.start), end: formatLocalStamp(conflict.end) })
-          : t('departure.dayGate.error'));
+          : errorText(e));
       },
     });
   }

@@ -5634,6 +5634,8 @@
       "reviewNote": "Prix gardé. Une note « Prix à revoir : départ avancé » est envoyée à qui peut modifier les montants.",
       "continue": "Continuer le départ",
       "conflict": "Voiture déjà réservée par {{client}} du {{start}} au {{end}}. Impossible d'avancer le départ.",
+      "endInPast": "La date de fin de cette location est déjà passée : impossible d'avancer le départ.",
+      "invalidState": "Cette location n'est plus à l'état « réservée » (départ déjà enregistré, annulée ou en attente de confirmation).",
       "error": "Action impossible. Vérifiez la connexion et réessayez."
     },
     "title": "Départ",
