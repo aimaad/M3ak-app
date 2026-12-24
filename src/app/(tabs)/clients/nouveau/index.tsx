@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
 import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
+import { HText } from '@/features/dashboard/home-ui';
+import { ManualCard, ScanCard } from '@/features/customers/list/scan-card';
+import { Palette } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { setCustomerCreationDraft } from '@/features/customers/customer-creation-draft';
 import { useOcrSettings } from '@/features/ocr/hooks';
@@ -23,31 +23,13 @@ export default function NouveauClientChoixScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('customer.form.newTitle')} subtitle={t('customer.create.subtitle')} showBack />
+        <ScreenHeader title={t('customer.form.newTitle')} showBack />
         <ScrollView contentContainerClassName="gap-4 px-6 pb-10">
-          <Card className="gap-3">
-            <ThemedText type="smallBold">{t('customer.create.scanTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('customer.create.scanBody')}
-            </ThemedText>
-            <Button
-              label={t('customer.create.scanButton')}
-              icon="scan-outline"
-              disabled={availability !== 'active'}
-              onPress={() => router.push('/clients/nouveau/scan')}
-            />
-            <OcrInactiveNotice availability={availability} />
-          </Card>
-
-          <Card className="gap-3">
-            <ThemedText type="smallBold">{t('customer.create.manualTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('customer.create.manualBody')}
-            </ThemedText>
-            <Button label={t('customer.create.manualButton')} variant="secondary" icon="create-outline" onPress={goManual} />
-          </Card>
+          <HText size={14} color={Palette.textSecondary}>{t('customer.create.subtitle')}</HText>
+          <ScanCard disabled={availability !== 'active'} onScan={() => router.push('/clients/nouveau/scan')} notice={<OcrInactiveNotice availability={availability} />} />
+          <ManualCard onPress={goManual} />
         </ScrollView>
       </SafeAreaView>
     </ThemedView>

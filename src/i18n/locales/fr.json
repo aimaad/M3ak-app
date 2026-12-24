@@ -1001,7 +1001,9 @@
       "scanButton": "Scanner le permis",
       "manualTitle": "Saisie manuelle",
       "manualBody": "Si vous n'avez pas le document sous la main, ou si la lecture échoue, remplissez la fiche vous-même.",
-      "manualButton": "Saisir à la main"
+      "manualButton": "Saisir à la main",
+      "recommended": "RECOMMANDÉ",
+      "manualShort": "Saisir"
     },
     "ocr": {
       "scanHint": "Prenez en photo les deux faces du permis : d'abord le recto (nom, numéro, naissance), puis le verso (catégories, fin de validité). Posez-le à plat, bien éclairé. L'analyse se fait ensuite une seule fois pour les deux faces.",
