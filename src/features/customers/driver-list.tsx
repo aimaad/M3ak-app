@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
@@ -79,10 +80,16 @@ export function DriverList({
       {driversQuery.isLoading ? (
         <ActivityIndicator color={Palette.primary} />
       ) : (driversQuery.data ?? []).length === 0 ? (
-        <View className="h-16 items-center justify-center rounded-2xl border border-dashed border-border bg-card">
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('customer.noDrivers')}
-          </ThemedText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, borderWidth: 1, borderColor: Palette.border, backgroundColor: '#FFFFFF', padding: 14 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9B9B6', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="person-outline" size={19} color={Palette.textSecondary} />
+          </View>
+          <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{t('customer.noDrivers')}</ThemedText>
+          {!showForm ? (
+            <Pressable onPress={() => setShowForm(true)} accessibilityRole="button" style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: '#212528', justifyContent: 'center' }}>
+              <ThemedText type="smallBold" style={{ color: '#FFFFFF' }}>{`+ ${t('customer.addDriverShort')}`}</ThemedText>
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         (driversQuery.data ?? []).map((driver) => (
@@ -105,7 +112,7 @@ export function DriverList({
                 </Pressable>
                 {canRemove ? (
                   <Pressable onPress={() => handleRemove(driver.id)} hitSlop={8}>
-                    <ThemedText type="small" style={{ color: Palette.error }}>
+                    <ThemedText type="small" style={{ color: Palette.textSecondary }}>
                       {t('customer.removeDriver')}
                     </ThemedText>
                   </Pressable>
@@ -166,7 +173,7 @@ export function DriverList({
             />
           </View>
         </View>
-      ) : (
+      ) : (driversQuery.data ?? []).length === 0 ? null : (
         <Pressable
           onPress={() => setShowForm(true)}
           className="items-center rounded-2xl border border-border bg-card px-4 py-3"

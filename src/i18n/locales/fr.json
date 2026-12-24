@@ -887,6 +887,8 @@
     "emptyMode": {"active": "Aucun client actif.", "archived": "Aucun client archivé pour le moment.", "expiring": "Aucun document n'expire bientôt."}
   },
   "customer": {
+    "detail": {"call": "Appeler", "addEmail": "+ E-mail", "add": "Ajouter", "consentTitle": "Protection des données personnelles", "archiveCta": "Archiver ce client"},
+    "addDriverShort": "Ajouter",
     "detailsTitle": "Fiche client",
     "edit": "Modifier",
     "infoSection": "Informations",
@@ -1075,6 +1077,14 @@
       }
     },
     "documentsManager": {
+      "expiresIn": "Expire dans {{count}} j",
+      "expiredShort": "Expiré",
+      "validShort": "Valide",
+      "validUntil": "jusqu'au {{date}}",
+      "issuedAt": "Délivré à",
+      "categoriesShort": "Catégories",
+      "soonCount_one": "{{count}} expire bientôt",
+      "soonCount_other": "{{count}} expirent bientôt",
       "empty": "Aucun document enregistré. Aucun document n'est obligatoire pour créer la fiche.",
       "loadError": "Impossible de charger les documents.",
       "addButton": "Ajouter un document",
@@ -1113,6 +1123,8 @@
     "driverDocumentsHide": "Masquer",
     "driverDocumentsTitle": "Documents de {{name}}",
     "notes": {
+      "confidentialShort": "Confidentiel",
+      "neverVisible": "Jamais visible sur les contrats ni par le client.",
       "title": "Notes internes",
       "confidential": "Confidentiel : jamais visible sur les contrats ni par le client",
       "empty": "Aucune note pour ce client.",

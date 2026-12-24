@@ -3,15 +3,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { ScreenHeader } from '@/components/screen-header';
-import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
+import { DetailHeader, HeroCard, IconBadge, InfoList, SectionTitle, WhiteCard } from '@/features/customers/detail/detail-ui';
+import { formatPhoneGroups } from '@/features/customers/list-alerts';
 import { HistorySheet } from '@/features/rentals/late/history-sheet';
 import { useMyAgency } from '@/features/agency/hooks';
 import { CustomerDocumentsSection } from '@/features/customers/customer-documents-section';
@@ -77,6 +76,8 @@ export default function ClientDetailScreen() {
     });
   }
 
+  const goEdit = () => customer && router.push(`/clients/${customer.id}/modifier`);
+
   function handleReactivate() {
     if (!customer) return;
     reactivateCustomer.mutate(customer.id, {
@@ -85,26 +86,9 @@ export default function ClientDetailScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader
-          title={customer ? customer.nomComplet : t('customer.detailsTitle')}
-          showBack
-          right={
-            customer ? (
-              <View className="flex-row items-center gap-4">
-                <Pressable onPress={() => setHistoryOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')}>
-                  <Ionicons name="time-outline" size={22} color={Palette.textPrimary} />
-                </Pressable>
-                <Pressable onPress={() => router.push(`/clients/${customer.id}/modifier`)} hitSlop={8}>
-                  <ThemedText type="small" themeColor="primary">
-                    {t('customer.edit')}
-                  </ThemedText>
-                </Pressable>
-              </View>
-            ) : undefined
-          }
-        />
+        <DetailHeader onBack={() => router.back()} onHistory={customer ? () => setHistoryOpen(true) : undefined} onEdit={customer ? () => router.push(`/clients/${customer.id}/modifier`) : undefined} />
 
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
@@ -123,126 +107,88 @@ export default function ClientDetailScreen() {
             </ThemedText>
           </View>
         ) : (
-          <ScrollView contentContainerClassName="gap-6 px-6 pb-10">
-            <View className="flex-row items-center gap-2">
-              <View className="rounded-full bg-primary-soft px-2.5 py-1">
-                <ThemedText type="small" themeColor="primary">
-                  {t(`customer.type.${customer.typeClient}`)}
-                </ThemedText>
-              </View>
-              {customer.archivedAt ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('customer.archivedBadge')}
-                </ThemedText>
-              ) : null}
+          <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }}>
+            <HeroCard
+              name={customer.nomComplet} typeLabel={`${t(`customer.type.${customer.typeClient}`)}${customer.archivedAt ? ` · ${t('customer.archivedBadge')}` : ''}`}
+              phone={customer.telephone} email={customer.email} onAddEmail={goEdit}
+            />
+
+            <View style={{ gap: 10, paddingHorizontal: 16 }}>
+              <SectionTitle>{t('customer.sections.coordonnees')}</SectionTitle>
+              <InfoList rows={[
+                { label: t('customer.fields.telephone'), value: customer.telephone ? formatPhoneGroups(customer.telephone) : null, mono: true, onAdd: goEdit },
+                { label: t('customer.fields.telephoneSecondaire'), value: customer.telephoneSecondaire ? formatPhoneGroups(customer.telephoneSecondaire) : null, mono: true, onAdd: goEdit },
+                { label: t('customer.fields.email'), value: customer.email, onAdd: goEdit },
+                { label: t('customer.fields.adresse'), value: customer.adresse, onAdd: goEdit },
+                { label: t('customer.fields.ville'), value: customer.ville, onAdd: goEdit },
+                { label: t('customer.fields.cin'), value: customer.cinOuPasseport, mono: true, onAdd: goEdit },
+                { label: t('customer.fields.permis'), value: customer.numeroPermis, mono: true, onAdd: goEdit },
+                ...(customer.typeClient === 'entreprise' ? [
+                  { label: t('customer.fields.raisonSociale'), value: customer.raisonSociale, onAdd: goEdit },
+                  { label: t('customer.fields.ice'), value: customer.ice, mono: true, onAdd: goEdit },
+                ] : []),
+              ]} />
             </View>
 
-            <View>
-              <ThemedText type="smallBold" className="mb-2">
-                {t('customer.sections.coordonnees')}
-              </ThemedText>
-              <Card padded={false} className="px-4">
-                <InfoRow label={t('customer.fields.telephone')} value={customer.telephone ?? '—'} />
-                <InfoRow label={t('customer.fields.telephoneSecondaire')} value={customer.telephoneSecondaire ?? '—'} />
-                <InfoRow label={t('customer.fields.email')} value={customer.email ?? '—'} />
-                <InfoRow label={t('customer.fields.adresse')} value={customer.adresse ?? '—'} />
-                <InfoRow label={t('customer.fields.ville')} value={customer.ville ?? '—'} />
-                <InfoRow label={t('customer.fields.cin')} value={customer.cinOuPasseport ?? '—'} />
-                <View className="flex-row items-center justify-between py-3">
-                  <ThemedText type="default" themeColor="textSecondary">
-                    {t('customer.fields.permis')}
-                  </ThemedText>
-                  <ThemedText type="smallBold">{customer.numeroPermis ?? '—'}</ThemedText>
-                </View>
-              </Card>
-            </View>
-
-            {customer.typeClient === 'entreprise' ? (
-              <View>
-                <ThemedText type="smallBold" className="mb-2">
-                  {t('customer.sections.type')}
-                </ThemedText>
-                <Card padded={false} className="px-4">
-                  <InfoRow label={t('customer.fields.raisonSociale')} value={customer.raisonSociale ?? '—'} />
-                  <View className="flex-row items-center justify-between py-3">
-                    <ThemedText type="default" themeColor="textSecondary">
-                      {t('customer.fields.ice')}
-                    </ThemedText>
-                    <ThemedText type="smallBold">{customer.ice ?? '—'}</ThemedText>
-                  </View>
-                </Card>
-              </View>
-            ) : null}
-
+            <View style={{ paddingHorizontal: 16 }}>
             <CustomerDocumentsSection
               agencyId={customer.agencyId}
               owner={{ kind: 'customer', id: customer.id }}
               canDelete={isManager}
             />
+            </View>
 
+            <View style={{ paddingHorizontal: 16 }}>
             <CustomerNotesSection
               agencyId={customer.agencyId}
               customerId={customer.id}
               role={agencyQuery.data?.role ?? null}
               userId={session?.user.id ?? null}
             />
+            </View>
 
-            <View className="gap-3">
-              <ThemedText type="smallBold">{t('customer.sections.conducteurs')}</ThemedText>
+            <View style={{ gap: 10, paddingHorizontal: 16 }}>
+              <SectionTitle>{t('customer.sections.conducteurs')}</SectionTitle>
               <DriverList agencyId={customer.agencyId} customerId={customer.id} canRemove={isManager} />
             </View>
 
-            <View className="gap-2">
-              <ThemedText type="smallBold">{t('customer.paymentsSection')}</ThemedText>
+            <View style={{ gap: 10, paddingHorizontal: 16 }}>
+              <SectionTitle>{t('customer.paymentsSection')}</SectionTitle>
               {customerPayments.length === 0 ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('customer.noPayments')}
-                </ThemedText>
+                <WhiteCard><HText size={13} color={Palette.textSecondary}>{t('customer.noPayments')}</HText></WhiteCard>
               ) : (
-                <View className="gap-2">
-                  {customerPayments.map((payment) => (
-                    <Card
-                      key={payment.id}
-                      padded={false}
-                      className="flex-row items-center justify-between px-4 py-3"
-                    >
-                      <ThemedText type="small">{t(`locations.paymentMethods.${payment.methode}`)}</ThemedText>
-                      <ThemedText type="smallBold">{`${payment.montant.toLocaleString('fr-FR')} MAD`}</ThemedText>
-                    </Card>
-                  ))}
-                </View>
+                customerPayments.map((payment) => (
+                  <View key={payment.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14 }}>
+                    <IconBadge icon="cash-outline" />
+                    <HText size={14} color={Palette.textSecondary} style={{ flex: 1 }}>{t(`locations.paymentMethods.${payment.methode}`)}</HText>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+                      <HText font="display" weight="bold" size={20} color={Brand.graphite}>{payment.montant.toLocaleString('fr-FR')}</HText>
+                      <HText size={11} color={Palette.textSecondary}>MAD</HText>
+                    </View>
+                  </View>
+                ))
               )}
             </View>
 
-            <View className="gap-2">
-              <ThemedText type="smallBold">{t('customer.consentSection')}</ThemedText>
-              <Card padded={false} className="flex-row items-center justify-between px-4 py-3">
-                <View className="flex-1 gap-0.5">
-                  <ThemedText type="small">
-                    {customer.consentementDonnees ? t('customer.consentGiven') : t('customer.consentMissing')}
-                  </ThemedText>
-                  {customer.consentementDonnees && customer.consentementDate ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('customer.consentDate', { date: formatShortDate(customer.consentementDate) })}
-                    </ThemedText>
-                  ) : null}
+            <View style={{ gap: 10, paddingHorizontal: 16 }}>
+              <SectionTitle>{t('customer.detail.consentTitle')}</SectionTitle>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14 }}>
+                <IconBadge icon="shield-checkmark-outline" tone={customer.consentementDonnees ? 'ink' : 'orange'} />
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <HText weight="bold" size={14} color={Brand.graphite}>{customer.consentementDonnees ? t('customer.consentGiven') : t('customer.consentMissing')}</HText>
+                  {customer.consentementDonnees && customer.consentementDate ? <HText size={12} color={Palette.textSecondary}>{t('customer.consentDate', { date: formatShortDate(customer.consentementDate) })}</HText> : null}
                 </View>
-                <Button
-                  label={customer.consentementDonnees ? t('customer.consentRevoke') : t('customer.consentGive')}
-                  variant={customer.consentementDonnees ? 'danger' : 'secondary'}
-                  size="sm"
-                  onPress={handleToggleConsent}
-                  disabled={setConsent.isPending}
-                />
-              </Card>
+                <Pressable onPress={handleToggleConsent} disabled={setConsent.isPending} accessibilityRole="button" style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: '#F0F0EE', justifyContent: 'center', opacity: setConsent.isPending ? 0.5 : 1 }}>
+                  <HText weight="bold" size={12} color={Brand.graphite}>{customer.consentementDonnees ? t('customer.consentRevoke') : t('customer.consentGive')}</HText>
+                </Pressable>
+              </View>
             </View>
 
             {isManager ? (
-              <Button
-                label={customer.archivedAt ? t('customer.reactivate') : t('customer.archive')}
-                variant={customer.archivedAt ? 'secondary' : 'danger'}
-                onPress={customer.archivedAt ? handleReactivate : handleArchive}
-              />
+              <Pressable onPress={customer.archivedAt ? handleReactivate : handleArchive} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }}>
+                <Ionicons name="archive-outline" size={17} color={Palette.textSecondary} />
+                <HText weight="bold" size={14} color={Palette.textSecondary}>{customer.archivedAt ? t('customer.reactivate') : t('customer.detail.archiveCta')}</HText>
+              </Pressable>
             ) : null}
           </ScrollView>
         )}

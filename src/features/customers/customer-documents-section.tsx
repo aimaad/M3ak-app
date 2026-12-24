@@ -6,7 +6,12 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ZoomableImage } from '@/components/zoomable-image';
 import { ThemedText } from '@/components/themed-text';
-import { Palette } from '@/constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { Brand, Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
+import { IconBadge, Pill, SectionTitle } from './detail/detail-ui';
+import { TypeSheet } from './form/form-ui';
+import { MONO } from './list/list-ui';
 import { useSignedUrl } from '@/features/storage/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -29,7 +34,7 @@ import {
   useReplaceDocumentFile,
   useUpdateDocument,
 } from './hooks';
-import type { CustomerDocument } from './types';
+import { DOCUMENT_TYPES, type CustomerDocument, type DocumentType } from './types';
 
 type Props = {
   agencyId: string;
@@ -40,12 +45,13 @@ type Props = {
   title?: string;
 };
 
-const STATUS_COLOR = {
-  expired: Palette.error,
-  expiring_soon: Palette.warning,
-  ok: Palette.textSecondary,
-  no_date: Palette.textSecondary,
-} as const;
+const TYPE_ICON: Record<DocumentType, keyof typeof Ionicons.glyphMap> = {
+  permis: 'car-outline', cin: 'id-card-outline', passeport: 'airplane-outline', justificatif_domicile: 'home-outline', autre_justificatif: 'document-attach-outline', autre: 'document-outline',
+};
+
+function daysUntil(iso: string): number {
+  return Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+}
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -64,7 +70,7 @@ async function pickReplacementPhoto(source: 'camera' | 'library'): Promise<strin
   return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
-function DocumentThumbnail({ path, label }: { path: string; label?: string }) {
+function DocumentThumbnail({ path, label }: { path: string; label: string }) {
   const { data: url, isLoading } = useSignedUrl(CUSTOMER_DOCUMENTS_BUCKET, path);
   if (isLoading || !url) {
     return (
@@ -73,7 +79,25 @@ function DocumentThumbnail({ path, label }: { path: string; label?: string }) {
       </View>
     );
   }
-  return <ZoomableImage uri={url} label={label} style={{ borderRadius: 16 }} />;
+  return (
+    <View style={{ flex: 1 }}>
+      <ZoomableImage uri={url} label={label} style={{ borderRadius: 16 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 8, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: 'rgba(33,37,40,0.85)' }}>
+        <HText weight="bold" size={10} color={Brand.white}>{label}</HText>
+      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(33,37,40,0.85)', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="search" size={13} color={Brand.white} />
+      </View>
+    </View>
+  );
+}
+
+function RoundIcon({ icon, label, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}>
+      <Ionicons name={icon} size={17} color={Brand.graphite} />
+    </Pressable>
+  );
 }
 
 function DocumentCard({
@@ -142,59 +166,60 @@ function DocumentCard({
     ]);
   }
 
+  const soon = status === 'expiring_soon' || status === 'expired';
+  const left = doc.expiresAt ? daysUntil(doc.expiresAt) : null;
+  const licence = doc.type === 'permis';
+
   return (
-    <Card className="gap-2">
-      <View className="flex-row items-start justify-between gap-2">
-        <View className="flex-1 gap-0.5">
-          <ThemedText type="smallBold">{documentLabel(doc, t)}</ThemedText>
-          {doc.reference ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('customer.documentReference', { reference: doc.reference })}
-            </ThemedText>
-          ) : null}
-          {doc.issuingAuthority ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {doc.issuingAuthority}
-            </ThemedText>
-          ) : null}
-          {doc.categories.length > 0 ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('customer.documentForm.categoriesValue', { list: doc.categories.join(', ') })}
-            </ThemedText>
-          ) : null}
+    <View style={{ borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <IconBadge icon={TYPE_ICON[doc.type]} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <HText weight="bold" size={15} color={Brand.graphite}>{documentLabel(doc, t)}</HText>
+          {doc.reference ? <HText size={12} color={Palette.textSecondary} style={{ fontFamily: MONO }}>{doc.reference}</HText> : null}
         </View>
-        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: Palette.surfaceAlt }}>
-          <ThemedText type="small" style={{ color: STATUS_COLOR[status], fontSize: 11 }}>
-            {status === 'no_date'
-              ? t('customer.documentsManager.status.no_date')
-              : status === 'expired'
-                ? t('customer.documentsManager.status.expired', { date: formatDate(doc.expiresAt as string) })
-                : status === 'expiring_soon'
-                  ? t('customer.documentsManager.status.expiring_soon', { date: formatDate(doc.expiresAt as string) })
-                  : t('customer.documentsManager.status.ok', { date: formatDate(doc.expiresAt as string) })}
-          </ThemedText>
-        </View>
+        {status === 'no_date' ? null : (
+          <View style={{ alignItems: 'flex-end', gap: 3 }}>
+            {soon ? (
+              <Pill tone="orange" label={status === 'expired' ? t('customer.documentsManager.expiredShort') : t('customer.documentsManager.expiresIn', { count: Math.max(0, left ?? 0) })} />
+            ) : (
+              <Pill tone="grey" icon="checkmark" label={t('customer.documentsManager.validShort')} />
+            )}
+            <HText size={11} color={Palette.textSecondary}>{soon ? formatDate(doc.expiresAt as string) : t('customer.documentsManager.validUntil', { date: formatDate(doc.expiresAt as string) })}</HText>
+          </View>
+        )}
       </View>
 
       {doc.path ? (
         <View className="flex-row gap-2" style={{ height: 112 }}>
-          <DocumentThumbnail path={doc.path} label={doc.pathVerso ? t('vehicle.quickCreate.face.recto') : undefined} />
+          <DocumentThumbnail path={doc.path} label={t('vehicle.quickCreate.face.recto')} />
           {doc.pathVerso ? <DocumentThumbnail path={doc.pathVerso} label={t('vehicle.quickCreate.face.verso')} /> : null}
         </View>
       ) : (
-        <ThemedText type="small" themeColor="textSecondary">
-          {t('customer.documentsManager.noFile')}
-        </ThemedText>
+        <View style={{ minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9C9C6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 }}>
+          <Ionicons name="document-outline" size={16} color={Palette.textSecondary} />
+          <HText size={12} color={Palette.textSecondary} style={{ flexShrink: 1 }}>{t('customer.documentsManager.noFile')}</HText>
+        </View>
       )}
 
-      {doc.notes ? <ThemedText type="small">{doc.notes}</ThemedText> : null}
+      {licence && (doc.issuingAuthority || doc.categories.length > 0) ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {doc.issuingAuthority ? (
+            <View style={{ flex: 1, borderRadius: 12, backgroundColor: '#F4F4F2', padding: 10, gap: 2 }}>
+              <HText size={10} color={Palette.textSecondary}>{t('customer.documentsManager.issuedAt')}</HText>
+              <HText weight="bold" size={13} color={Brand.graphite} numberOfLines={1}>{doc.issuingAuthority}</HText>
+            </View>
+          ) : null}
+          {doc.categories.length > 0 ? (
+            <View style={{ flex: 1, borderRadius: 12, backgroundColor: '#F4F4F2', padding: 10, gap: 2 }}>
+              <HText size={10} color={Palette.textSecondary}>{t('customer.documentsManager.categoriesShort')}</HText>
+              <HText weight="bold" size={13} color={Brand.graphite} numberOfLines={1}>{doc.categories.join(', ')}</HText>
+            </View>
+          ) : null}
+        </View>
+      ) : !licence && doc.issuingAuthority ? <HText size={12} color={Palette.textSecondary}>{doc.issuingAuthority}</HText> : null}
 
-      <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>
-        {t('customer.documentsManager.addedBy', {
-          name: doc.uploadedByName ?? t('customer.documentsManager.unknownMember'),
-          date: formatDate(doc.uploadedAt),
-        })}
-      </ThemedText>
+      {doc.notes ? <HText size={13} color={Brand.graphite}>{doc.notes}</HText> : null}
 
       {editing ? (
         <View className="gap-3 border-t border-border pt-3">
@@ -230,27 +255,18 @@ function DocumentCard({
           </View>
         </View>
       ) : (
-        <View className="flex-row flex-wrap gap-x-4 gap-y-1 pt-1">
-          <Pressable onPress={() => setEditing(true)} hitSlop={6}>
-            <ThemedText type="small" themeColor="primary">
-              {t('customer.documentsManager.edit')}
-            </ThemedText>
-          </Pressable>
-          <Pressable onPress={handleReplace} hitSlop={6} disabled={replaceFile.isPending}>
-            <ThemedText type="small" themeColor="primary">
-              {replaceFile.isPending ? t('customer.documentsManager.uploading') : t('customer.documentsManager.replaceFile')}
-            </ThemedText>
-          </Pressable>
-          {canDelete ? (
-            <Pressable onPress={handleDelete} hitSlop={6} disabled={deleteDocument.isPending}>
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {t('customer.documentsManager.delete')}
-              </ThemedText>
-            </Pressable>
-          ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <HText size={11} color={Palette.textSecondary} style={{ flex: 1 }}>
+            {t('customer.documentsManager.addedBy', { name: doc.uploadedByName ?? t('customer.documentsManager.unknownMember'), date: formatDate(doc.uploadedAt) })}
+          </HText>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <RoundIcon icon="pencil-outline" label={t('customer.documentsManager.edit')} onPress={() => setEditing(true)} />
+            <RoundIcon icon="swap-horizontal-outline" label={t('customer.documentsManager.replaceFile')} onPress={handleReplace} disabled={replaceFile.isPending} />
+            {canDelete ? <RoundIcon icon="trash-outline" label={t('customer.documentsManager.delete')} onPress={handleDelete} disabled={deleteDocument.isPending} /> : null}
+          </View>
         </View>
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -265,6 +281,7 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
   const addDocument = useAddDocument(owner);
 
   const [adding, setAdding] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [values, setValues] = useState<DocumentFormValues>(EMPTY_DOCUMENT_FORM);
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -272,6 +289,8 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
 
   const errors = validateDocumentForm(values);
   const documents = documentsQuery.data ?? [];
+  // Même seuil (30 jours) que le compteur « Docs bientôt expirés » de la liste.
+  const soonCount = documents.filter((d) => d.expiresAt && daysUntil(d.expiresAt) <= 30).length;
 
   function reset() {
     setValues(EMPTY_DOCUMENT_FORM);
@@ -295,12 +314,12 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
 
   return (
     <View className="gap-3">
-      <ThemedText type="smallBold">{title ?? t('customer.documentsSection')}</ThemedText>
+      <SectionTitle right={soonCount > 0 ? <Pill tone="orange" label={t('customer.documentsManager.soonCount', { count: soonCount })} /> : undefined}>{title ?? t('customer.documentsSection')}</SectionTitle>
 
       {documentsQuery.isLoading ? (
         <ActivityIndicator color={Palette.primary} />
       ) : documentsQuery.isError ? (
-        <ThemedText type="small" style={{ color: Palette.error }}>
+        <ThemedText type="small" style={{ color: '#A8431A' }}>
           {t('customer.documentsManager.loadError')}
         </ThemedText>
       ) : documents.length === 0 ? (
@@ -343,13 +362,16 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
           </View>
         </Card>
       ) : (
-        <Button
-          label={t('customer.documentsManager.addButton')}
-          variant="secondary"
-          icon="add-circle-outline"
-          onPress={() => setAdding(true)}
-        />
+        <Pressable onPress={() => setSheetOpen(true)} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9B9B6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Ionicons name="add" size={20} color={Brand.graphite} />
+          <HText weight="bold" size={14} color={Brand.graphite}>{t('customer.documentsManager.addButton')}</HText>
+        </Pressable>
       )}
+      <TypeSheet
+        visible={sheetOpen} title={t('customer.formUi.addSheetTitle')} onClose={() => setSheetOpen(false)}
+        options={DOCUMENT_TYPES.map((type) => ({ key: type, label: t(`customer.documentTypes.${type}`) }))}
+        onPick={(key) => { setValues({ ...EMPTY_DOCUMENT_FORM, type: key as DocumentType }); setLocalUri(null); setTouched(false); setSheetOpen(false); setAdding(true); }}
+      />
     </View>
   );
 }

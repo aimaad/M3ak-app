@@ -6,6 +6,8 @@ import { Card } from '@/components/card';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
+import { Pill, SectionTitle } from './detail/detail-ui';
 import type { AgencyRole } from '@/features/agency/types';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -157,7 +159,7 @@ function NoteItem({
           ) : null}
           {editable ? (
             <Pressable onPress={handleDelete} hitSlop={6} disabled={deleteNote.isPending}>
-              <ThemedText type="small" style={{ color: Palette.error }}>
+              <ThemedText type="small" style={{ color: '#A8431A' }}>
                 {t('customer.notes.delete')}
               </ThemedText>
             </Pressable>
@@ -210,19 +212,13 @@ export function CustomerNotesSection({
 
   return (
     <View className="gap-3">
-      <View className="gap-1">
-        <ThemedText type="smallBold">{t('customer.notes.title')}</ThemedText>
-        <View className="self-start rounded-full bg-warning-soft px-2.5 py-1">
-          <ThemedText type="small" style={{ color: Palette.warning, fontSize: 11 }}>
-            {t('customer.notes.confidential')}
-          </ThemedText>
-        </View>
-      </View>
+      <SectionTitle right={<Pill tone="ink" icon="lock-closed" label={t('customer.notes.confidentialShort')} />}>{t('customer.notes.title')}</SectionTitle>
+      <HText size={12} color={Palette.textSecondary} style={{ paddingHorizontal: 4 }}>{t('customer.notes.neverVisible')}</HText>
 
       {notesQuery.isLoading ? (
         <ActivityIndicator color={Palette.primary} />
       ) : notesQuery.isError ? (
-        <ThemedText type="small" style={{ color: Palette.error }}>
+        <ThemedText type="small" style={{ color: '#A8431A' }}>
           {t('customer.notes.loadError')}
         </ThemedText>
       ) : (notesQuery.data ?? []).length === 0 ? (

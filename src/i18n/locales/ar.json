@@ -895,6 +895,8 @@
     "emptyMode": {"active": "ما كاين حتى زبون نشيط.", "archived": "ما كاين حتى زبون مؤرشف دابا.", "expiring": "ما كاين حتى وثيقة غتسالي قريب."}
   },
   "customer": {
+    "detail": {"call": "تاصل", "addEmail": "+ إيميل", "add": "زيد", "consentTitle": "حماية المعطيات الشخصية", "archiveCta": "أرشف هاد الزبون"},
+    "addDriverShort": "زيد",
     "detailsTitle": "بطاقة الزبون",
     "edit": "عدّل",
     "infoSection": "المعلومات",
@@ -1083,6 +1085,14 @@
       }
     },
     "documentsManager": {
+      "expiresIn": "كتسالي فمدة {{count}} يوم",
+      "expiredShort": "سالات",
+      "validShort": "صالحة",
+      "validUntil": "حتى {{date}}",
+      "issuedAt": "تسلّمات ف",
+      "categoriesShort": "الفئات",
+      "soonCount_one": "{{count}} كتسالي قريب",
+      "soonCount_other": "{{count}} كيسالو قريب",
       "empty": "ما كاين حتى وثيقة مسجلة. حتى وثيقة ماشي إجبارية باش تصاوب البطاقة.",
       "loadError": "ما قدرناش نجيبو الوثائق.",
       "addButton": "زيد وثيقة",
@@ -1121,6 +1131,8 @@
     "driverDocumentsHide": "خبّي",
     "driverDocumentsTitle": "وثائق {{name}}",
     "notes": {
+      "confidentialShort": "سري",
+      "neverVisible": "عمرها كتبان فالعقود ولا عند الزبون.",
       "title": "ملاحظات داخلية",
       "confidential": "سري: عمرو كيبان فالعقود ولا للكليان",
       "empty": "ما كاين حتى ملاحظة على هاد الكليان.",
