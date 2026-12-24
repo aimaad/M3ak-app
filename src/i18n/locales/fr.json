@@ -876,7 +876,15 @@
       "docsExpirant": "Docs bientôt expirés"
     },
     "emptyNone": "Aucun client pour l'instant. Touchez « + Ajouter client » pour créer le premier.",
-    "addClientA11y": "Ajouter un client"
+    "addClientA11y": "Ajouter un client",
+    "addCta": "Ajouter",
+    "filtersA11y": "Filtres",
+    "seeArchived": "Voir les archivés",
+    "seeActive": "Voir les actifs",
+    "callA11y": "Appeler {{name}}",
+    "list": {"active": "CLIENTS ACTIFS", "archived": "CLIENTS ARCHIVÉS", "expiring": "DOCUMENTS BIENTÔT EXPIRÉS"},
+    "alerts": {"sameName": "Même nom qu'une autre fiche", "noIdentity": "Pièce d'identité manquante"},
+    "emptyMode": {"active": "Aucun client actif.", "archived": "Aucun client archivé pour le moment.", "expiring": "Aucun document n'expire bientôt."}
   },
   "customer": {
     "detailsTitle": "Fiche client",

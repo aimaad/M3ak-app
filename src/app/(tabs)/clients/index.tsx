@@ -3,14 +3,12 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeaderAddButton } from '@/components/header-add-button';
-import { ScreenHeader } from '@/components/screen-header';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
-import { TextField } from '@/components/text-field';
 import { Pager } from '@/components/pager';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { CustomerCard } from '@/features/customers/customer-card';
+import { duplicateNameIds, expiringSoonCustomers, missingIdentity } from '@/features/customers/list-alerts';
+import { CustomerRow, EmptyDashed, ListHeader, ListTitleRow, SearchRow, StatBand, type ListMode } from '@/features/customers/list/list-ui';
 import {
   countActive,
   countArchived,
@@ -31,19 +29,6 @@ import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 
 const EMPTY_CUSTOMERS: Customer[] = [];
 
-function KpiTile({ label, value }: { label: string; value: number }) {
-  return (
-    <View className="min-w-[130px] gap-1 rounded-2xl border border-border bg-card px-4 py-3">
-      <ThemedText type="title">
-        {value}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-    </View>
-  );
-}
-
 export default function ClientsScreen() {
   // Les onglets restent montés : on recharge ces données quand l'écran redevient visible (voir use-refresh-on-focus.ts).
   useRefreshOnFocus([['customers']]);
@@ -58,7 +43,14 @@ export default function ClientsScreen() {
   const active = useMemo(() => countActive(customers), [customers]);
   const archived = useMemo(() => countArchived(customers), [customers]);
   const expiringDocs = useMemo(() => countExpiringSoonDocuments(customers), [customers]);
-  const filtered = useMemo(() => filterCustomers(customers, filters), [customers, filters]);
+  const [mode, setMode] = useState<ListMode>('active');
+  const sameNames = useMemo(() => duplicateNameIds(customers), [customers]);
+  const filtered = useMemo(
+    () => (mode === 'expiring'
+      ? filterCustomers(expiringSoonCustomers(customers), { ...filters, includeArchived: false })
+      : filterCustomers(customers, { ...filters, includeArchived: mode === 'archived' })),
+    [customers, filters, mode],
+  );
   const pagination = usePagination(filtered, filters);
 
   const columns: DataTableColumn<Customer>[] = [
@@ -98,69 +90,29 @@ export default function ClientsScreen() {
   ];
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('clients.title')} subtitle={t('clients.subtitle', { count: active })} right={<HeaderAddButton label={t('clients.addClientA11y')} onPress={() => router.push('/clients/nouveau')} />} />
-
-        <ScrollView horizontal className="grow-0 shrink-0" showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-6 pb-3">
-          <KpiTile label={t('clients.kpi.active')} value={active} />
-          <KpiTile label={t('clients.kpi.archived')} value={archived} />
-          <KpiTile label={t('clients.kpi.docsExpirant')} value={expiringDocs} />
-        </ScrollView>
-
-        <View className="px-6 pb-3">
-          <TextField
-            placeholder={t('clients.searchPlaceholder')}
-            value={filters.query}
-            onChangeText={(v) => setFilters((prev) => ({ ...prev, query: v }))}
-          />
-        </View>
-
-        <View className="flex-row items-center justify-between px-6 pb-4">
-          <Pressable onPress={() => setShowFilters((prev) => !prev)}>
-            <ThemedText type="small" themeColor="primary">
-              {showFilters ? t('flotte.hideFilters') : t('flotte.moreFilters')}
-            </ThemedText>
-          </Pressable>
-          <Pressable onPress={() => setFilters((prev) => ({ ...prev, includeArchived: !prev.includeArchived }))}>
-            <ThemedText type="small" themeColor={filters.includeArchived ? 'primary' : 'textSecondary'}>
-              {filters.includeArchived ? t('flotte.showingArchived') : t('flotte.showArchived')}
-            </ThemedText>
-          </Pressable>
-        </View>
-
+        <ListHeader count={active} onAdd={() => router.push('/clients/nouveau')} />
+        <StatBand active={active} archived={archived} expiring={expiringDocs} mode={mode} onMode={setMode} />
+        <SearchRow value={filters.query} onChange={(v) => setFilters((prev) => ({ ...prev, query: v }))} onFilters={() => setShowFilters((prev) => !prev)} filtersOpen={showFilters} />
         {showFilters ? (
-          <View className="gap-1.5 px-6 pb-4">
+          <View className="gap-1.5 px-6 pt-3">
             <ThemedText type="small" themeColor="textSecondary">
               {t('customer.sections.type')}
             </ThemedText>
             <View className="flex-row flex-wrap gap-2">
-              <Pressable
-                onPress={() => setFilters((prev) => ({ ...prev, typeClient: 'tous' }))}
-                className={`rounded-full border px-4 py-2 ${
-                  filters.typeClient === 'tous' ? 'border-graphite bg-graphite' : 'border-border bg-card'
-                }`}
-              >
-                <ThemedText type="small" style={{ color: filters.typeClient === 'tous' ? Brand.white : Palette.textPrimary }}>
-                  {t('flotte.status.tous')}
-                </ThemedText>
-              </Pressable>
-              {CUSTOMER_TYPES.map((type: CustomerType) => (
-                <Pressable
-                  key={type}
-                  onPress={() => setFilters((prev) => ({ ...prev, typeClient: type }))}
-                  className={`rounded-full border px-4 py-2 ${
-                    filters.typeClient === type ? 'border-graphite bg-graphite' : 'border-border bg-card'
-                  }`}
-                >
-                  <ThemedText type="small" style={{ color: filters.typeClient === type ? Brand.white : Palette.textPrimary }}>
-                    {t(`customer.type.${type}`)}
-                  </ThemedText>
-                </Pressable>
-              ))}
+              {(['tous', ...CUSTOMER_TYPES] as (CustomerType | 'tous')[]).map((type) => {
+                const on = filters.typeClient === type;
+                return (
+                  <Pressable key={type} onPress={() => setFilters((prev) => ({ ...prev, typeClient: type }))} accessibilityRole="button" accessibilityState={{ selected: on }} className={`rounded-full border px-4 py-2 ${on ? 'border-graphite bg-graphite' : 'border-border bg-card'}`}>
+                    <ThemedText type="small" style={{ color: on ? Brand.white : Palette.textPrimary }}>{type === 'tous' ? t('flotte.status.tous') : t(`customer.type.${type}`)}</ThemedText>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         ) : null}
+        <ListTitleRow mode={mode} onToggleArchived={() => setMode((m) => (m === 'archived' ? 'active' : 'archived'))} />
 
         {customersQuery.isLoading ? (
           <View className="flex-1 items-center justify-center">
@@ -192,7 +144,7 @@ export default function ClientsScreen() {
           <FlatList
             data={pagination.items}
             keyExtractor={(item) => item.id}
-            contentContainerClassName="gap-3 px-6" contentContainerStyle={{ paddingBottom: tabInset }}
+            contentContainerStyle={{ paddingBottom: tabInset }}
             refreshControl={
               <RefreshControl
                 refreshing={customersQuery.isFetching}
@@ -200,16 +152,22 @@ export default function ClientsScreen() {
                 tintColor={Palette.primary}
               />
             }
-            renderItem={({ item }) => (
-              <CustomerCard customer={item} onPress={() => router.push(`/clients/${item.id}`)} />
+            renderItem={({ item, index }) => (
+              <View style={{ marginHorizontal: 20, backgroundColor: Brand.white, borderColor: Palette.border, borderLeftWidth: 1, borderRightWidth: 1, borderTopWidth: index === 0 ? 1 : 0, borderBottomWidth: index === pagination.items.length - 1 ? 1 : 0, borderTopLeftRadius: index === 0 ? 24 : 0, borderTopRightRadius: index === 0 ? 24 : 0, borderBottomLeftRadius: index === pagination.items.length - 1 ? 24 : 0, borderBottomRightRadius: index === pagination.items.length - 1 ? 24 : 0, overflow: 'hidden' }}>
+                <CustomerRow customer={item} sameName={sameNames.has(item.id)} noIdentity={missingIdentity(item)} last={index === pagination.items.length - 1} onPress={() => router.push(`/clients/${item.id}`)} />
+              </View>
             )}
             ListFooterComponent={<Pager page={pagination.page} pageCount={pagination.pageCount} onChange={pagination.setPage} />}
             ListEmptyComponent={
-              <View className="items-center pt-12">
-                <ThemedText type="default" themeColor="textSecondary">
-                  {customers.length === 0 ? t('clients.emptyNone') : t('clients.empty')}
-                </ThemedText>
-              </View>
+              customers.length === 0 || filters.query ? (
+                <View className="items-center pt-12">
+                  <ThemedText type="default" themeColor="textSecondary">
+                    {customers.length === 0 ? t('clients.emptyNone') : t('clients.empty')}
+                  </ThemedText>
+                </View>
+              ) : (
+                <EmptyDashed icon={mode === 'archived' ? 'archive-outline' : 'document-text-outline'} text={t(`clients.emptyMode.${mode}`)} />
+              )
             }
           />
           )

@@ -884,7 +884,15 @@
     "subtitle_two": "عندك {{count}} ديال الزبناء",
     "subtitle_few": "عندك {{count}} ديال الزبناء",
     "subtitle_many": "عندك {{count}} ديال الزبناء",
-    "addClientA11y": "إضافة زبون"
+    "addClientA11y": "إضافة زبون",
+    "addCta": "زيد",
+    "filtersA11y": "الفلاتر",
+    "seeArchived": "شوف المؤرشفين",
+    "seeActive": "شوف النشطين",
+    "callA11y": "تاصل ب {{name}}",
+    "list": {"active": "الزبناء النشطين", "archived": "الزبناء المؤرشفين", "expiring": "وثائق غتسالي قريب"},
+    "alerts": {"sameName": "نفس الاسم ديال ملف آخر", "noIdentity": "وثيقة الهوية ناقصة"},
+    "emptyMode": {"active": "ما كاين حتى زبون نشيط.", "archived": "ما كاين حتى زبون مؤرشف دابا.", "expiring": "ما كاين حتى وثيقة غتسالي قريب."}
   },
   "customer": {
     "detailsTitle": "بطاقة الزبون",
