@@ -1,14 +1,14 @@
 import { closureChecklist, closureDone, closureTarget, paginate } from '../closure';
 
 describe('dossier à clôturer', () => {
-  it('tout est réglé : rien à faire', () => {
+  it('tout est réglé : reste à confirmer la clôture définitive', () => {
     const items = closureChecklist({ settlementPending: false, depositHeld: false, balance: 0 });
     expect(closureDone(items)).toBe(true);
-    expect(closureTarget(items)).toBeNull();
+    expect(closureTarget(items)).toBe('cloture');
   });
-  it('retenue ou caution en attente : on va sur l\u2019écran de retenue', () => {
+  it('retenue en attente : écran de retenue ; caution à rendre : écran de clôture définitive', () => {
     expect(closureTarget(closureChecklist({ settlementPending: true, depositHeld: true, balance: 0 }))).toBe('retenue');
-    expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: true, balance: 50 }))).toBe('retenue');
+    expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: true, balance: 50 }))).toBe('cloture');
   });
   it('seul le paiement reste : on encaisse dans la fiche', () => {
     const items = closureChecklist({ settlementPending: false, depositHeld: false, balance: 120 });

@@ -101,7 +101,9 @@ select pg_temp.ck('tout encaissé → terminée', (select display_status = 'term
 insert into deposit_settlements (agency_id, rental_id, deposit_id, total_retained, total_returned, amount_due) values ('aaaaaaaa-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000003', 'd3000000-0000-0000-0000-000000000003', 0, 1000, 0);
 select pg_temp.ck('retenue pas encore validée → à clôturer', (select display_status = 'a_cloturer' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
 update deposit_settlements set validated_at = now() where rental_id = 'a3000000-0000-0000-0000-000000000003';
-select pg_temp.ck('retenue validée, caution rendue, tout encaissé → terminée', (select display_status = 'terminee' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+select pg_temp.ck('retenue validée, tout encaissé, clôture pas encore confirmée → à clôturer', (select display_status = 'a_cloturer' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
+insert into rental_file_closure (rental_id, agency_id, refunded_at, closed_at) values ('a3000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', now(), now());
+select pg_temp.ck('retenue validée, caution rendue, tout encaissé, clôture confirmée → terminée', (select display_status = 'terminee' from rentals_v where id = 'a3000000-0000-0000-0000-000000000003'));
 -- Un employé sans le droit voit le même statut, sans aucun montant.
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');

@@ -58,10 +58,12 @@ describe('carte « Clôturer le dossier »', () => {
     expect(screen.queryByText('Valider la clôture')).toBeNull();
     expect(screen.getByText(/valide la clôture/)).toBeTruthy();
   });
-  it('tout réglé : message de fin, aucun bouton', async () => {
-    await render(<ClosureCard items={closureChecklist({ settlementPending: false, depositHeld: false, balance: 0 })} canAct onValidate={jest.fn()} />);
-    expect(screen.getByText('Tout est réglé : le dossier est clôturé.')).toBeTruthy();
-    expect(screen.queryByText('Valider la clôture')).toBeNull();
+  it('tout réglé : bouton « Confirmer la clôture » vers l\u2019écran de clôture définitive', async () => {
+    const onValidate = jest.fn();
+    await render(<ClosureCard items={closureChecklist({ settlementPending: false, depositHeld: false, balance: 0 })} canAct onValidate={onValidate} />);
+    expect(screen.getByText("Tout est réglé : il ne reste qu'à confirmer la clôture.")).toBeTruthy();
+    await fireEvent.press(screen.getByText('Confirmer la clôture'));
+    expect(onValidate).toHaveBeenCalledWith('cloture');
   });
 });
 

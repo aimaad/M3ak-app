@@ -30,6 +30,7 @@ import { RENTAL_CONFLICT_ERROR } from '@/features/rentals/api';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { overlappingRentalIds } from '@/features/rentals/availability';
 import { useRentalAccessories } from '@/features/rentals/accessories';
+import { useClosureState } from '@/features/rentals/closure-file/hooks';
 import { ClosureCard } from '@/features/rentals/dossier/closure-card';
 import { closureChecklist } from '@/features/rentals/dossier/closure';
 import { OutcomeCard } from '@/features/rentals/dossier/outcome-card';
@@ -118,6 +119,7 @@ export default function LocationDetailScreen() {
   const employeesCanValidate = policyQuery.data?.employeesCanValidateRetenue ?? true;
   const retenueVisible = canValidateRetenue(role, employeesCanValidate);
   const settlement = useSettlement(rental?.id, retenueVisible && (rental?.statut === 'en_cours' || rental?.statut === 'terminee')).data ?? null;
+  const closureState = useClosureState(rental?.id, rental?.statut === 'terminee').data;
   const rules = useReturnRules(visibility.figures && rental?.statut === 'en_cours' ? rental.agencyId : undefined).data;
   const retour = returnSteps({ role, employeesCanValidate, inspection: toInspectionState(retourInspection), rentalClosed: rental?.statut === 'terminee', settlementDone: !!settlement?.validatedAt || (rental?.cautionMontant ?? 0) <= 0 });
   function openReturn() {
@@ -277,9 +279,10 @@ export default function LocationDetailScreen() {
       amountsVisible && deposit && deposit.montantRestitue > 0 ? t('locations.dossier.outcome.restituted', { amount: Math.round(deposit.montantRestitue).toLocaleString('fr-FR') }) : null,
       amountsVisible && paid > 0 ? t('locations.dossier.outcome.paid', { amount: Math.round(paid).toLocaleString('fr-FR') }) : null,
     ].filter((x): x is string => !!x);
+  const oldDepositHeld = !!deposit && deposit.montantBloque > 0 && (deposit.statut === 'bloquee' || deposit.statut === 'partiellement_retenue');
   const closureItems = closureChecklist({
-    settlementPending: !!settlement && !settlement.validatedAt,
-    depositHeld: !!deposit && deposit.montantBloque > 0 && (deposit.statut === 'bloquee' || deposit.statut === 'partiellement_retenue'),
+    settlementPending: closureState ? closureState.hasSettlement && !closureState.settlementValidated : !!settlement && !settlement.validatedAt,
+    depositHeld: closureState && closureState.hasSettlement ? (closureState.refundNeeded && !closureState.refundedAt) || (closureState.dueNeeded && !closureState.dueCollectedAt) : oldDepositHeld,
     balance: amountsVisible ? balance : 0,
   });
   // Le bouton « Rendre la voiture » est toujours là pour une location en cours, quelle que soit l'ancienne inspection de départ.
@@ -343,7 +346,7 @@ export default function LocationDetailScreen() {
             <>
               <ClosureCard
                 items={closureItems} canAct={retenueVisible || visibility.collectNow}
-                onValidate={(target) => (target === 'retenue' ? router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } }) : setCollectingClose((v) => !v))}
+                onValidate={(target) => (target === 'retenue' ? router.push({ pathname: '/retour/[id]/retenue', params: { id: rental.id } }) : target === 'cloture' ? router.push({ pathname: '/retour/[id]/cloture', params: { id: rental.id } }) : setCollectingClose((v) => !v))}
               />
               {collectingClose && balance > 0 ? <AddPaymentForm agencyId={rental.agencyId} rentalId={rental.id} startExpanded suggestedAmount={balance} onRecorded={(p) => { setCollectingClose(false); issueReceipt(p); void queryClient.invalidateQueries({ queryKey: ['rentals'] }); }} /> : null}
             </>

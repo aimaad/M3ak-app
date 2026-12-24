@@ -8,7 +8,7 @@ import { useLanguage } from '@/i18n/use-language';
 import { closureDone, closureTarget, type ClosureItem } from './closure';
 
 /** « À clôturer » : ce qu'il reste à régler, et un seul bouton pour y aller (retenue et caution, ou encaissement). */
-export function ClosureCard({ items, onValidate, canAct }: { items: ClosureItem[]; onValidate: (target: 'retenue' | 'paiement') => void; canAct: boolean }) {
+export function ClosureCard({ items, onValidate, canAct }: { items: ClosureItem[]; onValidate: (target: 'retenue' | 'paiement' | 'cloture') => void; canAct: boolean }) {
   const { t } = useLanguage();
   const target = closureTarget(items);
   return (
@@ -23,13 +23,13 @@ export function ClosureCard({ items, onValidate, canAct }: { items: ClosureItem[
           </View>
         ))}
       </View>
-      {target && canAct ? (
+      {canAct ? (
         <Pressable onPress={() => onValidate(target)} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 10 }}>
-          <HText weight="bold" size={15} color={Brand.white} style={{ textAlign: 'center' }}>{t(target === 'retenue' ? 'locations.dossier.close.cta' : 'locations.dossier.close.ctaPay')}</HText>
+          <HText weight="bold" size={15} color={Brand.white} style={{ textAlign: 'center' }}>{t(target === 'retenue' ? 'locations.dossier.close.cta' : target === 'paiement' ? 'locations.dossier.close.ctaPay' : closureDone(items) ? 'locations.dossier.close.ctaConfirm' : 'locations.dossier.close.cta')}</HText>
         </Pressable>
-      ) : target ? (
+      ) : (
         <HText size={12} color={Palette.textSecondary}>{t('locations.dossier.close.managerOnly')}</HText>
-      ) : null}
+      )}
     </View>
   );
 }

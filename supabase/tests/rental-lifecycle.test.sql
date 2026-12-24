@@ -102,7 +102,7 @@ insert into payments (agency_id, rental_id, montant, methode, statut) values ('a
 set session_replication_role = origin;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.ck('caution rendue → la location passe de « à clôturer » à terminee', pg_temp.disp('a7000000-0000-0000-0000-000000000007') = 'terminee', pg_temp.disp('a7000000-0000-0000-0000-000000000007'));
+select pg_temp.ck('caution déjà rendue (résolue à la main), tout payé → terminee directement', pg_temp.disp('a7000000-0000-0000-0000-000000000007') = 'terminee', pg_temp.disp('a7000000-0000-0000-0000-000000000007'));
 select pg_temp.ck('reste payé → la location passe de « à clôturer » à terminee', pg_temp.disp('a8000000-0000-0000-0000-000000000008') = 'terminee', pg_temp.disp('a8000000-0000-0000-0000-000000000008'));
 
 -- ================================================================ 4. Annulations

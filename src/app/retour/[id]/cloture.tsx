@@ -19,6 +19,7 @@ import { listFindings } from '@/features/inspections/v2-api';
 import { errorDetail } from '@/features/return/error-detail';
 import { closeBlockReason } from '@/features/return/flow';
 import { ReturnHeader } from '@/features/return/return-header';
+import { ClosurePanel } from '@/features/rentals/closure-file/closure-panel';
 import { AvenantSignatureCard } from '@/features/rentals/extension/avenant-signature';
 import { useAvenants } from '@/features/rentals/extension/hooks';
 import { pendingAvenants } from '@/features/rentals/extension/model';
@@ -82,6 +83,7 @@ function ReturnCloseScreen() {
       <ScrollView contentContainerStyle={{ gap: 14, padding: 20 }}>
         <ThemedText type="subtitle">{closed ? t('retour.cloture.done') : t('retour.cloture.title')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">{closed ? t('retour.cloture.doneNote') : t('retour.cloture.intro')}</ThemedText>
+        {closed ? <ClosurePanel rentalId={rental.id} onGoToPayment={() => router.dismissTo(`/locations/${id}`)} /> : null}
         {pending.length > 0 && !closed ? <AvenantSignatureCard key={pending[0].id} rentalId={rental.id} agencyId={rental.agencyId} avenant={pending[0]} /> : null}
         {blocked && !closed && pending.length === 0 ? <ThemedText type="small" style={{ color: Palette.warning }}>{t('retour.cloture.blocked')}</ThemedText> : null}
         {error ? <ThemedText type="small" style={{ color: Palette.error }}>{`${t('retour.cloture.error')} (${error})`}</ThemedText> : null}

@@ -79,8 +79,8 @@ describe('qui peut faire quoi, selon le statut stocké', () => {
 describe('clôture du dossier', () => {
   it('chaque combinaison mène au bon endroit', () => {
     expect(closureTarget(closureChecklist({ settlementPending: true, depositHeld: true, balance: 100 }))).toBe('retenue');
-    expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: true, balance: 0 }))).toBe('retenue');
+    expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: true, balance: 0 }))).toBe('cloture');
     expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: false, balance: 100 }))).toBe('paiement');
-    expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: false, balance: 0 }))).toBeNull();
+    expect(closureTarget(closureChecklist({ settlementPending: false, depositHeld: false, balance: 0 }))).toBe('cloture');
   });
 });
