@@ -1002,6 +1002,23 @@
       "autre_justificatif": "وثيقة إثبات أخرى",
       "autre": "وثيقة أخرى"
     },
+    "formUi": {
+      "requiredPre": "الخانات اللي فيها",
+      "requiredPost": "إجبارية",
+      "docType": "نوع الوثيقة",
+      "required": "إجباري",
+      "bothFaces": "الوجه والظهر إجباريين",
+      "oneFile": "صورة وحدة أو ملف",
+      "cameraOrGallery": "كاميرا أو معرض",
+      "number": "النمرة",
+      "moreDetails": "تفاصيل أكثر",
+      "moreDetailsHint": "المرجع، الجهة، ملاحظات",
+      "datePlaceholder": "نهار/شهر/عام",
+      "cinPassport": "البطاقة / جواز السفر",
+      "optionalSection": "اختياري",
+      "addressPlaceholder": "النمرة، الزنقة، الحي",
+      "addSheetTitle": "زيد وثيقة"
+    },
     "scan": {
       "progress_one": "{{count}} وجه من 2",
       "progress_other": "{{count}} وجوه من 2",

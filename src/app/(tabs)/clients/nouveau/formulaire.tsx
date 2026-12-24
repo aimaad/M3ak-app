@@ -51,7 +51,7 @@ export default function FormulaireNouveauClientScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         <ScreenHeader title={t('customer.form.newTitle')} showBack />
         <CustomerForm

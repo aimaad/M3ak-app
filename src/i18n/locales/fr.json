@@ -994,6 +994,23 @@
       "autre_justificatif": "Autre justificatif",
       "autre": "Autre document"
     },
+    "formUi": {
+      "requiredPre": "Les champs marqués",
+      "requiredPost": "sont obligatoires",
+      "docType": "TYPE DE DOCUMENT",
+      "required": "OBLIGATOIRE",
+      "bothFaces": "Recto et verso obligatoires",
+      "oneFile": "Une photo ou un fichier",
+      "cameraOrGallery": "Caméra ou galerie",
+      "number": "Numéro",
+      "moreDetails": "Plus de détails",
+      "moreDetailsHint": "référence, autorité, notes",
+      "datePlaceholder": "jj/mm/aaaa",
+      "cinPassport": "CIN / Passeport",
+      "optionalSection": "Facultatif",
+      "addressPlaceholder": "N°, rue, quartier",
+      "addSheetTitle": "Ajouter un document"
+    },
     "scan": {
       "progress_one": "{{count}} face sur 2",
       "progress_other": "{{count}} faces sur 2",
