@@ -33,8 +33,8 @@ export function CancelDepartureModal({ rentalId, visible, onClose }: { rentalId:
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18, gap: 10 }}>
           <HText weight="bold" size={17} font="display">{t('locations.fiche.cancelDeparture.title')}</HText>
           <HText size={13} color={Palette.textSecondary}>{t('locations.fiche.cancelDeparture.body')}</HText>
-          <TextInput value={motif} onChangeText={setMotif} multiline placeholder={t('locations.fiche.cancelDeparture.motifPlaceholder')} accessibilityLabel={t('locations.fiche.cancelDeparture.motif')}
-            style={{ minHeight: 80, borderRadius: 14, borderWidth: 1, borderColor: '#E2E4E5', padding: 12, textAlignVertical: 'top', fontSize: 14 }} />
+          <TextInput value={motif} placeholderTextColor={Palette.textSecondary} onChangeText={setMotif} multiline placeholder={t('locations.fiche.cancelDeparture.motifPlaceholder')} accessibilityLabel={t('locations.fiche.cancelDeparture.motif')}
+            style={{ minHeight: 80, borderRadius: 14, borderWidth: 1, borderColor: '#E2E4E5', padding: 12, textAlignVertical: 'top', fontSize: 14, color: Palette.textPrimary }} />
           {error ? <HText size={13} color={Palette.error}>{error}</HText> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={onClose} accessibilityRole="button" style={{ flex: 1, height: 46, borderRadius: 14, borderWidth: 1, borderColor: '#E2E4E5', alignItems: 'center', justifyContent: 'center' }}>
