@@ -475,7 +475,7 @@ export default function LocationDetailScreen() {
                 key: 'report', icon: 'chatbubble-ellipses-outline' as const, label: t('locations.fiche.footer.report'), danger: false,
                 onPress: () => router.push({ pathname: '/chat/[id]', params: { id: 'nouveau', draft: t('locations.fiche.reportDraft', { numero: rental.numero, customer: customerName, vehicle: vehicleLabel }) } }),
               },
-              canCancelDeparture(role, rental.statut) ? { key: 'cancelDeparture', icon: 'close-circle-outline' as const, label: t('locations.fiche.cancelDeparture.button'), danger: true, onPress: () => setCancelDepartureOpen(true) } : null,
+              canCancelDeparture(role, rental.statut) && payments.length === 0 && !retourInspection ? { key: 'cancelDeparture', icon: 'close-circle-outline' as const, label: t('locations.fiche.cancelDeparture.button'), danger: true, onPress: () => setCancelDepartureOpen(true) } : null,
               canCancel ? { key: 'cancel', icon: 'trash-outline' as const, label: t('departure.dossier.cancel'), danger: true, onPress: handleCancel } : null,
             ].filter((x): x is NonNullable<typeof x> => x !== null).map((row, i) => (
               <Pressable key={row.key} onPress={row.onPress} accessibilityRole="button" style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: '#EEF0F0' }}>
