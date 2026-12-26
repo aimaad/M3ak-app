@@ -3188,6 +3188,20 @@
           "noPhone": "Pas de numéro"
         },
         "unpaid": {
+          "subtitle_one": "{{count}} location à solder",
+          "subtitle_other": "{{count}} locations à solder",
+          "kpiTotal": "Reste à encaisser",
+          "kpiRunning": "En cours",
+          "kpiDone": "Terminées",
+          "byAmount": "Plus gros reste d'abord",
+          "remainingLabel": "Reste",
+          "paidOf": "Payé {{paid}} sur {{total}} MAD",
+          "ends": "Fin prévue le {{date}}",
+          "list": {
+            "all": "Toutes les locations non soldées",
+            "en_cours": "Locations en cours non soldées",
+            "terminee": "Locations terminées non soldées"
+          },
           "title": "Locations non soldées",
           "empty": "Aucune location non soldée.",
           "remaining": "Reste {{amount}} MAD"
