@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, View } from 'react-native';
 
-import { PressableCard } from '@/components/card';
-import { ThemedText } from '@/components/themed-text';
+import { Brand, Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
 import { customerDocumentAlerts } from '@/features/customers/document-alerts';
 import { useCustomers } from '@/features/customers/hooks';
 import { documentListAlerts, vehicleDocumentAlerts } from '@/features/vehicles/document-alerts';
@@ -11,7 +12,7 @@ import { useVehicles } from '@/features/vehicles/hooks';
 import type { ExpiryUrgency } from '@/lib/expiry';
 import { useLanguage } from '@/i18n/use-language';
 
-import { HomeListScreen } from '@/features/dashboard/home-list-screen';
+import { HomeListScreen, RowIcon } from '@/features/dashboard/home-list-screen';
 
 type Item = { key: string; name: string; expiresAt: string; urgency: Exclude<ExpiryUrgency, 'ok'>; href: `/clients/${string}` | `/flotte/${string}` };
 
@@ -46,19 +47,24 @@ export default function DocumentsScreen() {
       loading={customers.isLoading || vehicles.isLoading}
       emptyLabel={t('accueil.home.lists.documents.empty')}
       keyOf={(item) => item.key}
+      stats={[
+        { value: String(items.filter((i) => i.urgency === 'expire').length), label: t('accueil.home.lists.documents.kpiExpired'), accent: true },
+        { value: String(items.filter((i) => i.urgency !== 'expire').length), label: t('accueil.home.lists.documents.kpiSoon') },
+      ]}
+      emptyIcon="document-text-outline"
       renderItem={(item) => (
-        <PressableCard onPress={() => router.push(item.href)} className="gap-0.5">
-          <ThemedText type="smallBold" numberOfLines={1}>
-            {item.name}
-          </ThemedText>
-          <View>
-            <ThemedText type="small" themeColor={item.urgency === 'expire' ? 'danger' : 'warning'}>
+        <Pressable onPress={() => router.push(item.href)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+          <RowIcon icon={item.href.startsWith('/clients') ? 'person-outline' : 'car-outline'} tone={item.urgency === 'expire' ? 'orange' : 'grey'} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <HText weight="bold" size={15} color={Brand.graphite} numberOfLines={1}>{item.name}</HText>
+            <HText size={12} color={item.urgency === 'expire' ? '#A8431A' : Palette.textSecondary}>
               {t(item.urgency === 'expire' ? 'accueil.home.lists.documents.expired' : 'accueil.home.lists.documents.soon', {
                 date: new Date(item.expiresAt).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }),
               })}
-            </ThemedText>
+            </HText>
           </View>
-        </PressableCard>
+          <Ionicons name="chevron-forward" size={16} color={Palette.textMuted} />
+        </Pressable>
       )}
     />
   );

@@ -3179,6 +3179,8 @@
       "loading": "Chargement…",
       "lists": {
         "late": {
+          "kpiCount": "Retours en retard",
+          "kpiMax": "Jours de retard (max)",
           "title": "Retours en retard",
           "empty": "Aucun retour en retard.",
           "call": "Appeler",
@@ -3207,11 +3209,14 @@
           "remaining": "Reste {{amount}} MAD"
         },
         "stopped": {
+          "kpi": "Véhicules à l'arrêt",
           "title": "Véhicules à l'arrêt",
           "subtitle": "Aucune location sur la période",
           "empty": "Aucun véhicule à l'arrêt."
         },
         "documents": {
+          "kpiExpired": "Expirés",
+          "kpiSoon": "Bientôt expirés",
           "title": "Documents à mettre à jour",
           "empty": "Aucun document à mettre à jour.",
           "expired": "Expiré le {{date}}",
