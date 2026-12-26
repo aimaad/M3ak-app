@@ -4108,6 +4108,8 @@
     "failed": "Impossible d'annuler. Retrouvez l'élément dans les archives."
   },
   "rapports": {
+    "subtitle": "Vos chiffres clés, simplement",
+    "underused": "Véhicules peu loués",
     "title": "Rapports",
     "tabs": {
       "finances": "Finances",
