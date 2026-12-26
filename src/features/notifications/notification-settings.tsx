@@ -1,6 +1,5 @@
 import { Alert, Switch, View } from 'react-native';
 
-import { Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { Card, Section } from '@/features/profile/profile-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -9,13 +8,10 @@ import { useNotificationPreferences, useSaveNotificationPreferences } from './ho
 import { isPushSupported } from './push';
 import { DEFAULT_NOTIFICATION_PREFERENCES, NOTIFICATION_CATEGORIES, type NotificationCategory } from './types';
 
-function SwitchRow({ label, hint, value, onChange, disabled }: { label: string; hint?: string; value: boolean; onChange: (next: boolean) => void; disabled?: boolean }) {
+function SwitchRow({ label, value, onChange, disabled }: { label: string; value: boolean; onChange: (next: boolean) => void; disabled?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, opacity: disabled ? 0.5 : 1 }}>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <HText weight="bold" size={14} color="#212528">{label}</HText>
-        {hint ? <HText size={12} color={Palette.textSecondary}>{hint}</HText> : null}
-      </View>
+      <HText weight="bold" size={14} color="#212528" style={{ flex: 1 }}>{label}</HText>
       <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: '#CA531D', false: '#D9D9D6' }} thumbColor="#FFFFFF" />
     </View>
   );
@@ -38,17 +34,12 @@ export function NotificationSettings({ agencyId }: { agencyId: string | undefine
 
   return (
     <Section title={t('notifications.prefs.title')}>
-      <Card gap={6}>
-        <SwitchRow label={t('notifications.prefs.enabled')} hint={t('notifications.prefs.enabledHint')} value={prefs.enabled} onChange={(enabled) => update({ enabled })} />
-        <SwitchRow
-          label={t('notifications.prefs.push')}
-          hint={isPushSupported() ? t('notifications.prefs.pushHint') : t('notifications.prefs.pushUnavailable')}
-          value={prefs.pushEnabled}
-          onChange={(pushEnabled) => update({ pushEnabled })}
-          disabled={!prefs.enabled}
-        />
+      <Card gap={0}>
+        <SwitchRow label={t('notifications.prefs.enabled')} value={prefs.enabled} onChange={(enabled) => update({ enabled })} />
+        {isPushSupported() ? (
+          <SwitchRow label={t('notifications.prefs.push')} value={prefs.pushEnabled} onChange={(pushEnabled) => update({ pushEnabled })} disabled={!prefs.enabled} />
+        ) : null}
         <View style={{ height: 1, backgroundColor: '#EEEEEC', marginVertical: 6 }} />
-        <HText weight="bold" size={12} color={Palette.textSecondary}>{t('notifications.prefs.categories')}</HText>
         {NOTIFICATION_CATEGORIES.map((category) => (
           <SwitchRow
             key={category}

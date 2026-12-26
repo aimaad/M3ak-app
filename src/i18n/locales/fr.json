@@ -281,6 +281,14 @@
     }
   },
   "entreprise": {
+    "sections": {
+      "info": "Mon agence",
+      "settings": "Réglages"
+    },
+    "ai": {
+      "title": "Intelligence artificielle",
+      "unavailable": "Non disponible"
+    },
     "title": "Mon entreprise",
     "subtitle": "Informations de votre agence",
     "loadError": "Impossible de charger les informations de l'entreprise. Vérifiez votre connexion.",

@@ -1,13 +1,9 @@
 import { useAmountRights } from '@/features/agency/amount-rights';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import {
@@ -28,7 +24,10 @@ import { AgencyStampSettings } from '@/features/agency/stamp-settings';
 import type { AgencyDetails } from '@/features/agency/types';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { useLanguage } from '@/i18n/use-language';
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
+import { Field } from '@/features/customers/form/form-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { ActionRow, BlackButton, Card, PageHeader, Section } from '@/features/profile/profile-ui';
 
 function valuesFromDetails(details: AgencyDetails): AgencyDetailsFormValues {
   return {
@@ -54,22 +53,9 @@ export default function EntrepriseScreen() {
   const isError = membershipQuery.isError || detailsQuery.isError;
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader
-          title={t('entreprise.title')}
-          subtitle={t('entreprise.subtitle')}
-          showBack
-          right={
-            isOwner ? (
-              <Pressable onPress={() => router.push('/journal')} hitSlop={8}>
-                <ThemedText type="small" themeColor="primary">
-                  {t('entreprise.journal')}
-                </ThemedText>
-              </Pressable>
-            ) : undefined
-          }
-        />
+        <PageHeader title={t('entreprise.title')} />
 
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
@@ -93,213 +79,65 @@ export default function EntrepriseScreen() {
   );
 }
 
-/**
- * Lecture des documents : sur l'appareil par défaut. L'analyse par Gemini n'existe que si l'opérateur M3AK
- * a configuré une clé pour l'entreprise ; le propriétaire doit alors l'autoriser explicitement.
- */
-function DocumentReadingSettings({ agencyId, isOwner }: { agencyId: string; isOwner: boolean }) {
-  const { t } = useLanguage();
-  const { settings } = useOcrSettings();
-  const setEnabled = useSetOcrCloudEnabled(agencyId);
-
-  function fail() {
-    Alert.alert(t('common.appName'), t('ocr.settingsError'));
-  }
-
-  function handleToggle() {
-    if (settings.cloudEnabled) {
-      setEnabled.mutate(false, { onError: fail });
-      return;
-    }
-    Alert.alert(t('ocr.enableConfirmTitle'), t('ocr.enableConfirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('ocr.enable'), onPress: () => setEnabled.mutate(true, { onError: fail }) },
-    ]);
-  }
-
-  return (
-    <View className="gap-2 rounded-2xl border border-border bg-card p-4">
-      <ThemedText type="smallBold">{t('ocr.settingsTitle')}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {!settings.cloudAvailable
-          ? t('ocr.settingsCloudUnavailable')
-          : settings.cloudEnabled
-            ? t('ocr.settingsCloudOn')
-            : t('ocr.settingsCloudOff')}
-      </ThemedText>
-      {settings.cloudAvailable ? (
-        isOwner ? (
-          <Button
-            label={settings.cloudEnabled ? t('ocr.disable') : t('ocr.enable')}
-            variant={settings.cloudEnabled ? 'danger' : 'primary'}
-            size="sm"
-            disabled={setEnabled.isPending}
-            loading={setEnabled.isPending}
-            onPress={handleToggle}
-          />
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('ocr.ownerOnly')}
-          </ThemedText>
-        )
-      ) : null}
-    </View>
-  );
-}
-
-/** Recommandations IA de l'accueil : mêmes règles (clé configurée par M3AK + accord du propriétaire), accord distinct. */
-function AiInsightsSettings({ agencyId, isOwner }: { agencyId: string; isOwner: boolean }) {
-  const { t } = useLanguage();
-  const { settings } = useOcrSettings();
-  const setEnabled = useSetAiInsightsEnabled(agencyId);
-
-  function fail() {
-    Alert.alert(t('common.appName'), t('ocr.settingsError'));
-  }
-
-  function handleToggle() {
-    if (settings.insightsEnabled) {
-      setEnabled.mutate(false, { onError: fail });
-      return;
-    }
-    Alert.alert(t('ocr.insights.confirmTitle'), t('ocr.insights.confirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('ocr.insights.enable'), onPress: () => setEnabled.mutate(true, { onError: fail }) },
-    ]);
-  }
-
-  return (
-    <View className="gap-2 rounded-2xl border border-border bg-card p-4">
-      <ThemedText type="smallBold">{t('ocr.insights.title')}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {!settings.cloudAvailable ? t('ocr.insights.unavailable') : settings.insightsEnabled ? t('ocr.insights.on') : t('ocr.insights.off')}
-      </ThemedText>
-      {settings.cloudAvailable ? (
-        isOwner ? (
-          <Button
-            label={settings.insightsEnabled ? t('ocr.insights.disable') : t('ocr.insights.enable')}
-            variant={settings.insightsEnabled ? 'danger' : 'primary'}
-            size="sm"
-            disabled={setEnabled.isPending}
-            loading={setEnabled.isPending}
-            onPress={handleToggle}
-          />
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('ocr.ownerOnly')}
-          </ThemedText>
-        )
-      ) : null}
-    </View>
-  );
-}
-
-/** Analyse IA des inspections : accord distinct de la lecture des documents (ce sont les photos du véhicule qui sont envoyées à l'IA). */
-function AiInspectionSettings({ agencyId, isOwner }: { agencyId: string; isOwner: boolean }) {
-  const { t } = useLanguage();
-  const { settings } = useOcrSettings();
-  const setEnabled = useSetAiInspectionEnabled(agencyId);
-
-  function fail() {
-    Alert.alert(t('common.appName'), t('ocr.settingsError'));
-  }
-
-  function handleToggle() {
-    if (settings.inspectionEnabled) {
-      setEnabled.mutate(false, { onError: fail });
-      return;
-    }
-    Alert.alert(t('ocr.inspection.confirmTitle'), t('ocr.inspection.confirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('ocr.inspection.enable'), onPress: () => setEnabled.mutate(true, { onError: fail }) },
-    ]);
-  }
-
-  return (
-    <View className="gap-2 rounded-2xl border border-border bg-card p-4">
-      <ThemedText type="smallBold">{t('ocr.inspection.title')}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {!settings.cloudAvailable ? t('ocr.inspection.unavailable') : settings.inspectionEnabled ? t('ocr.inspection.on') : t('ocr.inspection.off')}
-      </ThemedText>
-      {settings.cloudAvailable ? (
-        isOwner ? (
-          <Button
-            label={settings.inspectionEnabled ? t('ocr.inspection.disable') : t('ocr.inspection.enable')}
-            variant={settings.inspectionEnabled ? 'danger' : 'primary'}
-            size="sm"
-            disabled={setEnabled.isPending}
-            loading={setEnabled.isPending}
-            onPress={handleToggle}
-          />
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('ocr.ownerOnly')}
-          </ThemedText>
-        )
-      ) : null}
-      {settings.cloudAvailable && settings.inspectionEnabled ? (
-        <Button label={t('aiLab.title')} variant="secondary" size="sm" icon="flask-outline" onPress={() => router.push('/entreprise/test-ia')} />
-      ) : null}
-    </View>
-  );
-}
-
-/** Chat M3ak : mêmes règles (clé configurée par M3AK + accord du propriétaire), accord distinct (des noms de clients sont transmis à l'IA). */
-function AiChatSettings({ agencyId, isOwner }: { agencyId: string; isOwner: boolean }) {
-  const { t } = useLanguage();
-  const { settings } = useOcrSettings();
-  const setEnabled = useSetAiChatEnabled(agencyId);
-
-  function fail() {
-    Alert.alert(t('common.appName'), t('ocr.settingsError'));
-  }
-
-  function handleToggle() {
-    if (settings.chatEnabled) {
-      setEnabled.mutate(false, { onError: fail });
-      return;
-    }
-    Alert.alert(t('ocr.chat.confirmTitle'), t('ocr.chat.confirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('ocr.chat.enable'), onPress: () => setEnabled.mutate(true, { onError: fail }) },
-    ]);
-  }
-
-  return (
-    <View className="gap-2 rounded-2xl border border-border bg-card p-4">
-      <ThemedText type="smallBold">{t('ocr.chat.title')}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {!settings.cloudAvailable ? t('ocr.chat.unavailable') : settings.chatEnabled ? t('ocr.chat.on') : t('ocr.chat.off')}
-      </ThemedText>
-      {settings.cloudAvailable ? (
-        isOwner ? (
-          <Button
-            label={settings.chatEnabled ? t('ocr.chat.disable') : t('ocr.chat.enable')}
-            variant={settings.chatEnabled ? 'danger' : 'primary'}
-            size="sm"
-            disabled={setEnabled.isPending}
-            loading={setEnabled.isPending}
-            onPress={handleToggle}
-          />
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('ocr.ownerOnly')}
-          </ThemedText>
-        )
-      ) : null}
-    </View>
-  );
-}
-
-function EntrepriseForm({
-  agencyId,
-  isOwner,
-  details,
-}: {
-  agencyId: string;
-  isOwner: boolean;
-  details: AgencyDetails;
+/** Une ligne « interrupteur » de l'IA : titre court, interrupteur sur la même ligne ; le propriétaire seul peut le changer. */
+function AiSwitch({ title, value, available, isOwner, pending, confirmTitle, confirmBody, enableLabel, onSet }: {
+  title: string; value: boolean; available: boolean; isOwner: boolean; pending: boolean;
+  confirmTitle: string; confirmBody: string; enableLabel: string; onSet: (next: boolean) => void;
 }) {
+  const { t } = useLanguage();
+  function toggle(next: boolean) {
+    if (!next) {
+      onSet(false);
+      return;
+    }
+    Alert.alert(confirmTitle, confirmBody, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: enableLabel, onPress: () => onSet(true) },
+    ]);
+  }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, opacity: available ? 1 : 0.5 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <HText weight="bold" size={14} color={Brand.graphite}>{title}</HText>
+        {!available ? <HText size={12} color={Palette.textSecondary}>{t('entreprise.ai.unavailable')}</HText> : null}
+      </View>
+      <Switch value={value && available} onValueChange={toggle} disabled={!available || !isOwner || pending} trackColor={{ true: '#CA531D', false: '#D9D9D6' }} thumbColor="#FFFFFF" />
+    </View>
+  );
+}
+
+function AiSettings({ agencyId, isOwner }: { agencyId: string; isOwner: boolean }) {
+  const { t } = useLanguage();
+  const { settings } = useOcrSettings();
+  const ocr = useSetOcrCloudEnabled(agencyId);
+  const inspection = useSetAiInspectionEnabled(agencyId);
+  const insights = useSetAiInsightsEnabled(agencyId);
+  const chat = useSetAiChatEnabled(agencyId);
+  const fail = () => Alert.alert(t('common.appName'), t('ocr.settingsError'));
+  const ok = settings.cloudAvailable;
+  return (
+    <Section title={t('entreprise.ai.title')}>
+      <Card gap={2}>
+        <AiSwitch title={t('ocr.settingsTitle')} value={settings.cloudEnabled} available={ok} isOwner={isOwner} pending={ocr.isPending} confirmTitle={t('ocr.enableConfirmTitle')} confirmBody={t('ocr.enableConfirmBody')} enableLabel={t('ocr.enable')} onSet={(v) => ocr.mutate(v, { onError: fail })} />
+        <AiSwitch title={t('ocr.inspection.title')} value={settings.inspectionEnabled} available={ok} isOwner={isOwner} pending={inspection.isPending} confirmTitle={t('ocr.inspection.confirmTitle')} confirmBody={t('ocr.inspection.confirmBody')} enableLabel={t('ocr.inspection.enable')} onSet={(v) => inspection.mutate(v, { onError: fail })} />
+        <AiSwitch title={t('ocr.insights.title')} value={settings.insightsEnabled} available={ok} isOwner={isOwner} pending={insights.isPending} confirmTitle={t('ocr.insights.confirmTitle')} confirmBody={t('ocr.insights.confirmBody')} enableLabel={t('ocr.insights.enable')} onSet={(v) => insights.mutate(v, { onError: fail })} />
+        <AiSwitch title={t('ocr.chat.title')} value={settings.chatEnabled} available={ok} isOwner={isOwner} pending={chat.isPending} confirmTitle={t('ocr.chat.confirmTitle')} confirmBody={t('ocr.chat.confirmBody')} enableLabel={t('ocr.chat.enable')} onSet={(v) => chat.mutate(v, { onError: fail })} />
+        {ok && settings.inspectionEnabled ? <ActionRow icon="flask-outline" label={t('aiLab.title')} onPress={() => router.push('/entreprise/test-ia')} /> : null}
+      </Card>
+    </Section>
+  );
+}
+
+function ReadOnlyRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, borderBottomWidth: last ? 0 : 1, borderBottomColor: '#EEEEEC' }}>
+      <HText size={13} color={Palette.textSecondary}>{label}</HText>
+      <HText weight="bold" size={14} color={Brand.graphite} style={{ flexShrink: 1, textAlign: 'right' }}>{value || '—'}</HText>
+    </View>
+  );
+}
+
+function EntrepriseForm({ agencyId, isOwner, details }: { agencyId: string; isOwner: boolean; details: AgencyDetails }) {
   const { t } = useLanguage();
   const role = useMyAgency().data?.role;
   const amountRights = useAmountRights();
@@ -313,13 +151,13 @@ function EntrepriseForm({
 
   function update<K extends keyof AgencyDetailsFormValues>(key: K, value: AgencyDetailsFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
+    setFeedback(null);
   }
 
   async function handleSave(): Promise<boolean> {
     setTouched(true);
     setFeedback(null);
     if (!isAgencyDetailsFormValid(errors)) return false;
-
     try {
       await updateDetails.mutateAsync({ agencyId, input: toAgencyDetailsInput(values) });
       setFeedback({ type: 'success', message: t('entreprise.saveSuccess') });
@@ -333,136 +171,65 @@ function EntrepriseForm({
   // Avertit avant de quitter avec des modifications non enregistrées (propriétaire seulement : seul lui peut modifier).
   const dirty = isOwner && isAgencyFormDirty(values, valuesFromDetails(details));
   useUnsavedChangesGuard(dirty, handleSave);
+  const err = (code: string | undefined) => (touched && code ? t(`entreprise.errors.${code}`) : undefined);
 
   return (
-    <ScrollView contentContainerClassName="gap-4 px-6 pb-10" keyboardShouldPersistTaps="handled">
-      <LogoField agencyId={agencyId} logoPath={details.logoUrl} canEdit={isOwner} initial={values.nom.charAt(0).toUpperCase() || '?'} />
+    <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <View style={{ paddingHorizontal: 20 }}>
+        <Card>
+          <LogoField agencyId={agencyId} logoPath={details.logoUrl} canEdit={isOwner} initial={values.nom.charAt(0).toUpperCase() || '?'} />
+        </Card>
+      </View>
 
-      {isOwner ? (
-        <>
-          <TextField
-            label={t('entreprise.fields.nom')}
-            value={values.nom}
-            onChangeText={(v) => update('nom', v)}
-            error={touched && errors.nom ? t(`entreprise.errors.${errors.nom}`) : undefined}
-          />
-          <TextField
-            label={t('entreprise.fields.raisonSociale')}
-            value={values.raisonSociale}
-            onChangeText={(v) => update('raisonSociale', v)}
-          />
-          <TextField
-            label={t('entreprise.fields.email')}
-            value={values.email}
-            onChangeText={(v) => update('email', v)}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={touched && errors.email ? t(`entreprise.errors.${errors.email}`) : undefined}
-          />
-          <TextField
-            label={t('entreprise.fields.telephone')}
-            value={values.telephone}
-            onChangeText={(v) => update('telephone', v)}
-            keyboardType="phone-pad"
-          />
-          <TextField
-            label={t('entreprise.fields.adresse')}
-            value={values.adresse}
-            onChangeText={(v) => update('adresse', v)}
-          />
-          <TextField
-            label={t('entreprise.fields.ville')}
-            value={values.ville}
-            onChangeText={(v) => update('ville', v)}
-          />
-          <TextField
-            label={t('entreprise.fields.pays')}
-            value={values.pays}
-            onChangeText={(v) => update('pays', v)}
-          />
-          <TextField
-            label={t('entreprise.fields.devise')}
-            value={values.devise}
-            onChangeText={(v) => update('devise', v)}
-          />
+      <Section title={t('entreprise.sections.info')}>
+        <Card>
+          {isOwner ? (
+            <>
+              <Field label={t('entreprise.fields.nom')} required value={values.nom} onChangeText={(v) => update('nom', v)} error={err(errors.nom)} />
+              <Field label={t('entreprise.fields.raisonSociale')} value={values.raisonSociale} onChangeText={(v) => update('raisonSociale', v)} />
+              <Field label={t('entreprise.fields.telephone')} value={values.telephone} onChangeText={(v) => update('telephone', v)} keyboardType="phone-pad" mono />
+              <Field label={t('entreprise.fields.email')} value={values.email} onChangeText={(v) => update('email', v)} keyboardType="email-address" autoCapitalize="none" error={err(errors.email)} />
+              <Field label={t('entreprise.fields.adresse')} value={values.adresse} onChangeText={(v) => update('adresse', v)} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Field flex label={t('entreprise.fields.ville')} value={values.ville} onChangeText={(v) => update('ville', v)} />
+                <Field flex label={t('entreprise.fields.pays')} value={values.pays} onChangeText={(v) => update('pays', v)} />
+              </View>
+              <Field label={t('entreprise.fields.devise')} value={values.devise} onChangeText={(v) => update('devise', v)} />
+              {feedback ? <HText size={13} weight="bold" color={feedback.type === 'success' ? Brand.graphite : '#A8431A'}>{feedback.message}</HText> : null}
+              {dirty ? <BlackButton label={updateDetails.isPending ? t('entreprise.saving') : t('entreprise.save')} onPress={handleSave} loading={updateDetails.isPending} /> : null}
+            </>
+          ) : (
+            <View>
+              <ReadOnlyRow label={t('entreprise.fields.nom')} value={values.nom} />
+              <ReadOnlyRow label={t('entreprise.fields.telephone')} value={values.telephone} />
+              <ReadOnlyRow label={t('entreprise.fields.email')} value={values.email} />
+              <ReadOnlyRow label={t('entreprise.fields.adresse')} value={values.adresse} />
+              <ReadOnlyRow label={t('entreprise.fields.ville')} value={values.ville} last />
+            </View>
+          )}
+        </Card>
+      </Section>
 
-          {feedback ? (
-            <ThemedText type="small" style={{ color: feedback.type === 'success' ? Palette.success : Palette.error }}>
-              {feedback.message}
-            </ThemedText>
-          ) : null}
-
-          <Button
-            label={updateDetails.isPending ? t('entreprise.saving') : t('entreprise.save')}
-            onPress={handleSave}
-            disabled={updateDetails.isPending}
-            loading={updateDetails.isPending}
-            style={{ marginTop: 8 }}
-          />
-        </>
-      ) : (
-        <View className="rounded-2xl border border-border bg-card px-4">
-          <InfoRow label={t('entreprise.fields.nom')} value={values.nom || '—'} />
-          <InfoRow label={t('entreprise.fields.raisonSociale')} value={values.raisonSociale || '—'} />
-          <InfoRow label={t('entreprise.fields.email')} value={values.email || '—'} />
-          <InfoRow label={t('entreprise.fields.telephone')} value={values.telephone || '—'} />
-          <InfoRow label={t('entreprise.fields.adresse')} value={values.adresse || '—'} />
-          <InfoRow label={t('entreprise.fields.ville')} value={values.ville || '—'} />
-          <InfoRow label={t('entreprise.fields.pays')} value={values.pays} />
-          <View className="flex-row items-center justify-between py-3">
-            <ThemedText type="default" themeColor="textSecondary">
-              {t('entreprise.fields.devise')}
-            </ThemedText>
-            <ThemedText type="smallBold">{values.devise}</ThemedText>
-          </View>
-        </View>
-      )}
-
-      <AgencyStampSettings key={`${details.stampPath ?? ''}|${JSON.stringify(details.stampConfig)}`} agencyId={agencyId} isOwner={isOwner} details={details} />
-      <DocumentReadingSettings agencyId={agencyId} isOwner={isOwner} />
-      <AiInspectionSettings agencyId={agencyId} isOwner={isOwner} />
-      <AiInsightsSettings agencyId={agencyId} isOwner={isOwner} />
-      <AiChatSettings agencyId={agencyId} isOwner={isOwner} />
-
-      {isOwner ? (
-        <Button
-          label={t('contractTemplate.open')}
-          variant="secondary"
-          icon="document-text-outline"
-          onPress={() => router.push('/entreprise/editeur-contrat')}
-        />
+      {isOwner || role === 'manager' || amountRights.canSee ? (
+        <Section title={t('entreprise.sections.settings')}>
+          <Card gap={4}>
+            {isOwner ? <ActionRow icon="document-text-outline" label={t('contractTemplate.open')} onPress={() => router.push('/entreprise/editeur-contrat')} /> : null}
+            {isOwner || role === 'manager' ? <ActionRow icon="options-outline" label={t('dueRules.open')} onPress={() => router.push('/entreprise/echeances')} /> : null}
+            {isOwner ? <ActionRow icon="shield-checkmark-outline" label={t('entreprise.departurePolicy.open')} onPress={() => router.push('/entreprise/depart')} /> : null}
+            {isOwner ? <ActionRow icon="time-outline" label={t('retour.rules.open')} onPress={() => router.push('/entreprise/retour')} /> : null}
+            {amountRights.canSee ? <ActionRow icon="pricetags-outline" label={t('retour.equipmentSettings.open')} onPress={() => router.push('/entreprise/equipements')} /> : null}
+            {isOwner ? <ActionRow icon="reader-outline" label={t('entreprise.journal')} onPress={() => router.push('/journal')} /> : null}
+          </Card>
+        </Section>
       ) : null}
 
-      {isOwner || role === 'manager' ? (
-        <Button
-          label={t('dueRules.open')}
-          variant="secondary"
-          icon="options-outline"
-          onPress={() => router.push('/entreprise/echeances')}
-        />
-      ) : null}
+      <View style={{ paddingHorizontal: 20 }}>
+        <AgencyStampSettings key={`${details.stampPath ?? ''}|${JSON.stringify(details.stampConfig)}`} agencyId={agencyId} isOwner={isOwner} details={details} />
+      </View>
 
-      {isOwner ? (
-        <Button
-          label={t('entreprise.departurePolicy.open')}
-          variant="secondary"
-          icon="shield-checkmark-outline"
-          onPress={() => router.push('/entreprise/depart')}
-        />
-      ) : null}
+      <AiSettings agencyId={agencyId} isOwner={isOwner} />
 
-      {isOwner ? (
-        <Button label={t('retour.rules.open')} variant="secondary" icon="time-outline" onPress={() => router.push('/entreprise/retour')} />
-      ) : null}
-      {amountRights.canSee ? (
-        <Button label={t('retour.equipmentSettings.open')} variant="secondary" icon="pricetags-outline" onPress={() => router.push('/entreprise/equipements')} />
-      ) : null}
-
-      {!isOwner ? (
-        <ThemedText type="small" themeColor="textSecondary" className="text-center">
-          {t('entreprise.readOnlyHint')}
-        </ThemedText>
-      ) : null}
+      {!isOwner ? <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center', paddingHorizontal: 24 }}>{t('entreprise.readOnlyHint')}</HText> : null}
     </ScrollView>
   );
 }
