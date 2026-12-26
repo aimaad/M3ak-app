@@ -3443,6 +3443,8 @@
     }
   },
   "journal": {
+    "kpiActions": "Actions",
+    "history": "Historique",
     "title": "Traçabilité",
     "subtitle": "Tout ce que fait votre équipe, réservé au propriétaire",
     "empty": "Aucune activité pour cette sélection.",

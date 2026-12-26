@@ -22,7 +22,7 @@ const frDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.sl
 /** Champ rempli, étiquette au-dessus (astérisque orange si obligatoire), message d'erreur / de vérification dessous. */
 export function Field({ label, required, value, onChangeText, placeholder, error, warning, keyboardType, autoCapitalize, mono, multiline, prefix, flex, secure }: {
   secure?: boolean; label: string; required?: boolean; value: string; onChangeText: (v: string) => void; placeholder?: string; error?: string; warning?: string;
-  keyboardType?: 'default' | 'phone-pad' | 'email-address'; autoCapitalize?: 'none' | 'characters' | 'words'; mono?: boolean; multiline?: boolean; prefix?: string; flex?: boolean;
+  keyboardType?: 'default' | 'phone-pad' | 'email-address' | 'numbers-and-punctuation'; autoCapitalize?: 'none' | 'characters' | 'words'; mono?: boolean; multiline?: boolean; prefix?: string; flex?: boolean;
 }) {
   return (
     <View style={{ gap: 6, flex: flex ? 1 : undefined, minWidth: 0 }}>

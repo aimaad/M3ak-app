@@ -1,17 +1,16 @@
 import * as Sharing from 'expo-sharing';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, View } from 'react-native';
 
-import { TextField } from '@/components/text-field';
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { ChipGroup } from '@/components/chip-group';
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Palette } from '@/constants/theme';
+import { Avatar } from '@/components/avatar';
+import { Brand, Palette } from '@/constants/theme';
+import { Field } from '@/features/customers/form/form-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton } from '@/features/profile/profile-ui';
+import { SettingsPage } from '@/features/profile/settings-ui';
+import { getInitials } from '@/lib/initials';
 import { useAgencyMembers, useMyAgency } from '@/features/agency/hooks';
 import { listAuditEntriesForExport } from '@/features/audit/api';
 import { generateAuditPdf, printAuditInBrowser } from '@/features/audit/audit-pdf';
@@ -23,6 +22,26 @@ import { useLanguage } from '@/i18n/use-language';
 
 function formatDateTime(iso: string, locale: string): string {
   return new Date(iso).toLocaleString(locale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Rangée de pastilles de choix unique, qui défile si elle est trop longue ; la pastille choisie est noire. */
+function PillRow<K extends string>({ options, value, onChange, label }: { options: K[]; value: K; onChange: (k: K) => void; label: (k: K) => string }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+      {options.map((o) => {
+        const on = o === value;
+        return (
+          <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? '#212528' : Brand.white, borderWidth: 1, borderColor: on ? '#212528' : Palette.border }}>
+            <HText weight="bold" size={13} color={on ? Brand.white : Brand.graphite}>{label(o)}</HText>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function Title({ children }: { children: string }) {
+  return <HText weight="bold" size={12} color="#6B7478" style={{ paddingHorizontal: 20 }}>{children}</HText>;
 }
 
 /** Traçabilité : réservée au propriétaire (écran ET base de données). Filtres, synthèse par personne, export PDF. */
@@ -88,168 +107,128 @@ export default function JournalScreen() {
     }
   }
 
+  const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F0F0EE', alignItems: 'center' as const, justifyContent: 'center' as const };
+  const summary = summaryQuery.data ?? [];
+  const totalActions = summary.reduce((n, row) => n + row.total, 0);
+
   const header = (
-    <View className="gap-4 pb-3">
-      <View className="gap-2">
-        <ThemedText type="smallBold">{t('journal.period.label')}</ThemedText>
-        <ChipGroup<AuditGranularity>
-          options={AUDIT_GRANULARITIES}
-          selected={filters.granularity}
-          getLabel={(g) => t(`journal.period.${g}`)}
-          onSelect={(granularity) => setFilters((f) => ({ ...f, granularity, offset: 0 }))}
-        />
+    <View style={{ gap: 18, paddingBottom: 14, marginHorizontal: -20 }}>
+      <View style={{ marginHorizontal: 20, borderRadius: 22, backgroundColor: '#212528', flexDirection: 'row' }}>
+        <View style={{ flex: 1, padding: 16, gap: 4 }}>
+          <HText font="display" weight="bold" size={26} color={Brand.white}>{totalActions}</HText>
+          <HText size={12} color="rgba(255,255,255,0.7)">{t('journal.kpiActions')}</HText>
+        </View>
+        <View style={{ flex: 1, padding: 16, gap: 4 }}>
+          <HText font="display" weight="bold" size={26} color="#EC7A45">{summary.length}</HText>
+          <HText size={12} color="rgba(255,255,255,0.7)">{t('journal.filters.employee')}</HText>
+        </View>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Title>{t('journal.period.label')}</Title>
+        <PillRow<AuditGranularity> options={AUDIT_GRANULARITIES} value={filters.granularity} label={(g) => t(`journal.period.${g}`)} onChange={(granularity) => setFilters((f) => ({ ...f, granularity, offset: 0 }))} />
         {filters.granularity === 'custom' ? (
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <TextField
-                label={t('journal.period.from')}
-                placeholder={t('journal.period.datePlaceholder')}
-                value={filters.customFrom}
-                onChangeText={(customFrom) => setFilters((f) => ({ ...f, customFrom }))}
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
-            <View className="flex-1">
-              <TextField
-                label={t('journal.period.to')}
-                placeholder={t('journal.period.datePlaceholder')}
-                value={filters.customTo}
-                onChangeText={(customTo) => setFilters((f) => ({ ...f, customTo }))}
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
+          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20 }}>
+            <Field flex label={t('journal.period.from')} placeholder={t('journal.period.datePlaceholder')} value={filters.customFrom} onChangeText={(customFrom) => setFilters((f) => ({ ...f, customFrom }))} keyboardType="numbers-and-punctuation" mono />
+            <Field flex label={t('journal.period.to')} placeholder={t('journal.period.datePlaceholder')} value={filters.customTo} onChangeText={(customTo) => setFilters((f) => ({ ...f, customTo }))} keyboardType="numbers-and-punctuation" mono />
           </View>
         ) : null}
         {filters.granularity === 'custom' && !isAuditRangeValid(filters) ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('journal.period.customHelp')}
-          </ThemedText>
+          <HText size={12} color={Palette.textSecondary} style={{ paddingHorizontal: 20 }}>{t('journal.period.customHelp')}</HText>
         ) : null}
         {filters.granularity !== 'all' && filters.granularity !== 'custom' ? (
-          <View className="flex-row items-center justify-between rounded-2xl border border-border bg-card px-2 py-1">
-            <Button
-              label={isRtl ? '›' : '‹'}
-              variant="ghost"
-              size="sm"
-              accessibilityLabel={t('journal.period.previous')}
-              onPress={() => setFilters((f) => ({ ...f, offset: f.offset - 1 }))}
-            />
-            <ThemedText type="smallBold">{rangeLabel}</ThemedText>
-            <Button
-              label={isRtl ? '‹' : '›'}
-              variant="ghost"
-              size="sm"
-              accessibilityLabel={t('journal.period.next')}
-              disabled={filters.offset >= 0}
-              onPress={() => setFilters((f) => ({ ...f, offset: Math.min(0, f.offset + 1) }))}
-            />
+          <View style={{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 6 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('journal.period.previous')} onPress={() => setFilters((f) => ({ ...f, offset: f.offset - 1 }))} style={round}>
+              <Ionicons name={isRtl ? 'chevron-forward' : 'chevron-back'} size={18} color={Brand.graphite} />
+            </Pressable>
+            <HText weight="bold" size={14} color={Brand.graphite}>{rangeLabel}</HText>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('journal.period.next')} disabled={filters.offset >= 0} onPress={() => setFilters((f) => ({ ...f, offset: Math.min(0, f.offset + 1) }))} style={[round, filters.offset >= 0 ? { opacity: 0.4 } : null]}>
+              <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={18} color={Brand.graphite} />
+            </Pressable>
           </View>
         ) : null}
       </View>
 
-      <View className="gap-2">
-        <ThemedText type="smallBold">{t('journal.filters.employee')}</ThemedText>
-        <ScrollView horizontal className="grow-0 shrink-0" showsHorizontalScrollIndicator={false}>
-          <ChipGroup<string>
-            options={['all', ...people.map((m) => m.userId)]}
-            selected={filters.actorId ?? 'all'}
-            getLabel={(id) => (id === 'all' ? t('journal.filters.allEmployees') : nameOf(id))}
-            onSelect={(id) => setFilters((f) => ({ ...f, actorId: id === 'all' ? null : id }))}
-          />
-        </ScrollView>
+      <View style={{ gap: 10 }}>
+        <Title>{t('journal.filters.employee')}</Title>
+        <PillRow<string> options={['all', ...people.map((m) => m.userId)]} value={filters.actorId ?? 'all'} label={(id) => (id === 'all' ? t('journal.filters.allEmployees') : nameOf(id))} onChange={(id) => setFilters((f) => ({ ...f, actorId: id === 'all' ? null : id }))} />
       </View>
 
-      <View className="gap-2">
-        <ThemedText type="smallBold">{t('journal.filters.category')}</ThemedText>
-        <ChipGroup<AuditCategory | 'all'>
-          options={['all', ...AUDIT_CATEGORIES]}
-          selected={filters.category ?? 'all'}
-          getLabel={(c) => (c === 'all' ? t('journal.filters.allCategories') : t(`journal.categories.${c}`))}
-          onSelect={(c) => setFilters((f) => ({ ...f, category: c === 'all' ? null : c }))}
-        />
+      <View style={{ gap: 10 }}>
+        <Title>{t('journal.filters.category')}</Title>
+        <PillRow<AuditCategory | 'all'> options={['all', ...AUDIT_CATEGORIES]} value={filters.category ?? 'all'} label={(c) => (c === 'all' ? t('journal.filters.allCategories') : t(`journal.categories.${c}`))} onChange={(c) => setFilters((f) => ({ ...f, category: c === 'all' ? null : c }))} />
       </View>
 
-      <View className="gap-2">
-        <ThemedText type="smallBold">{t('journal.summary.title')}</ThemedText>
+      <View style={{ gap: 10 }}>
+        <Title>{t('journal.summary.title')}</Title>
         {summaryQuery.isLoading ? (
           <ActivityIndicator color={Palette.primary} />
-        ) : (summaryQuery.data ?? []).length === 0 ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('journal.summary.none')}
-          </ThemedText>
+        ) : summary.length === 0 ? (
+          <HText size={13} color={Palette.textSecondary} style={{ paddingHorizontal: 20 }}>{t('journal.summary.none')}</HText>
         ) : (
-          (summaryQuery.data ?? []).map((row) => (
-            <Card key={row.actorId ?? 'unknown'} padded={false} className="gap-0.5 px-4 py-3">
-              <View className="flex-row items-center justify-between gap-2">
-                <ThemedText type="smallBold" style={{ flex: 1 }}>
-                  {row.actorName || t('journal.unknownActor')}
-                  {row.actorRole ? ` · ${t(`equipe.roles.${row.actorRole}`)}` : ''}
-                </ThemedText>
-                <ThemedText type="smallBold" themeColor="primary">
-                  {t('journal.summary.actions', { count: row.total })}
-                </ThemedText>
-              </View>
-              {row.lastAt ? (
-                <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>
-                  {t('journal.summary.last', { date: formatDateTime(row.lastAt, locale) })}
-                </ThemedText>
-              ) : null}
-            </Card>
-          ))
+          <View style={{ marginHorizontal: 20, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+            {summary.map((row, i) => {
+              const name = row.actorName || t('journal.unknownActor');
+              return (
+                <View key={row.actorId ?? 'unknown'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: i === summary.length - 1 ? 0 : 1, borderBottomColor: '#EEEEEC' }}>
+                  <Avatar path={null} size={42} initials={getInitials(name)} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <HText weight="bold" size={14} color={Brand.graphite} numberOfLines={1}>{name}</HText>
+                    <HText size={12} color={Palette.textSecondary} numberOfLines={1}>
+                      {[row.actorRole ? t(`equipe.roles.${row.actorRole}`) : null, row.lastAt ? formatDateTime(row.lastAt, locale) : null].filter(Boolean).join(' · ')}
+                    </HText>
+                  </View>
+                  <View style={{ borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#FFF3EB' }}>
+                    <HText weight="bold" size={12} color="#A8431A">{t('journal.summary.actions', { count: row.total })}</HText>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         )}
       </View>
 
-      <Button label={exporting ? t('journal.exporting') : t('journal.export')} onPress={handleExport} disabled={exporting || !isAuditRangeValid(filters)} loading={exporting} />
-      {exportError ? (
-        <ThemedText type="small" style={{ color: Palette.error }}>
-          {exportError}
-        </ThemedText>
-      ) : null}
+      <View style={{ paddingHorizontal: 20, gap: 8 }}>
+        <BlackButton label={exporting ? t('journal.exporting') : t('journal.export')} icon="document-text-outline" onPress={handleExport} disabled={exporting || !isAuditRangeValid(filters)} loading={exporting} />
+        {exportError ? <HText size={13} color="#A8431A">{exportError}</HText> : null}
+      </View>
+
+      <Title>{t('journal.history')}</Title>
     </View>
   );
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('journal.title')} subtitle={t('journal.subtitle')} showBack />
-
-        {agencyQuery.isLoading || entriesQuery.isLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color={Palette.primary} />
-          </View>
-        ) : (
-          <FlatList
-            data={entries}
-            keyExtractor={(entry) => entry.id}
-            ListHeaderComponent={header}
-            contentContainerClassName="gap-2 px-6 pb-10"
-            renderItem={({ item }) => (
-              <Card padded={false} className="gap-0.5 px-4 py-3">
-                <ThemedText type="small">{describeAuditEntry(item, t)}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>
-                  {`${actorLabel(item, t)} · ${formatDateTime(item.createdAt, locale)}`}
-                </ThemedText>
-              </Card>
-            )}
-            ListEmptyComponent={
-              <ThemedText type="default" themeColor="textSecondary" className="py-6 text-center">
-                {entriesQuery.isError ? t('journal.loadError') : t('journal.empty')}
-              </ThemedText>
-            }
-            ListFooterComponent={
-              entriesQuery.hasNextPage ? (
-                <Button
-                  label={t('journal.loadMore')}
-                  variant="ghost"
-                  onPress={() => entriesQuery.fetchNextPage()}
-                  disabled={entriesQuery.isFetchingNextPage}
-                  loading={entriesQuery.isFetchingNextPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
-      </SafeAreaView>
-    </ThemedView>
+    <SettingsPage title={t('journal.title')}>
+      {agencyQuery.isLoading || entriesQuery.isLoading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={Palette.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={entries}
+          keyExtractor={(entry) => entry.id}
+          ListHeaderComponent={header}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 48 }}
+          renderItem={({ item }) => (
+            <View style={{ borderRadius: 18, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, paddingHorizontal: 14, paddingVertical: 12, gap: 3 }}>
+              <HText size={14} color={Brand.graphite}>{describeAuditEntry(item, t)}</HText>
+              <HText size={11} color={Palette.textSecondary}>{`${actorLabel(item, t)} · ${formatDateTime(item.createdAt, locale)}`}</HText>
+            </View>
+          )}
+          ListEmptyComponent={
+            <HText size={14} color={Palette.textSecondary} style={{ textAlign: 'center', paddingVertical: 24 }}>
+              {entriesQuery.isError ? t('journal.loadError') : t('journal.empty')}
+            </HText>
+          }
+          ListFooterComponent={
+            entriesQuery.hasNextPage ? (
+              <Pressable onPress={() => entriesQuery.fetchNextPage()} disabled={entriesQuery.isFetchingNextPage} accessibilityRole="button" style={{ minHeight: 48, borderRadius: 24, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
+                {entriesQuery.isFetchingNextPage ? <ActivityIndicator color={Brand.graphite} /> : <HText weight="bold" size={14} color={Brand.graphite}>{t('journal.loadMore')}</HText>}
+              </Pressable>
+            ) : undefined
+          }
+        />
+      )}
+    </SettingsPage>
   );
 }
