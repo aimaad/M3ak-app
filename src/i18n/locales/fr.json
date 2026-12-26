@@ -3443,6 +3443,7 @@
     }
   },
   "journal": {
+    "pageOf": "Page {{page}} sur {{count}}",
     "kpiActions": "Actions",
     "history": "Historique",
     "title": "Traçabilité",

@@ -57,6 +57,18 @@ export async function listAuditEntries(query: AuditQuery, offset: number, limit:
   return ((data ?? []) as Row[]).map(fromRow);
 }
 
+/** Nombre total de lignes de la sélection (pour la pagination). */
+export async function countAuditEntries(query: AuditQuery): Promise<number> {
+  let request = getSupabase().from('agency_audit_log').select('id', { count: 'exact', head: true }).eq('agency_id', query.agencyId);
+  if (query.from) request = request.gte('created_at', query.from);
+  if (query.to) request = request.lt('created_at', query.to);
+  if (query.actorId) request = request.eq('actor_id', query.actorId);
+  if (query.category) request = request.eq('category', query.category);
+  const { count, error } = await request;
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export const EXPORT_MAX_ENTRIES = 2000;
 const EXPORT_PAGE = 500;
 
