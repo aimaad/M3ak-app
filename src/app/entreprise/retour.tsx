@@ -1,14 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 
-import { Button, FormField } from '@/components/form';
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
+import { Field } from '@/features/customers/form/form-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, Card, Section } from '@/features/profile/profile-ui';
+import { Divider, Note, RadioRows, SavedLine, SettingsPage, SwitchRow } from '@/features/profile/settings-ui';
 import { useMyAgency } from '@/features/agency/hooks';
 import { fetchLateMessages, fetchNoticeReviewedAt, saveLateMessages, setNoticeReviewed } from '@/features/rentals/late/api';
 import { fillTemplate } from '@/features/rentals/late/model';
@@ -78,77 +77,70 @@ export default function ReturnRulesScreen() {
     catch { Alert.alert(t('common.appName'), t('retour.rules.error')); }
   }
 
+  const grey = '#F4F4F2';
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('retour.rules.title')} subtitle={t('retour.rules.subtitle')} showBack />
-        {rulesQuery.isLoading ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View> : (
-          <ScrollView contentContainerClassName="gap-4 px-6 pb-10" keyboardShouldPersistTaps="handled">
-            <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
-              <View className="flex-1"><ThemedText type="smallBold">{t('retour.rules.employeesValidate')}</ThemedText><ThemedText type="small" themeColor="textSecondary">{t('retour.rules.employeesValidateHint')}</ThemedText></View>
-              <Switch value={employeesCanValidate} onValueChange={(v) => void toggleEmployees(v)} trackColor={{ true: Brand.orange, false: '#C9CDCE' }} accessibilityLabel={t('retour.rules.employeesValidate')} />
-            </View>
-            <ThemedText type="smallBold">{t('retour.rules.lateTitle')}</ThemedText>
-            {MODES.map((mode) => (
-              <Pressable key={mode} onPress={() => update({ lateMode: mode })} accessibilityRole="radio" accessibilityState={{ selected: rules.lateMode === mode }} className="gap-1 rounded-2xl border border-border bg-card p-4" style={rules.lateMode === mode ? { borderColor: Brand.orange } : undefined}>
-                <View className="flex-row items-center gap-3">
-                  <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: rules.lateMode === mode ? Brand.orange : Palette.border, backgroundColor: rules.lateMode === mode ? Brand.orange : 'transparent' }} />
-                  <ThemedText type="smallBold">{t(`retour.rules.modes.${mode}`)}</ThemedText>
-                </View>
-                <ThemedText type="small" themeColor="textSecondary">{t(`retour.rules.modeHints.${mode}`)}</ThemedText>
+    <SettingsPage title={t('retour.rules.title')}>
+      {rulesQuery.isLoading ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View> : (
+        <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          <View style={{ paddingHorizontal: 20 }}>
+            <Card gap={0}>
+              <SwitchRow label={t('retour.rules.employeesValidate')} value={employeesCanValidate} onChange={(v) => void toggleEmployees(v)} />
+            </Card>
+          </View>
+
+          <Section title={t('retour.rules.lateTitle')}>
+            <Card gap={10}>
+              <RadioRows<LateMode> value={rules.lateMode} onChange={(mode) => update({ lateMode: mode })} options={MODES.map((mode) => ({ key: mode, label: t(`retour.rules.modes.${mode}`), hint: t(`retour.rules.modeHints.${mode}`) }))} />
+              {rules.lateMode !== 'none' ? (
+                <Field label={t('retour.rules.tolerance')} mono keyboardType="phone-pad" value={tolerance ?? String(rules.toleranceMinutes)} onChangeText={(v) => { setSaved(false); setTolerance(v.replace(/\D/g, '')); }} />
+              ) : null}
+              {rules.lateMode === 'hourly' ? (
+                <Field label={t('retour.rules.perHour')} mono keyboardType="phone-pad" value={rate ?? String(rules.feePerHour)} onChangeText={(v) => { setSaved(false); setRate(v.replace(/[^\d.,]/g, '')); }} />
+              ) : null}
+              {rules.lateMode === 'extend' ? (
+                <>
+                  <Divider />
+                  <RadioRows<'full' | 'prorata'>
+                    value={rules.extensionProrata ? 'prorata' : 'full'}
+                    onChange={(v) => update({ extensionProrata: v === 'prorata' })}
+                    options={[{ key: 'full', label: t('retour.rules.fullDay') }, { key: 'prorata', label: t('retour.rules.prorata') }]}
+                  />
+                </>
+              ) : null}
+              {saved ? <SavedLine>{t('retour.rules.saved')}</SavedLine> : null}
+              <BlackButton label={t('retour.rules.save')} loading={save.isPending} onPress={submit} />
+            </Card>
+          </Section>
+
+          <Section title={t('retour.rules.message.title')}>
+            <Card>
+              <Note>{t('retour.rules.message.variables')}</Note>
+              <Field multiline label={t('retour.rules.message.fr')} value={shownFr} onChangeText={(v) => { setMsgSaved(false); setMsgFr(v); }} />
+              <Field multiline label={t('retour.rules.message.ar')} value={shownAr} onChangeText={(v) => { setMsgSaved(false); setMsgAr(v); }} />
+              <HText weight="bold" size={12} color={Brand.graphite}>{t('retour.rules.message.preview')}</HText>
+              <View style={{ gap: 8, borderRadius: 16, backgroundColor: grey, padding: 12 }}>
+                <HText size={13} color={Palette.textPrimary}>{fillTemplate(shownFr, fr.retour.rules.message.sample)}</HText>
+                <HText size={13} color={Palette.textPrimary}>{fillTemplate(shownAr, ar.retour.rules.message.sample)}</HText>
+              </View>
+              {msgSaved ? <SavedLine>{t('retour.rules.message.saved')}</SavedLine> : null}
+              <BlackButton label={t('retour.rules.message.save')} onPress={() => void saveMessages(false)} />
+              <Pressable onPress={() => void saveMessages(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                <HText weight="bold" size={13} color={Palette.textSecondary}>{t('retour.rules.message.reset')}</HText>
               </Pressable>
-            ))}
+            </Card>
+          </Section>
 
-            {rules.lateMode !== 'none' ? (
-              <FormField label={t('retour.rules.tolerance')} value={tolerance ?? String(rules.toleranceMinutes)} onChangeText={(v) => { setSaved(false); setTolerance(v.replace(/\D/g, '')); }} keyboardType="number-pad" unit="min" />
-            ) : null}
-            {rules.lateMode === 'hourly' ? (
-              <FormField label={t('retour.rules.perHour')} value={rate ?? String(rules.feePerHour)} onChangeText={(v) => { setSaved(false); setRate(v.replace(/[^\d.,]/g, '')); }} keyboardType="decimal-pad" unit="MAD" />
-            ) : null}
-            {rules.lateMode === 'extend' ? (
-              <View className="gap-2">
-                <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.extensionHint')}</ThemedText>
-                {([false, true] as const).map((prorata) => (
-                  <Pressable key={String(prorata)} onPress={() => update({ extensionProrata: prorata })} accessibilityRole="radio" accessibilityState={{ selected: rules.extensionProrata === prorata }} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4" style={rules.extensionProrata === prorata ? { borderColor: Brand.orange } : undefined}>
-                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: rules.extensionProrata === prorata ? Brand.orange : Palette.border, backgroundColor: rules.extensionProrata === prorata ? Brand.orange : 'transparent' }} />
-                    <ThemedText type="small">{t(prorata ? 'retour.rules.prorata' : 'retour.rules.fullDay')}</ThemedText>
-                  </Pressable>
-                ))}
+          <Section title={t('retour.rules.notice.title')}>
+            <Card>
+              <View style={{ gap: 8, borderRadius: 16, backgroundColor: grey, padding: 12 }}>
+                {sampleNoticeParagraphs().map((p) => <HText key={p} size={13} color={Palette.textPrimary}>{p}</HText>)}
               </View>
-            ) : null}
-            {saved ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.saved')}</ThemedText> : null}
-            <Button label={t('retour.rules.save')} loading={save.isPending} onPress={submit} />
-
-            <View className="mt-4 gap-3 rounded-2xl border border-border bg-card p-4">
-              <ThemedText type="smallBold">{t('retour.rules.message.title')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.message.hint')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.message.variables')}</ThemedText>
-              <FormField label={t('retour.rules.message.fr')} value={shownFr} onChangeText={(v) => { setMsgSaved(false); setMsgFr(v); }} multiline maxLength={1000} />
-              <FormField label={t('retour.rules.message.ar')} value={shownAr} onChangeText={(v) => { setMsgSaved(false); setMsgAr(v); }} multiline maxLength={1000} />
-              <ThemedText type="smallBold">{t('retour.rules.message.preview')}</ThemedText>
-              <View className="gap-2 rounded-xl bg-background p-3">
-                <ThemedText type="small">{fillTemplate(shownFr, fr.retour.rules.message.sample)}</ThemedText>
-                <ThemedText type="small">{fillTemplate(shownAr, ar.retour.rules.message.sample)}</ThemedText>
-              </View>
-              {msgSaved ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.message.saved')}</ThemedText> : null}
-              <Button label={t('retour.rules.message.save')} onPress={() => void saveMessages(false)} />
-              <Pressable onPress={() => void saveMessages(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}><ThemedText type="smallBold" themeColor="textSecondary">{t('retour.rules.message.reset')}</ThemedText></Pressable>
-            </View>
-
-            <View className="mt-4 gap-3 rounded-2xl border border-border bg-card p-4">
-              <ThemedText type="smallBold">{t('retour.rules.notice.title')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{t('retour.rules.notice.hint')}</ThemedText>
-              <ThemedText type="smallBold">{t('retour.rules.notice.preview')}</ThemedText>
-              <View className="gap-2 rounded-xl bg-background p-3">
-                {sampleNoticeParagraphs().map((p) => <ThemedText key={p} type="small">{p}</ThemedText>)}
-              </View>
-              <ThemedText type="small" style={{ color: reviewed ? Palette.success : Brand.orange }}>{t(reviewed ? 'retour.rules.notice.reviewed' : 'retour.rules.notice.notReviewed')}</ThemedText>
-              {reviewDone ? <ThemedText type="small" style={{ color: Palette.success }}>{t('retour.rules.notice.done')}</ThemedText> : null}
-              {reviewed ? null : <Button label={t('retour.rules.notice.button')} onPress={() => void markReviewed()} />}
-            </View>
-          </ScrollView>
-        )}
-      </SafeAreaView>
-    </ThemedView>
+              {reviewed || reviewDone ? <SavedLine>{t(reviewed ? 'retour.rules.notice.reviewed' : 'retour.rules.notice.done')}</SavedLine> : <Note tone="orange">{t('retour.rules.notice.notReviewed')}</Note>}
+              {reviewed ? null : <BlackButton label={t('retour.rules.notice.button')} onPress={() => void markReviewed()} />}
+            </Card>
+          </Section>
+        </ScrollView>
+      )}
+    </SettingsPage>
   );
 }

@@ -2,15 +2,13 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
+import { SettingsPage } from '@/features/profile/settings-ui';
 import { LAB_MODES, LabError, runAiLab, type LabMode, type LabResult } from '@/features/inspections/ai-lab';
 import { findingLine } from '@/features/inspections/damage-text';
 import { boxStyle } from '@/features/inspections/finding-box';
@@ -59,11 +57,9 @@ export default function AiLabScreen() {
   const levelLabel = (level: string) => (level === 'propre' || level === 'sale' || level === 'tres_sale' ? t(`retour.levels.${level}`) : t('aiLab.unknown'));
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('aiLab.title')} showBack />
+    <SettingsPage title={t('aiLab.title')}>
         {!allowed ? <ThemedText type="small" themeColor="textSecondary" className="px-6">{t('aiLab.notAllowed')}</ThemedText> : (
-          <ScrollView contentContainerClassName="gap-4 px-6 pb-12">
+          <ScrollView contentContainerClassName="gap-4 px-5 pb-12">
             <ThemedText type="small" themeColor="textSecondary">{t('aiLab.intro')}</ThemedText>
             <View className="flex-row flex-wrap gap-2">
               {LAB_MODES.map((key) => (
@@ -97,7 +93,7 @@ export default function AiLabScreen() {
             ) : null}
             {photo && (mode !== 'comparaison' || before) ? <Button label={running ? t('aiLab.running') : t('aiLab.analyse')} icon="sparkles-outline" loading={running} disabled={running} onPress={analyse} /> : null}
             {running ? <ActivityIndicator color={Palette.primary} /> : null}
-            {error ? <ThemedText type="small" style={{ color: Palette.error }}>{error === 'ai_limit' ? t('aiLab.limit') : `${t('aiLab.error')} (${error})`}</ThemedText> : null}
+            {error ? <ThemedText type="small" style={{ color: '#A8431A' }}>{error === 'ai_limit' ? t('aiLab.limit') : `${t('aiLab.error')} (${error})`}</ThemedText> : null}
 
             {result ? (
               <View className="gap-3">
@@ -128,7 +124,6 @@ export default function AiLabScreen() {
             ) : null}
           </ScrollView>
         )}
-      </SafeAreaView>
-    </ThemedView>
+    </SettingsPage>
   );
 }

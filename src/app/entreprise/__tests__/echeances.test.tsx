@@ -47,7 +47,7 @@ describe('règles d’échéances de l’agence', () => {
 
   it('désactiver une règle puis enregistrer : une seule requête avec les règles modifiées', async () => {
     await render(<DueRulesScreen />);
-    await fireEvent.press(screen.getByLabelText('Activer : Pneus'));
+    await fireEvent(screen.getByLabelText('Activer : Pneus'), 'valueChange', false);
     expect(screen.getByText('1 modification')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Enregistrer'));
     await waitFor(() => expect(mockState.saved).toHaveLength(1));
@@ -72,7 +72,7 @@ describe('règles d’échéances de l’agence', () => {
 
   it('une obligation (vignette) peut être désactivée : sans périodicité', async () => {
     await render(<DueRulesScreen />);
-    await fireEvent.press(screen.getByLabelText('Activer : Vignette'));
+    await fireEvent(screen.getByLabelText('Activer : Vignette'), 'valueChange', false);
     await fireEvent.press(screen.getByLabelText('Enregistrer'));
     expect(mockState.saved[0]).toEqual({ agencyId: 'a1', rules: [{ kind: 'vignette', enabled: false, repeatKm: null, repeatMonths: null }] });
   });

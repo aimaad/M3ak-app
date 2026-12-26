@@ -1,15 +1,14 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/form';
-import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { useAmountRights } from '@/features/agency/amount-rights';
 import { useMyAgency } from '@/features/agency/hooks';
+import { HText } from '@/features/dashboard/home-ui';
+import { SettingsPage } from '@/features/profile/settings-ui';
 import { equipmentName } from '@/features/return/flow';
 import type { EquipmentCategory, EquipmentItem } from '@/features/return/settings-api';
 import { useEquipmentSettings, useTariff } from '@/features/return/settings-hooks';
@@ -98,14 +97,12 @@ export default function EquipmentSettingsScreen() {
   );
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('retour.equipmentSettings.title')} subtitle={t('retour.equipmentSettings.subtitle')} showBack />
+    <>
+      <SettingsPage title={t('retour.equipmentSettings.title')}>
         {eq.list.isLoading ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View> : (
-          <ScrollView contentContainerClassName="gap-3 px-6 pb-12" keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerClassName="gap-3 px-5 pb-12" keyboardShouldPersistTaps="handled">
             {readOnly ? <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.readOnly')}</ThemedText> : null}
-            <ThemedText type="subtitle">{t('retour.equipmentSettings.equipmentTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.essentialNote')} · {t('retour.equipmentSettings.price')}</ThemedText>
+            <HText font="display" weight="bold" size={17} color={Brand.graphite} style={{ paddingTop: 12 }}>{t('retour.equipmentSettings.equipmentTitle')}</HText>
             {CATEGORIES.map((category) => {
               const group = items.filter((i) => i.category === category);
               return group.length === 0 ? null : (
@@ -117,8 +114,7 @@ export default function EquipmentSettingsScreen() {
             })}
             {readOnly ? null : <Button variant="secondary" icon="add-circle-outline" label={t('retour.equipmentSettings.add')} onPress={() => setAdding(true)} />}
 
-            <ThemedText type="subtitle" className="pt-4">{t('retour.equipmentSettings.rentTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.rentHint')}</ThemedText>
+            <HText font="display" weight="bold" size={17} color={Brand.graphite} style={{ paddingTop: 12 }}>{t('retour.equipmentSettings.rentTitle')}</HText>
             {items.filter((i) => i.active).map((item) => (
               <View key={`rent-${item.id}`} className="gap-2 rounded-2xl border border-border bg-card px-4 py-3">
                 <View className="flex-row items-center gap-3">
@@ -141,8 +137,7 @@ export default function EquipmentSettingsScreen() {
             ))}
             {readOnly ? null : <Button variant="link" label={t('retour.equipmentSettings.resetEquipment')} onPress={() => confirmReset(t('retour.equipmentSettings.resetEquipmentBody'), () => eq.reset.mutateAsync())} />}
 
-            <ThemedText type="subtitle" className="pt-4">{t('retour.equipmentSettings.keyTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('retour.equipmentSettings.keyHint')}</ThemedText>
+            <HText font="display" weight="bold" size={17} color={Brand.graphite} style={{ paddingTop: 12 }}>{t('retour.equipmentSettings.keyTitle')}</HText>
             {vehicles.map((vehicle) => (
               <View key={vehicle.id} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
                 <View className="flex-1"><ThemedText type="smallBold">{displayName(vehicle)}</ThemedText><ThemedText type="small" themeColor="textSecondary">{isolatePlate(vehicle.immatriculation)}</ThemedText></View>
@@ -150,8 +145,7 @@ export default function EquipmentSettingsScreen() {
               </View>
             ))}
 
-            <ThemedText type="subtitle" className="pt-4">{t('retour.tariff.title')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('retour.tariff.hint')}</ThemedText>
+            <HText font="display" weight="bold" size={17} color={Brand.graphite} style={{ paddingTop: 12 }}>{t('retour.tariff.title')}</HText>
             {readOnly ? null : (tariff.reference.data ?? []).some((cell) => cell.confidence !== 'basse') ? (
               <Button variant="secondary" icon="sparkles-outline" label={t('retour.tariff.fromReference')} onPress={() => confirmAction(t('retour.tariff.fromReferenceTitle'), t('retour.tariff.fromReferenceBody'), t('retour.tariff.fromReferenceConfirm'), () => tariff.applyReference.mutateAsync())} />
             ) : <ThemedText type="small" themeColor="textSecondary">{t('retour.tariff.noReference')}</ThemedText>}
@@ -186,8 +180,7 @@ export default function EquipmentSettingsScreen() {
             ))}
             {readOnly ? null : <Button variant="link" label={t('retour.equipmentSettings.resetDamage')} onPress={() => confirmReset(t('retour.equipmentSettings.resetDamageBody'), () => tariff.reset.mutateAsync())} />}
 
-            <ThemedText type="subtitle" className="pt-4">{t('retour.tariff.coefTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{t('retour.tariff.coefHint')}</ThemedText>
+            <HText font="display" weight="bold" size={17} color={Brand.graphite} style={{ paddingTop: 12 }}>{t('retour.tariff.coefTitle')}</HText>
             {CAR_CATEGORIES.map((category) => (
               <View key={category} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
                 <ThemedText type="smallBold" style={{ flex: 1 }}>{t(`retour.tariff.categories.${category}`)}</ThemedText>
@@ -197,7 +190,7 @@ export default function EquipmentSettingsScreen() {
             ))}
           </ScrollView>
         )}
-      </SafeAreaView>
+      </SettingsPage>
 
       <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
         <View className="flex-1 justify-end bg-black/40">
@@ -210,6 +203,6 @@ export default function EquipmentSettingsScreen() {
           </View>
         </View>
       </Modal>
-    </ThemedView>
+    </>
   );
 }

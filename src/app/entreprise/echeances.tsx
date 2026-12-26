@@ -1,27 +1,16 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
-import { FormField, InfoBanner, SAVE_BAR_SPACE, SaveBar, SectionLabel } from '@/components/form';
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedView } from '@/components/themed-view';
-import { Brand, Palette } from '@/constants/theme';
+import { FormField, InfoBanner, SAVE_BAR_SPACE, SaveBar } from '@/components/form';
+import { Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
 import { HText } from '@/features/dashboard/home-ui';
 import { useDueRules, useSaveDueRules } from '@/features/due-rules/hooks';
 import { changedKinds, draftFromRules, toRule, validateRuleDraft, type RuleDraft } from '@/features/due-rules/logic';
 import { LEGAL_RULE_KINDS, MAINTENANCE_RULE_KINDS, type DueRule, type DueRuleKind } from '@/features/due-rules/types';
+import { Card, Section } from '@/features/profile/profile-ui';
+import { Note, SettingsPage, SwitchRow } from '@/features/profile/settings-ui';
 import { useLanguage } from '@/i18n/use-language';
-
-function Switch({ on, onChange, label }: { on: boolean; onChange: (next: boolean) => void; label: string }) {
-  return (
-    <Pressable onPress={() => onChange(!on)} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} style={{ minHeight: 44, minWidth: 56, justifyContent: 'center' }}>
-      <View style={{ width: 52, height: 30, borderRadius: 15, backgroundColor: on ? Brand.orange : Palette.border, padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: Brand.white }} />
-      </View>
-    </Pressable>
-  );
-}
 
 /**
  * Règles d'échéances de l'agence : quoi surveiller et à quel rythme. Les entretiens activés sont créés « À compléter » à l'ajout d'un véhicule
@@ -33,14 +22,11 @@ export default function DueRulesScreen() {
   const { rules, isLoading } = useDueRules();
   if (isLoading) {
     return (
-      <ThemedView className="flex-1">
-        <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-          <ScreenHeader title={t('dueRules.title')} showBack />
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color={Palette.primary} />
-          </View>
-        </SafeAreaView>
-      </ThemedView>
+      <SettingsPage title={t('dueRules.title')}>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={Palette.primary} />
+        </View>
+      </SettingsPage>
     );
   }
   return <DueRulesForm rules={rules} />;
@@ -71,72 +57,60 @@ function DueRulesForm({ rules }: { rules: DueRule[] }) {
     );
   }
 
+  const field = (kind: DueRuleKind) => (
+    <>
+      <FormField label={t('dueRules.everyKm')} value={draft[kind].km} onChangeText={(value) => set(kind, { km: value.replace(/\D/g, '') })} thousands unit="km" placeholder={t('dueRules.none')} locked={!canEdit} lockedReason={t('dueRules.readOnly')} error={submitted && errors[kind] === 'invalid_km' ? t('dueRules.errKm') : undefined} showError={submitted} />
+      <FormField label={t('dueRules.everyMonths')} value={draft[kind].months} onChangeText={(value) => set(kind, { months: value.replace(/\D/g, '').slice(0, 3) })} keyboardType="number-pad" unit={t('dueRules.months')} placeholder={t('dueRules.none')} locked={!canEdit} lockedReason={t('dueRules.readOnly')} error={submitted && errors[kind] === 'invalid_months' ? t('dueRules.errMonths') : undefined} showError={submitted} />
+    </>
+  );
+
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('dueRules.title')} showBack />
-        <ScrollView contentContainerStyle={{ gap: 20, paddingHorizontal: 24, paddingBottom: SAVE_BAR_SPACE + 24 }} keyboardShouldPersistTaps="handled">
+    <SettingsPage title={t('dueRules.title')}>
+      <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: SAVE_BAR_SPACE + 24 }} keyboardShouldPersistTaps="handled">
+        <View style={{ paddingHorizontal: 20, gap: 10 }}>
           <InfoBanner strong={t('dueRules.bannerStrong')} muted={t('dueRules.bannerMuted')} />
-          {!canEdit ? (
-            <HText size={13} color={Palette.textSecondary}>
-              {t('dueRules.readOnly')}
-            </HText>
-          ) : null}
+          {!canEdit ? <Note>{t('dueRules.readOnly')}</Note> : null}
+        </View>
 
+        <Section title={t('dueRules.maintenance')}>
           <View style={{ gap: 12 }}>
-            <SectionLabel>{t('dueRules.maintenance')}</SectionLabel>
             {MAINTENANCE_RULE_KINDS.map((kind) => (
-              <View key={kind} style={{ gap: 12, borderRadius: 20, borderWidth: 1, borderColor: Palette.border, backgroundColor: Brand.white, padding: 16 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <HText weight="bold" size={16} style={{ flex: 1 }}>
-                    {t(`maintenance.types.${kind}`)}
-                  </HText>
-                  {canEdit ? <Switch on={draft[kind].enabled} onChange={(on) => set(kind, { enabled: on })} label={t(`dueRules.switch`, { name: t(`maintenance.types.${kind}`) })} /> : <HText size={13}>{t(draft[kind].enabled ? 'common.yes' : 'common.no')}</HText>}
-                </View>
-                {draft[kind].enabled ? (
-                  <>
-                    <FormField label={t('dueRules.everyKm')} value={draft[kind].km} onChangeText={(value) => set(kind, { km: value.replace(/\D/g, '') })} thousands unit="km" placeholder={t('dueRules.none')} locked={!canEdit} lockedReason={t('dueRules.readOnly')} error={submitted && errors[kind] === 'invalid_km' ? t('dueRules.errKm') : undefined} showError={submitted} />
-                    <FormField label={t('dueRules.everyMonths')} value={draft[kind].months} onChangeText={(value) => set(kind, { months: value.replace(/\D/g, '').slice(0, 3) })} keyboardType="number-pad" unit={t('dueRules.months')} placeholder={t('dueRules.none')} locked={!canEdit} lockedReason={t('dueRules.readOnly')} error={submitted && errors[kind] === 'invalid_months' ? t('dueRules.errMonths') : undefined} showError={submitted} />
-                  </>
-                ) : (
-                  <HText size={12} color={Palette.textSecondary}>
-                    {t('dueRules.off')}
-                  </HText>
-                )}
-              </View>
+              <Card key={kind} gap={4}>
+                <SwitchRow
+                  label={t(`maintenance.types.${kind}`)}
+                  value={draft[kind].enabled}
+                  disabled={!canEdit}
+                  accessibilityLabel={canEdit ? t('dueRules.switch', { name: t(`maintenance.types.${kind}`) }) : undefined}
+                  onChange={(on) => set(kind, { enabled: on })}
+                />
+                {draft[kind].enabled ? field(kind) : null}
+              </Card>
             ))}
           </View>
+        </Section>
 
-          <View style={{ gap: 12 }}>
-            <SectionLabel>{t('dueRules.legal')}</SectionLabel>
-            <HText size={12} color={Palette.textSecondary}>
-              {t('dueRules.legalHint')}
-            </HText>
+        <Section title={t('dueRules.legal')}>
+          <Card gap={0}>
             {LEGAL_RULE_KINDS.map((kind) => (
-              <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 20, borderWidth: 1, borderColor: Palette.border, backgroundColor: Brand.white, paddingHorizontal: 16, paddingVertical: 8 }}>
-                <HText weight="bold" size={15} style={{ flex: 1 }}>
-                  {t(`vehicleDetail.compliance.kind.${kind}`)}
-                </HText>
-                {canEdit ? <Switch on={draft[kind].enabled} onChange={(on) => set(kind, { enabled: on })} label={t('dueRules.switch', { name: t(`vehicleDetail.compliance.kind.${kind}`) })} /> : <HText size={13}>{t(draft[kind].enabled ? 'common.yes' : 'common.no')}</HText>}
-              </View>
+              <SwitchRow key={kind} label={t(`vehicleDetail.compliance.kind.${kind}`)} value={draft[kind].enabled} disabled={!canEdit} accessibilityLabel={canEdit ? t('dueRules.switch', { name: t(`vehicleDetail.compliance.kind.${kind}`) }) : undefined} onChange={(on) => set(kind, { enabled: on })} />
             ))}
-          </View>
+          </Card>
+        </Section>
 
-          {error ? (
-            <HText size={13} weight="semibold" color={Palette.error} accessibilityRole="alert">
-              {error}
-            </HText>
-          ) : null}
-        </ScrollView>
-        {canEdit ? (
-          <SaveBar
-            changes={changed.map((kind) => (MAINTENANCE_RULE_KINDS.includes(kind) ? t(`maintenance.types.${kind}`) : t(`vehicleDetail.compliance.kind.${kind}`)))}
-            onSave={persist}
-            onCancel={() => { setDraft(initial); setSubmitted(false); setError(null); }}
-            busy={save.isPending}
-          />
+        {error ? (
+          <View style={{ paddingHorizontal: 20 }}>
+            <HText size={13} weight="semibold" color="#A8431A" accessibilityRole="alert">{error}</HText>
+          </View>
         ) : null}
-      </SafeAreaView>
-    </ThemedView>
+      </ScrollView>
+      {canEdit ? (
+        <SaveBar
+          changes={changed.map((kind) => (MAINTENANCE_RULE_KINDS.includes(kind) ? t(`maintenance.types.${kind}`) : t(`vehicleDetail.compliance.kind.${kind}`)))}
+          onSave={persist}
+          onCancel={() => { setDraft(initial); setSubmitted(false); setError(null); }}
+          busy={save.isPending}
+        />
+      ) : null}
+    </SettingsPage>
   );
 }

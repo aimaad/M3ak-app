@@ -1,16 +1,11 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { ChipGroup } from '@/components/chip-group';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Palette, Brand } from '@/constants/theme';
+import { Palette } from '@/constants/theme';
+import { Field } from '@/features/customers/form/form-ui';
+import { BlackButton, Card, Section } from '@/features/profile/profile-ui';
+import { Divider, Note, Pills, SavedLine, SettingsPage, SwitchRow } from '@/features/profile/settings-ui';
 import { useMyAgency } from '@/features/agency/hooks';
 import { withStage } from '@/features/inspections/inspection-stages';
 import { DEFAULT_DEPARTURE_POLICY, type DeparturePolicy, type InspectionMode, type PaymentAtDeparture } from '@/features/rentals/departure-check';
@@ -35,25 +30,6 @@ const TOGGLES: BooleanKey[] = [
   'requireCustomerIdDocument',
   'requireManualConfirmation',
 ];
-
-function Toggle({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (next: boolean) => void }) {
-  const { t } = useLanguage();
-  return (
-    <Pressable onPress={() => onChange(!value)} className="flex-row items-center justify-between gap-3 py-2">
-      <View className="flex-1 gap-0.5">
-        <ThemedText type="smallBold">{label}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {hint}
-        </ThemedText>
-      </View>
-      <View className={`rounded-full px-3 py-1 ${value ? 'bg-primary' : 'bg-border'}`}>
-        <ThemedText type="small" style={{ color: value ? Brand.white : Palette.textSecondary }}>
-          {value ? t('common.yes') : t('common.no')}
-        </ThemedText>
-      </View>
-    </Pressable>
-  );
-}
 
 /**
  * Politique de départ : exigences de l'agence avant la remise d'un véhicule. Les valeurs proposées sont
@@ -88,64 +64,37 @@ export default function PolitiqueDepartScreen() {
     }
   }
 
+  const sw = (key: BooleanKey) => (
+    <SwitchRow key={key} label={t(`entreprise.departurePolicy.${key}.label`)} value={policy[key]} onChange={(next) => update(key, next)} />
+  );
+  const modes = (['obligatoire', 'facultative'] as const).map((m) => ({ key: m, label: t(`entreprise.departurePolicy.inspection.${m}`) }));
+
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('entreprise.departurePolicy.title')} subtitle={t('entreprise.departurePolicy.subtitle')} showBack />
+    <SettingsPage title={t('entreprise.departurePolicy.title')}>
+      {policyQuery.isLoading ? (
+        <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View>
+      ) : (
+        <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }}>
+          <View style={{ paddingHorizontal: 20 }}><Note tone="orange">{t('entreprise.departurePolicy.validationTitle')}</Note></View>
 
-        {policyQuery.isLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color={Palette.primary} />
-          </View>
-        ) : (
-          <ScrollView contentContainerClassName="gap-4 px-6 pb-10">
-            <View className="gap-1 rounded-2xl px-4 py-3" style={{ backgroundColor: Palette.warningSoft }}>
-              <ThemedText type="smallBold" style={{ color: Palette.warning }}>
-                {t('entreprise.departurePolicy.validationTitle')}
-              </ThemedText>
-              <ThemedText type="small" style={{ color: Palette.warning }}>
-                {t('entreprise.departurePolicy.validationBody')}
-              </ThemedText>
-            </View>
-
-            <Card className="gap-1">
-              <Toggle
-                label={t('entreprise.departurePolicy.block.label')}
-                hint={t('entreprise.departurePolicy.block.hint')}
-                value={policy.blockDeparture}
-                onChange={(next) => update('blockDeparture', next)}
-              />
+          <Section title={t('entreprise.departurePolicy.requirements')}>
+            <Card gap={0}>
+              <SwitchRow label={t('entreprise.departurePolicy.block.label')} value={policy.blockDeparture} onChange={(next) => update('blockDeparture', next)} />
+              <Divider />
+              {TOGGLES.map((key) => sw(key))}
             </Card>
+          </Section>
 
-            <Card className="gap-3">
-              <ThemedText type="smallBold">{t('entreprise.departurePolicy.inspection.title')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('entreprise.departurePolicy.inspection.help')}
-              </ThemedText>
+          <Section title={t('entreprise.departurePolicy.inspection.title')}>
+            <Card>
               {(['inspectionDepartMode', 'inspectionRetourMode'] as const).map((key) => (
-                <View key={key} className="gap-2">
-                  <ThemedText type="smallBold">{t(`entreprise.departurePolicy.inspection.${key}`)}</ThemedText>
-                  <ChipGroup<InspectionMode>
-                    options={['obligatoire', 'facultative']}
-                    selected={policy[key]}
-                    getLabel={(mode) => t(`entreprise.departurePolicy.inspection.${mode}`)}
-                    onSelect={(mode) => update(key, mode)}
-                  />
-                </View>
+                <Pills<InspectionMode> key={key} label={t(`entreprise.departurePolicy.inspection.${key}`)} options={modes} value={policy[key]} onChange={(mode) => update(key, mode)} />
               ))}
-              <ThemedText type="small" themeColor="textSecondary">
-                {policy.inspectionDepartMode === 'obligatoire' ? t('entreprise.departurePolicy.inspection.obligatoireHint') : t('entreprise.departurePolicy.inspection.facultativeHint')}
-              </ThemedText>
-            </Card>
-
-            <Card className="gap-1">
-              <ThemedText type="smallBold">{t('entreprise.departurePolicy.stages.title')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{t('entreprise.departurePolicy.stages.help')}</ThemedText>
+              <Divider />
               {(['inspectBody', 'inspectInterior'] as const).map((key) => (
-                <Toggle
+                <SwitchRow
                   key={key}
                   label={t(`entreprise.departurePolicy.stages.${key}.label`)}
-                  hint={t(`entreprise.departurePolicy.stages.${key}.hint`)}
                   value={policy[key]}
                   onChange={(next) => {
                     // Au moins une partie doit rester active.
@@ -157,90 +106,43 @@ export default function PolitiqueDepartScreen() {
                 />
               ))}
             </Card>
+          </Section>
 
-            <Card className="gap-3">
-              <ThemedText type="smallBold">{t('entreprise.departurePolicy.paymentAtDeparture.title')}</ThemedText>
-              <ChipGroup<PaymentAtDeparture>
-                options={['acompte', 'total']}
-                selected={policy.paymentAtDeparture}
-                getLabel={(rule) => t(`entreprise.departurePolicy.paymentAtDeparture.${rule}`)}
-                onSelect={(rule) => update('paymentAtDeparture', rule)}
-              />
-              <ThemedText type="small" themeColor="textSecondary">{t('entreprise.departurePolicy.paymentAtDeparture.hint')}</ThemedText>
+          <Section title={t('entreprise.departurePolicy.paymentAtDeparture.title')}>
+            <Card>
+              <Pills<PaymentAtDeparture> options={(['acompte', 'total'] as const).map((r) => ({ key: r, label: t(`entreprise.departurePolicy.paymentAtDeparture.${r}`) }))} value={policy.paymentAtDeparture} onChange={(rule) => update('paymentAtDeparture', rule)} />
+              <SwitchRow label={t('entreprise.departurePolicy.employeesCanCollect.label')} value={policy.employeesCanCollect} onChange={(next) => update('employeesCanCollect', next)} />
             </Card>
+          </Section>
 
-            <Card className="gap-1">
-              <Toggle
-                label={t('entreprise.departurePolicy.employeesCanCollect.label')}
-                hint={t('entreprise.departurePolicy.employeesCanCollect.hint')}
-                value={policy.employeesCanCollect}
-                onChange={(next) => update('employeesCanCollect', next)}
-              />
+          <Section title={t('entreprise.departurePolicy.creationTitle')}>
+            <Card gap={0}>
+              {(['requireIdAtRental', 'requireLicenceAtCustomer', 'allowSkipInspection', 'allowDeclineAi', 'captureGps'] as const).map((key) => sw(key))}
             </Card>
+          </Section>
 
-            <Card className="gap-1">
-              <ThemedText type="smallBold">{t('entreprise.departurePolicy.creationTitle')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('entreprise.departurePolicy.creationHelp')}
-              </ThemedText>
-              {(['requireIdAtRental', 'requireLicenceAtCustomer', 'allowSkipInspection', 'allowDeclineAi', 'captureGps'] as const).map((key) => (
-                <Toggle
-                  key={key}
-                  label={t(`entreprise.departurePolicy.${key}.label`)}
-                  hint={t(`entreprise.departurePolicy.${key}.hint`)}
-                  value={policy[key]}
-                  onChange={(next) => update(key, next)}
-                />
-              ))}
-            </Card>
-
-            <Card className="gap-1">
-              <ThemedText type="smallBold">{t('entreprise.departurePolicy.requirements')}</ThemedText>
-              {TOGGLES.map((key) => (
-                <Toggle
-                  key={key}
-                  label={t(`entreprise.departurePolicy.${key}.label`)}
-                  hint={t(`entreprise.departurePolicy.${key}.hint`)}
-                  value={policy[key]}
-                  onChange={(next) => update(key, next)}
-                />
-              ))}
-            </Card>
-
-            <Card className="gap-3">
-              <ThemedText type="smallBold">{t('entreprise.departurePolicy.confirmationRole.label')}</ThemedText>
-              <ChipGroup<'employee' | 'manager'>
-                options={['employee', 'manager']}
-                selected={policy.confirmationRole}
-                getLabel={(role) => t(`entreprise.departurePolicy.confirmationRole.${role}`)}
-                onSelect={(role) => update('confirmationRole', role)}
-              />
-              <TextField
+          <Section title={t('entreprise.departurePolicy.confirmationRole.label')}>
+            <Card>
+              <Pills<'employee' | 'manager'> options={(['employee', 'manager'] as const).map((r) => ({ key: r, label: t(`entreprise.departurePolicy.confirmationRole.${r}`) }))} value={policy.confirmationRole} onChange={(role) => update('confirmationRole', role)} />
+              <Field
                 label={t('entreprise.departurePolicy.maxAdditional')}
                 value={String(policy.maxAdditionalDrivers)}
-                keyboardType="number-pad"
+                keyboardType="phone-pad"
+                mono
                 onChangeText={(v) => {
                   const parsed = Number(v.replace(/\D/g, ''));
                   update('maxAdditionalDrivers', Math.min(10, Number.isFinite(parsed) ? parsed : 0));
                 }}
               />
             </Card>
+          </Section>
 
-            {saved ? (
-              <ThemedText type="small" style={{ color: Palette.success }}>
-                {t('entreprise.departurePolicy.saved')}
-              </ThemedText>
-            ) : null}
-
-            <Button
-              label={save.isPending ? t('entreprise.saving') : t('entreprise.save')}
-              onPress={handleSave}
-              disabled={save.isPending}
-              loading={save.isPending}
-            />
-          </ScrollView>
-        )}
-      </SafeAreaView>
-    </ThemedView>
+          <View style={{ paddingHorizontal: 20, gap: 12 }}>
+            {saved ? <SavedLine>{t('entreprise.departurePolicy.saved')}</SavedLine> : null}
+            <BlackButton label={save.isPending ? t('entreprise.saving') : t('entreprise.save')} onPress={handleSave} loading={save.isPending} />
+          </View>
+        </ScrollView>
+      )}
+    </SettingsPage>
   );
 }

@@ -2,16 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Palette, Brand } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
+import { Field } from '@/features/customers/form/form-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, Card, Section as TitledSection } from '@/features/profile/profile-ui';
+import { SettingsPage, SwitchRow } from '@/features/profile/settings-ui';
 import { AGENCY_ASSETS_BUCKET } from '@/features/agency/api';
 import { useAgencyDetails, useMyAgency } from '@/features/agency/hooks';
 import {
@@ -34,42 +32,33 @@ import { useLanguage } from '@/i18n/use-language';
 import { safeBack } from '@/lib/navigation';
 
 
-function SwitchRow({ label, help, value, onChange }: { label: string; help?: string; value: boolean; onChange: (value: boolean) => void }) {
+/** Bouton rond gris (action secondaire). */
+function Btn({ label, onPress, icon, disabled, loading }: { label: string; onPress: () => void; icon?: keyof typeof Ionicons.glyphMap; disabled?: boolean; loading?: boolean }) {
   return (
-    <View className="flex-row items-center gap-3 py-2">
-      <View style={{ flex: 1 }}>
-        <ThemedText type="default">{label}</ThemedText>
-        {help ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {help}
-          </ThemedText>
-        ) : null}
-      </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: Palette.primary, false: Palette.border }} />
-    </View>
+    <Pressable onPress={onPress} disabled={disabled || loading} accessibilityRole="button" style={{ minHeight: 48, borderRadius: 24, backgroundColor: '#F0F0EE', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, opacity: disabled ? 0.45 : 1 }}>
+      {loading ? <ActivityIndicator color={Brand.graphite} /> : icon ? <Ionicons name={icon} size={17} color={Brand.graphite} /> : null}
+      <HText weight="bold" size={14} color={Brand.graphite}>{label}</HText>
+    </Pressable>
   );
 }
 
-function Section({ number, title, help, children }: { number: number; title: string; help?: string; children: React.ReactNode }) {
+function Section({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
   return (
-    <Card className="gap-3">
-      <View className="flex-row items-center gap-3">
-        <View className="h-7 w-7 items-center justify-center rounded-full bg-primary">
-          <ThemedText type="smallBold" style={{ color: Brand.white }}>
-            {number}
-          </ThemedText>
-        </View>
-        <ThemedText type="smallBold" style={{ flex: 1 }}>
-          {title}
-        </ThemedText>
-      </View>
-      {help ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {help}
-        </ThemedText>
-      ) : null}
-      {children}
-    </Card>
+    <TitledSection title={`${number}. ${title}`}>
+      <Card>{children}</Card>
+    </TitledSection>
+  );
+}
+
+/** Ligne d'un élément ajouté (numéro légal, champ en plus) avec une corbeille grise. */
+function ItemRow({ text, onRemove, label }: { text: string; onRemove: () => void; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, backgroundColor: '#F4F4F2', paddingHorizontal: 14, minHeight: 48 }}>
+      <HText size={14} color={Brand.graphite} style={{ flex: 1 }}>{text}</HText>
+      <Pressable accessibilityLabel={label} hitSlop={8} onPress={onRemove}>
+        <Ionicons name="trash-outline" size={20} color={Palette.textSecondary} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -82,14 +71,11 @@ export default function ReglagesContratScreen() {
   if (agencyQuery.data && agencyQuery.data.role !== 'owner') return <Redirect href="/entreprise" />;
   if (agencyQuery.isLoading || stored.isLoading || !agencyQuery.data) {
     return (
-      <ThemedView className="flex-1">
-        <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-          <ScreenHeader title={t('contractTemplate.simple.title')} showBack />
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color={Palette.primary} />
-          </View>
-        </SafeAreaView>
-      </ThemedView>
+      <SettingsPage title={t('contractTemplate.simple.title')}>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={Palette.primary} />
+        </View>
+      </SettingsPage>
     );
   }
   return <Settings agencyId={agencyQuery.data.agencyId} agencyName={agencyQuery.data.agencyName} initial={stored.data?.options ?? defaultOptions()} />;
@@ -97,6 +83,7 @@ export default function ReglagesContratScreen() {
 
 function Settings({ agencyId, agencyName, initial }: { agencyId: string; agencyName: string; initial: ContractOptions }) {
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
   const detailsQuery = useAgencyDetails(agencyId);
   const save = useSaveContractOptions(agencyId);
   const remove = useRemoveContractTemplate(agencyId);
@@ -252,21 +239,10 @@ function Settings({ agencyId, agencyName, initial }: { agencyId: string; agencyN
   }
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right', 'bottom']}>
-        <ScreenHeader title={t('contractTemplate.simple.title')} subtitle={t('contractTemplate.simple.subtitle')} showBack />
-
-        <ScrollView contentContainerClassName="gap-4 px-6 pb-8" keyboardShouldPersistTaps="handled">
-          <View className="gap-1 rounded-2xl bg-primary-soft p-4">
-            <ThemedText type="smallBold">{t('contractTemplate.simple.introTitle')}</ThemedText>
-            <ThemedText type="small">{t('contractTemplate.simple.intro')}</ThemedText>
-          </View>
-
-          <Card className="gap-2">
-            <ThemedText type="smallBold">{t('contractTemplate.simple.agencyTitle')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('contractTemplate.simple.agencyHelp')}
-            </ThemedText>
+    <SettingsPage title={t('contractTemplate.simple.title')}>
+        <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+          <TitledSection title={t('contractTemplate.simple.agencyTitle')}>
+          <Card gap={8}>
             {(
               [
                 ['name', detailsQuery.data?.nom],
@@ -274,130 +250,110 @@ function Settings({ agencyId, agencyName, initial }: { agencyId: string; agencyN
                 ['phone', detailsQuery.data?.telephone],
               ] as const
             ).map(([key, value]) => (
-              <View key={key} className="flex-row items-center gap-2">
-                <Ionicons name={value ? 'checkmark-circle' : 'alert-circle'} size={18} color={value ? Palette.success : Palette.warning} />
-                <ThemedText type="small" style={{ flex: 1 }}>
+              <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name={value ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={value ? '#212528' : '#A8431A'} />
+                <HText size={14} color={Brand.graphite} style={{ flex: 1 }}>
                   {t(`contractTemplate.simple.agencyFields.${key}`)} : {value ? value : t('contractTemplate.simple.agencyMissing')}
-                </ThemedText>
+                </HText>
               </View>
             ))}
-            <Button label={t('contractTemplate.simple.agencyEdit')} variant="secondary" size="sm" onPress={() => router.push('/entreprise')} />
+            <Btn label={t('contractTemplate.simple.agencyEdit')} onPress={() => router.push('/entreprise')} />
           </Card>
+          </TitledSection>
 
-          <Section number={1} title={t('contractTemplate.simple.legalTitle')} help={t('contractTemplate.simple.legalHelp')}>
-            <TextField label={t('contractTemplate.simple.patente')} value={options.legal.patente} onChangeText={(patente) => change((o) => ({ ...o, legal: { ...o.legal, patente } }))} />
-            <TextField label={t('contractTemplate.simple.rc')} value={options.legal.rc} onChangeText={(rc) => change((o) => ({ ...o, legal: { ...o.legal, rc } }))} />
-            <TextField label={t('contractTemplate.simple.if')} value={options.legal.if} onChangeText={(value) => change((o) => ({ ...o, legal: { ...o.legal, if: value } }))} />
-            <TextField label={t('contractTemplate.simple.cnss')} value={options.legal.cnss} onChangeText={(cnss) => change((o) => ({ ...o, legal: { ...o.legal, cnss } }))} />
+          <Section number={1} title={t('contractTemplate.simple.legalTitle')}>
+            <Field label={t('contractTemplate.simple.patente')} value={options.legal.patente} onChangeText={(patente) => change((o) => ({ ...o, legal: { ...o.legal, patente } }))} />
+            <Field label={t('contractTemplate.simple.rc')} value={options.legal.rc} onChangeText={(rc) => change((o) => ({ ...o, legal: { ...o.legal, rc } }))} />
+            <Field label={t('contractTemplate.simple.if')} value={options.legal.if} onChangeText={(value) => change((o) => ({ ...o, legal: { ...o.legal, if: value } }))} />
+            <Field label={t('contractTemplate.simple.cnss')} value={options.legal.cnss} onChangeText={(cnss) => change((o) => ({ ...o, legal: { ...o.legal, cnss } }))} />
             {options.legal.extra.map((item, index) => (
-              <View key={`${item.label}-${index}`} className="flex-row items-center gap-2 rounded-2xl border border-border bg-background px-4 py-2">
-                <ThemedText type="default" style={{ flex: 1 }}>
-                  {item.label} : {item.value}
-                </ThemedText>
-                <Pressable accessibilityLabel={t('contractTemplate.simple.remove')} hitSlop={8} onPress={() => change((o) => ({ ...o, legal: { ...o.legal, extra: o.legal.extra.filter((_, i) => i !== index) } }))}>
-                  <Ionicons name="trash-outline" size={20} color={Palette.error} />
-                </Pressable>
-              </View>
+              <ItemRow key={`${item.label}-${index}`} text={`${item.label} : ${item.value}`} label={t('contractTemplate.simple.remove')} onRemove={() => change((o) => ({ ...o, legal: { ...o.legal, extra: o.legal.extra.filter((_, i) => i !== index) } }))} />
             ))}
-            <ThemedText type="smallBold">{t('contractTemplate.simple.numberTitle')}</ThemedText>
-            <TextField label={t('contractTemplate.simple.numberName')} placeholder={t('contractTemplate.simple.numberNamePlaceholder')} value={newNumber.label} onChangeText={(label) => setNewNumber((current) => ({ ...current, label }))} />
-            <TextField label={t('contractTemplate.simple.numberValue')} value={newNumber.value} onChangeText={(value) => setNewNumber((current) => ({ ...current, value }))} />
-            <Button label={t('contractTemplate.simple.numberAdd')} variant="secondary" size="sm" icon="add" onPress={addLegalNumber} disabled={!newNumber.label.trim() || !newNumber.value.trim()} />
+            <HText weight="bold" size={12} color={Brand.graphite}>{t('contractTemplate.simple.numberTitle')}</HText>
+            <Field label={t('contractTemplate.simple.numberName')} placeholder={t('contractTemplate.simple.numberNamePlaceholder')} value={newNumber.label} onChangeText={(label) => setNewNumber((current) => ({ ...current, label }))} />
+            <Field label={t('contractTemplate.simple.numberValue')} value={newNumber.value} onChangeText={(value) => setNewNumber((current) => ({ ...current, value }))} />
+            <Btn label={t('contractTemplate.simple.numberAdd')} icon="add" onPress={addLegalNumber} disabled={!newNumber.label.trim() || !newNumber.value.trim()} />
           </Section>
 
-          <Section number={2} title={t('contractTemplate.simple.clientTitle')} help={t('contractTemplate.simple.clientHelp')}>
+          <Section number={2} title={t('contractTemplate.simple.clientTitle')}>
             {CLIENT_FIELD_KEYS.map((key) => (
               <SwitchRow key={key} label={t(`contractTemplate.simple.clientFields.${key}`)} value={options.clientFields[key]} onChange={(value) => setClientField(key, value)} />
             ))}
           </Section>
 
-          <Section number={3} title={t('contractTemplate.simple.sectionsTitle')} help={t('contractTemplate.simple.sectionsHelp')}>
+          <Section number={3} title={t('contractTemplate.simple.sectionsTitle')}>
             {SECTION_KEYS.map((key) => (
               <View key={key}>
                 <SwitchRow label={t(`contractTemplate.simple.sections.${key}`)} value={options.sections[key]} onChange={(value) => setSection(key, value)} />
                 {key === 'franchise' && options.sections.franchise ? (
                   <View className="gap-2 pb-2">
-                    <Pressable onPress={() => setShowFranchise((open) => !open)} className="flex-row items-center gap-2">
-                      <Ionicons name="create-outline" size={16} color={Palette.primary} />
-                      <ThemedText type="small" themeColor="primary">
-                        {showFranchise ? t('contractTemplate.simple.hideText') : t('contractTemplate.simple.editText')}
-                      </ThemedText>
+                    <Pressable onPress={() => setShowFranchise((open) => !open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}>
+                      <Ionicons name="create-outline" size={16} color="#A8431A" />
+                      <HText weight="bold" size={13} color="#A8431A">{showFranchise ? t('contractTemplate.simple.hideText') : t('contractTemplate.simple.editText')}</HText>
                     </Pressable>
-                    {showFranchise ? <TextField value={options.franchiseText} onChangeText={(franchiseText) => change((o) => ({ ...o, franchiseText }))} multiline /> : null}
+                    {showFranchise ? <Field label={t('contractTemplate.simple.editText')} value={options.franchiseText} onChangeText={(franchiseText) => change((o) => ({ ...o, franchiseText }))} multiline /> : null}
                   </View>
                 ) : null}
               </View>
             ))}
-            <SwitchRow label={t('contractTemplate.simple.attachTariff')} help={t('contractTemplate.simple.attachTariffHelp')} value={options.attachTariff} onChange={(attachTariff) => change((o) => ({ ...o, attachTariff }))} />
+            <SwitchRow label={t('contractTemplate.simple.attachTariff')} value={options.attachTariff} onChange={(attachTariff) => change((o) => ({ ...o, attachTariff }))} />
           </Section>
 
-          <Section number={4} title={t('contractTemplate.simple.extraTitle')} help={t('contractTemplate.simple.extraHelp')}>
+          <Section number={4} title={t('contractTemplate.simple.extraTitle')}>
             {options.extraFields.map((name, index) => (
-              <View key={`${name}-${index}`} className="flex-row items-center gap-2 rounded-2xl border border-border bg-background px-4 py-2">
-                <ThemedText type="default" style={{ flex: 1 }}>
-                  {name}
-                </ThemedText>
-                <Pressable accessibilityLabel={t('contractTemplate.simple.remove')} hitSlop={8} onPress={() => change((o) => ({ ...o, extraFields: o.extraFields.filter((_, i) => i !== index) }))}>
-                  <Ionicons name="trash-outline" size={20} color={Palette.error} />
-                </Pressable>
-              </View>
+              <ItemRow key={`${name}-${index}`} text={name} label={t('contractTemplate.simple.remove')} onRemove={() => change((o) => ({ ...o, extraFields: o.extraFields.filter((_, i) => i !== index) }))} />
             ))}
-            <TextField label={t('contractTemplate.simple.extraName')} placeholder={t('contractTemplate.simple.extraPlaceholder')} value={newField} onChangeText={setNewField} />
-            <Button label={t('contractTemplate.simple.extraAdd')} variant="secondary" size="sm" icon="add" onPress={addExtraField} disabled={!newField.trim()} />
+            <Field label={t('contractTemplate.simple.extraName')} placeholder={t('contractTemplate.simple.extraPlaceholder')} value={newField} onChangeText={setNewField} />
+            <Btn label={t('contractTemplate.simple.extraAdd')} icon="add" onPress={addExtraField} disabled={!newField.trim()} />
           </Section>
 
           {options.sections.conditions ? (
-            <Section number={5} title={t('contractTemplate.simple.conditionsTitle')} help={t('contractTemplate.simple.conditionsHelp')}>
+            <Section number={5} title={t('contractTemplate.simple.conditionsTitle')}>
               {options.conditions.map((condition, index) => {
                 const open = openCondition === index;
                 return (
-                  <View key={index} className="rounded-2xl border border-border bg-card">
-                    <Pressable onPress={() => setOpenCondition(open ? null : index)} className="flex-row items-center gap-3 px-4 py-3">
-                      <ThemedText type="smallBold" style={{ flex: 1 }} numberOfLines={1}>
+                  <View key={index} style={{ borderRadius: 16, backgroundColor: '#F4F4F2', overflow: 'hidden' }}>
+                    <Pressable onPress={() => setOpenCondition(open ? null : index)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 52 }}>
+                      <HText weight="bold" size={14} color={Brand.graphite} style={{ flex: 1 }} numberOfLines={1}>
                         {`${index + 1}. ${condition.titleFr || condition.titleAr || t('contractTemplate.simple.newCondition')}`}
-                      </ThemedText>
+                      </HText>
                       <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={Palette.textSecondary} />
                     </Pressable>
                     {open ? (
-                      <View className="gap-3 border-t border-border px-4 py-4">
-                        <TextField label={t('contractTemplate.simple.conditionTitleFr')} value={condition.titleFr} onChangeText={(titleFr) => updateCondition(index, { titleFr })} />
-                        <TextField label={t('contractTemplate.simple.conditionTextFr')} value={condition.textFr} onChangeText={(textFr) => updateCondition(index, { textFr })} multiline />
-                        <TextField label={t('contractTemplate.simple.conditionTitleAr')} value={condition.titleAr} onChangeText={(titleAr) => updateCondition(index, { titleAr })} />
-                        <TextField label={t('contractTemplate.simple.conditionTextAr')} value={condition.textAr} onChangeText={(textAr) => updateCondition(index, { textAr })} multiline />
-                        <Button label={t('contractTemplate.simple.removeCondition')} variant="ghost" size="sm" icon="trash-outline" onPress={() => removeCondition(index)} />
+                      <View style={{ gap: 12, padding: 14, backgroundColor: Brand.white }}>
+                        <Field label={t('contractTemplate.simple.conditionTitleFr')} value={condition.titleFr} onChangeText={(titleFr) => updateCondition(index, { titleFr })} />
+                        <Field label={t('contractTemplate.simple.conditionTextFr')} value={condition.textFr} onChangeText={(textFr) => updateCondition(index, { textFr })} multiline />
+                        <Field label={t('contractTemplate.simple.conditionTitleAr')} value={condition.titleAr} onChangeText={(titleAr) => updateCondition(index, { titleAr })} />
+                        <Field label={t('contractTemplate.simple.conditionTextAr')} value={condition.textAr} onChangeText={(textAr) => updateCondition(index, { textAr })} multiline />
+                        <Btn label={t('contractTemplate.simple.removeCondition')} icon="trash-outline" onPress={() => removeCondition(index)} />
                       </View>
                     ) : null}
                   </View>
                 );
               })}
-              <Button label={t('contractTemplate.simple.addCondition')} variant="secondary" size="sm" icon="add" onPress={addCondition} />
-              <Button label={t('contractTemplate.simple.resetConditions')} variant="ghost" size="sm" onPress={handleResetConditions} />
+              <Btn label={t('contractTemplate.simple.addCondition')} icon="add" onPress={addCondition} />
+              <Btn label={t('contractTemplate.simple.resetConditions')} onPress={handleResetConditions} />
             </Section>
           ) : null}
 
-          <Button label={t('contractTemplate.simple.reset')} variant="ghost" size="sm" onPress={handleReset} disabled={remove.isPending} />
+          <View style={{ paddingHorizontal: 20 }}><Btn label={t('contractTemplate.simple.reset')} onPress={handleReset} disabled={remove.isPending} /></View>
         </ScrollView>
 
-        <View className="gap-2 border-t border-border bg-card px-6 py-3">
+        <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: Palette.border, backgroundColor: Brand.white, paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) }}>
           {error ? (
-            <ThemedText type="small" style={{ color: Palette.error }}>
-              {error}
-            </ThemedText>
+            <HText size={13} color="#A8431A">{error}</HText>
           ) : dirty ? (
-            <ThemedText type="small" style={{ color: Palette.warning }}>
-              {t('contractTemplate.simple.unsaved')}
-            </ThemedText>
+            <HText size={13} color="#A8431A">{t('contractTemplate.simple.unsaved')}</HText>
           ) : null}
-          <View className="flex-row gap-3">
+          <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <Button label={t('contractTemplate.preview')} variant="secondary" icon="eye-outline" onPress={handlePreview} loading={previewing} disabled={previewing} />
+              <Btn label={t('contractTemplate.preview')} icon="eye-outline" onPress={handlePreview} loading={previewing} disabled={previewing} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label={t('contractTemplate.save')} onPress={handleSave} disabled={save.isPending || !dirty} loading={save.isPending} />
+              <BlackButton label={t('contractTemplate.save')} onPress={handleSave} disabled={save.isPending || !dirty} loading={save.isPending} />
             </View>
           </View>
         </View>
-      </SafeAreaView>
-    </ThemedView>
+    </SettingsPage>
   );
 }
