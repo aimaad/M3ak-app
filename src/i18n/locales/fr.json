@@ -3748,6 +3748,12 @@
     "discard": "Quitter sans enregistrer"
   },
   "notifications": {
+    "kpi": {
+      "urgent": "Urgentes",
+      "warning": "À surveiller",
+      "info": "Infos"
+    },
+    "emptyFilter": "Aucune notification de ce type.",
     "title": "Notifications",
     "empty": "Aucune notification pour le moment. Vous serez prévenu ici de tout ce qui se passe dans votre agence.",
     "loadError": "Impossible de charger les notifications.",
