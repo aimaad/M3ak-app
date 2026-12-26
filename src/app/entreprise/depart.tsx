@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 
 import { Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
 import { Field } from '@/features/customers/form/form-ui';
 import { BlackButton, Card, Section } from '@/features/profile/profile-ui';
 import { Divider, Note, Pills, SavedLine, SettingsPage, SwitchRow } from '@/features/profile/settings-ui';
@@ -65,7 +66,7 @@ export default function PolitiqueDepartScreen() {
   }
 
   const sw = (key: BooleanKey) => (
-    <SwitchRow key={key} label={t(`entreprise.departurePolicy.${key}.label`)} value={policy[key]} onChange={(next) => update(key, next)} />
+    <SwitchRow key={key} label={t(`entreprise.departurePolicy.${key}.label`)} hint={t(`entreprise.departurePolicy.${key}.hint`)} value={policy[key]} onChange={(next) => update(key, next)} />
   );
   const modes = (['obligatoire', 'facultative'] as const).map((m) => ({ key: m, label: t(`entreprise.departurePolicy.inspection.${m}`) }));
 
@@ -75,11 +76,11 @@ export default function PolitiqueDepartScreen() {
         <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View>
       ) : (
         <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }}>
-          <View style={{ paddingHorizontal: 20 }}><Note tone="orange">{t('entreprise.departurePolicy.validationTitle')}</Note></View>
+          <View style={{ paddingHorizontal: 20 }}><Note tone="orange">{t('entreprise.departurePolicy.validationBody')}</Note></View>
 
           <Section title={t('entreprise.departurePolicy.requirements')}>
             <Card gap={0}>
-              <SwitchRow label={t('entreprise.departurePolicy.block.label')} value={policy.blockDeparture} onChange={(next) => update('blockDeparture', next)} />
+              <SwitchRow label={t('entreprise.departurePolicy.block.label')} hint={t('entreprise.departurePolicy.block.hint')} value={policy.blockDeparture} onChange={(next) => update('blockDeparture', next)} />
               <Divider />
               {TOGGLES.map((key) => sw(key))}
             </Card>
@@ -88,13 +89,17 @@ export default function PolitiqueDepartScreen() {
           <Section title={t('entreprise.departurePolicy.inspection.title')}>
             <Card>
               {(['inspectionDepartMode', 'inspectionRetourMode'] as const).map((key) => (
-                <Pills<InspectionMode> key={key} label={t(`entreprise.departurePolicy.inspection.${key}`)} options={modes} value={policy[key]} onChange={(mode) => update(key, mode)} />
+                <View key={key} style={{ gap: 6 }}>
+                  <Pills<InspectionMode> label={t(`entreprise.departurePolicy.inspection.${key}`)} options={modes} value={policy[key]} onChange={(mode) => update(key, mode)} />
+                  <HText size={12} color={Palette.textSecondary}>{t(`entreprise.departurePolicy.inspection.${policy[key]}Hint`)}</HText>
+                </View>
               ))}
               <Divider />
               {(['inspectBody', 'inspectInterior'] as const).map((key) => (
                 <SwitchRow
                   key={key}
                   label={t(`entreprise.departurePolicy.stages.${key}.label`)}
+                  hint={t(`entreprise.departurePolicy.stages.${key}.hint`)}
                   value={policy[key]}
                   onChange={(next) => {
                     // Au moins une partie doit rester active.
@@ -111,7 +116,9 @@ export default function PolitiqueDepartScreen() {
           <Section title={t('entreprise.departurePolicy.paymentAtDeparture.title')}>
             <Card>
               <Pills<PaymentAtDeparture> options={(['acompte', 'total'] as const).map((r) => ({ key: r, label: t(`entreprise.departurePolicy.paymentAtDeparture.${r}`) }))} value={policy.paymentAtDeparture} onChange={(rule) => update('paymentAtDeparture', rule)} />
-              <SwitchRow label={t('entreprise.departurePolicy.employeesCanCollect.label')} value={policy.employeesCanCollect} onChange={(next) => update('employeesCanCollect', next)} />
+              <HText size={12} color={Palette.textSecondary}>{t('entreprise.departurePolicy.paymentAtDeparture.hint')}</HText>
+              <Divider />
+              <SwitchRow label={t('entreprise.departurePolicy.employeesCanCollect.label')} hint={t('entreprise.departurePolicy.employeesCanCollect.hint')} value={policy.employeesCanCollect} onChange={(next) => update('employeesCanCollect', next)} />
             </Card>
           </Section>
 

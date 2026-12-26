@@ -318,71 +318,71 @@
       "invalid_email": "Entrez une adresse e-mail valide."
     },
     "departurePolicy": {
-        "paymentAtDeparture": {"title": "Au départ, l'agence fait encaisser", "acompte": "L'acompte prévu", "total": "La totalité", "hint": "C'est le montant unique affiché à l'employé autorisé à encaisser (« À encaisser maintenant »), sans aucun détail."},
-        "inspection": {"title": "Inspection de la voiture", "help": "Au départ et au retour, l'inspection photo prouve l'état de la voiture. « Obligatoire » : impossible de remettre les clés ou de clôturer sans elle, ni dans l'app ni sur le serveur. « Facultative » : on peut la passer en donnant une raison, enregistrée.", "inspectionDepartMode": "Inspection au départ", "inspectionRetourMode": "Inspection au retour", "obligatoire": "Obligatoire", "facultative": "Facultative", "obligatoireHint": "Aucun contournement : les clés ne peuvent pas être remises sans inspection.", "facultativeHint": "Passer l'inspection exige une raison, tracée (qui, quand, pourquoi). Sans inspection au départ, BIBIP ne pourra pas prouver qu'un dommage vient d'un client."},
-        "employeesCanCollect": {"label": "Les employés peuvent encaisser", "hint": "Activé : l'employé voit « À encaisser maintenant » et le montant de la caution. Désactivé : il ne voit aucun montant, et le serveur refuse les paiements qu'il enregistre. Le propriétaire valide toujours les retenues."},
+        "paymentAtDeparture": {"title": "Ce que l'employé fait payer au départ", "acompte": "L'acompte", "total": "Le total", "hint": "L'employé voit un seul montant : « À encaisser maintenant »."},
+        "inspection": {"title": "Photos de la voiture", "help": "Au départ et au retour, l'inspection photo prouve l'état de la voiture. « Obligatoire » : impossible de remettre les clés ou de clôturer sans elle, ni dans l'app ni sur le serveur. « Facultative » : on peut la passer en donnant une raison, enregistrée.", "inspectionDepartMode": "Photos au départ", "inspectionRetourMode": "Photos au retour", "obligatoire": "Obligatoires", "facultative": "Au choix", "obligatoireHint": "Impossible de remettre ou de récupérer les clés sans les photos.", "facultativeHint": "On peut les passer en donnant une raison, notée dans le dossier."},
+        "employeesCanCollect": {"label": "L'employé peut encaisser", "hint": "Désactivé : il ne voit aucun montant, seul le gérant encaisse."},
       "open": "Exigences avant départ",
       "title": "Exigences avant départ",
       "subtitle": "Documents à vérifier avant de remettre un véhicule",
       "validationTitle": "À faire valider",
       "validationBody": "Ces exigences sont des modèles proposés, pas des règles juridiques. Faites-les valider par votre agence ou un conseil avant de bloquer les départs.",
       "block": {
-        "label": "Bloquer le départ si une exigence n'est pas satisfaite",
-        "hint": "Désactivé : la liste de contrôle s'affiche mais n'empêche rien."
+        "label": "Bloquer le départ s'il manque quelque chose",
+        "hint": "Activé : impossible de remettre la voiture tant que tout n'est pas en règle. Désactivé : l'app prévient seulement."
       },
-      "requirements": "Exigences",
+      "requirements": "Avant de remettre les clés",
       "requireDriverLicence": {
-        "label": "Permis pour chaque conducteur",
-        "hint": "Le client (s'il conduit) et chaque conducteur associé doivent avoir un permis enregistré."
+        "label": "Permis de chaque conducteur",
+        "hint": "Le client et les autres conducteurs doivent avoir un permis enregistré."
       },
       "requireLicenceValidUntilEnd": {
-        "label": "Permis valide jusqu'au retour",
-        "hint": "Un permis expirant avant la fin de la location bloque ; sinon simple avertissement."
+        "label": "Permis encore valable au retour",
+        "hint": "Activé : bloque si le permis expire avant la fin de la location. Désactivé : simple avertissement."
       },
       "requireCustomerIdDocument": {
         "label": "CIN ou passeport du client",
-        "hint": "Le client qui réserve doit avoir une CIN ou un passeport enregistré."
+        "hint": "Le client doit avoir une pièce d'identité enregistrée."
       },
       "requireManualConfirmation": {
-        "label": "Confirmation humaine",
-        "hint": "Un employé autorisé confirme avoir vérifié les documents originaux."
+        "label": "L'employé confirme avoir vu les originaux",
+        "hint": "Une confirmation à cocher avant de remettre les clés."
       },
       "confirmationRole": {
-        "label": "Qui peut confirmer la vérification ?",
+        "label": "Qui peut faire cette confirmation ?",
         "employee": "Tout employé",
         "manager": "Responsables seulement"
       },
-      "maxAdditional": "Conducteurs supplémentaires maximum par location",
+      "maxAdditional": "Conducteurs en plus du client (maximum)",
       "saved": "Exigences enregistrées.",
       "saveError": "Impossible d'enregistrer.",
-      "creationTitle": "À la création",
+      "creationTitle": "Quand on crée un client ou une location",
       "creationHelp": "Ce que l'équipe doit avoir avant de créer un client ou une location. C'est vous qui décidez.",
       "requireIdAtRental": {
-        "label": "CIN ou passeport obligatoire pour une location",
-        "hint": "Impossible de créer une location pour un client sans CIN ni passeport enregistré (numéro ou document)."
+        "label": "CIN ou passeport obligatoire",
+        "hint": "Pas de location sans pièce d'identité du client."
       },
       "requireLicenceAtCustomer": {
         "label": "Permis obligatoire pour créer un client",
-        "hint": "Un client particulier ne peut être créé qu'avec les photos recto et verso de son permis, son numéro et sa date d'expiration."
+        "hint": "On demande les photos recto et verso, le numéro et la date d'expiration."
       },
       "stages": {
         "title": "Parties de l'inspection",
         "help": "Choisissez ce que l'employé photographie. Au moins une partie doit rester active.",
         "lastOne": "Au moins une partie de l'inspection doit rester active. Pour ne plus faire d'inspection, choisissez « Facultative » ci-dessus.",
-        "inspectBody": { "label": "Carrosserie (tour de la voiture)", "hint": "Les 8 côtés de la voiture ; les roues (jantes et pneus) y sont contrôlées aussi. Désactivé : le serveur n'exige plus ces photos pour remettre les clés ou clôturer." },
-        "inspectInterior": { "label": "Intérieur", "hint": "Tableau de bord, sièges, coffre, propreté et équipements. Désactivé : il reste seulement le kilométrage et le carburant." }
+        "inspectBody": { "label": "Photos du tour de la voiture", "hint": "8 côtés et les roues. Désactivé : ces photos ne sont plus demandées." },
+        "inspectInterior": { "label": "Photos de l'intérieur", "hint": "Tableau de bord, sièges, coffre. Désactivé : seulement kilométrage et carburant." }
       },
       "captureGps": {
-        "label": "Enregistrer la position GPS des inspections",
-        "hint": "Si c'est activé, l'app demande la localisation du téléphone au début d'une inspection et l'enregistre comme preuve du lieu. Désactivez-le pour ne plus rien demander ni enregistrer."
+        "label": "Noter l'endroit des photos",
+        "hint": "Utilise la position du téléphone, comme preuve du lieu."
       },
       "allowSkipInspection": {
-        "label": "Les employés peuvent ignorer la prise de photos",
-        "hint": "Si c'est désactivé, l'inspection de départ et de retour (photos) devient obligatoire pour les employés. Le gérant et le propriétaire peuvent toujours l'ignorer."
+        "label": "L'employé peut passer les photos",
+        "hint": "Désactivé : seul le gérant peut les passer."
       },
       "allowDeclineAi": {
-        "label": "Les employés peuvent refuser l'analyse BIBIP",
-        "hint": "Si c'est désactivé, après les photos, l'analyse des dommages par BIBIP est obligatoire pour les employés."
+        "label": "L'employé peut refuser l'analyse automatique",
+        "hint": "Désactivé : l'analyse des dommages est toujours faite après les photos."
       }
     },
     "stamp": {
