@@ -1,17 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Switch, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 import { setAmountPermissions } from '@/features/rentals/departure-api';
 import { useDeparturePolicy } from '@/features/rentals/hooks';
+import { Card, Section } from '@/features/profile/profile-ui';
 
 type Who = 'manager' | 'employee';
+const TRACK = { true: '#CA531D', false: '#D9D9D6' };
 
 /**
- * Réglages › Équipe › Montants (propriétaire seulement) : qui voit et qui modifie les montants.
- * Deux lignes (responsables, employés), deux interrupteurs chacune ; « Modifier » est grisé tant que « Voir » est désactivé.
+ * Équipe › Montants (propriétaire seulement) : qui voit et qui modifie les montants.
+ * Un tableau court : une ligne par rôle, deux interrupteurs (Voir, Modifier) ; « Modifier » est grisé tant que « Voir » est éteint.
  * Le serveur applique la règle (can_see_amounts / can_edit_amounts) : cet écran ne fait que la régler.
  */
 export function AmountPermissionsCard({ agencyId }: { agencyId: string }) {
@@ -34,38 +36,25 @@ export function AmountPermissionsCard({ agencyId }: { agencyId: string }) {
   }
 
   return (
-    <View className="gap-3 rounded-2xl border border-border bg-card p-4">
-      <View className="gap-1">
-        <ThemedText type="smallBold">{t('equipe.amounts.title')}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">{t('equipe.amounts.hint')}</ThemedText>
-      </View>
-      {rows.map((row) => (
-        <View key={row.who} className="gap-2 border-t border-border pt-3">
-          <ThemedText type="smallBold">{row.label}</ThemedText>
-          <View className="flex-row items-center justify-between gap-3">
-            <ThemedText type="small" className="flex-1">{t('equipe.amounts.see')}</ThemedText>
-            <Switch
-              value={row.see}
-              onValueChange={(next) => void change(row.who, next, next ? row.edit : false)}
-              trackColor={{ true: Brand.orange, false: '#C9CDCE' }}
-              accessibilityLabel={`${row.label} · ${t('equipe.amounts.see')}`}
-            />
-          </View>
-          <View className="flex-row items-center justify-between gap-3" style={row.see ? undefined : { opacity: 0.45 }}>
-            <View className="flex-1">
-              <ThemedText type="small">{t('equipe.amounts.edit')}</ThemedText>
-              {row.see ? null : <ThemedText type="small" themeColor="textSecondary">{t('equipe.amounts.editNeedsSee')}</ThemedText>}
-            </View>
-            <Switch
-              value={row.see && row.edit}
-              disabled={!row.see}
-              onValueChange={(next) => void change(row.who, row.see, next)}
-              trackColor={{ true: Brand.orange, false: '#C9CDCE' }}
-              accessibilityLabel={`${row.label} · ${t('equipe.amounts.edit')}`}
-            />
-          </View>
+    <Section title={t('equipe.amounts.title')}>
+      <Card gap={4}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }} />
+          <HText weight="bold" size={11} color="#6B7478" style={{ width: 70, textAlign: 'center' }}>{t('equipe.amounts.seeShort')}</HText>
+          <HText weight="bold" size={11} color="#6B7478" style={{ width: 70, textAlign: 'center' }}>{t('equipe.amounts.editShort')}</HText>
         </View>
-      ))}
-    </View>
+        {rows.map((row) => (
+          <View key={row.who} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
+            <HText weight="bold" size={14} color={Brand.graphite} style={{ flex: 1 }}>{row.label}</HText>
+            <View style={{ width: 70, alignItems: 'center' }}>
+              <Switch value={row.see} onValueChange={(next) => void change(row.who, next, next ? row.edit : false)} trackColor={TRACK} thumbColor="#FFFFFF" accessibilityLabel={`${row.label} · ${t('equipe.amounts.see')}`} />
+            </View>
+            <View style={{ width: 70, alignItems: 'center', opacity: row.see ? 1 : 0.4 }}>
+              <Switch value={row.see && row.edit} disabled={!row.see} onValueChange={(next) => void change(row.who, row.see, next)} trackColor={TRACK} thumbColor="#FFFFFF" accessibilityLabel={`${row.label} · ${t('equipe.amounts.edit')}`} />
+            </View>
+          </View>
+        ))}
+      </Card>
+    </Section>
   );
 }

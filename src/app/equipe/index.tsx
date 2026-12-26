@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { PressableCard } from '@/components/card';
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Avatar } from '@/components/avatar';
 import { ThemedView } from '@/components/themed-view';
 import { useBranches } from '@/features/branches/hooks';
 import {
@@ -26,7 +25,10 @@ import { AmountPermissionsCard } from '@/features/agency/amount-permissions-card
 import { canRemoveMember } from '@/features/agency/permissions';
 import type { AgencyInvite, AgencyMember, AgencyRole, InviteResult } from '@/features/agency/types';
 import { useLanguage } from '@/i18n/use-language';
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, PageHeader, Section } from '@/features/profile/profile-ui';
+import { getInitials } from '@/lib/initials';
 
 export default function EquipeScreen() {
   const { t } = useLanguage();
@@ -120,33 +122,25 @@ export default function EquipeScreen() {
     ]);
   }
 
+  const members = membersQuery.data ?? [];
+  const invites = invitesQuery.data ?? [];
+  const pending = invites.filter((i) => ['pending', 'expired'].includes(inviteStatus(i))).length;
+  const INK = '#212528';
+  const round = { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F0F0EE', alignItems: 'center' as const, justifyContent: 'center' as const };
+  const chip = (icon: keyof typeof Ionicons.glyphMap, label: string, onPress: () => void) => (
+    <Pressable key={label} onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border }}>
+      <Ionicons name={icon} size={16} color={Brand.graphite} />
+      <HText weight="bold" size={13} color={Brand.graphite}>{label}</HText>
+    </Pressable>
+  );
+
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader
-          title={t('equipe.title')}
-          subtitle={t('equipe.subtitle')}
-          showBack
-          right={
-            <View className="flex-row items-center gap-3">
-              {canManage ? (
-                <Pressable onPress={() => router.push('/filiales')} hitSlop={8}>
-                  <ThemedText type="small" themeColor="primary">
-                    {t('equipe.branches')}
-                  </ThemedText>
-                </Pressable>
-              ) : null}
-              <Pressable onPress={() => router.push('/entreprise')} hitSlop={8}>
-                <ThemedText type="small" themeColor="primary">
-                  {t('equipe.myCompany')}
-                </ThemedText>
-              </Pressable>
-            </View>
-          }
-        />
+        <PageHeader title={t('equipe.title')} />
 
         <ScrollView
-          contentContainerClassName="gap-6 px-6 pb-10"
+          contentContainerStyle={{ gap: 22, paddingBottom: 48 }}
           refreshControl={
             <RefreshControl
               refreshing={membersQuery.isFetching || invitesQuery.isFetching}
@@ -158,105 +152,96 @@ export default function EquipeScreen() {
             />
           }
         >
-          {isOwner && agencyQuery.data?.agencyId ? <AmountPermissionsCard agencyId={agencyQuery.data.agencyId} /> : null}
-          <View className="gap-2">
-            <ThemedText type="smallBold">{t('equipe.membersSection')}</ThemedText>
-            {(membersQuery.data ?? []).map((member) => {
-              const isSelf = member.userId === session?.user.id;
-              const canChangeRole = isOwner && !isSelf && member.role !== 'owner';
-              const canRemove = canRemoveMember(agencyQuery.data?.role ?? 'employee', member.role, isSelf);
-              const canAct = canChangeRole || canRemove;
-              return (
-                <PressableCard
-                  key={member.id}
-                  onPress={canAct ? () => handleManageMember(member, canChangeRole, canRemove) : undefined}
-                  disabled={!canAct}
-                  padded={false}
-                  className="flex-row items-center justify-between px-4 py-3"
-                >
-                  <View className="flex-1 gap-0.5">
-                    <ThemedText type="small">{member.nomComplet ?? t('equipe.unnamedMember')}</ThemedText>
-                    {member.branchNom ? (
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {member.branchNom}
-                      </ThemedText>
-                    ) : null}
-                  </View>
-                  <View className="flex-row items-center gap-2">
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t(`equipe.roles.${member.role}`)}
-                    </ThemedText>
-                    {canAct ? (
-                      <ThemedText type="small" themeColor="primary">
-                        ⋯
-                      </ThemedText>
-                    ) : null}
-                  </View>
-                </PressableCard>
-              );
-            })}
+          <View style={{ marginHorizontal: 20, borderRadius: 22, backgroundColor: INK, flexDirection: 'row', overflow: 'hidden' }}>
+            <View style={{ flex: 1, minHeight: 84, padding: 14, gap: 4 }}>
+              <HText font="display" weight="bold" size={26} color={Brand.white}>{members.length}</HText>
+              <HText size={12} color="rgba(255,255,255,0.7)">{t('equipe.kpi.members')}</HText>
+            </View>
+            {canManage ? (
+              <View style={{ flex: 1, minHeight: 84, padding: 14, gap: 4 }}>
+                <HText font="display" weight="bold" size={26} color="#EC7A45">{pending}</HText>
+                <HText size={12} color="rgba(255,255,255,0.7)">{t('equipe.kpi.invites')}</HText>
+              </View>
+            ) : null}
           </View>
 
           {canManage ? (
-            <View className="gap-3">
-              <ThemedText type="smallBold">{t('equipe.inviteSection')}</ThemedText>
-              <Button label={t('equipe.invite.cta')} icon="person-add-outline" onPress={() => router.push('/equipe/inviter')} />
-
+            <View style={{ paddingHorizontal: 20, gap: 12 }}>
+              <BlackButton label={t('equipe.invite.cta')} icon="person-add" onPress={() => router.push('/equipe/inviter')} />
+              <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+                {chip('git-branch-outline', t('equipe.branches'), () => router.push('/filiales'))}
+                {chip('business-outline', t('equipe.myCompany'), () => router.push('/entreprise'))}
+              </View>
               {lastInvite ? <InviteResultCard result={lastInvite} onDone={() => setLastInvite(null)} /> : null}
-
-              {(invitesQuery.data ?? []).length > 0 ? (
-                <View className="gap-2">
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('equipe.pendingInvites')}
-                  </ThemedText>
-                  {(invitesQuery.data ?? []).map((invite) => {
-                    const status = inviteStatus(invite);
-                    const branchLabel = invite.branchId
-                      ? (branches.find((b) => b.id === invite.branchId)?.nom ?? null)
-                      : null;
-                    return (
-                      <View key={invite.id} className="gap-2 rounded-2xl border border-border bg-card px-4 py-3">
-                        <View className="flex-row items-start justify-between gap-3">
-                          <View className="flex-1">
-                            <ThemedText type="smallBold">{inviteName(invite)}</ThemedText>
-                            <ThemedText type="small" themeColor="textSecondary">
-                              {invite.email}
-                            </ThemedText>
-                            <ThemedText type="small" themeColor="textSecondary">
-                              {t(`equipe.roles.${invite.role}`)}
-                              {branchLabel ? ` · ${branchLabel}` : ''}
-                            </ThemedText>
-                          </View>
-                          <ThemedText type="small" themeColor="textSecondary">
-                            {t(`equipe.invite.status.${status}`)}
-                          </ThemedText>
-                        </View>
-                        {status === 'pending' || status === 'expired' ? (
-                          <View className="flex-row gap-2">
-                            <Button
-                              label={t('equipe.invite.resend')}
-                              variant="secondary"
-                              size="sm"
-                              style={{ flex: 1 }}
-                              disabled={resendInvite.isPending}
-                              onPress={() => handleResend(invite)}
-                            />
-                            <Button
-                              label={t('equipe.invite.revoke')}
-                              variant="danger"
-                              size="sm"
-                              style={{ flex: 1 }}
-                              disabled={revokeInvite.isPending}
-                              onPress={() => handleRevoke(invite)}
-                            />
-                          </View>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
             </View>
+          ) : (
+            <View style={{ paddingHorizontal: 20, flexDirection: 'row' }}>{chip('business-outline', t('equipe.myCompany'), () => router.push('/entreprise'))}</View>
+          )}
+
+          {isOwner && agencyQuery.data?.agencyId ? <AmountPermissionsCard agencyId={agencyQuery.data.agencyId} /> : null}
+
+          <Section title={t('equipe.membersSection')}>
+            <View style={{ borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+              {members.map((member, i) => {
+                const isSelf = member.userId === session?.user.id;
+                const canChangeRole = isOwner && !isSelf && member.role !== 'owner';
+                const canRemove = canRemoveMember(agencyQuery.data?.role ?? 'employee', member.role, isSelf);
+                const canAct = canChangeRole || canRemove;
+                const name = member.nomComplet ?? t('equipe.unnamedMember');
+                return (
+                  <Pressable
+                    key={member.id}
+                    onPress={canAct ? () => handleManageMember(member, canChangeRole, canRemove) : undefined}
+                    disabled={!canAct}
+                    accessibilityRole="button"
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: i === members.length - 1 ? 0 : 1, borderBottomColor: '#EEEEEC' }}
+                  >
+                    <Avatar path={null} size={44} initials={getInitials(name)} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <HText weight="bold" size={15} color={Brand.graphite} numberOfLines={1}>{isSelf ? `${name} · ${t('equipe.you')}` : name}</HText>
+                      {member.branchNom ? <HText size={12} color={Palette.textSecondary} numberOfLines={1}>{member.branchNom}</HText> : null}
+                    </View>
+                    <View style={{ borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: member.role === 'owner' ? '#FFF3EB' : '#F0F0EE' }}>
+                      <HText weight="bold" size={11} color={member.role === 'owner' ? '#A8431A' : Brand.graphite}>{t(`equipe.roles.${member.role}`)}</HText>
+                    </View>
+                    {canAct ? <Ionicons name="ellipsis-horizontal" size={18} color={Palette.textSecondary} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Section>
+
+          {canManage && invites.length > 0 ? (
+            <Section title={t('equipe.pendingInvites')}>
+              <View style={{ borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+                {invites.map((invite, i) => {
+                  const status = inviteStatus(invite);
+                  const branchLabel = invite.branchId ? (branches.find((b) => b.id === invite.branchId)?.nom ?? null) : null;
+                  const open = status === 'pending' || status === 'expired';
+                  return (
+                    <View key={invite.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: i === invites.length - 1 ? 0 : 1, borderBottomColor: '#EEEEEC' }}>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <HText weight="bold" size={15} color={Brand.graphite} numberOfLines={1}>{inviteName(invite)}</HText>
+                        <HText size={12} color={Palette.textSecondary} numberOfLines={1}>{`${t(`equipe.roles.${invite.role}`)}${branchLabel ? ` · ${branchLabel}` : ''}`}</HText>
+                        <View style={{ alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: status === 'expired' ? '#FFF3EB' : '#F0F0EE' }}>
+                          <HText weight="bold" size={10} color={status === 'expired' ? '#A8431A' : Brand.graphite}>{t(`equipe.invite.status.${status}`)}</HText>
+                        </View>
+                      </View>
+                      {open ? (
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <Pressable onPress={() => handleResend(invite)} disabled={resendInvite.isPending} accessibilityRole="button" accessibilityLabel={t('equipe.invite.resend')} style={round}>
+                            <Ionicons name="refresh" size={17} color={Brand.graphite} />
+                          </Pressable>
+                          <Pressable onPress={() => handleRevoke(invite)} disabled={revokeInvite.isPending} accessibilityRole="button" accessibilityLabel={t('equipe.invite.revoke')} style={round}>
+                            <Ionicons name="close" size={18} color={Palette.textSecondary} />
+                          </Pressable>
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            </Section>
           ) : null}
         </ScrollView>
       </SafeAreaView>
