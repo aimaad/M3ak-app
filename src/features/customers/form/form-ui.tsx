@@ -20,8 +20,8 @@ const FIELD_BG = '#F4F4F2';
 const frDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Champ rempli, étiquette au-dessus (astérisque orange si obligatoire), message d'erreur / de vérification dessous. */
-export function Field({ label, required, value, onChangeText, placeholder, error, warning, keyboardType, autoCapitalize, mono, multiline, prefix, flex }: {
-  label: string; required?: boolean; value: string; onChangeText: (v: string) => void; placeholder?: string; error?: string; warning?: string;
+export function Field({ label, required, value, onChangeText, placeholder, error, warning, keyboardType, autoCapitalize, mono, multiline, prefix, flex, secure }: {
+  secure?: boolean; label: string; required?: boolean; value: string; onChangeText: (v: string) => void; placeholder?: string; error?: string; warning?: string;
   keyboardType?: 'default' | 'phone-pad' | 'email-address'; autoCapitalize?: 'none' | 'characters' | 'words'; mono?: boolean; multiline?: boolean; prefix?: string; flex?: boolean;
 }) {
   return (
@@ -29,7 +29,7 @@ export function Field({ label, required, value, onChangeText, placeholder, error
       <HText weight="bold" size={12} color={Brand.graphite}>{label}{required ? <HText weight="bold" size={12} color="#CA531D">{' *'}</HText> : null}</HText>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 16, backgroundColor: FIELD_BG, borderWidth: error ? 1.5 : 0, borderColor: '#CA531D', paddingHorizontal: 14, gap: 10 }}>
         {prefix ? <View style={{ borderRadius: 10, backgroundColor: Brand.white, paddingHorizontal: 10, paddingVertical: 6 }}><HText weight="bold" size={13} color={Brand.graphite}>{prefix}</HText></View> : null}
-        <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={Palette.textSecondary} keyboardType={keyboardType} autoCapitalize={autoCapitalize} multiline={multiline}
+        <TextInput secureTextEntry={secure} value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={Palette.textSecondary} keyboardType={keyboardType} autoCapitalize={autoCapitalize} multiline={multiline}
           style={{ flex: 1, fontSize: 15, color: Palette.textPrimary, paddingVertical: 12, minHeight: multiline ? 70 : undefined, textAlignVertical: multiline ? 'top' : 'center', fontFamily: mono ? MONO : undefined }} />
       </View>
       {error ? <HText size={12} color="#A8431A">{error}</HText> : warning ? <HText size={12} color="#A8431A">{warning}</HText> : null}

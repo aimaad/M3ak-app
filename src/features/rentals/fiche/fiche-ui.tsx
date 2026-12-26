@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import { Image, Pressable, View } from 'react-native';
 import type { ReactNode } from 'react';
 
@@ -39,13 +40,11 @@ export function CardTitle({ children, right }: { children: string; right?: React
 
 /** En-tête : retour, « BILLET DE LOCATION » + numéro, partage. */
 export function FicheHeader({ numero, onBack, onShare, onHistory }: { numero: string; onBack: () => void; onShare: () => void; onHistory?: () => void }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={round}>
-        <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={18} color={Palette.textPrimary} />
-      </Pressable>
+      <BackButton onPress={onBack} />
       <View style={{ flex: 1 }}>
         <MicroLabel color={Palette.textSecondary} size={11}>{t('locations.fiche.title')}</MicroLabel>
         <HText weight="bold" size={14} style={{ writingDirection: 'ltr' }}>{numero}</HText>

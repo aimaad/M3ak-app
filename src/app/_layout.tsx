@@ -1,4 +1,5 @@
 import { EvidenceSyncBootstrap } from '@/features/inspections/evidence-sync-bootstrap';
+import { SwipeBackEdges } from '@/components/swipe-back';
 import '@/global.css';
 import '@/i18n';
 
@@ -140,6 +141,7 @@ export default function RootLayout() {
                     <Stack screenOptions={STACK_SCREEN_OPTIONS} />
                   </DesktopShell>
                 </OpeningGate>
+                <SwipeBackEdges />
                 <NotificationsBootstrap />
                 <EvidenceSyncBootstrap />
               </UndoProvider>

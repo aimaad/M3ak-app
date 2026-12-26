@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -119,9 +120,7 @@ export default function ChatHistoryScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 18 }}>
           {/* En-tête */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/accueil'))} accessibilityRole="button" accessibilityLabel={t('chat.history.back')} style={circle}>
-              <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={20} color={Palette.textPrimary} />
-            </Pressable>
+            <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/accueil'))} />
             <HText font="display" weight="bold" size={17}>
               {t('chat.title')}
             </HText>

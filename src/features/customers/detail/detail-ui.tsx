@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import { Linking, Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
@@ -16,7 +17,7 @@ export function DetailHeader({ onBack, onHistory, onEdit }: { onBack: () => void
   const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.white, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, borderColor: Palette.border };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={round}><Ionicons name="chevron-back" size={20} color={Brand.graphite} /></Pressable>
+      <BackButton onPress={onBack} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {onHistory ? <Pressable onPress={onHistory} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')} style={round}><Ionicons name="time-outline" size={20} color={Brand.graphite} /></Pressable> : null}
         {onEdit ? (

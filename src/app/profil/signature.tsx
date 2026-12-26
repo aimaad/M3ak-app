@@ -3,11 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, BackHandler, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, Card, PageHeader } from '@/features/profile/profile-ui';
 import { useMyAgency, useMyProfile } from '@/features/agency/hooks';
 import { useSaveMySignature } from '@/features/signatures/hooks';
 import { buildSignature, isSignatureDrawn } from '@/features/signatures/signature';
@@ -56,37 +55,31 @@ export default function MaSignatureScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       {/* Le glissement « retour » (iOS) est désactivé : il se déclenchait en signant près du bord. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right', 'bottom']}>
-        <ScreenHeader title={t('profil.signature.title')} showBack />
+        <PageHeader title={t('profil.signature.title')} />
         {profileQuery.isLoading ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator color={Palette.primary} />
           </View>
         ) : (
-          <View className="flex-1 gap-4 px-6 pb-6">
-            <ThemedText type="default" themeColor="textSecondary">
-              {t('profil.signature.help')}
-            </ThemedText>
-            <SignaturePad
-              clearLabel={t('profil.signature.clear')}
-              placeholder={t('profil.signature.placeholder')}
-              onChange={handleChange}
-              onDrawingChange={handleDrawing}
-            />
-            {paths.length > 0 && !canSave ? (
-              <ThemedText type="small" style={{ color: Palette.warning }}>
-                {t('profil.signature.tooShort')}
-              </ThemedText>
-            ) : null}
-            {error ? (
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {error}
-              </ThemedText>
-            ) : null}
-            <Button label={t('profil.signature.save')} onPress={handleSave} disabled={!canSave || save.isPending} loading={save.isPending} />
+          <View style={{ flex: 1, gap: 14, paddingHorizontal: 20, paddingBottom: 16 }}>
+            <HText size={14} color={Palette.textSecondary}>{t('profil.signature.help')}</HText>
+            <Card gap={10}>
+              <SignaturePad
+                height={280}
+                clearLabel={t('profil.signature.clear')}
+                placeholder={t('profil.signature.placeholder')}
+                onChange={handleChange}
+                onDrawingChange={handleDrawing}
+              />
+            </Card>
+            {paths.length > 0 && !canSave ? <HText size={13} color="#A8431A">{t('profil.signature.tooShort')}</HText> : null}
+            {error ? <HText size={13} color="#A8431A">{error}</HText> : null}
+            <View style={{ flex: 1 }} />
+            <BlackButton label={t('profil.signature.save')} onPress={handleSave} disabled={!canSave} loading={save.isPending} />
           </View>
         )}
       </SafeAreaView>

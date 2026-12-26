@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, Pressable, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -29,9 +30,7 @@ export function ContractHeader({ numero, status, onBack }: { numero: string; sta
   const { t } = useLanguage();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="chevron-back" size={22} color={Brand.graphite} />
-      </Pressable>
+      <BackButton onPress={onBack} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <MicroLabel color={Palette.textSecondary} size={11} track={0.12}>{t('contract.detail.label')}</MicroLabel>
         <HText style={{ fontFamily: 'Courier', fontSize: 17, fontWeight: '700' }} color={Brand.graphite} numberOfLines={1}>{numero}</HText>

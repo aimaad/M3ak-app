@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import { router } from 'expo-router';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
 import { useMemo, useState } from 'react';
@@ -84,9 +85,7 @@ export default function NotificationsScreen() {
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={20} color={Brand.graphite} />
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={1}>{t('notifications.title')}</HText>
             {items.length > 0 ? <HText size={13} color={Palette.textSecondary}>{t('notifications.total', { count: items.length })}</HText> : null}

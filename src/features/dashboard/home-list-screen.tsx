@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
@@ -8,7 +9,6 @@ import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { EmptyDashed } from '@/features/customers/list/list-ui';
 import { HText } from '@/features/dashboard/home-ui';
-import { useLanguage } from '@/i18n/use-language';
 
 const INK = '#212528';
 const ORANGE = '#EC7A45';
@@ -32,14 +32,11 @@ export function HomeListScreen<T>({
   keyOf: (item: T) => string;
   renderItem: (item: T, last: boolean) => ReactNode;
 }) {
-  const { t } = useLanguage();
   return (
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="chevron-back" size={20} color={Brand.graphite} />
-          </Pressable>
+          <BackButton onPress={() => router.back()} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={2}>{title}</HText>
             {subtitle ? <HText size={13} color={Palette.textSecondary}>{subtitle}</HText> : null}

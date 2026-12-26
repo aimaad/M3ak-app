@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Image, Linking, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
@@ -275,9 +276,7 @@ export function LateTicketScreen(props: LateTicketProps) {
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 }}>
-      <Pressable onPress={props.onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={18} color={Palette.textPrimary} />
-      </Pressable>
+      <BackButton onPress={props.onBack} />
       <HText weight="bold" size={14} style={{ flex: 1, writingDirection: 'ltr' }}>{rental.numero}</HText>
       <Pressable onPress={() => setHistoryOpen(true)} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')} style={{ height: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="time-outline" size={18} color={Palette.textPrimary} />

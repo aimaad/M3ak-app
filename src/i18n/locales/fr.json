@@ -3384,6 +3384,8 @@
     "deleteError": "Impossible de supprimer cette filiale."
   },
   "profil": {
+    "changePhoto": "Changer ma photo",
+    "since": "Dans l'équipe depuis le {{date}}",
     "title": "Profil",
     "loadError": "Impossible de charger votre profil. Vérifiez votre connexion.",
     "avatarError": "Impossible d'envoyer la photo. Réessayez.",

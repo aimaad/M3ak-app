@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
@@ -15,9 +16,7 @@ export function UnpaidHeader({ count, onBack }: { count: number; onBack: () => v
   const { t } = useLanguage();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="chevron-back" size={20} color={Brand.graphite} />
-      </Pressable>
+      <BackButton onPress={onBack} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={1}>{t('accueil.home.lists.unpaid.title')}</HText>
         <HText size={13} color={Palette.textSecondary}>{t('accueil.home.lists.unpaid.subtitle', { count })}</HText>

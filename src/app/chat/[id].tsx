@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { BackButton } from '@/components/back-button';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -56,7 +57,6 @@ export default function ChatConversationRoute() {
 
 function Conversation({ id, question, draft }: { id: string; question?: string; draft?: string }) {
   const { t, language } = useLanguage();
-  const rtl = language === 'ar';
   const [conversationId, setConversationId] = useState<string | null>(id && id !== 'nouveau' ? id : null);
   const [draftId] = useState(() => newId());
   const [text, setText] = useState(draft ?? '');
@@ -196,9 +196,7 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right', 'bottom']}>
         {/* En-tête */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: Palette.surfaceAlt }}>
-          <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={t('chat.convo.back')} style={circle}>
-            <Ionicons name={rtl ? 'chevron-forward' : 'chevron-back'} size={20} color={Palette.textPrimary} />
-          </Pressable>
+          <BackButton onPress={goBack} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <HText weight="semibold" size={15} numberOfLines={1} accessibilityRole="header">
               {title}
