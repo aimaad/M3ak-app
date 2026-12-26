@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { PressableCard } from '@/components/card';
-import { ScreenHeader } from '@/components/screen-header';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency, useMyProfile } from '@/features/agency/hooks';
 import { useBranches, useDeleteBranch } from '@/features/branches/hooks';
+import { EmptyDashed } from '@/features/customers/list/list-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, PageHeader } from '@/features/profile/profile-ui';
 import { useLanguage } from '@/i18n/use-language';
-import { Palette } from '@/constants/theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function FilialesScreen() {
   const { t } = useLanguage();
@@ -23,13 +23,13 @@ export default function FilialesScreen() {
   // Un responsable rattaché à une filiale ne gère pas les filiales (il ne voit que la sienne).
   const isManager =
     role === 'owner' || (role === 'manager' && !!profileQuery.data && profileQuery.data.branchId === null);
+  const branches = branchesQuery.data ?? [];
 
   function handleDelete(id: string, nom: string) {
     Alert.alert(t('filiales.deleteConfirmTitle', { nom }), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('filiales.delete'),
-        style: 'destructive',
         onPress: () => {
           deleteBranch.mutate(id, {
             onError: () => Alert.alert(t('common.appName'), t('filiales.deleteError')),
@@ -40,43 +40,43 @@ export default function FilialesScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('filiales.title')} subtitle={t('filiales.subtitle')} showBack />
+        <PageHeader title={t('filiales.title')} />
 
-        <ScrollView contentContainerClassName="gap-4 px-6 pb-10">
+        <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 48 }}>
+          <View style={{ marginHorizontal: 20, borderRadius: 22, backgroundColor: '#212528', padding: 16, gap: 4 }}>
+            <HText font="display" weight="bold" size={28} color={Brand.white}>{branches.length}</HText>
+            <HText size={12} color="rgba(255,255,255,0.7)">{t('filiales.title')}</HText>
+          </View>
+
           {isManager ? (
-            <Button label={t('filiales.addAction')} onPress={() => router.push('/filiales/nouveau')} />
+            <View style={{ paddingHorizontal: 20 }}>
+              <BlackButton label={t('filiales.addAction')} icon="add" onPress={() => router.push('/filiales/nouveau')} />
+            </View>
           ) : null}
 
-          {(branchesQuery.data ?? []).length === 0 ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('filiales.empty')}
-            </ThemedText>
+          {branches.length === 0 ? (
+            <EmptyDashed icon="git-branch-outline" text={t('filiales.empty')} />
           ) : (
-            <View className="gap-2">
-              {(branchesQuery.data ?? []).map((branch) => (
-                <PressableCard
+            <View style={{ marginHorizontal: 20, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+              {branches.map((branch, i) => (
+                <Pressable
                   key={branch.id}
                   onPress={isManager ? () => handleDelete(branch.id, branch.nom) : undefined}
                   disabled={!isManager}
-                  padded={false}
-                  className="flex-row items-center justify-between px-4 py-3"
+                  accessibilityRole="button"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: i === branches.length - 1 ? 0 : 1, borderBottomColor: '#EEEEEC' }}
                 >
-                  <View className="gap-0.5">
-                    <ThemedText type="smallBold">{branch.nom}</ThemedText>
-                    {branch.ville ? (
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {branch.ville}
-                      </ThemedText>
-                    ) : null}
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="git-branch-outline" size={20} color={Brand.graphite} />
                   </View>
-                  {isManager ? (
-                    <ThemedText type="small" style={{ color: Palette.error }}>
-                      {t('filiales.delete')}
-                    </ThemedText>
-                  ) : null}
-                </PressableCard>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <HText weight="bold" size={15} color={Brand.graphite} numberOfLines={1}>{branch.nom}</HText>
+                    {branch.ville ? <HText size={12} color={Palette.textSecondary} numberOfLines={1}>{branch.ville}</HText> : null}
+                  </View>
+                  {isManager ? <Ionicons name="trash-outline" size={19} color={Palette.textSecondary} /> : null}
+                </Pressable>
               ))}
             </View>
           )}

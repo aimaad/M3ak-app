@@ -1,16 +1,14 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
 import { useCreateBranch } from '@/features/branches/hooks';
 import { isBranchFormValid, validateBranchForm, type BranchFormValues } from '@/features/branches/validation';
+import { Field } from '@/features/customers/form/form-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, Card, PageHeader } from '@/features/profile/profile-ui';
 import { useLanguage } from '@/i18n/use-language';
 import { safeBack } from '@/lib/navigation';
 
@@ -49,36 +47,20 @@ export default function NouvelleFilialeScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('filiales.form.newTitle')} showBack />
-        <ScrollView contentContainerClassName="gap-4 px-6 pb-10" keyboardShouldPersistTaps="handled">
-          <TextField
-            label={t('filiales.fields.nom')}
-            value={values.nom}
-            onChangeText={(v) => update('nom', v)}
-            error={touched && errors.nom ? t('filiales.errors.required') : undefined}
-          />
-          <TextField label={t('filiales.fields.ville')} value={values.ville} onChangeText={(v) => update('ville', v)} />
-          <TextField
-            label={t('filiales.fields.adresse')}
-            value={values.adresse}
-            onChangeText={(v) => update('adresse', v)}
-          />
+        <PageHeader title={t('filiales.form.newTitle')} />
+        <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          <Card>
+            <Field required label={t('filiales.fields.nom')} value={values.nom} onChangeText={(v) => update('nom', v)} error={touched && errors.nom ? t('filiales.errors.required') : undefined} />
+            <Field label={t('filiales.fields.ville')} value={values.ville} onChangeText={(v) => update('ville', v)} />
+            <Field label={t('filiales.fields.adresse')} value={values.adresse} onChangeText={(v) => update('adresse', v)} />
+          </Card>
 
-          {submitError ? (
-            <ThemedText type="small" style={{ color: Palette.error }}>
-              {submitError}
-            </ThemedText>
-          ) : null}
+          {submitError ? <HText size={13} color="#A8431A">{submitError}</HText> : null}
 
-          <Button
-            label={createBranch.isPending ? t('filiales.saving') : t('filiales.save')}
-            onPress={handleSubmit}
-            disabled={createBranch.isPending}
-            loading={createBranch.isPending}
-            style={{ marginTop: 8 }}
-          />
+          <BlackButton label={createBranch.isPending ? t('filiales.saving') : t('filiales.save')} onPress={handleSubmit} loading={createBranch.isPending} />
+          <View />
         </ScrollView>
       </SafeAreaView>
     </ThemedView>

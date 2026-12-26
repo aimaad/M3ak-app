@@ -3376,7 +3376,7 @@
   "filiales": {
     "title": "Filiales",
     "subtitle": "Succursales de votre agence",
-    "empty": "Aucune filiale pour l'instant. Tant qu'il n'y en a pas, les employés invités sont rattachés directement à l'agence.",
+    "empty": "Aucune filiale pour l'instant.",
     "addAction": "Ajouter une filiale",
     "form": {
       "newTitle": "Nouvelle filiale"
