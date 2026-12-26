@@ -158,16 +158,17 @@ export async function updateDocument(id: string, input: DocumentInput): Promise<
 export async function replaceDocumentFile(
   agencyId: string,
   owner: DocumentOwner,
-  doc: Pick<CustomerDocument, 'id' | 'type' | 'path'>,
-  localUri: string
+  doc: Pick<CustomerDocument, 'id' | 'type' | 'path'> & { pathVerso?: string | null },
+  localUri: string,
+  face: 'recto' | 'verso' = 'recto'
 ): Promise<CustomerDocument> {
   const { extension, contentType } = contentTypeFor(localUri);
-  const path = `${agencyId}/${owner.id}/${doc.type}-${Date.now()}.${extension}`;
+  const path = `${agencyId}/${owner.id}/${doc.type}${face === 'verso' ? '-verso' : ''}-${Date.now()}.${extension}`;
   await uploadFile(CUSTOMER_DOCUMENTS_BUCKET, path, localUri, contentType);
 
   const { data, error } = await getSupabase()
     .from('customer_documents')
-    .update({ file_path: path })
+    .update(face === 'verso' ? { file_path_verso: path } : { file_path: path })
     .eq('id', doc.id)
     .select('*')
     .single();
@@ -176,7 +177,7 @@ export async function replaceDocumentFile(
     await removeFileQuietly(path);
     throw error;
   }
-  await removeFileQuietly(doc.path);
+  await removeFileQuietly(face === 'verso' ? (doc.pathVerso ?? null) : doc.path);
   return documentFromRow(data as CustomerDocumentRow);
 }
 

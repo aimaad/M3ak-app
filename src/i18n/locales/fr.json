@@ -1077,6 +1077,12 @@
       }
     },
     "documentsManager": {
+      "editTitle": "Modifier le document",
+      "editIntro": "Change ce que tu veux, puis appuie sur « Enregistrer les modifications ». Rien n'est modifié avant.",
+      "editPhotos": "Photos du document",
+      "editPhotoHint": "Touche une photo pour la remplacer (caméra ou galerie).",
+      "editPhotoNew": "Nouvelle photo choisie : elle remplacera l’ancienne à l’enregistrement.",
+      "editSave": "Enregistrer les modifications",
       "expiresIn": "Expire dans {{count}} j",
       "expiredShort": "Expiré",
       "validShort": "Valide",

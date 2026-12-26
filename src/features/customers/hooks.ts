@@ -201,11 +201,13 @@ export function useReplaceDocumentFile(owner: DocumentOwner) {
       agencyId,
       doc,
       localUri,
+      face,
     }: {
       agencyId: string;
-      doc: Pick<CustomerDocument, 'id' | 'type' | 'path'>;
+      doc: Pick<CustomerDocument, 'id' | 'type' | 'path'> & { pathVerso?: string | null };
       localUri: string;
-    }) => replaceDocumentFile(agencyId, owner, doc, localUri),
+      face?: 'recto' | 'verso';
+    }) => replaceDocumentFile(agencyId, owner, doc, localUri, face),
     onSuccess: () => invalidateDocuments(queryClient, owner),
   });
 }

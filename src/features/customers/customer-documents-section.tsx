@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { IconBadge, Pill, SectionTitle } from './detail/detail-ui';
+import { DocumentEditPanel } from './detail/document-edit-panel';
 import { TypeSheet } from './form/form-ui';
 import { MONO } from './list/list-ui';
 import { useSignedUrl } from '@/features/storage/hooks';
@@ -19,7 +20,6 @@ import { DocumentForm } from './document-form';
 import {
   documentExpiryStatus,
   documentLabel,
-  documentToFormValues,
   EMPTY_DOCUMENT_FORM,
   isDocumentFormValid,
   toDocumentInput,
@@ -32,7 +32,6 @@ import {
   useDeleteDocument,
   useOwnerDocuments,
   useReplaceDocumentFile,
-  useUpdateDocument,
 } from './hooks';
 import { DOCUMENT_TYPES, type CustomerDocument, type DocumentType } from './types';
 
@@ -112,28 +111,11 @@ function DocumentCard({
   canDelete: boolean;
 }) {
   const { t } = useLanguage();
-  const updateDocument = useUpdateDocument(owner);
   const replaceFile = useReplaceDocumentFile(owner);
   const deleteDocument = useDeleteDocument(owner);
 
   const [editing, setEditing] = useState(false);
-  const [values, setValues] = useState<DocumentFormValues>(() => documentToFormValues(doc));
-  const [touched, setTouched] = useState(false);
-
   const status = documentExpiryStatus(doc);
-  const errors = validateDocumentForm(values);
-
-  async function handleSave() {
-    setTouched(true);
-    if (!isDocumentFormValid(errors)) return;
-    try {
-      await updateDocument.mutateAsync({ id: doc.id, input: toDocumentInput(values) });
-      setEditing(false);
-    } catch {
-      Alert.alert(t('common.appName'), t('customer.documentsManager.saveError'));
-    }
-  }
-
   function handleReplace() {
     Alert.alert(t('customer.documentsManager.replaceFile'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
@@ -222,38 +204,7 @@ function DocumentCard({
       {doc.notes ? <HText size={13} color={Brand.graphite}>{doc.notes}</HText> : null}
 
       {editing ? (
-        <View className="gap-3 border-t border-border pt-3">
-          <DocumentForm
-            values={values}
-            onChange={setValues}
-            errors={touched ? errors : {}}
-            localUri={null}
-            onPickFile={() => undefined}
-            lockType
-            hideFile
-          />
-          <View className="flex-row gap-2">
-            <Button
-              label={t('common.cancel')}
-              variant="secondary"
-              size="sm"
-              style={{ flex: 1 }}
-              onPress={() => {
-                setValues(documentToFormValues(doc));
-                setTouched(false);
-                setEditing(false);
-              }}
-            />
-            <Button
-              label={updateDocument.isPending ? t('customer.form.saving') : t('customer.form.save')}
-              size="sm"
-              style={{ flex: 1 }}
-              disabled={updateDocument.isPending}
-              loading={updateDocument.isPending}
-              onPress={handleSave}
-            />
-          </View>
-        </View>
+        <DocumentEditPanel doc={doc} agencyId={agencyId} owner={owner} onClose={() => setEditing(false)} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <HText size={11} color={Palette.textSecondary} style={{ flex: 1 }}>
