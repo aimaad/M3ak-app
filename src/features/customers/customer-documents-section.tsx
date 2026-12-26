@@ -2,8 +2,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { Card } from '@/components/card';
 import { ZoomableImage } from '@/components/zoomable-image';
 import { ThemedText } from '@/components/themed-text';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,11 +10,11 @@ import { HText } from '@/features/dashboard/home-ui';
 import { IconBadge, Pill, SectionTitle } from './detail/detail-ui';
 import { DocumentEditPanel } from './detail/document-edit-panel';
 import { TypeSheet } from './form/form-ui';
+import { PendingDocCard } from './form/pending-doc-card';
 import { MONO } from './list/list-ui';
 import { useSignedUrl } from '@/features/storage/hooks';
 import { useLanguage } from '@/i18n/use-language';
 
-import { DocumentForm } from './document-form';
 import {
   documentExpiryStatus,
   documentLabel,
@@ -235,6 +233,7 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [values, setValues] = useState<DocumentFormValues>(EMPTY_DOCUMENT_FORM);
   const [localUri, setLocalUri] = useState<string | null>(null);
+  const [localUriVerso, setLocalUriVerso] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -246,6 +245,7 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
   function reset() {
     setValues(EMPTY_DOCUMENT_FORM);
     setLocalUri(null);
+    setLocalUriVerso(null);
     setTouched(false);
     setError(null);
     setAdding(false);
@@ -256,7 +256,7 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
     setError(null);
     if (!isDocumentFormValid(errors)) return;
     try {
-      await addDocument.mutateAsync({ agencyId, input: toDocumentInput(values), localUri });
+      await addDocument.mutateAsync({ agencyId, input: toDocumentInput(values), localUri, localUriVerso });
       reset();
     } catch {
       setError(t('customer.documentsManager.saveError'));
@@ -286,32 +286,24 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
       )}
 
       {adding ? (
-        <Card className="gap-3">
-          <ThemedText type="smallBold">{t('customer.documentsManager.addTitle')}</ThemedText>
-          <DocumentForm
-            values={values}
-            onChange={setValues}
-            errors={touched ? errors : {}}
-            localUri={localUri}
-            onPickFile={setLocalUri}
+        <View style={{ gap: 12 }}>
+          <HText font="display" weight="bold" size={16} color={Brand.graphite} style={{ paddingHorizontal: 4 }}>{t('customer.documentsManager.addTitle')}</HText>
+          <HText size={12} color={Palette.textSecondary} style={{ paddingHorizontal: 4 }}>{t('customer.documentsManager.addIntro')}</HText>
+          <PendingDocCard
+            entry={{ key: 'new', values, localUri, localUriVerso }} errors={touched ? errors : {}} required={false}
+            onValues={setValues} onRecto={setLocalUri} onVerso={setLocalUriVerso} onRemove={reset}
           />
-          {error ? (
-            <ThemedText type="small" style={{ color: Palette.error }}>
-              {error}
-            </ThemedText>
-          ) : null}
-          <View className="flex-row gap-2">
-            <Button label={t('common.cancel')} variant="secondary" size="sm" style={{ flex: 1 }} onPress={reset} />
-            <Button
-              label={addDocument.isPending ? t('customer.form.saving') : t('customer.documentsManager.add')}
-              size="sm"
-              style={{ flex: 1 }}
-              disabled={addDocument.isPending}
-              loading={addDocument.isPending}
-              onPress={handleAdd}
-            />
+          {error ? <HText size={12} color="#A8431A" style={{ paddingHorizontal: 4 }}>{error}</HText> : null}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Pressable onPress={reset} disabled={addDocument.isPending} accessibilityRole="button" style={{ flex: 1, minHeight: 52, borderRadius: 26, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center' }}>
+              <HText weight="bold" size={14} color={Brand.graphite}>{t('common.cancel')}</HText>
+            </Pressable>
+            <Pressable onPress={handleAdd} disabled={addDocument.isPending} accessibilityRole="button" style={{ flex: 2, minHeight: 52, borderRadius: 26, backgroundColor: '#212528', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: addDocument.isPending ? 0.5 : 1 }}>
+              {addDocument.isPending ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="checkmark-circle" size={18} color="#EC7A45" />}
+              <HText weight="bold" size={14} color={Brand.white}>{addDocument.isPending ? t('customer.form.saving') : t('customer.documentsManager.addSave')}</HText>
+            </Pressable>
           </View>
-        </Card>
+        </View>
       ) : (
         <Pressable onPress={() => setSheetOpen(true)} accessibilityRole="button" style={{ minHeight: 54, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9B9B6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <Ionicons name="add" size={20} color={Brand.graphite} />
@@ -321,7 +313,7 @@ export function CustomerDocumentsSection({ agencyId, owner, canDelete, title }: 
       <TypeSheet
         visible={sheetOpen} title={t('customer.formUi.addSheetTitle')} onClose={() => setSheetOpen(false)}
         options={DOCUMENT_TYPES.map((type) => ({ key: type, label: t(`customer.documentTypes.${type}`) }))}
-        onPick={(key) => { setValues({ ...EMPTY_DOCUMENT_FORM, type: key as DocumentType }); setLocalUri(null); setTouched(false); setSheetOpen(false); setAdding(true); }}
+        onPick={(key) => { setValues({ ...EMPTY_DOCUMENT_FORM, type: key as DocumentType }); setLocalUri(null); setLocalUriVerso(null); setTouched(false); setSheetOpen(false); setAdding(true); }}
       />
     </View>
   );

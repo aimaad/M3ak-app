@@ -178,8 +178,8 @@ export function useAddDocument(owner: DocumentOwner) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ agencyId, input, localUri }: { agencyId: string; input: DocumentInput; localUri: string | null }) =>
-      addDocument(agencyId, owner, input, localUri),
+    mutationFn: ({ agencyId, input, localUri, localUriVerso }: { agencyId: string; input: DocumentInput; localUri: string | null; localUriVerso?: string | null }) =>
+      addDocument(agencyId, owner, input, localUri, localUriVerso ?? null),
     onSuccess: () => invalidateDocuments(queryClient, owner),
   });
 }

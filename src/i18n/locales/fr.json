@@ -1077,6 +1077,8 @@
       }
     },
     "documentsManager": {
+      "addIntro": "Choisis le type, ajoute les photos puis les dates. Le document n'est ajouté qu'en appuyant sur « Ajouter le document ».",
+      "addSave": "Ajouter le document",
       "editTitle": "Modifier le document",
       "editIntro": "Change ce que tu veux, puis appuie sur « Enregistrer les modifications ». Rien n'est modifié avant.",
       "editPhotos": "Photos du document",
