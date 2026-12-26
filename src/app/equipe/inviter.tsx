@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
+import { Ionicons } from '@expo/vector-icons';
+
 import { ThemedView } from '@/components/themed-view';
 import { Palette, Brand } from '@/constants/theme';
+import { Field } from '@/features/customers/form/form-ui';
+import { HText } from '@/features/dashboard/home-ui';
+import { BlackButton, Card, PageHeader } from '@/features/profile/profile-ui';
 import { useCreateAgencyInvite, useMyAgency, useMyProfile } from '@/features/agency/hooks';
 import { inviteErrorKey } from '@/features/agency/invite-errors';
 import { InviteResultCard } from '@/features/agency/invite-result-card';
@@ -21,15 +22,8 @@ const EMPTY_VALUES: InviteFormValues = { prenom: '', nom: '', email: '', role: '
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      className={`rounded-full border px-4 py-2 ${
-        selected ? 'border-graphite bg-graphite' : 'border-border bg-card'
-      }`}
-    >
-      <ThemedText type="small" style={{ color: selected ? Brand.white : Palette.textPrimary }}>
-        {label}
-      </ThemedText>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: selected ? '#212528' : '#F0F0EE' }}>
+      <HText weight="bold" size={13} color={selected ? Brand.white : Brand.graphite}>{label}</HText>
     </Pressable>
   );
 }
@@ -89,119 +83,73 @@ export default function InviterScreen() {
 
   if (agencyQuery.data && !canInvite) {
     return (
-      <ThemedView className="flex-1">
+      <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
         <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-          <ScreenHeader title={t('equipe.invite.title')} showBack />
-          <ThemedText className="px-6" themeColor="textSecondary">
-            {t('equipe.invite.notAllowed')}
-          </ThemedText>
+          <PageHeader title={t('equipe.invite.title')} />
+          <HText size={14} color={Palette.textSecondary} style={{ paddingHorizontal: 24 }}>{t('equipe.invite.notAllowed')}</HText>
         </SafeAreaView>
       </ThemedView>
     );
   }
 
   return (
-    <ThemedView className="flex-1">
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('equipe.invite.title')} subtitle={t('equipe.invite.subtitle')} showBack />
-        <ScrollView contentContainerClassName="gap-4 px-6 pb-10" keyboardShouldPersistTaps="handled">
+        <PageHeader title={t('equipe.invite.title')} />
+        <ScrollView contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           {result ? (
             <InviteResultCard result={result} onDone={() => safeBack()} />
           ) : (
             <>
-              <TextField
-                label={t('auth.prenom')}
-                value={values.prenom}
-                onChangeText={(v) => update('prenom', v)}
-                autoComplete="given-name"
-                error={fieldError('prenom')}
-              />
-              <TextField
-                label={t('auth.nom')}
-                value={values.nom}
-                onChangeText={(v) => update('nom', v)}
-                autoComplete="family-name"
-                error={fieldError('nom')}
-              />
-              <TextField
-                label={t('auth.email')}
-                value={values.email}
-                onChangeText={(v) => update('email', v)}
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-                error={fieldError('email')}
-              />
+              <Card>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Field flex required label={t('auth.prenom')} value={values.prenom} onChangeText={(v) => update('prenom', v)} error={fieldError('prenom')} />
+                  <Field flex required label={t('auth.nom')} value={values.nom} onChangeText={(v) => update('nom', v)} error={fieldError('nom')} />
+                </View>
+                <Field required label={t('auth.email')} value={values.email} onChangeText={(v) => update('email', v)} autoCapitalize="none" keyboardType="email-address" placeholder="nom@exemple.com" error={fieldError('email')} />
+              </Card>
 
-              <View className="gap-1.5">
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('equipe.invite.role')}
-                </ThemedText>
-                <View className="flex-row flex-wrap gap-2">
+              <Card gap={10}>
+                <HText weight="bold" size={12} color={Brand.graphite}>{t('equipe.invite.role')}</HText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {INVITABLE_ROLES.map((role: AgencyRole) => (
-                    <Chip
-                      key={role}
-                      label={t(`equipe.roles.${role}`)}
-                      selected={values.role === role}
-                      onPress={() => update('role', role)}
-                    />
+                    <Chip key={role} label={t(`equipe.roles.${role}`)} selected={values.role === role} onPress={() => update('role', role)} />
                   ))}
                 </View>
+
+                {profileReady ? (
+                  myBranchId ? (
+                    <View style={{ gap: 6 }}>
+                      <HText weight="bold" size={12} color={Brand.graphite}>{t('equipe.invite.branch')}</HText>
+                      <Chip label={myBranchName ?? t('equipe.invite.yourBranch')} selected onPress={() => undefined} />
+                    </View>
+                  ) : branches.length > 0 ? (
+                    <View style={{ gap: 6 }}>
+                      <HText weight="bold" size={12} color={Brand.graphite}>{t('equipe.invite.branch')}</HText>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                        <Chip label={t('equipe.invite.allAgency')} selected={branchId === null} onPress={() => setBranchId(null)} />
+                        {branches.map((branch) => (
+                          <Chip key={branch.id} label={branch.nom} selected={branchId === branch.id} onPress={() => setBranchId(branch.id)} />
+                        ))}
+                      </View>
+                    </View>
+                  ) : null
+                ) : null}
+              </Card>
+
+              <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 4 }}>
+                <Ionicons name="information-circle-outline" size={16} color={Palette.textSecondary} style={{ marginTop: 1 }} />
+                <HText size={12} color={Palette.textSecondary} style={{ flex: 1 }}>{t('equipe.invite.emailBinding')}</HText>
               </View>
 
-              {profileReady ? (
-                myBranchId ? (
-                  <View className="gap-1.5">
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('equipe.invite.branch')}
-                    </ThemedText>
-                    <ThemedText type="small">
-                      {myBranchName ?? t('equipe.invite.yourBranch')}
-                    </ThemedText>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('equipe.invite.yourBranchHint')}
-                    </ThemedText>
-                  </View>
-                ) : branches.length > 0 ? (
-                  <View className="gap-1.5">
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('equipe.invite.branch')}
-                    </ThemedText>
-                    <View className="flex-row flex-wrap gap-2">
-                      <Chip
-                        label={t('equipe.invite.allAgency')}
-                        selected={branchId === null}
-                        onPress={() => setBranchId(null)}
-                      />
-                      {branches.map((branch) => (
-                        <Chip
-                          key={branch.id}
-                          label={branch.nom}
-                          selected={branchId === branch.id}
-                          onPress={() => setBranchId(branch.id)}
-                        />
-                      ))}
-                    </View>
-                  </View>
-                ) : null
-              ) : null}
+              {submitError ? <HText size={13} color="#A8431A">{submitError}</HText> : null}
 
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('equipe.invite.emailBinding')}
-              </ThemedText>
-
-              {submitError ? (
-                <ThemedText type="small" style={{ color: Palette.error }}>
-                  {submitError}
-                </ThemedText>
-              ) : null}
-
-              <Button
+              <BlackButton
                 label={createInvite.isPending ? t('equipe.invite.sending') : t('equipe.invite.send')}
+                icon="send"
                 onPress={handleSubmit}
-                disabled={createInvite.isPending || !profileReady}
+                disabled={!profileReady}
                 loading={createInvite.isPending}
-                style={{ marginTop: 8 }}
               />
             </>
           )}

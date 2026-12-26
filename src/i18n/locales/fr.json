@@ -242,7 +242,7 @@
       "allAgency": "Toute l'agence",
       "yourBranch": "Votre filiale",
       "yourBranchHint": "Vous pouvez inviter uniquement dans votre filiale.",
-      "emailBinding": "Le code sera lié à cette adresse e-mail : seule cette personne pourra l'utiliser, une seule fois, pendant 7 jours.",
+      "emailBinding": "Code personnel, à usage unique, valable 7 jours.",
       "send": "Envoyer l'invitation",
       "sending": "Envoi en cours…",
       "createdFor": "Invitation créée pour {{name}}",
