@@ -16,6 +16,8 @@ import { useUploadAgencyLogo } from './hooks';
 import { logoContentType, logoUploadErrorCode, validateLogoAsset } from './logo-validation';
 
 const INK = '#212528';
+/** Un logo s'imprime en petit sur le contrat : 512 px suffisent, et le fichier est beaucoup plus léger donc part plus vite. */
+const LOGO_MAX_SIDE = 512;
 
 type Phase = 'idle' | 'checking' | 'uploading' | 'saving' | 'done' | 'error';
 
@@ -104,7 +106,7 @@ export function LogoField({ agencyId, logoPath, canEdit, initial, name, city }: 
       return;
     }
     const type = logoContentType({ uri: asset.uri, mimeType: asset.mimeType }) ?? 'image/jpeg';
-    const small = await shrinkImageForUpload(asset.uri, type, asset.width, asset.height);
+    const small = await shrinkImageForUpload(asset.uri, type, asset.width, asset.height, LOGO_MAX_SIDE);
     setPicked({ uri: small.uri });
     await send(small.uri);
   }

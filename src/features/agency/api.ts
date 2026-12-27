@@ -302,11 +302,13 @@ export async function uploadAgencyLogo(
   // Nom unique à chaque envoi : l'ancien logo ne reste pas affiché (image mise en cache sous l'ancien nom).
   const path = `${agencyId}/logo-${Date.now()}.${extension}`;
 
-  const { data: before } = await getSupabase().from('agencies').select('logo_url').eq('id', agencyId).maybeSingle();
-  const previousPath = (before as { logo_url: string | null } | null)?.logo_url ?? null;
+  // L'ancien chemin se lit PENDANT l'envoi (et non avant) : un aller-retour réseau de moins avant que le logo parte.
+  const previousRequest = Promise.resolve(getSupabase().from('agencies').select('logo_url').eq('id', agencyId).maybeSingle());
 
   if (onProgress) await uploadFileWithProgress(AGENCY_ASSETS_BUCKET, path, localUri, contentType, onProgress, signal);
   else await uploadFile(AGENCY_ASSETS_BUCKET, path, localUri, contentType);
+  const { data: before } = await previousRequest;
+  const previousPath = (before as { logo_url: string | null } | null)?.logo_url ?? null;
 
   const { data, error } = await getSupabase().from('agencies').update({ logo_url: path }).eq('id', agencyId).select().single();
   if (error) throw error;
