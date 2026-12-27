@@ -174,7 +174,7 @@ function EntrepriseForm({ agencyId, isOwner, details }: { agencyId: string; isOw
 
   return (
     <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-      <LogoField agencyId={agencyId} logoPath={details.logoUrl} canEdit={isOwner} initial={values.nom.charAt(0).toUpperCase() || '?'} name={values.nom} city={values.ville} />
+      <LogoField agencyId={agencyId} logoPath={details.logoUrl} canEdit={isOwner} initial={values.nom.charAt(0).toUpperCase() || '?'} name={values.nom} />
 
       <Section title={t('entreprise.sections.info')}>
         <Card>

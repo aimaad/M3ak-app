@@ -5,7 +5,7 @@ import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { ProgressBar } from '@/components/progress-bar';
-import { Brand, Palette } from '@/constants/theme';
+import { Brand } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { shrinkImageForUpload } from '@/features/storage/api';
 import { useCachedImage } from '@/features/storage/cached-image';
@@ -34,7 +34,7 @@ function barFraction(phase: Phase, uploadFraction: number): number {
  * Logo de l'agence : obligatoire (il s'affiche en haut de chaque contrat PDF). Barre de chargement pendant l'envoi,
  * erreurs expliquées en une phrase avec un bouton « Réessayer ».
  */
-export function LogoField({ agencyId, logoPath, canEdit, initial, name, city }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string; name?: string; city?: string }) {
+export function LogoField({ agencyId, logoPath, canEdit, initial, name }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string; name?: string }) {
   const { t } = useLanguage();
   const upload = useUploadAgencyLogo();
   const currentUrl = useCachedImage(AGENCY_ASSETS_BUCKET, logoPath ?? undefined);
@@ -195,26 +195,6 @@ export function LogoField({ agencyId, logoPath, canEdit, initial, name, city }: 
           ) : null}
         </View>
       ) : null}
-
-      {/* Aperçu : où le logo apparaît */}
-      <View style={{ borderRadius: 22, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14, gap: 10 }}>
-        <HText weight="bold" size={12} color={Palette.textSecondary}>{t('entreprise.logo.previewTitle')}</HText>
-        <View style={{ borderRadius: 14, backgroundColor: '#F7F7F5', padding: 12, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {shownUri ? <Image source={{ uri: shownUri }} style={{ width: 38, height: 38 }} resizeMode="contain" /> : <HText weight="bold" size={18} color="#CA531D">{initial}</HText>}
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <HText weight="bold" size={13} color={Brand.graphite} numberOfLines={1}>{name || t('entreprise.logo.previewName')}</HText>
-              {city ? <HText size={11} color={Palette.textSecondary} numberOfLines={1}>{city}</HText> : null}
-            </View>
-          </View>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4E4E1', width: '90%' }} />
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4E4E1', width: '70%' }} />
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4E4E1', width: '80%' }} />
-        </View>
-        <HText size={12} color={Palette.textSecondary}>{t('entreprise.logo.help')}</HText>
-      </View>
     </View>
   );
 }
