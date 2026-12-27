@@ -2106,6 +2106,7 @@
       "error": "Impossible d'enregistrer ce retour."
     },
     "calendar": {
+      "quick": {"today": "Aujourd'hui", "tomorrow": "Demain", "week": "7 jours"}, "freeHint": "Voitures libres sur toute la période ({{count}} jour(s)). Changez les dates si besoin.",
       "title": "Planning",
       "today": "Aujourd'hui",
       "empty": "Aucune réservation ce jour-là.",
@@ -3184,6 +3185,13 @@
         "toInspect": "À inspecter"
       },
       "agenda": {
+        "today": "Aujourd'hui",
+        "prevWeek": "Semaine précédente",
+        "nextWeek": "Semaine suivante",
+        "departure": "Départ",
+        "return": "Retour",
+        "nothing": "Rien de prévu ce jour",
+        "dayCount": "{{dep}} départ(s), {{ret}} retour(s)",
         "title": "Agenda",
         "planning": "Planning",
         "toConfirm": "À confirmer",

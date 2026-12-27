@@ -6,9 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedView } from '@/components/themed-view';
-import { Ionicons } from '@expo/vector-icons';
 import { Brand, Palette } from '@/constants/theme';
+import { addDays } from '@/features/rentals/booking/day-availability';
+import { DateField } from '@/features/customers/form/form-ui';
 import { HText, MicroLabel } from '@/features/dashboard/home-ui';
+import { defaultPeriod, periodDays, periodProblem } from '@/features/dashboard/period-availability';
 import { useCustomers } from '@/features/customers/hooks';
 import type { Customer } from '@/features/customers/types';
 import { RENTAL_STATUS_FILTERS, type RentalStatusFilter } from '@/features/rentals/filters';
@@ -54,7 +56,6 @@ export default function CalendrierScreen() {
   const { consult } = useLocalSearchParams<{ consult?: string }>();
   const canRent = consult !== '1';
   setCalendarLocale(language);
-  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const rentalsQuery = useRentals();
   const vehiclesQuery = useVehicles();
   const customersQuery = useCustomers();
@@ -63,8 +64,9 @@ export default function CalendrierScreen() {
   const [vehicleFilter, setVehicleFilter] = useState<string | 'tous'>('tous');
   // Période choisie (un jour, ou du jour A au jour B). Sans choix : aujourd'hui pour les voitures libres, tout pour les locations.
   const [period, setPeriod] = useState<{ start: string; end: string } | null>(null);
+  // Onglet « Voitures libres » : période du … au … remplie par défaut (aujourd'hui + 2 jours), voitures libres sur TOUTE la période.
+  const [freePeriod, setFreePeriod] = useState(() => defaultPeriod());
   const [tab, setTab] = useState<'free' | 'rentals'>('free');
-  const [monthOpen, setMonthOpen] = useState(false);
   const [today] = useState(() => localDayKey(new Date()));
 
   const allRentals = useMemo(() => rentalsQuery.data ?? [], [rentalsQuery.data]);
@@ -74,21 +76,10 @@ export default function CalendrierScreen() {
 
   const fromDay = period?.start ?? today;
   const toDay = period?.end ?? today;
-  const range = useMemo(() => periodRange(fromDay, toDay), [fromDay, toDay]);
-  const availability = useMemo(() => vehicleAvailability(fleet, allRentals, range), [fleet, allRentals, range]);
-  const total = availability.available.length + availability.unavailable.length;
-
-  // Bande des 21 prochains jours : le nombre de voitures libres chaque jour, d'un coup d'œil.
-  const strip = useMemo(() => {
-    const out: { key: string; weekday: string; day: number; free: number }[] = [];
-    const base = new Date(`${today}T12:00:00`);
-    for (let i = 0; i < 21; i++) {
-      const d = new Date(base.getTime() + i * 86_400_000);
-      const key = localDayKey(d);
-      out.push({ key, weekday: d.toLocaleDateString(locale, { weekday: 'short' }), day: d.getDate(), free: vehicleAvailability(fleet, allRentals, periodRange(key, key)).available.length });
-    }
-    return out;
-  }, [today, fleet, allRentals, locale]);
+  const freeProblem = periodProblem(freePeriod);
+  const range = useMemo(() => periodRange(freePeriod.from, freePeriod.to), [freePeriod]);
+  const availability = useMemo(() => (freeProblem ? { available: [], unavailable: [] } : vehicleAvailability(fleet, allRentals, range)), [fleet, allRentals, range, freeProblem]);
+  const total = freeProblem ? fleet.length : availability.available.length + availability.unavailable.length;
 
   const filteredRentals = useMemo(() => allRentals.filter((r) => (statusFilter === 'tous' || r.statut === statusFilter) && (vehicleFilter === 'tous' || r.vehicleId === vehicleFilter)), [allRentals, statusFilter, vehicleFilter]);
   const overlapping = useMemo(() => overlappingRentalIds(allRentals), [allRentals]);
@@ -129,6 +120,7 @@ export default function CalendrierScreen() {
   const periodLabel = fromDay === toDay
     ? (fromDay === today ? t('locations.calendar.today') : dayLabel(fromDay))
     : t('locations.calendar.period', { from: dayLabel(fromDay), to: dayLabel(toDay) });
+  const freeLabel = freePeriod.from === freePeriod.to ? dayLabel(freePeriod.from) : t('locations.calendar.period', { from: dayLabel(freePeriod.from), to: dayLabel(freePeriod.to) });
   const freeRatio = total > 0 ? availability.available.length / total : 0;
 
   const monthCalendar = (
@@ -188,41 +180,33 @@ export default function CalendrierScreen() {
                   </View>
                 ) : null}
 
-                {/* 1. Quel jour ? */}
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
-                  {strip.map((d) => {
-                    const inPeriod = d.key >= fromDay && d.key <= toDay;
-                    const edge = d.key === fromDay || d.key === toDay;
-                    return (
-                      <Pressable key={d.key} onPress={() => setPeriod({ start: d.key, end: d.key })} accessibilityRole="button" accessibilityState={{ selected: inPeriod }}
-                        style={{ width: 58, height: 84, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: edge ? '#202527' : inPeriod ? '#F4C2A8' : '#FFFFFF', borderWidth: 1, borderColor: edge ? '#202527' : '#E7E8E6' }}>
-                        <HText size={12} color={edge ? '#C9CDCF' : Palette.textSecondary}>{d.weekday}</HText>
-                        <HText weight="bold" size={20} font="display" color={edge ? '#FFFFFF' : '#202527'}>{String(d.day)}</HText>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: d.free > 0 ? GREEN : '#EC7A45' }} />
-                          <HText weight="bold" size={11} color={edge ? '#FFFFFF' : '#4A5153'}>{String(d.free)}</HText>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
-                  <Pressable onPress={() => setMonthOpen((v) => !v)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
-                    <Ionicons name="calendar-outline" size={18} color={Palette.primary} />
-                    <HText weight="bold" size={13} color={Palette.primary}>{t(monthOpen ? 'locations.calendar.hideMonth' : 'locations.calendar.chooseDates')}</HText>
-                  </Pressable>
-                  {period ? (
-                    <Pressable onPress={() => setPeriod(null)} hitSlop={8} accessibilityRole="button">
-                      <HText weight="bold" size={13} color={Palette.textSecondary}>{t('locations.calendar.resetPeriod')}</HText>
-                    </Pressable>
-                  ) : null}
+                {/* 1. Quelle période ? (modifiable, remplie par défaut) */}
+                <View style={{ ...CARD, padding: 14, gap: 12 }}>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <DateField flex label={t('accueil.home.avail.from')} placeholder={t('accueil.home.avail.placeholder')} value={freePeriod.from}
+                      onChange={(from) => setFreePeriod((p) => ({ from, to: /^\d{4}-\d{2}-\d{2}$/.test(from) && p.to < from ? from : p.to }))} />
+                    <DateField flex label={t('accueil.home.avail.to')} placeholder={t('accueil.home.avail.placeholder')} value={freePeriod.to}
+                      onChange={(to) => setFreePeriod((p) => ({ ...p, to }))} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                    {([['today', 0], ['tomorrow', 1], ['week', 6]] as const).map(([key, extra]) => {
+                      const from = key === 'tomorrow' ? addDays(today, 1) : today;
+                      const to = key === 'tomorrow' ? from : addDays(today, extra);
+                      const active = freePeriod.from === from && freePeriod.to === to;
+                      return (
+                        <Pressable key={key} onPress={() => setFreePeriod({ from, to })} accessibilityRole="button" accessibilityState={{ selected: active }}
+                          style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: active ? '#202527' : '#F0F0EE' }}>
+                          <HText weight="bold" size={12} color={active ? '#FFFFFF' : '#202527'}>{t(`locations.calendar.quick.${key}`)}</HText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {freeProblem ? <HText size={12} color="#A8431A">{t(`accueil.home.avail.problem.${freeProblem}`)}</HText> : <HText size={12} color={Palette.textSecondary}>{t('locations.calendar.freeHint', { count: periodDays(freePeriod) })}</HText>}
                 </View>
-                {monthOpen ? <><HText size={12} color={Palette.textSecondary}>{t('locations.calendar.pickHint')}</HText>{monthCalendar}</> : null}
 
                 {/* 2. Le résultat en un coup d'œil */}
                 <View style={{ borderRadius: 24, backgroundColor: '#202527', padding: 18, gap: 10 }}>
-                  <MicroLabel color="#C9CDCF">{`${t('locations.calendar.heroLabel')} · ${periodLabel}`}</MicroLabel>
+                  <MicroLabel color="#C9CDCF">{`${t('locations.calendar.heroLabel')} · ${freeLabel}`}</MicroLabel>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                     <HText weight="bold" font="display" size={44} color="#FFFFFF">{String(availability.available.length)}</HText>
                     <HText size={15} color="#C9CDCF">{t('locations.calendar.heroOf', { total })}</HText>
@@ -235,7 +219,7 @@ export default function CalendrierScreen() {
                 {total === 0 ? (
                   <HText size={14} color={Palette.textSecondary} style={{ textAlign: 'center', paddingTop: 12 }}>{t('locations.calendar.noFleet')}</HText>
                 ) : null}
-                {total > 0 && availability.available.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.calendar.noFree')}</HText> : null}
+                {total > 0 && !freeProblem && availability.available.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.calendar.noFree')}</HText> : null}
 
                 {/* 3. Les voitures libres, avec le bouton pour louer */}
                 {availability.available.map((vehicle) => {
@@ -249,7 +233,7 @@ export default function CalendrierScreen() {
                         <HText weight="semibold" size={12} color={GREEN}>{next ? t('locations.calendar.freeUntil', { date: formatDay(next) }) : t('locations.calendar.freeNoLimit')}</HText>
                       </View>
                       {canRent ? (
-                      <Pressable onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: fromDay, endDate: toDay } })} accessibilityRole="button"
+                      <Pressable onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: freePeriod.from, endDate: freePeriod.to } })} accessibilityRole="button"
                         style={{ minHeight: 44, borderRadius: 16, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orange }}>
                         <HText weight="bold" size={14} color="#FFFFFF">{t('locations.calendar.rent')}</HText>
                       </Pressable>
