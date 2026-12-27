@@ -94,27 +94,29 @@ async function callGeminiModel(apiKey: string, model: string, systemPrompt: stri
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
+    const EVENT_BOUNDARY = /\r?\n\r?\n/;
+    const readEvent = (event: string) => {
+      const line = event.split(/\r?\n/).find((l) => l.startsWith('data:'));
+      if (!line) return;
+      try {
+        take(JSON.parse(line.slice(5).trim()) as Chunk);
+        onText?.(text);
+      } catch {
+        // morceau illisible : ignoré
+      }
+    };
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         pending += decoder.decode(value, { stream: true });
-        let end = pending.indexOf('\n\n');
-        while (end >= 0) {
-          const event = pending.slice(0, end);
-          pending = pending.slice(end + 2);
-          const line = event.split('\n').find((l) => l.startsWith('data:'));
-          if (line) {
-            try {
-              take(JSON.parse(line.slice(5).trim()) as Chunk);
-              onText(text);
-            } catch {
-              // morceau illisible : ignoré, le texte complet est relu à la fin
-            }
-          }
-          end = pending.indexOf('\n\n');
+        // Google sépare les événements par une ligne vide, en « \n\n » OU en « \r\n\r\n » : on accepte les deux (sinon aucun texte n'est lu).
+        for (let boundary = EVENT_BOUNDARY.exec(pending); boundary; boundary = EVENT_BOUNDARY.exec(pending)) {
+          readEvent(pending.slice(0, boundary.index));
+          pending = pending.slice(boundary.index + boundary[0].length);
         }
       }
+      if (pending.trim()) readEvent(pending); // dernier événement sans ligne vide finale
     } catch (error) {
       if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) throw new StageTimeoutError('provider');
       throw error;
