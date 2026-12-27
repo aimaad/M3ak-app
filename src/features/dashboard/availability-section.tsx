@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
-import { DateField } from '@/features/customers/form/form-ui';
 import type { Rental } from '@/features/rentals/types';
 import { addDays, localDay } from '@/features/rentals/booking/day-availability';
 import { displayName } from '@/features/vehicles/detail/names';
@@ -13,6 +12,7 @@ import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
 import { ArrowLink, HText, MicroLabel } from './home-ui';
+import { PeriodPicker } from './period-picker';
 import { defaultPeriod, periodAvailability, periodDays, periodProblem, type BusyVehicle, type Period } from './period-availability';
 
 const VISIBLE_FREE = 4;
@@ -35,7 +35,6 @@ export function AvailabilitySection({ vehicles, rentals, error, onRetry }: { veh
   const result = useMemo(() => (problem === null ? periodAvailability(vehicles, rentals, period) : null), [problem, vehicles, rentals, period]);
 
   const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
-  const setFrom = (from: string) => setPeriod((p) => ({ from, to: /^\d{4}-\d{2}-\d{2}$/.test(from) && p.to < from ? from : p.to }));
   const quick = (key: 'today' | 'weekend' | 'week') => {
     const today = localDay(new Date());
     if (key === 'today') setPeriod({ from: today, to: today });
@@ -83,10 +82,7 @@ export function AvailabilitySection({ vehicles, rentals, error, onRetry }: { veh
         <>
           {/* Période : modifiable, remplie par défaut */}
           <View style={{ marginHorizontal: 20, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14, gap: 12 }}>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <DateField flex label={t('accueil.home.avail.from')} placeholder={t('accueil.home.avail.placeholder')} value={period.from} onChange={setFrom} />
-              <DateField flex label={t('accueil.home.avail.to')} placeholder={t('accueil.home.avail.placeholder')} value={period.to} onChange={(to) => setPeriod((p) => ({ ...p, to }))} />
-            </View>
+            <PeriodPicker value={period} onChange={(next) => { setPeriod(next); setShowAll(false); }} />
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {(['today', 'weekend', 'week'] as const).map((key) => (
                 <Pressable key={key} onPress={() => quick(key)} accessibilityRole="button" style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: '#F0F0EE' }}>

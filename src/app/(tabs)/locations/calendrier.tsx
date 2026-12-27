@@ -8,7 +8,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { addDays } from '@/features/rentals/booking/day-availability';
-import { DateField } from '@/features/customers/form/form-ui';
+import { PeriodPicker } from '@/features/dashboard/period-picker';
 import { HText, MicroLabel } from '@/features/dashboard/home-ui';
 import { defaultPeriod, periodDays, periodProblem } from '@/features/dashboard/period-availability';
 import { useCustomers } from '@/features/customers/hooks';
@@ -182,12 +182,7 @@ export default function CalendrierScreen() {
 
                 {/* 1. Quelle période ? (modifiable, remplie par défaut) */}
                 <View style={{ ...CARD, padding: 14, gap: 12 }}>
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <DateField flex label={t('accueil.home.avail.from')} placeholder={t('accueil.home.avail.placeholder')} value={freePeriod.from}
-                      onChange={(from) => setFreePeriod((p) => ({ from, to: /^\d{4}-\d{2}-\d{2}$/.test(from) && p.to < from ? from : p.to }))} />
-                    <DateField flex label={t('accueil.home.avail.to')} placeholder={t('accueil.home.avail.placeholder')} value={freePeriod.to}
-                      onChange={(to) => setFreePeriod((p) => ({ ...p, to }))} />
-                  </View>
+                  <PeriodPicker value={freePeriod} onChange={setFreePeriod} />
                   <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                     {([['today', 0], ['tomorrow', 1], ['week', 6]] as const).map(([key, extra]) => {
                       const from = key === 'tomorrow' ? addDays(today, 1) : today;
