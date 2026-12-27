@@ -2112,6 +2112,7 @@
       "error": "Impossible d'enregistrer ce retour."
     },
     "calendar": {
+      "list": {"heroLabel": "LOCATIONS", "allDates": "Toutes les dates", "ongoing": "En cours", "upcoming": "À venir", "done": "Terminées", "filters": "Filtres", "reset": "Réinitialiser", "allStatuses": "Toutes", "pageOf": "Page {{page}} sur {{count}}", "prev": "Page précédente", "next": "Page suivante"},
       "quick": {"today": "Aujourd'hui", "tomorrow": "Demain", "week": "7 jours"}, "freeHint": "Voitures libres sur toute la période ({{count}} jour(s)). Changez les dates si besoin.",
       "title": "Planning",
       "today": "Aujourd'hui",
