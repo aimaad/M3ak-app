@@ -178,6 +178,11 @@ export function PlanningRentals({ rentals, vehicles, customers }: { rentals: Ren
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <HText weight="bold" size={15} color={Brand.graphite} numberOfLines={1}>{vehicle ? displayName(vehicle) : t('locations.unknownVehicle')}</HText>
+                    {vehicle ? (
+                      <View style={{ alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: '#F0F0EE' }}>
+                        <HText weight="bold" size={12} color={Brand.graphite} numberOfLines={1} style={{ fontFamily: MONO }}>{isolatePlate(vehicle.immatriculation)}</HText>
+                      </View>
+                    ) : null}
                     <HText size={13} color={Palette.textSecondary} numberOfLines={1}>{customer?.nomComplet ?? t('locations.unknownCustomer')}</HText>
                     <HText size={11} color={Palette.textSecondary} numberOfLines={1} style={{ fontFamily: MONO }}>{`${item.numero} · ${dayText(localDay(item.dateDebutPrevue))} → ${dayText(localDay(item.dateFinPrevue))}`}</HText>
                   </View>
