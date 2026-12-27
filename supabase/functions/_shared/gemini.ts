@@ -8,6 +8,13 @@ export class StageTimeoutError extends Error {
   }
 }
 
+/** Gemini a répondu sans aucun texte (réponse bloquée, réflexion trop longue, flux vide) : on essaie le modèle suivant. */
+export class EmptyProviderResponse extends Error {
+  constructor(public finishReason?: string) {
+    super('provider_empty_response');
+  }
+}
+
 export class ProviderHttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -119,7 +126,7 @@ async function callGeminiModel(apiKey: string, model: string, systemPrompt: stri
     inputTokens: Math.max(0, Math.trunc(usageMetadata?.promptTokenCount ?? 0)),
     outputTokens: Math.max(0, Math.trunc(usageMetadata?.candidatesTokenCount ?? 0)),
   };
-  if (!text) throw new Error('provider_empty_response');
+  if (!text) throw new EmptyProviderResponse(finishReason);
   if (finishReason === 'MAX_TOKENS') throw new Error('provider_response_truncated');
   return { json: parseJson(text), usage, model };
 }
@@ -161,9 +168,9 @@ async function discoverModels(apiKey: string): Promise<string[]> {
 const cooldown = new Map<string, number>();
 const COOLDOWN_MS: Record<number, number> = { 429: 60_000, 404: 3_600_000 };
 
-function coolDown(apiKey: string, model: string, status: number | 'timeout') {
+function coolDown(apiKey: string, model: string, status: number | 'timeout' | 'empty') {
   // Un modèle qui n'a pas répondu à temps est mis de côté un moment : le réessayer ferait perdre le même temps.
-  const duration = status === 'timeout' ? 120_000 : COOLDOWN_MS[status];
+  const duration = status === 'timeout' ? 120_000 : status === 'empty' ? 30_000 : COOLDOWN_MS[status];
   if (duration) cooldown.set(`${apiKey.slice(-8)}:${model}`, Date.now() + duration);
 }
 
@@ -215,13 +222,15 @@ export async function callGeminiJson(apiKey: string, systemPrompt: string, parts
       } catch (error) {
         if (error instanceof ProviderHttpError) coolDown(apiKey, model, error.status);
         else if (error instanceof StageTimeoutError) coolDown(apiKey, model, 'timeout');
+        else if (error instanceof EmptyProviderResponse) coolDown(apiKey, model, 'empty');
         lastError = error;
         // Diagnostic : quel modèle a répondu quoi (jamais la clé ni le contenu envoyé).
-        console.error('Gemini', model, error instanceof ProviderHttpError ? `HTTP ${error.status}` : error instanceof StageTimeoutError ? 'timeout' : 'erreur');
+        console.error('Gemini', model, error instanceof ProviderHttpError ? `HTTP ${error.status}` : error instanceof StageTimeoutError ? 'timeout' : error instanceof EmptyProviderResponse ? `réponse vide (${error.finishReason ?? 'sans motif'})` : 'erreur');
         if (error instanceof ProviderHttpError && (error.status === 503 || error.status === 429)) busyError = error;
         const retryable = error instanceof ProviderHttpError && RETRYABLE_STATUSES.has(error.status);
         const timedOut = error instanceof StageTimeoutError;
-        if (!retryable && !timedOut) throw error; // clé refusée (400/401/403), réponse illisible… : inutile d'insister
+        const empty = error instanceof EmptyProviderResponse; // un autre modèle répondra peut-être
+        if (!retryable && !timedOut && !empty) throw error; // clé refusée (400/401/403), réponse illisible… : inutile d'insister
       }
     }
     if (round === 0) await sleep(1_500);
