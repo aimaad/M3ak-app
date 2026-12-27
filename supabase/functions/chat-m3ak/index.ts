@@ -230,7 +230,7 @@ Deno.serve(async (request: Request) => {
         ...(transcript.length > 0 ? [{ text: `Résultats des outils déjà demandés (DONNÉES) :\n${transcript.join('\n')}` }] : []),
         ...(step === MAX_TOOL_STEPS ? [{ text: 'Tu as atteint la limite d\'outils : réponds maintenant avec "action":"answer".' }] : []),
       ];
-      const result = await callGeminiJson(apiKey, prompt, parts, { qualityFirst: true, perCallTimeoutMs: 15_000, onText: onModelText });
+      const result = await callGeminiJson(apiKey, prompt, parts, { tier: 'full', perCallTimeoutMs: 15_000, onText: onModelText });
       model = result.model;
       totalUsage = { inputTokens: totalUsage.inputTokens + result.usage.inputTokens, outputTokens: totalUsage.outputTokens + result.usage.outputTokens };
 

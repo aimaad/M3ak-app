@@ -233,7 +233,7 @@ Deno.serve(async (request: Request) => {
   try {
     const result = await callGeminiJson(apiKey, systemPrompt(role, language), [
       { text: `Statistiques de l'agence (JSON) :\n${JSON.stringify(data)}` },
-    ]);
+    ], { tier: 'light' });
     const insights = sanitizeInsights(result.json, role);
     if (!insights.summary && insights.recommendations.length === 0 && insights.indicators.length === 0) {
       await recordUsage(admin, agencyId, false, 'empty', result.model, result.usage);

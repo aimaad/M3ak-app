@@ -391,7 +391,7 @@ Deno.serve(async (request: Request) => {
     const result = await callGeminiJson(apiKey, prompt, [
       ...images.map((image) => ({ inlineData: { mimeType: image.mimeType, data: image.data } })),
       { text: images.length > 1 ? 'Extrais les champs de ce document à partir de ces deux photos (recto puis verso), en UN SEUL résultat JSON au format demandé.' : 'Extrais les champs de ce document, au format JSON demandé.' },
-    ], { qualityFirst: true });
+    ], { tier: 'light' });
     await recordUsage(admin, { agencyId, documentType, ok: true, model: result.model, usage: result.usage });
     const fields =
       documentType === 'permis' ? sanitizeLicence(result.json) : documentType === 'carte_grise' ? sanitizeRegistration(result.json) : sanitizePaper(result.json, documentType);

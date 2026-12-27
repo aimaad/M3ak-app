@@ -21,12 +21,19 @@ export class ProviderHttpError extends Error {
   }
 }
 
-// Les noms de modèles Gemini changent et les anciens sont retirés : on ne dépend pas d'une liste écrite à la main.
-// Ordre d'essai : l'alias « gemini-flash-latest » (toujours le plus récent), puis les modèles « flash » que Google
-// annonce disponibles pour CETTE clé (plus récents d'abord), puis deux noms de secours si la liste est inaccessible.
+// Un modèle principal fixe par type de demande, et un seul modèle de secours (quota épuisé, modèle saturé ou retiré) :
+//   - « light » (lecture de documents, conseils de l'accueil) : « lite », rapide, grand quota gratuit ;
+//   - « full » (chat, analyse d'inspection) : modèle complet, meilleure qualité.
+// Les modèles 2.5 sont stables et acceptent de désactiver la réflexion. L'alias « -latest » reste tout dernier recours si Google
+// retirait les deux noms fixes. Pour changer de modèle : modifier cette seule table.
+export type ModelTier = 'light' | 'full';
+const FLASH = 'gemini-2.5-flash';
+const FLASH_LITE = 'gemini-2.5-flash-lite';
 const LATEST_ALIAS = 'gemini-flash-latest';
-const FALLBACK_MODELS = ['gemini-flash-lite-latest'];
-const MAX_MODELS_TRIED = 6;
+export const MODELS_BY_TIER: Record<ModelTier, string[]> = {
+  light: [FLASH_LITE, FLASH, LATEST_ALIAS],
+  full: [FLASH, FLASH_LITE, LATEST_ALIAS],
+};
 const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 /** Durée totale maximale des essais : l'app abandonne à 70 s, donc on répond bien avant. */
 const PROVIDER_DEADLINE_MS = 50_000;
@@ -133,39 +140,6 @@ async function callGeminiModel(apiKey: string, model: string, systemPrompt: stri
   return { json: parseJson(text), usage, model };
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const modelCache = new Map<string, { at: number; models: string[] }>();
-const MODEL_CACHE_MS = 10 * 60 * 1000;
-
-/** Version d'un nom « gemini-2.5-flash » → 2.5 ; sert à classer les modèles du plus récent au plus ancien. */
-function versionOf(model: string): number {
-  return Number(/^gemini-(\d+(?:\.\d+)?)-/.exec(model)?.[1] ?? 0);
-}
-
-/** Modèles « flash » (hors préversions) que Google annonce utilisables pour cette clé. Liste vide en cas d'échec. */
-async function discoverModels(apiKey: string): Promise<string[]> {
-  const cached = modelCache.get(apiKey);
-  if (cached && Date.now() - cached.at < MODEL_CACHE_MS) return cached.models;
-  try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
-      headers: { 'x-goog-api-key': apiKey },
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response.ok) return [];
-    const data = (await response.json()) as { models?: { name?: string; supportedGenerationMethods?: string[] }[] };
-    const models = (data.models ?? [])
-      .filter((model) => model.supportedGenerationMethods?.includes('generateContent'))
-      .map((model) => (model.name ?? '').replace(/^models\//, ''))
-      .filter((name) => /^gemini-\d+(\.\d+)?-flash(-lite)?$/.test(name))
-      .sort((a, b) => versionOf(b) - versionOf(a) || Number(a.includes('lite')) - Number(b.includes('lite')));
-    modelCache.set(apiKey, { at: Date.now(), models });
-    return models;
-  } catch {
-    return [];
-  }
-}
-
 /** Modèles qui viennent de refuser (quota 429, absent 404) : on ne les réessaie pas tout de suite, ça ferait perdre du temps. */
 const cooldown = new Map<string, number>();
 const COOLDOWN_MS: Record<number, number> = { 429: 60_000, 404: 3_600_000 };
@@ -180,40 +154,23 @@ function isCooling(apiKey: string, model: string): boolean {
   return (cooldown.get(`${apiKey.slice(-8)}:${model}`) ?? 0) > Date.now();
 }
 
-async function candidateModels(apiKey: string, qualityFirst: boolean): Promise<string[]> {
-  const discovered = await discoverModels(apiKey);
-  const full = discovered.filter((name) => !name.includes('lite'));
-  const lite = discovered.filter((name) => name.includes('lite'));
-  let ordered: string[];
-  if (qualityFirst) {
-    // Qualité d'abord (chat) : les modèles complets, du plus récent au plus ancien ; les « lite » seulement en dernier recours.
-    ordered = [...new Set([LATEST_ALIAS, ...full, ...lite, ...FALLBACK_MODELS])];
-  } else {
-    // Un modèle « lite » a un quota gratuit bien plus large (ex. 500 demandes/jour contre 20) : on alterne les deux familles,
-    // du plus récent au plus ancien, pour qu'un quota épuisé sur un modèle n'empêche pas de répondre avec un autre.
-    const interleaved: string[] = [];
-    for (let index = 0; index < Math.max(full.length, lite.length); index++) {
-      if (full[index]) interleaved.push(full[index]);
-      if (lite[index]) interleaved.push(lite[index]);
-    }
-    ordered = [...new Set([LATEST_ALIAS, ...interleaved.slice(0, 4), ...FALLBACK_MODELS, ...interleaved.slice(4)])];
-  }
-  ordered = ordered.slice(0, MAX_MODELS_TRIED);
+function candidateModels(apiKey: string, tier: ModelTier): string[] {
+  const ordered = MODELS_BY_TIER[tier];
   const available = ordered.filter((model) => !isCooling(apiKey, model));
   return available.length > 0 ? available : ordered;
 }
 
 /**
- * Appelle Gemini en essayant plusieurs modèles : un modèle retiré (404), saturé (503) ou sans quota (429) n'empêche
- * pas la lecture si un autre répond. Deux tours maximum, avec une courte pause entre les deux, dans une durée totale
+ * Appelle Gemini : le modèle principal du `tier` demandé, puis le modèle de secours si le premier est retiré (404), saturé (503),
+ * sans quota (429) ou répond dans le vide ; l'alias « -latest » en tout dernier recours. Un seul tour, dans une durée totale
  * bornée. Seuls les modèles de Gemini sont essayés : jamais un autre fournisseur.
  */
-export async function callGeminiJson(apiKey: string, systemPrompt: string, parts: GeminiPart[], options: { qualityFirst?: boolean; perCallTimeoutMs?: number; onText?: (partial: string) => void } = {}): Promise<ProviderResult> {
+export async function callGeminiJson(apiKey: string, systemPrompt: string, parts: GeminiPart[], options: { tier?: ModelTier; perCallTimeoutMs?: number; onText?: (partial: string) => void } = {}): Promise<ProviderResult> {
   const started = Date.now();
-  const models = await candidateModels(apiKey, options.qualityFirst === true);
+  const models = candidateModels(apiKey, options.tier ?? 'light');
   let lastError: unknown = null;
   let busyError: ProviderHttpError | null = null; // 503/429 vu au moins une fois : plus parlant qu'un 404 final
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < 1; round++) {
     for (const model of models) {
       const remaining = PROVIDER_DEADLINE_MS - (Date.now() - started);
       if (remaining < 4_000) throw busyError ?? lastError ?? new StageTimeoutError('provider');
@@ -235,7 +192,6 @@ export async function callGeminiJson(apiKey: string, systemPrompt: string, parts
         if (!retryable && !timedOut && !empty) throw error; // clé refusée (400/401/403), réponse illisible… : inutile d'insister
       }
     }
-    if (round === 0) await sleep(1_500);
   }
   throw busyError ?? lastError;
 }
