@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getSupabase } from '@/lib/supabase';
 
@@ -22,4 +22,35 @@ export async function listVehicleDamageHistory(vehicleId: string): Promise<Damag
 
 export function useVehicleDamageHistory(vehicleId: string | undefined) {
   return useQuery({ queryKey: ['vehicle-damage-history', vehicleId], enabled: !!vehicleId, queryFn: () => listVehicleDamageHistory(vehicleId as string) });
+}
+
+/** Marque un dommage payé (ou annule). Réservé aux responsables : le serveur refuse les autres. */
+export async function setDamagePaid(damageId: string, paid: boolean, note?: string): Promise<void> {
+  const { error } = await getSupabase().rpc('set_damage_paid', { p_damage: damageId, p_paid: paid, p_note: note?.trim() || null });
+  if (error) throw error;
+}
+
+/** Marque un dommage réparé (ou annule). Réservé aux responsables. */
+export async function setDamageRepaired(damageId: string, repaired: boolean, note?: string): Promise<void> {
+  const { error } = await getSupabase().rpc('set_damage_repaired', { p_damage: damageId, p_repaired: repaired, p_note: note?.trim() || null });
+  if (error) throw error;
+}
+
+/** Dommages déjà couverts par une retenue sur la caution. Vide si la fonction n'est pas installée ou si l'on n'est pas responsable. */
+export async function listDepositCovered(vehicleId: string): Promise<string[]> {
+  const { data, error } = await getSupabase().rpc('damage_deposit_covered', { p_vehicle: vehicleId });
+  if (error) return [];
+  return Array.isArray(data) ? (data as unknown[]).filter((v): v is string => typeof v === 'string') : [];
+}
+
+export function useDepositCovered(vehicleId: string | undefined, enabled: boolean) {
+  return useQuery({ queryKey: ['vehicle-damage-covered', vehicleId], enabled: !!vehicleId && enabled, queryFn: () => listDepositCovered(vehicleId as string) });
+}
+
+export function useDamageActions(vehicleId: string | undefined) {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['vehicle-damage-history', vehicleId] });
+  const paid = useMutation({ mutationFn: (input: { id: string; paid: boolean; note?: string }) => setDamagePaid(input.id, input.paid, input.note), onSuccess: refresh });
+  const repaired = useMutation({ mutationFn: (input: { id: string; repaired: boolean; note?: string }) => setDamageRepaired(input.id, input.repaired, input.note), onSuccess: refresh });
+  return { paid, repaired };
 }

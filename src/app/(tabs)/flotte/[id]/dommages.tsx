@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DraggableSheet } from '@/components/draggable-sheet';
 import { Pager } from '@/components/pager';
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
 import { loadProofUrls } from '@/features/chat/proof-api';
 import { HText } from '@/features/dashboard/home-ui';
-import { useVehicleDamageHistory } from '@/features/vehicles/damages/api';
+import { useMyAgency } from '@/features/agency/hooks';
+import { Field } from '@/features/customers/form/form-ui';
+import { useDamageActions, useDepositCovered, useVehicleDamageHistory } from '@/features/vehicles/damages/api';
 import { damageCounts, matchesFilter, pageOf, paymentState, repairState, sortDamages, type DamageFilter, type DamageRow } from '@/features/vehicles/damages/logic';
 import { useLanguage } from '@/i18n/use-language';
 
@@ -44,7 +47,20 @@ function Thumb({ label, url }: { label: string; url: string | undefined }) {
   );
 }
 
-function DamageCard({ row, urls, locale }: { row: DamageRow; urls: Record<string, string>; locale: string }) {
+function ActionButton({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} accessibilityRole="button" style={{ flexGrow: 1, flexBasis: '45%' }}>
+      <View style={{ minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, backgroundColor: primary ? Brand.orangeLight : '#F0F0EE', opacity: pressed ? 0.8 : 1 }}>
+        <HText weight="bold" size={13} color={primary ? Brand.white : Brand.graphite} style={{ textAlign: 'center' }}>
+          {label}
+        </HText>
+      </View>
+    </Pressable>
+  );
+}
+
+function DamageCard({ row, urls, locale, canManage, covered, onMark, onUndo }: { row: DamageRow; urls: Record<string, string>; locale: string; canManage: boolean; covered: boolean; onMark: (row: DamageRow, kind: 'paid' | 'repaired') => void; onUndo: (row: DamageRow, kind: 'paid' | 'repaired') => void }) {
   const { t } = useLanguage();
   const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
   const payment = paymentState(row);
@@ -89,8 +105,17 @@ function DamageCard({ row, urls, locale }: { row: DamageRow; urls: Record<string
         {payment === 'paid' && row.paidNote ? <Line icon="document-text-outline" text={row.paidNote} muted /> : null}
         <Line icon="construct-outline" text={repaired ? (row.repairedAt ? t('vehicleDamages.repairedOn', { date: date(row.repairedAt) }) : t('vehicleDamages.repaired')) : t('vehicleDamages.notRepaired')} />
         {repaired && row.repairNote ? <Line icon="document-text-outline" text={row.repairNote} muted /> : null}
+        {payment === 'unpaid' && covered ? <Line icon="wallet-outline" text={t('vehicleDamages.coveredByDeposit')} /> : null}
         {row.source === 'manuel' ? <Line icon="create-outline" text={t('vehicleDamages.manual')} muted /> : null}
       </View>
+
+      {canManage ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {payment === 'unpaid' ? <ActionButton primary label={t('vehicleDamages.markPaid')} onPress={() => onMark(row, 'paid')} /> : null}
+          {payment === 'paid' ? <ActionButton label={t('vehicleDamages.undoPaid')} onPress={() => onUndo(row, 'paid')} /> : null}
+          {!repaired ? <ActionButton primary={payment !== 'unpaid'} label={t('vehicleDamages.markRepaired')} onPress={() => onMark(row, 'repaired')} /> : <ActionButton label={t('vehicleDamages.undoRepaired')} onPress={() => onUndo(row, 'repaired')} />}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -112,6 +137,28 @@ export default function VehicleDamagesScreen() {
   const { t, language } = useLanguage();
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const query = useVehicleDamageHistory(id);
+  const agency = useMyAgency();
+  const canManage = agency.data?.role === 'owner' || agency.data?.role === 'manager';
+  const coveredQuery = useDepositCovered(id, canManage);
+  const covered = useMemo(() => new Set(coveredQuery.data ?? []), [coveredQuery.data]);
+  const actions = useDamageActions(id);
+  // Fenêtre de confirmation (avec une note facultative) avant de marquer « payé » ou « réparé ».
+  const [marking, setMarking] = useState<{ row: DamageRow; kind: 'paid' | 'repaired' } | null>(null);
+  const [note, setNote] = useState('');
+  const busy = actions.paid.isPending || actions.repaired.isPending;
+  const failed = () => Alert.alert(t('common.appName'), t('vehicleDamages.actionError'));
+  const confirmMark = () => {
+    if (!marking) return;
+    const { row, kind } = marking;
+    const done = { onSuccess: () => { setMarking(null); setNote(''); }, onError: failed };
+    if (kind === 'paid') actions.paid.mutate({ id: row.id, paid: true, note }, done);
+    else actions.repaired.mutate({ id: row.id, repaired: true, note }, done);
+  };
+  const undo = (row: DamageRow, kind: 'paid' | 'repaired') =>
+    Alert.alert(t('common.appName'), t(kind === 'paid' ? 'vehicleDamages.undoPaidConfirm' : 'vehicleDamages.undoRepairedConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('vehicleDamages.undoYes'), onPress: () => (kind === 'paid' ? actions.paid.mutate({ id: row.id, paid: false }, { onError: failed }) : actions.repaired.mutate({ id: row.id, repaired: false }, { onError: failed })) },
+    ]);
   const [filter, setFilter] = useState<DamageFilter>('all');
   const [page, setPage] = useState(1);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -176,12 +223,24 @@ export default function VehicleDamagesScreen() {
                 {t('vehicleDamages.noneInFilter')}
               </HText>
             ) : (
-              current.items.map((row) => <DamageCard key={row.id} row={row} urls={urls} locale={locale} />)
+              current.items.map((row) => <DamageCard key={row.id} row={row} urls={urls} locale={locale} canManage={canManage} covered={covered.has(row.id)} onMark={(r, kind) => { setNote(''); setMarking({ row: r, kind }); }} onUndo={undo} />)
             )}
             <Pager page={current.page} pageCount={current.pageCount} onChange={setPage} />
           </ScrollView>
         )}
       </SafeAreaView>
+
+      <DraggableSheet visible={marking !== null} title={marking ? t(marking.kind === 'paid' ? 'vehicleDamages.paidSheetTitle' : 'vehicleDamages.repairedSheetTitle') : undefined} onClose={() => setMarking(null)}>
+        <View style={{ gap: 14, paddingHorizontal: 20, paddingBottom: 28 }}>
+          {marking ? (
+            <HText size={13} color={Palette.textSecondary}>
+              {[t(`inspection.analysis.zonesLabel.${marking.row.zone}`), t(`inspection.analysis.types.${marking.row.type}`)].join(' · ')}
+            </HText>
+          ) : null}
+          <Field label={t('vehicleDamages.noteLabel')} value={note} onChangeText={setNote} placeholder={t(marking?.kind === 'paid' ? 'vehicleDamages.notePaidPlaceholder' : 'vehicleDamages.noteRepairedPlaceholder')} multiline />
+          <ActionButton primary label={busy ? t('vehicleDamages.saving') : t('vehicleDamages.confirm')} onPress={() => !busy && confirmMark()} />
+        </View>
+      </DraggableSheet>
     </ThemedView>
   );
 }
