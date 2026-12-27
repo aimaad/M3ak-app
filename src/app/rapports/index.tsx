@@ -89,7 +89,7 @@ export default function RapportsScreen() {
 
           {tab === 'ai' ? (
             <View style={{ paddingHorizontal: 20 }}>
-              <AiInsightsSection availability={insightsAvailability} isLoading={insights.isFetching} error={insights.error} data={insights.data} onRefresh={insights.refresh} />
+              <AiInsightsSection availability={insightsAvailability} isLoading={insights.isFetching} error={insights.error} data={insights.data} onRefresh={insights.refresh} metrics={insightsMetrics} showMoney={money} />
             </View>
           ) : null}
         </ScrollView>

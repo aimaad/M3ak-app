@@ -120,7 +120,7 @@ export function VehicleBars({ lines, empty }: { lines: VehicleLine[]; empty: str
             {l.right ? <HText weight="bold" size={13} color={Brand.graphite}>{l.right}</HText> : null}
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: '#ECECEA', overflow: 'hidden' }}>
-            <View style={{ width: `${Math.max(2, Math.min(100, l.pct))}%`, height: 6, backgroundColor: INK }} />
+            {l.pct > 0 ? <View style={{ width: `${Math.max(2, Math.min(100, l.pct))}%`, height: 6, backgroundColor: INK }} /> : null}
           </View>
           <HText size={11} color={Palette.textSecondary}>{`${l.pct} %`}</HText>
         </View>

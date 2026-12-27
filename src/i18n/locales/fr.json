@@ -2986,6 +2986,15 @@
       "due": "Entretiens à faire"
     },
     "ai": {
+      "perVehicle": "Occupation par véhicule",
+      "kpi": {
+        "occupancy": "Occupation",
+        "rented": "En location",
+        "available": "Disponibles",
+        "late": "En retard",
+        "maintenance": "Entretien en retard",
+        "revenue": "Encaissements"
+      },
       "title": "Analyse et recommandations IA",
       "indicatorsTitle": "Indicateurs proposés par l'IA",
       "recommendationsTitle": "Recommandations de l'IA",
