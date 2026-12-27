@@ -824,7 +824,7 @@ describe('fiche véhicule', () => {
     });
 
 
-    it('section « Entretien » : à faire (urgent d’abord) puis historique ; le bouton « ✓ Fait » n’existe qu’ici', async () => {
+    it('section « Entretien » : seulement ce qui reste à faire (l’historique est dans l’icône du haut) ; le bouton « ✓ Fait » n’existe qu’ici', async () => {
       mockState.maintenance = [
         { ...vidange(), id: 'm1', echeanceDate: at(20) },
         { id: 'm2', vehicleId: 'v1', type: 'freins', statut: 'en_retard', echeanceDate: at(-4), echeanceKm: null, cout: null, garage: null, dateIntervention: null },
@@ -832,9 +832,9 @@ describe('fiche véhicule', () => {
       ];
       await render(<VehicleDetailScreen />);
       expect(screen.getByText('À FAIRE')).toBeTruthy();
-      expect(screen.getByText('HISTORIQUE')).toBeTruthy();
+      expect(screen.queryByText('HISTORIQUE')).toBeNull(); // plus de liste d'historique en bas de la fiche
       expect(screen.getAllByLabelText(/^Marquer comme fait : /)).toHaveLength(2); // une seule fois par entretien à faire
-      expect(screen.getAllByText('800 MAD').length).toBeGreaterThanOrEqual(2); // le coût de l'historique et le total (propriétaire)
+      expect(screen.getAllByText('800 MAD')).toHaveLength(1); // le total dépensé (propriétaire) ; la ligne de l'entretien fait n'est plus en bas
       expect(screen.getByText('Total dépensé')).toBeTruthy();
     });
 
@@ -940,6 +940,7 @@ describe('fiche véhicule', () => {
     it('historique de la fiche : un entretien « Autre » fait garde son nom', async () => {
       mockState.maintenance = [{ id: 'm8', vehicleId: 'v1', type: 'autre', titre: 'Courroie de distribution', statut: 'effectuee', echeanceDate: null, echeanceKm: null, cout: null, garage: null, dateIntervention: at(-10) }];
       await render(<VehicleDetailScreen />);
+      await fireEvent.press(screen.getByLabelText('Historique'));
       expect(screen.getAllByText('Courroie de distribution').length).toBeGreaterThan(0);
     });
 

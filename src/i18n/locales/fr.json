@@ -5022,6 +5022,7 @@
       "finish": "✓ Terminer"
     },
     "maintenanceSection": {
+      "nothingToDo": "Aucun entretien à faire. Les entretiens effectués sont dans l'historique (icône en haut de la page).",
       "empty": "Aucun entretien pour l'instant. Créez-en dans « Échéances » avec « + Ajouter ».",
       "todo": "À faire",
       "history": "Historique"

@@ -60,10 +60,10 @@ export function MaintenanceSection({ vehicle, items, now, showCost, onRenewLegal
         </View>
       ) : null}
 
-      {items.length === 0 ? (
+      {items.length === 0 || todo.length === 0 ? (
         <View style={{ borderRadius: 20, borderWidth: 1, borderStyle: 'dashed', borderColor: Palette.border, backgroundColor: Brand.white, padding: 16 }}>
           <HText size={13} color={Palette.textSecondary}>
-            {t('vehicleDetail.maintenanceSection.empty')}
+            {t(items.length === 0 ? 'vehicleDetail.maintenanceSection.empty' : 'vehicleDetail.maintenanceSection.nothingToDo')}
           </HText>
         </View>
       ) : (
@@ -144,26 +144,6 @@ export function MaintenanceSection({ vehicle, items, now, showCost, onRenewLegal
               </View>
             );
           })}
-
-          {history.length > 0 ? (
-            <HText weight="semibold" size={11} track={0.14} color={Palette.textSecondary} style={{ marginTop: todo.length > 0 ? 12 : 0, marginBottom: 2 }}>
-              {t('vehicleDetail.maintenanceSection.history').toLocaleUpperCase()}
-            </HText>
-          ) : null}
-          {history.map((item) => (
-            <Pressable key={item.id} onPress={() => router.push({ pathname: '/maintenance/[id]', params: { id: item.id } })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: Brand.gaugeTrack }}>
-              <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: Palette.successSoft }}>{icon(item)}</View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <HText weight="semibold" size={14}>
-                  {maintenanceLabel(item, t)}
-                </HText>
-                <HText size={12} color={Palette.textSecondary}>
-                  {[item.dateIntervention ? dayText(item.dateIntervention, language) : null, item.garage].filter(Boolean).join(' · ')}
-                </HText>
-              </View>
-              {showCost && item.cout != null ? <HText weight="bold" size={13}>{`${formatAmount(item.cout)} MAD`}</HText> : null}
-            </Pressable>
-          ))}
         </View>
       )}
     </View>
