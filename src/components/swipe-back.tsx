@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { PanResponder, Platform, View } from 'react-native';
 
+import { useSingleScreenOnTop } from '@/lib/edge-swipe';
+
 const EDGE = 16;
 const DISTANCE = 56;
 
@@ -23,7 +25,9 @@ function edgeResponder(direction: 1 | -1) {
 export function SwipeBackEdges() {
   const [left] = useState(() => edgeResponder(1));
   const [right] = useState(() => edgeResponder(-1));
-  if (Platform.OS !== 'android') return null;
+  const alone = useSingleScreenOnTop();
+  // Android : toujours. iOS : seulement quand l'écran est seul dans sa pile (ouvert depuis un autre onglet) ; sinon le glissement natif s'en charge.
+  if (Platform.OS !== 'android' && !(Platform.OS === 'ios' && alone)) return null;
   const strip = { position: 'absolute' as const, top: 0, bottom: 0, width: EDGE, zIndex: 50 };
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}>
