@@ -173,13 +173,15 @@ export default function ClientDetailScreen() {
 
             <View style={{ gap: 10, paddingHorizontal: 16 }}>
               <SectionTitle>{t('customer.detail.consentTitle')}</SectionTitle>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14 }}>
-                <IconBadge icon="shield-checkmark-outline" tone={customer.consentementDonnees ? 'ink' : 'orange'} />
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <HText weight="bold" size={14} color={Brand.graphite}>{customer.consentementDonnees ? t('customer.consentGiven') : t('customer.consentMissing')}</HText>
-                  {customer.consentementDonnees && customer.consentementDate ? <HText size={12} color={Palette.textSecondary}>{t('customer.consentDate', { date: formatShortDate(customer.consentementDate) })}</HText> : null}
+              <View style={{ gap: 12, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <IconBadge icon="shield-checkmark-outline" tone={customer.consentementDonnees ? 'ink' : 'orange'} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <HText weight="bold" size={14} color={Brand.graphite}>{customer.consentementDonnees ? t('customer.consentGiven') : t('customer.consentMissing')}</HText>
+                    {customer.consentementDonnees && customer.consentementDate ? <HText size={12} color={Palette.textSecondary}>{t('customer.consentDate', { date: formatShortDate(customer.consentementDate) })}</HText> : null}
+                  </View>
                 </View>
-                <Pressable onPress={handleToggleConsent} disabled={setConsent.isPending} accessibilityRole="button" style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: '#F0F0EE', justifyContent: 'center', opacity: setConsent.isPending ? 0.5 : 1 }}>
+                <Pressable onPress={handleToggleConsent} disabled={setConsent.isPending} accessibilityRole="button" style={{ minHeight: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: 'center', backgroundColor: '#F0F0EE', justifyContent: 'center', opacity: setConsent.isPending ? 0.5 : 1 }}>
                   <HText weight="bold" size={12} color={Brand.graphite}>{customer.consentementDonnees ? t('customer.consentRevoke') : t('customer.consentGive')}</HText>
                 </Pressable>
               </View>
