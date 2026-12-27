@@ -1,298 +1,168 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
+import { DateField } from '@/features/customers/form/form-ui';
+import type { Rental } from '@/features/rentals/types';
+import { addDays, localDay } from '@/features/rentals/booking/day-availability';
+import { displayName } from '@/features/vehicles/detail/names';
+import { isolatePlate } from '@/features/vehicles/plate-bidi';
+import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
-import { parseDayKey, sortBusy, sortFree, type DaySummary, type DayStatus, type VehicleDay } from './availability';
-import { ArrowIcon, ArrowLink, HText, MicroLabel } from './home-ui';
+import { ArrowLink, HText, MicroLabel } from './home-ui';
+import { defaultPeriod, periodAvailability, periodDays, periodProblem, type BusyVehicle, type Period } from './period-availability';
 
-const CAR: keyof typeof Ionicons.glyphMap = 'car-outline';
-
-type Look = { box: string; icon: string; chipBg: string; chipFg: string; chipBorder?: string; glyph: keyof typeof Ionicons.glyphMap };
-const LOOK: Record<Exclude<DayStatus, 'free'>, Look> = {
-  late: { box: Palette.errorSoft, icon: Palette.error, chipBg: Palette.errorSoft, chipFg: Palette.error, glyph: CAR },
-  inspection: { box: Palette.warningSoft, icon: Palette.warning, chipBg: Palette.warningSoft, chipFg: Palette.warning, glyph: CAR },
-  maintenance: { box: Palette.warningSoft, icon: Palette.warning, chipBg: Palette.warningSoft, chipFg: Palette.warning, glyph: 'construct-outline' },
-  unavailable: { box: Palette.surface, icon: Palette.textSecondary, chipBg: 'transparent', chipFg: Palette.textSecondary, chipBorder: Palette.textMuted, glyph: CAR },
-  rented: { box: Palette.surface, icon: Brand.graphite, chipBg: Brand.graphite, chipFg: Brand.white, glyph: CAR },
-  toConfirm: { box: Palette.surface, icon: Brand.graphite, chipBg: 'transparent', chipFg: Brand.graphite, chipBorder: Brand.graphite, glyph: CAR },
-};
+const VISIBLE_FREE = 4;
+const INK = '#212528';
+const ORANGE = '#CA531D';
 
 /**
- * « Disponibilités » : tout le parc, jour par jour sur 7 jours. Bande des jours (tap = jour sélectionné), barre de répartition,
- * véhicules libres (tap = nouvelle location pré-remplie), véhicules occupés (retard, entretien, inspection, louée…).
+ * « Disponibilités » : l'employé choisit une période (du … au …, remplie par défaut avec aujourd'hui + 2 jours) et voit les voitures
+ * libres SUR TOUTE cette période (jamais « libre aujourd'hui seulement »). « Réserver cette voiture » ouvre la réservation avec la
+ * voiture et les dates déjà choisies : elle passe directement au client.
  */
-export function AvailabilitySection({ days, error, onRetry }: { days: DaySummary[]; error: boolean; onRetry: () => void }) {
+export function AvailabilitySection({ vehicles, rentals, error, onRetry }: { vehicles: Vehicle[]; rentals: Rental[]; error: boolean; onRetry: () => void }) {
   const { t, language } = useLanguage();
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const selected = days[Math.min(selectedIndex, days.length - 1)];
+  const [period, setPeriod] = useState<Period>(() => defaultPeriod());
+  const [showAll, setShowAll] = useState(false);
+  const [showBusy, setShowBusy] = useState(false);
 
-  const fmt = (date: Date, options: Intl.DateTimeFormatOptions) => date.toLocaleDateString(locale, options);
-  const shortDay = (key: string) => fmt(parseDayKey(key), { weekday: 'short', day: 'numeric' });
-  const month = days[0] ? fmt(days[0].date, { month: 'long' }) : '';
-  const monthLabel = month.charAt(0).toLocaleUpperCase(locale) + month.slice(1);
-  const titleDay = selectedIndex === 0 ? t('accueil.home.avail.todayTitle') : shortDay(selected?.key ?? '');
-  const lastKey = days[days.length - 1]?.key ?? '';
+  const problem = periodProblem(period);
+  const result = useMemo(() => (problem === null ? periodAvailability(vehicles, rentals, period) : null), [problem, vehicles, rentals, period]);
+
+  const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  const setFrom = (from: string) => setPeriod((p) => ({ from, to: /^\d{4}-\d{2}-\d{2}$/.test(from) && p.to < from ? from : p.to }));
+  const quick = (key: 'today' | 'weekend' | 'week') => {
+    const today = localDay(new Date());
+    if (key === 'today') setPeriod({ from: today, to: today });
+    else if (key === 'week') setPeriod({ from: today, to: addDays(today, 6) });
+    else {
+      const weekday = new Date().getDay(); // 0 = dimanche … 6 = samedi
+      const toSaturday = weekday === 6 ? 0 : weekday === 0 ? -1 : 6 - weekday;
+      const saturday = addDays(today, toSaturday);
+      setPeriod({ from: saturday < today ? today : saturday, to: addDays(saturday, 1) < today ? today : addDays(saturday, 1) });
+    }
+    setShowAll(false);
+  };
+
+  const free = result?.free ?? [];
+  const shownFree = showAll ? free : free.slice(0, VISIBLE_FREE);
+  const reason = (b: BusyVehicle<Vehicle>): string => {
+    switch (b.reason.kind) {
+      case 'booked':
+        return t('accueil.home.avail.period.bookedUntil', { day: day(localDay(b.reason.freeFrom)) });
+      case 'late':
+        return t('accueil.home.avail.sub.late');
+      case 'maintenance':
+        return t('accueil.home.avail.sub.garage');
+      default:
+        return t('accueil.home.avail.sub.unavailable');
+    }
+  };
+  const reserve = (vehicleId: string) => router.push({ pathname: '/locations/nouveau', params: { vehicleId, date: period.from, endDate: period.to } });
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 14 }}>
       <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
-          <MicroLabel size={11} track={0.16}>
-            {t('accueil.home.avail.title')}
-          </MicroLabel>
-          <HText size={12} color={Palette.textSecondary} numberOfLines={1}>
-            {monthLabel}
-          </HText>
-        </View>
+        <MicroLabel size={11} track={0.16}>{t('accueil.home.avail.title')}</MicroLabel>
         <ArrowLink label={t('accueil.home.avail.planning')} onPress={() => router.push('/locations/calendrier')} />
       </View>
 
-      {error || !selected ? (
+      {error ? (
         <View style={{ marginHorizontal: 20, alignItems: 'flex-start', gap: 10, borderWidth: 1, borderColor: Palette.border, borderRadius: 18, padding: 16, backgroundColor: Palette.surface }}>
-          <HText size={13} color={Palette.textSecondary}>
-            {t('accueil.home.avail.error')}
-          </HText>
+          <HText size={13} color={Palette.textSecondary}>{t('accueil.home.avail.error')}</HText>
           <Pressable onPress={onRetry} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-            <HText weight="semibold" size={13}>
-              {t('accueil.home.avail.retry')}
-            </HText>
+            <HText weight="semibold" size={13}>{t('accueil.home.avail.retry')}</HText>
           </Pressable>
         </View>
       ) : (
         <>
-          {/* Bande des 7 jours */}
-          <View style={{ width: 0, minWidth: '100%' }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-              {days.map((day, index) => {
-                const on = index === selectedIndex;
-                const weekday = fmt(day.date, { weekday: 'short' }).replace(/\.$/, '').toLocaleUpperCase(locale);
-                const longDay = fmt(day.date, { weekday: 'long', day: 'numeric', month: 'long' });
-                return (
-                  <Pressable
-                    key={day.key}
-                    onPress={() => setSelectedIndex(index)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={t('accueil.home.avail.a11y', { day: longDay, count: day.counts.free })}
-                    style={{
-                      width: 64,
-                      height: 84,
-                      borderRadius: 18,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      borderWidth: 1,
-                      borderColor: on ? Brand.graphite : Palette.border,
-                      backgroundColor: on ? Brand.graphite : Palette.card,
-                    }}
-                  >
-                    <HText weight="semibold" size={10} track={0.1} color={on ? Brand.mutedOnDark : index === 0 ? Brand.orange : Palette.textSecondary} style={{ lineHeight: 12 }}>
-                      {index === 0 ? t('accueil.home.avail.todayShort') : weekday}
-                    </HText>
-                    <HText font="display" weight="semibold" size={18} color={on ? Brand.white : Palette.textPrimary} style={{ lineHeight: 20 }}>
-                      {String(day.date.getDate())}
-                    </HText>
-                    <View style={{ borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: on ? Brand.orange : Palette.successSoft }}>
-                      <HText weight="semibold" size={10} color={on ? Brand.white : Palette.success} style={{ lineHeight: 13 }}>
-                        {t('accueil.home.avail.free', { count: day.counts.free })}
-                      </HText>
+          {/* Période : modifiable, remplie par défaut */}
+          <View style={{ marginHorizontal: 20, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14, gap: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <DateField flex label={t('accueil.home.avail.from')} placeholder={t('accueil.home.avail.placeholder')} value={period.from} onChange={setFrom} />
+              <DateField flex label={t('accueil.home.avail.to')} placeholder={t('accueil.home.avail.placeholder')} value={period.to} onChange={(to) => setPeriod((p) => ({ ...p, to }))} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {(['today', 'weekend', 'week'] as const).map((key) => (
+                <Pressable key={key} onPress={() => quick(key)} accessibilityRole="button" style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: '#F0F0EE' }}>
+                  <HText weight="bold" size={12} color={Brand.graphite}>{t(`accueil.home.avail.quick.${key}`)}</HText>
+                </Pressable>
+              ))}
+            </View>
+            {problem ? <HText size={12} color="#A8431A">{t(`accueil.home.avail.problem.${problem}`)}</HText> : null}
+          </View>
+
+          {result ? (
+            <>
+              <View style={{ paddingHorizontal: 22, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+                <HText font="display" weight="bold" size={20} color={Brand.graphite}>{free.length === 0 ? t('accueil.home.avail.period.freeNone') : t('accueil.home.avail.period.freeCars', { count: free.length })}</HText>
+                <HText size={12} color={Palette.textSecondary}>{`${day(period.from)} → ${day(period.to)} · ${t('accueil.home.avail.period.days', { count: periodDays(period) })}`}</HText>
+              </View>
+
+              {free.length === 0 ? (
+                <View style={{ marginHorizontal: 20, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C9C9C6', padding: 18, alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="calendar-outline" size={24} color={Palette.textSecondary} />
+                  <HText size={13} color={Palette.textSecondary} style={{ textAlign: 'center' }}>{t('accueil.home.avail.period.none')}</HText>
+                </View>
+              ) : (
+                <View style={{ marginHorizontal: 20, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+                  {shownFree.map(({ vehicle, nextBooking }, i) => (
+                    <View key={vehicle.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: i === shownFree.length - 1 ? 0 : 1, borderBottomColor: '#EEEEEC' }}>
+                      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name="car-outline" size={20} color={Brand.graphite} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <HText weight="bold" size={14} color={Brand.graphite} numberOfLines={1}>{displayName(vehicle)}</HText>
+                        <HText size={12} color={Palette.textSecondary} numberOfLines={1}>{isolatePlate(vehicle.immatriculation)}</HText>
+                        <HText weight="semibold" size={11} color={Palette.textSecondary} numberOfLines={1}>
+                          {nextBooking ? t('accueil.home.avail.freeUntil', { day: day(localDay(addDays(localDay(nextBooking), -1))) }) : t('accueil.home.avail.freeOpen')}
+                        </HText>
+                      </View>
+                      <Pressable onPress={() => reserve(vehicle.id)} accessibilityRole="button" accessibilityLabel={`${displayName(vehicle)}. ${t('accueil.home.avail.reserve')}`} style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: ORANGE }}>
+                        <HText weight="bold" size={13} color={Brand.white}>{t('accueil.home.avail.reserve')}</HText>
+                      </Pressable>
                     </View>
+                  ))}
+                </View>
+              )}
+              {free.length > VISIBLE_FREE ? (
+                <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 40, justifyContent: 'center' }}>
+                  <HText weight="bold" size={13} color={Brand.graphite}>{showAll ? t('accueil.home.avail.period.less') : t('accueil.home.avail.period.more', { count: free.length - VISIBLE_FREE })}</HText>
+                </Pressable>
+              ) : null}
+
+              {result.busy.length > 0 ? (
+                <View style={{ gap: 10 }}>
+                  <Pressable onPress={() => setShowBusy((v) => !v)} accessibilityRole="button" style={{ marginHorizontal: 20, minHeight: 48, borderRadius: 24, backgroundColor: '#F0F0EE', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <HText weight="bold" size={13} color={Brand.graphite}>{showBusy ? t('accueil.home.avail.period.hideBusy') : t('accueil.home.avail.period.showBusy', { count: result.busy.length })}</HText>
+                    <Ionicons name={showBusy ? 'chevron-up' : 'chevron-down'} size={16} color={Brand.graphite} />
                   </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          <View style={{ paddingHorizontal: 20, gap: 16 }}>
-            <Distribution day={selected} />
-          </View>
-
-          {/* LIBRES */}
-          <FreeBlock day={selected} titleDay={titleDay} shortDay={shortDay} />
-
-          {/* OCCUPÉS */}
-          <BusyBlock day={selected} titleDay={titleDay} shortDay={shortDay} lastKey={lastKey} />
+                  {showBusy ? (
+                    <View style={{ marginHorizontal: 20, borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
+                      {result.busy.map((b, i) => (
+                        <View key={b.vehicle.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: i === result.busy.length - 1 ? 0 : 1, borderBottomColor: '#EEEEEC' }}>
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <HText weight="bold" size={14} color={Brand.graphite} numberOfLines={1}>{displayName(b.vehicle)}</HText>
+                            <HText size={12} color={Palette.textSecondary} numberOfLines={2}>{reason(b)}</HText>
+                          </View>
+                          <View style={{ borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: INK }}>
+                            <HText weight="bold" size={11} color={Brand.white}>{t('accueil.home.avail.period.busy')}</HText>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          ) : null}
         </>
       )}
-    </View>
-  );
-}
-
-function Distribution({ day }: { day: DaySummary }) {
-  const { t } = useLanguage();
-  const c = day.counts;
-  const segments = [
-    { key: 'free', color: Palette.success, value: c.free },
-    { key: 'rented', color: Brand.graphite, value: c.rented },
-    { key: 'late', color: Palette.error, value: c.late },
-    { key: 'inspection', color: Brand.parcInspect, value: c.inspectionMaintenance },
-    { key: 'unavailable', color: Brand.mutedOnDark, value: c.unavailable },
-  ].filter((s) => s.value > 0);
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', gap: 3, height: 8 }}>
-        {segments.map((s) => (
-          <View key={s.key} style={{ flex: s.value, borderRadius: 4, backgroundColor: s.color }} />
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-        {segments.map((s) => (
-          <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: s.color }} />
-            <HText size={12} color={Palette.textSecondary}>
-              {t(`accueil.home.avail.legend.${s.key}`)}
-            </HText>
-            <HText weight="semibold" size={12}>
-              {String(s.value)}
-            </HText>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function SectionHead({ title, color, count }: { title: string; color: string; count: number }) {
-  const { t } = useLanguage();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 20 }}>
-      <MicroLabel size={11} track={0.14} color={color}>
-        {title}
-      </MicroLabel>
-      <HText size={12} color={Palette.textSecondary}>
-        {t('accueil.home.avail.vehicles', { count })}
-      </HText>
-    </View>
-  );
-}
-
-function FreeBlock({ day, titleDay, shortDay }: { day: DaySummary; titleDay: string; shortDay: (key: string) => string }) {
-  const { t } = useLanguage();
-  const free = sortFree(day.vehicles);
-  return (
-    <View style={{ gap: 10 }}>
-      <SectionHead title={t('accueil.home.avail.freeTitle', { day: titleDay })} color={Palette.success} count={free.length} />
-      <View style={{ width: 0, minWidth: '100%' }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
-          {free.length === 0 ? (
-            <View style={{ borderRadius: 18, backgroundColor: Palette.surface, padding: 14, justifyContent: 'center', minHeight: 64 }}>
-              <HText size={13} color={Palette.textSecondary}>
-                {t('accueil.home.avail.noneFree')}
-              </HText>
-            </View>
-          ) : (
-            free.map((v) => (
-              <Pressable
-                key={v.vehicleId}
-                onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: v.vehicleId, date: day.key } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${v.label}. ${t('accueil.home.avail.book')}`}
-                style={{ width: 158, borderWidth: 1, borderColor: Palette.border, borderRadius: 18, padding: 14, gap: 10, backgroundColor: Palette.card }}
-              >
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: Palette.successSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={CAR} size={18} color={Palette.success} />
-                </View>
-                <View style={{ gap: 3 }}>
-                  <HText weight="semibold" size={14} numberOfLines={1}>
-                    {v.label}
-                  </HText>
-                  <HText size={12} color={Palette.textSecondary} numberOfLines={2}>
-                    {v.freeUntil ? t('accueil.home.avail.freeUntil', { day: shortDay(v.freeUntil) }) : t('accueil.home.avail.freeOpen')}
-                  </HText>
-                </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <HText weight="semibold" size={13}>
-                    {t('accueil.home.avail.book')}
-                  </HText>
-                  <ArrowIcon color={Palette.primary} />
-                </View>
-              </Pressable>
-            ))
-          )}
-        </ScrollView>
-      </View>
-    </View>
-  );
-}
-
-function subtitle(v: VehicleDay, t: (key: string, o?: Record<string, unknown>) => string, shortDay: (key: string) => string, lastKey: string): { text: string; danger: boolean } {
-  switch (v.status) {
-    case 'late':
-      return v.conflict
-        ? { text: t('accueil.home.avail.sub.conflict', { day: shortDay(v.conflict.startDay) }), danger: true }
-        : { text: t('accueil.home.avail.sub.late'), danger: false };
-    case 'inspection':
-      return { text: t('accueil.home.avail.sub.inspection'), danger: false };
-    case 'maintenance':
-      return { text: t(v.atGarage ? 'accueil.home.avail.sub.garage' : 'accueil.home.avail.sub.planned'), danger: false };
-    case 'unavailable':
-      return { text: t('accueil.home.avail.sub.unavailable'), danger: false };
-    case 'toConfirm':
-      return { text: t('accueil.home.avail.sub.toConfirm', { day: shortDay(v.startDay as string) }), danger: false };
-    default:
-      return (v.endDay as string) > lastKey
-        ? { text: t('accueil.home.avail.sub.returnAfter', { day: shortDay(lastKey) }), danger: false }
-        : { text: t('accueil.home.avail.sub.return', { day: shortDay(v.endDay as string) }), danger: false };
-  }
-}
-
-function BusyBlock({ day, titleDay, shortDay, lastKey }: { day: DaySummary; titleDay: string; shortDay: (key: string) => string; lastKey: string }) {
-  const { t } = useLanguage();
-  const busy = sortBusy(day.vehicles);
-  const open = (v: VehicleDay) => {
-    if (v.status === 'late') router.push('/accueil/retards');
-    else if ((v.status === 'rented' || v.status === 'toConfirm') && v.rentalId) router.push({ pathname: '/locations/[id]', params: { id: v.rentalId } });
-    else router.push({ pathname: '/flotte/[id]', params: { id: v.vehicleId } });
-  };
-  return (
-    <View style={{ gap: 10 }}>
-      <SectionHead title={t('accueil.home.avail.busyTitle', { day: titleDay })} color={Palette.textPrimary} count={busy.length} />
-      <View style={{ marginHorizontal: 20, borderWidth: 1, borderColor: Palette.border, borderRadius: 18, overflow: 'hidden', backgroundColor: Palette.card }}>
-        {busy.length === 0 ? (
-          <View style={{ padding: 14 }}>
-            <HText size={13} color={Palette.textSecondary}>
-              {t('accueil.home.avail.noneBusy')}
-            </HText>
-          </View>
-        ) : (
-          busy.map((v, index) => {
-            const status = v.status as Exclude<DayStatus, 'free'>;
-            const look = LOOK[status];
-            const sub = subtitle(v, t, shortDay, lastKey);
-            return (
-              <Pressable
-                key={v.vehicleId}
-                onPress={() => open(v)}
-                accessibilityRole="button"
-                accessibilityLabel={`${v.label}. ${t(`accueil.home.avail.chip.${status}`)}. ${sub.text}`}
-                style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 14, borderBottomWidth: index === busy.length - 1 ? 0 : 1, borderBottomColor: Palette.surfaceAlt }}
-              >
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: look.box, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={look.glyph} size={18} color={look.icon} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <HText weight="semibold" size={14} numberOfLines={1}>
-                    {v.label}
-                  </HText>
-                  <HText size={12} color={sub.danger ? Palette.error : Palette.textSecondary} numberOfLines={2}>
-                    {sub.text}
-                  </HText>
-                </View>
-                <View style={{ borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: look.chipBg, borderWidth: look.chipBorder ? 1 : 0, borderColor: look.chipBorder }}>
-                  <HText weight="semibold" size={11} color={look.chipFg} style={{ lineHeight: 15 }}>
-                    {t(`accueil.home.avail.chip.${status}`)}
-                  </HText>
-                </View>
-              </Pressable>
-            );
-          })
-        )}
-      </View>
     </View>
   );
 }

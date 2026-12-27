@@ -3255,6 +3255,34 @@
         "close": "Fermer le menu"
       },
       "avail": {
+        "from": "Du",
+        "to": "Au",
+        "placeholder": "JJ/MM/AAAA",
+        "reserve": "Réserver cette voiture",
+        "quick": {
+          "today": "Aujourd'hui",
+          "weekend": "Week-end",
+          "week": "7 jours"
+        },
+        "problem": {
+          "invalid": "Choisissez deux dates valides.",
+          "order": "Le retour doit être après le départ.",
+          "past": "Le départ ne peut pas être avant aujourd'hui."
+        },
+        "period": {
+          "freeNone": "Aucune voiture libre",
+          "freeCars_one": "{{count}} voiture libre",
+          "freeCars_other": "{{count}} voitures libres",
+          "days_one": "{{count}} jour",
+          "days_other": "{{count}} jours",
+          "none": "Aucune voiture n'est libre sur toute cette période. Essayez d'autres dates.",
+          "more": "Voir les {{count}} autres",
+          "less": "Voir moins",
+          "showBusy": "{{count}} occupée(s) sur cette période",
+          "hideBusy": "Masquer les occupées",
+          "bookedUntil": "Louée jusqu'au {{day}}",
+          "busy": "Occupée"
+        },
         "title": "Disponibilités",
         "planning": "Planning",
         "todayShort": "AUJ.",

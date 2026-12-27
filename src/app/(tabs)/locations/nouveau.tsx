@@ -233,6 +233,16 @@ export default function NouvelleReservationScreen() {
     else safeBack();
   }, [stepIndex, goTo]);
 
+  // Venu de l'accueil ou du planning avec la voiture ET la période (voiture libre sur toute la période) : on saute « Dates » et « Voiture »
+  // et on arrive directement au client. Les deux choix restent modifiables depuis le résumé du bas.
+  const skippedToClient = useRef(false);
+  useEffect(() => {
+    if (skippedToClient.current || !params.vehicleId || !params.date || !params.endDate || params.fromRental || !availability) return;
+    skippedToClient.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (explicitId) goTo('client');
+  }, [params.vehicleId, params.date, params.endDate, params.fromRental, availability, explicitId, goTo]);
+
   useEffect(() => {
     if (!params.fromRental || prefilledFromPrev.current || !prevRental || !prevDrivers.isSuccess || !prevAccessories.isSuccess || !customersQuery.isSuccess) return;
     prefilledFromPrev.current = true;

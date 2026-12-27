@@ -255,7 +255,7 @@ export default function AccueilScreen() {
         ) : (
           <View style={{ marginTop: 30, gap: 30 }}>
             <PrioritiesSection priorities={priorities} aiTime={aiTime} />
-            <AvailabilitySection days={availability} error={isError || rentalsQuery.isError} onRetry={refetchAll} />
+            <AvailabilitySection vehicles={vehicles} rentals={rentalsQuery.data ?? []} error={isError || rentalsQuery.isError} onRetry={refetchAll} />
             <ParcSection counts={parcCounts(availability)} occupancyPct={metrics.occupancyPct} />
             <AgendaSection
               rentals={rentalsQuery.data ?? []}
