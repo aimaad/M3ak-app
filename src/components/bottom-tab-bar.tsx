@@ -3,6 +3,7 @@ import { router, useSegments } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -52,7 +53,10 @@ const SECTIONS: {
   },
 ];
 
-const PLUS_SIZE = 56;
+const PLUS_SIZE = 64;
+const PLUS_RING = 6;
+/** Hauteur dont le bouton « + » dépasse au-dessus de la barre (la zone de la barre grandit d'autant : il reste cliquable). */
+const PLUS_LIFT = 34;
 
 /** Ordre dans la barre : Accueil, Flotte, le « + » central, Locations, Clients. Équipe vit dans le menu du profil (avatar). */
 const ITEMS: ((typeof SECTIONS)[number] | 'plus')[] = [SECTIONS[0], SECTIONS[1], 'plus', SECTIONS[3], SECTIONS[2]];
@@ -82,7 +86,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
   return (
     // Barre flottante (position absolue : 16 px des bords, 14 px du bas + zone de sécurité) : une pilule graphite (rayon 34,
     // hauteur 68). Les écrans à onglets laissent `useTabBarInset()` en bas de leur contenu pour que rien ne soit caché. Cinq emplacements égaux : Accueil, Flotte, le « + »
-    // orange central (nouvelle location), Locations, Clients. Actif : blanc ; inactif : gris clair. Seule ombre : grise, légère.
+    // orange central (nouvelle location), Locations, Clients. Actif : orange ; inactif : gris clair. Seule ombre : grise, légère.
     <View
       pointerEvents="box-none"
       style={{
@@ -90,6 +94,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
         bottom: TAB_BAR_BOTTOM_GAP + insets.bottom,
         start: Math.max(insets.left, 0) + TAB_BAR_SIDE_GAP,
         end: Math.max(insets.right, 0) + TAB_BAR_SIDE_GAP,
+        paddingTop: PLUS_LIFT,
       }}
     >
       <View
@@ -109,41 +114,8 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
       >
         {ITEMS.map((item) => {
           if (item === 'plus') {
-            return (
-              <View key="plus" style={{ flex: 1, alignItems: 'center' }}>
-                <Pressable
-                  onPress={() => router.push('/locations/nouveau')}
-                  onPressIn={() => setPlusPressed(true)}
-                  onPressOut={() => setPlusPressed(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('locations.addRental')}
-                  hitSlop={6}
-                >
-                  {/* Rond orange plein (fond posé sur une vue simple : un style en fonction du Pressable n'est pas fiable avec NativeWind),
-                      anneau clair autour et ombre grise légère : le bouton principal ressort sur la barre graphite. */}
-                  <View
-                    style={{
-                      width: PLUS_SIZE,
-                      height: PLUS_SIZE,
-                      borderRadius: PLUS_SIZE / 2,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: plusPressed ? Brand.orange : Brand.orangeLight,
-                      borderWidth: 3,
-                      borderColor: 'rgba(255,255,255,0.22)',
-                      shadowColor: '#000000',
-                      shadowOpacity: 0.35,
-                      shadowRadius: 8,
-                      shadowOffset: { width: 0, height: 4 },
-                      elevation: 6,
-                      transform: [{ scale: plusPressed ? 0.94 : 1 }],
-                    }}
-                  >
-                    <Ionicons name="add" size={32} color={Brand.white} />
-                  </View>
-                </Pressable>
-              </View>
-            );
+            // Emplacement central réservé : le bouton « + » flotte au-dessus (voir plus bas).
+            return <View key="plus" style={{ flex: 1 }} />;
           }
           const section = item;
           const route = state.routes.find((candidate) => candidate.name === section.key);
@@ -164,14 +136,14 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
               accessibilityState={{ selected }}
               accessibilityLabel={t(section.labelKey)}
             >
-              <Ionicons name={selected ? section.iconActive : section.icon} size={22} color={selected ? Brand.white : Brand.mutedOnDark} />
+              <Ionicons name={selected ? section.iconActive : section.icon} size={22} color={selected ? Brand.orangeLight : Brand.mutedOnDark} />
               <ThemedText
                 type="small"
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
                 style={{
-                  color: selected ? Brand.white : Brand.mutedOnDark,
+                  color: selected ? Brand.orangeLight : Brand.mutedOnDark,
                   fontSize: 10,
                   lineHeight: 13,
                   fontFamily: homeTextFont(language, selected ? 'semibold' : 'medium'),
@@ -182,6 +154,48 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
             </Pressable>
           );
         })}
+      </View>
+      {/* Bouton « Nouvelle location » : grand rond orange en dégradé (clair en haut, foncé en bas), anneau blanc épais, ombre douce ;
+          il dépasse de la barre vers le haut. */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, start: 0, end: 0, alignItems: 'center' }}>
+        <Pressable
+          onPress={() => router.push('/locations/nouveau')}
+          onPressIn={() => setPlusPressed(true)}
+          onPressOut={() => setPlusPressed(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('locations.addRental')}
+          hitSlop={8}
+        >
+          <View
+            style={{
+              width: PLUS_SIZE + PLUS_RING * 2,
+              height: PLUS_SIZE + PLUS_RING * 2,
+              borderRadius: (PLUS_SIZE + PLUS_RING * 2) / 2,
+              backgroundColor: Brand.white,
+              alignItems: 'center',
+              justifyContent: 'center',
+              shadowColor: '#000000',
+              shadowOpacity: 0.3,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 6 },
+              elevation: 10,
+              transform: [{ scale: plusPressed ? 0.94 : 1 }],
+            }}
+          >
+            <Svg width={PLUS_SIZE} height={PLUS_SIZE}>
+              <Defs>
+                <LinearGradient id="plusGradient" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={plusPressed ? '#E2652F' : '#EE8450'} />
+                  <Stop offset="1" stopColor={plusPressed ? '#B84A18' : '#CA531D'} />
+                </LinearGradient>
+              </Defs>
+              <Circle cx={PLUS_SIZE / 2} cy={PLUS_SIZE / 2} r={PLUS_SIZE / 2} fill="url(#plusGradient)" />
+            </Svg>
+            <View pointerEvents="none" style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="add" size={38} color={Brand.white} />
+            </View>
+          </View>
+        </Pressable>
       </View>
     </View>
   );
