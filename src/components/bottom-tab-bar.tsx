@@ -3,15 +3,16 @@ import { router, useSegments } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Brand, homeTextFont, Palette } from '@/constants/theme';
+import { Brand, homeTextFont } from '@/constants/theme';
 import { useDesktopLayout } from '@/hooks/use-desktop-layout';
 import { TAB_BAR_BOTTOM_GAP, TAB_BAR_HEIGHT, TAB_BAR_SIDE_GAP } from '@/hooks/use-tab-bar-inset';
 import { useLanguage } from '@/i18n/use-language';
 import { useForcedTabBar } from '@/lib/force-tab-bar';
+import { tabBarPath } from '@/lib/tab-bar-shape';
 import { useResetStaleTabStacks, type TabBarState } from '@/lib/stale-tab-stacks';
 
 export type SectionKey = 'accueil' | 'flotte' | 'clients' | 'locations';
@@ -67,10 +68,14 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
   useResetStaleTabStacks(state as unknown as TabBarState, descriptors as unknown as Parameters<typeof useResetStaleTabStacks>[1]);
   const { t, language } = useLanguage();
   const [plusPressed, setPlusPressed] = useState(false);
+  const [barWidth, setBarWidth] = useState(0);
   const insets = useSafeAreaInsets();
   const isDesktop = useDesktopLayout();
 
   const segments = useSegments();
+  // Encoche autour du « + » : rayon du bouton (rond + anneau) plus un petit jeu ; le centre du bouton est à (hauteur − dépassement) sous le bord haut.
+  const plusDiameter = PLUS_SIZE + PLUS_RING * 2;
+  const shape = tabBarPath(barWidth, TAB_BAR_HEIGHT, plusDiameter / 2 + 6, plusDiameter / 2 - PLUS_LIFT);
 
   // Écran « de détail » d'un onglet (fiche, formulaire, assistant…) : adresse du type /(tabs)/clients/<id>. La barre est
   // alors masquée pour laisser la place aux boutons du bas ; seuls les écrans racines des onglets l'affichent.
@@ -99,19 +104,14 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
     >
       <View
         accessibilityRole="tablist"
-        style={{
-          height: TAB_BAR_HEIGHT,
-          flexDirection: 'row',
-          alignItems: 'center',
-          borderRadius: 34,
-          backgroundColor: Brand.graphite,
-          shadowColor: Palette.shadow,
-          shadowOpacity: 0.28,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: 12 },
-          elevation: 8,
-        }}
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+        style={{ height: TAB_BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', ...(barWidth === 0 ? { backgroundColor: Brand.graphite, borderRadius: TAB_BAR_HEIGHT / 2 } : null) }}
       >
+        {/* Fond graphite : une pilule dont le bord haut est creusé autour du « + » (le bouton flotte dans l'encoche). */}
+        <Svg width={barWidth} height={TAB_BAR_HEIGHT} style={{ position: 'absolute', top: 0, start: 0 }} pointerEvents="none">
+          <Path d={shape.path} fill={Brand.graphite} />
+          <Path d={shape.path} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth={1} />
+        </Svg>
         {ITEMS.map((item) => {
           if (item === 'plus') {
             // Emplacement central réservé : le bouton « + » flotte au-dessus (voir plus bas).
@@ -131,12 +131,14 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
                 const focused = state.routes[state.index]?.key === route.key;
                 if (!focused && !event.defaultPrevented) navigateToTab(route.key);
               }}
-              style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 }}
+              style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 1 }}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               accessibilityLabel={t(section.labelKey)}
             >
-              <Ionicons name={selected ? section.iconActive : section.icon} size={22} color={selected ? Brand.orangeLight : Brand.mutedOnDark} />
+              <View style={{ width: 54, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? 'rgba(236,122,69,0.2)' : 'transparent' }}>
+                <Ionicons name={selected ? section.iconActive : section.icon} size={22} color={selected ? Brand.orangeLight : Brand.mutedOnDark} />
+              </View>
               <ThemedText
                 type="small"
                 numberOfLines={1}
