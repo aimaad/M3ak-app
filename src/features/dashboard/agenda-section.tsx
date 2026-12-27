@@ -12,7 +12,7 @@ import type { Vehicle } from '@/features/vehicles/types';
 import { useLanguage } from '@/i18n/use-language';
 
 import { agendaEvents, agendaWeek, weekStart } from './agenda';
-import { ArrowLink, HText, MicroLabel } from './home-ui';
+import { HText, MicroLabel } from './home-ui';
 
 const INK = '#212528';
 const ORANGE = '#CA531D';
@@ -55,10 +55,7 @@ export function AgendaSection({
 
   return (
     <View style={{ gap: 14, paddingHorizontal: 20 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <MicroLabel size={11} track={0.16}>{t('accueil.home.agenda.title')}</MicroLabel>
-        <ArrowLink label={t('accueil.home.agenda.planning')} onPress={() => router.push('/locations/calendrier')} />
-      </View>
+      <MicroLabel size={11} track={0.16}>{t('accueil.home.agenda.title')}</MicroLabel>
 
       <View style={{ borderRadius: 24, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, overflow: 'hidden' }}>
         {/* Mois + navigation de semaine */}
