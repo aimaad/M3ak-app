@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useSegments } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -51,7 +52,7 @@ const SECTIONS: {
   },
 ];
 
-const PLUS_SIZE = 52;
+const PLUS_SIZE = 56;
 
 /** Ordre dans la barre : Accueil, Flotte, le « + » central, Locations, Clients. Équipe vit dans le menu du profil (avatar). */
 const ITEMS: ((typeof SECTIONS)[number] | 'plus')[] = [SECTIONS[0], SECTIONS[1], 'plus', SECTIONS[3], SECTIONS[2]];
@@ -61,6 +62,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
   // Nettoie les piles « orphelines » des onglets quittés (écran ouvert depuis un autre onglet) : voir stale-tab-stacks.ts.
   useResetStaleTabStacks(state as unknown as TabBarState, descriptors as unknown as Parameters<typeof useResetStaleTabStacks>[1]);
   const { t, language } = useLanguage();
+  const [plusPressed, setPlusPressed] = useState(false);
   const insets = useSafeAreaInsets();
   const isDesktop = useDesktopLayout();
 
@@ -111,19 +113,34 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
               <View key="plus" style={{ flex: 1, alignItems: 'center' }}>
                 <Pressable
                   onPress={() => router.push('/locations/nouveau')}
+                  onPressIn={() => setPlusPressed(true)}
+                  onPressOut={() => setPlusPressed(false)}
                   accessibilityRole="button"
                   accessibilityLabel={t('locations.addRental')}
                   hitSlop={6}
-                  style={({ pressed }) => ({
-                    width: PLUS_SIZE,
-                    height: PLUS_SIZE,
-                    borderRadius: PLUS_SIZE / 2,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: pressed ? Brand.orange : Brand.orangeLight,
-                  })}
                 >
-                  <Ionicons name="add" size={26} color={Brand.white} />
+                  {/* Rond orange plein (fond posé sur une vue simple : un style en fonction du Pressable n'est pas fiable avec NativeWind),
+                      anneau clair autour et ombre grise légère : le bouton principal ressort sur la barre graphite. */}
+                  <View
+                    style={{
+                      width: PLUS_SIZE,
+                      height: PLUS_SIZE,
+                      borderRadius: PLUS_SIZE / 2,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: plusPressed ? Brand.orange : Brand.orangeLight,
+                      borderWidth: 3,
+                      borderColor: 'rgba(255,255,255,0.22)',
+                      shadowColor: '#000000',
+                      shadowOpacity: 0.35,
+                      shadowRadius: 8,
+                      shadowOffset: { width: 0, height: 4 },
+                      elevation: 6,
+                      transform: [{ scale: plusPressed ? 0.94 : 1 }],
+                    }}
+                  >
+                    <Ionicons name="add" size={32} color={Brand.white} />
+                  </View>
                 </Pressable>
               </View>
             );
