@@ -5514,6 +5514,8 @@
     "changesMany": "{{count}} تعديلات",
     "today": "اليوم",
     "pickYear": "اختيار السنة",
+    "hours": "الساعات",
+    "minutes": "الدقائق",
     "pickDate": "اختيار تاريخ",
     "done": "حسنًا",
     "close": "إغلاق",

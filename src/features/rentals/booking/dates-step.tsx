@@ -116,7 +116,7 @@ export function DatesStep({ draft, update, levels, month, onMonthChange, canSeeP
           ))}
           <ChoiceChip label={t('locations.booking.dates.otherTime')} selected={otherStart} onPress={() => setOtherStart(true)} />
         </ChipRow>
-        {otherStart ? <TimeField label={t('locations.booking.dates.departureTime')} value={draft.heureDepart} onChange={(time) => update({ heureDepart: time })} /> : null}
+        {otherStart ? <TimeField native label={t('locations.booking.dates.departureTime')} value={draft.heureDepart} onChange={(time) => update({ heureDepart: time })} /> : null}
       </View>
 
       <View style={{ gap: 8 }}>
@@ -127,7 +127,7 @@ export function DatesStep({ draft, update, levels, month, onMonthChange, canSeeP
           ))}
           <ChoiceChip label={t('locations.booking.dates.otherTime')} selected={otherEnd} onPress={() => setOtherEnd(true)} />
         </ChipRow>
-        {otherEnd ? <TimeField label={t('locations.booking.dates.returnTime')} value={draft.heureRetour} onChange={(time) => update({ heureRetour: time })} /> : null}
+        {otherEnd ? <TimeField native label={t('locations.booking.dates.returnTime')} value={draft.heureRetour} onChange={(time) => update({ heureRetour: time })} /> : null}
       </View>
 
       <View style={{ gap: 8 }}>

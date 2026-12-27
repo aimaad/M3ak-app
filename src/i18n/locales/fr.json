@@ -5334,6 +5334,8 @@
     "changesMany": "{{count}} modifications",
     "today": "Aujourd'hui",
     "pickYear": "Choisir l'année",
+    "hours": "Heures",
+    "minutes": "Minutes",
     "pickDate": "Choisir une date",
     "done": "OK",
     "close": "Fermer",

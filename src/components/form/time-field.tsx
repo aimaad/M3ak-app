@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { createElement, useState } from 'react';
 import { Modal, Platform, Pressable, View } from 'react-native';
 
+import { TimeSheet } from '@/components/time-sheet';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -19,7 +20,7 @@ const dateOf = (time: string | null) => {
  * Heure : même principe que le champ date (icône horloge, heure en clair, un tap ouvre le sélecteur du téléphone ; on ne tape jamais une
  * heure à la main). Valeur « HH:MM » (24 h) ou null (vide : « Choisir une heure »).
  */
-export function TimeField({ label, value, onChange, error, showError = false, help }: { label: string; value: string | null; onChange: (time: string) => void; error?: string; showError?: boolean; help?: string }) {
+export function TimeField({ label, value, onChange, error, showError = false, help, native = false }: { native?: boolean; label: string; value: string | null; onChange: (time: string) => void; error?: string; showError?: boolean; help?: string }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<Date>(() => dateOf(value));
@@ -27,6 +28,10 @@ export function TimeField({ label, value, onChange, error, showError = false, he
 
   function pick() {
     const current = dateOf(value);
+    if (!native) {
+      setOpen(true);
+      return;
+    }
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({ value: current, mode: 'time', is24Hour: true, onValueChange: (_event, date) => onChange(toTime(date)) });
       return;
@@ -75,7 +80,8 @@ export function TimeField({ label, value, onChange, error, showError = false, he
           {help}
         </HText>
       ) : null}
-      {Platform.OS === 'ios' ? (
+      {!native && Platform.OS !== 'web' ? <TimeSheet visible={open} title={label} value={value} onPick={onChange} onClose={() => setOpen(false)} /> : null}
+      {native && Platform.OS === 'ios' ? (
         <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
           <Pressable style={{ flex: 1, backgroundColor: Palette.overlay }} onPress={() => setOpen(false)} accessibilityLabel={t('form.close')} />
           <View style={{ backgroundColor: Brand.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 32, gap: 8 }}>

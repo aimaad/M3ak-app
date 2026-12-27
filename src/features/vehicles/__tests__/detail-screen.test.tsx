@@ -68,6 +68,14 @@ jest.mock('@/components/date-sheet', () => ({
     return visible ? <Pressable accessibilityLabel="PICKER-DAY" onPress={() => { onPick(day(mockState.pickDate ?? (value ? new Date(`${value}T12:00:00`) : new Date()))); onClose(); }} /> : null;
   },
 }));
+jest.mock('@/components/time-sheet', () => ({
+  TimeSheet: ({ visible, onPick, onClose }: { visible: boolean; onPick: (time: string) => void; onClose: () => void }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Pressable } = require('react-native');
+    const d = mockState.pickDate ?? new Date();
+    return visible ? <Pressable accessibilityLabel="PICKER-DAY" onPress={() => { onPick(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); onClose(); }} /> : null;
+  },
+}));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => undefined), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('expo-image-manipulator', () => ({}));
 jest.mock('@/features/vehicles/add/scan-parts', () => ({ ScanFrame: () => null }));
@@ -164,7 +172,6 @@ async function pickTime(label: RegExp | string, hours: number, minutes: number) 
   mockState.pickDate = date;
   await fireEvent.press(screen.getAllByLabelText(label)[0]);
   await fireEvent.press(await screen.findByLabelText('PICKER-DAY', hiddenEls));
-  await fireEvent.press(screen.getByText('OK', hiddenEls));
 }
 
 // Les échéances se gèrent dans l'onglet « Échéances » de la page de modification : on teste ici le composant qui y est affiché.
