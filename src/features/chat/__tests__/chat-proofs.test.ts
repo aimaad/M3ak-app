@@ -1,4 +1,4 @@
-import { buildCards, redactMoneyText, resultForRole, systemPrompt, toRpcCall, type ProofItem } from '../../../../supabase/functions/chat-m3ak/logic';
+import { buildCards, damageChoiceFrom, redactMoneyText, resultForRole, systemPrompt, toRpcCall, withDamageChoice, type ProofItem } from '../../../../supabase/functions/chat-m3ak/logic';
 
 const D1 = 'd1000000-0000-4000-8000-000000000001';
 const D2 = 'd1000000-0000-4000-8000-000000000002';
@@ -139,5 +139,48 @@ describe('agence de la session', () => {
     expect(scopeToAgency(toRpcCall('damage_history', { vehicle: 'X' })!, A).params.p_agency).toBe(A);
     expect(scopeToAgency(toRpcCall('vehicle_availability', { vehicle: 'X' })!, A).params.p_agency).toBe(A);
     expect(scopeToAgency(toRpcCall('fleet', {})!, A).params).toEqual({});
+  });
+});
+
+describe('confirmation du dommage visé et état payé / réparé', () => {
+  it('damage_history accepte un dommage précis (identifiant valide seulement)', () => {
+    expect(toRpcCall('damage_history', { damage_id: D1 })).toEqual({ fn: 'chat_tool_damage_history', params: { p_vehicle: null, p_zone: null, p_damage: D1 } });
+    expect(toRpcCall('damage_history', { damage_id: 'pas-un-uuid' })).toBeNull();
+  });
+
+  it('les refus et la confirmation venant de l\'app sont filtrés puis imposés à l\'outil', () => {
+    expect(damageChoiceFrom({ rejected: [D1, 'x', D1, 12, D2], confirmed: 'zzz' })).toEqual({ rejected: [D1, D2], confirmed: null });
+    expect(damageChoiceFrom({ confirmed: D2 })).toEqual({ rejected: [], confirmed: D2 });
+    const base = { fn: 'chat_tool_damage_history', params: { p_vehicle: 'Sandero', p_zone: 'toit' } };
+    expect(withDamageChoice(base, { rejected: [D1], confirmed: null }).params).toMatchObject({ p_exclude: [D1] });
+    expect(withDamageChoice(base, { rejected: [D1], confirmed: D2 }).params).toMatchObject({ p_damage: D2 });
+    expect(withDamageChoice(base, { rejected: [], confirmed: null })).toBe(base);
+    const other = { fn: 'chat_tool_rentals', params: {} };
+    expect(withDamageChoice(other, { rejected: [D1], confirmed: D2 })).toBe(other);
+  });
+
+  it('question « c\'est ce dommage ? » : une seule carte, le premier dommage, marquée « confirm »', () => {
+    const rows = [damage(), damage({ damage_id: D2 })];
+    const cards = buildCards([{ tool: 'damage_history', data: rows }], 'damage_history', new Date(), true);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ type: 'proof', confirm: true });
+    expect((cards[0] as { items: ProofItem[] }).items.map((i) => i.damageId)).toEqual([D1]);
+    const plain = buildCards([{ tool: 'damage_history', data: rows }], 'damage_history');
+    expect((plain[0] as { items: ProofItem[] }).items).toHaveLength(2);
+    expect((plain[0] as { confirm?: boolean }).confirm).toBeUndefined();
+  });
+
+  it('payé / réparé : repris de l\'outil, « payé » jamais pour un dommage sans locataire responsable', () => {
+    const paid = buildCards([{ tool: 'damage_history', data: [damage({ paid_by_renter: true, paid_at: '2026-03-01T10:00:00Z', repair_status: 'repare', repaired_at: '2026-03-05T10:00:00Z' })] }], 'damage_history');
+    expect((paid[0] as { items: ProofItem[] }).items[0]).toMatchObject({ paidByRenter: true, repaired: true });
+    const agency = buildCards([{ tool: 'damage_history', data: [damage({ attribution: 'agence', paid_by_renter: true })] }], 'damage_history');
+    expect((agency[0] as { items: ProofItem[] }).items[0].paidByRenter).toBe(false);
+  });
+
+  it('la consigne parle de payé / réparé et de la question de confirmation', () => {
+    const prompt = systemPrompt(new Date('2026-06-01T10:00:00Z'), 'fr', 'owner');
+    expect(prompt).toContain('paid_by_renter');
+    expect(prompt).toContain('"confirm":true');
+    expect(prompt).toContain('NON payé');
   });
 });

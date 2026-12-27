@@ -24,7 +24,7 @@
     "optional": "facultatif",
     "edit": "Modifier"
   },
-  "chatProof": {
+  "chatProof": { "paid": "Payé par le locataire", "unpaid": "Non payé par le locataire", "repaired": "Réparé", "notRepaired": "Pas encore réparé", "confirmYes": "Oui, c'est celui-là", "confirmNo": "Non, un autre", "confirmPhoto": "Photo du dommage proposé", "noPhoto": "Pas de photo", "confirmSeenOn": "Constaté le {{date}}",
     "title": "Preuve",
     "before": "Avant",
     "after": "Après",
@@ -4134,6 +4134,7 @@
       "delete": "Supprimer",
       "deleteTitle": "Supprimer cette conversation ?",
       "deleteBody": "Elle disparaîtra de votre historique.",
+      "confirmYesText": "Oui, c'est ce dommage.", "confirmNoText": "Non, ce n'est pas celui-là. Propose-moi un autre dommage.",
       "respondsIn": {
         "fr": "BIBIP · répond en français",
         "ar": "BIBIP · répond en arabe",

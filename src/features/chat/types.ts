@@ -35,6 +35,11 @@ export type ProofItem = {
   retenue: ProofRetenueLine[] | null;
   settlementId: string | null;
   reportSealed: boolean;
+  /** Payé par le locataire (seulement si un locataire est responsable) et réparé. */
+  paidByRenter: boolean;
+  paidAt: string | null;
+  repaired: boolean;
+  repairedAt: string | null;
 };
 export type AvailabilityBlocker = { kind: 'rental' | 'maintenance' | 'indisponible' | 'late_return' | 'archived'; customer: string | null; rentalId: string | null; rentalNumber: string | null; until: string | null; toReassign: boolean };
 export type AvailabilityItem = {
@@ -51,7 +56,7 @@ export type AvailabilityItem = {
 };
 export type ChatCard =
   | { type: 'vehicles' | 'rentals'; items: ChatCardItem[] }
-  | { type: 'proof'; items: ProofItem[] }
+  | { type: 'proof'; items: ProofItem[]; /** « C'est ce dommage ? » : un seul dommage avec les boutons Oui / Non, un autre. */ confirm?: boolean }
   | { type: 'availability'; items: AvailabilityItem[] };
 
 export type ChatMessage = {

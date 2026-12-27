@@ -15,7 +15,7 @@ import { detectMessageLanguage, type MessageLanguage } from '@/features/chat/lan
 import { RenameDialog } from '@/features/chat/rename-dialog';
 import { useVoicePlayback } from '@/features/chat/use-voice-playback';
 import { makeTitle } from '@/features/chat/titles';
-import type { ChatCard, ChatCardItem, ChatMessage } from '@/features/chat/types';
+import type { ChatCard, ChatCardItem, ChatMessage, ProofItem } from '@/features/chat/types';
 import { newId } from '@/features/chat/uuid';
 import { ArrowIcon, HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -102,8 +102,10 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
     return () => clearTimeout(timer);
   }, [messages.length, pending, failed, streaming.length]);
 
+  // Dommages refusés (« Non, un autre ») dans cette conversation : le serveur ne les repropose pas.
+  const [rejectedDamages, setRejectedDamages] = useState<string[]>([]);
   const send = useCallback(
-    (raw: string) => {
+    (raw: string, extra?: { rejected?: string[]; confirmed?: string }) => {
       const message = raw.trim();
       if (!message || running) return;
       setText('');
@@ -114,11 +116,25 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
         message,
         conversationId: asNew ? null : conversationId,
         language: language === 'ar' ? 'ar' : 'fr',
+        ...extra,
         ...(asNew ? { newConversationId: conversationId ?? draftId, title: makeTitle(message) } : {}),
       });
       promise?.then((answer) => setConversationId(answer.conversationId), () => undefined);
     },
     [sendChat, running, job, conversationId, draftId, language]
+  );
+
+  const chooseDamage = useCallback(
+    (item: ProofItem, yes: boolean) => {
+      if (yes) {
+        send(t('chat.convo.confirmYesText'), { confirmed: item.damageId });
+      } else {
+        const next = [...new Set([...rejectedDamages, item.damageId])];
+        setRejectedDamages(next);
+        send(t('chat.convo.confirmNoText'), { rejected: next });
+      }
+    },
+    [send, t, rejectedDamages]
   );
 
   // Question venue de l'accueil ou de l'historique : envoyée une seule fois, dès l'ouverture d'une nouvelle conversation.
@@ -263,6 +279,7 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
                       copied={copiedId === message.id}
                       onCopy={() => void copy(message)}
                       onOpenSource={(sourceId) => router.push({ pathname: '/locations/[id]', params: { id: sourceId } })}
+                      onChooseDamage={running ? undefined : chooseDamage}
                       t={t}
                     />
                   )}
@@ -346,6 +363,7 @@ function AssistantMessage({
   copied,
   onCopy,
   onOpenSource,
+  onChooseDamage,
   t,
 }: {
   message: ChatMessage;
@@ -353,6 +371,7 @@ function AssistantMessage({
   copied: boolean;
   onCopy: () => void;
   onOpenSource: (rentalId: string) => void;
+  onChooseDamage?: (item: ProofItem, yes: boolean) => void;
   t: (key: string, o?: Record<string, unknown>) => string;
 }) {
   const actions = isLast ? actionsFor(message.cards, t) : [];
@@ -365,7 +384,7 @@ function AssistantMessage({
             {message.content}
           </HText>
           {message.cards.map((card, index) => (
-            <DataCardView key={index} card={card} onOpen={openCardItem} />
+            <DataCardView key={index} card={card} onOpen={openCardItem} active={isLast} onChooseDamage={onChooseDamage} />
           ))}
           {message.cards.length === 0 && message.sources.length > 0 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

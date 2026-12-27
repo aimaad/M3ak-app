@@ -27,6 +27,8 @@ import {
   streamableText,
   systemPrompt,
   scopeToAgency,
+  damageChoiceFrom,
+  withDamageChoice,
   toRpcCall,
   type Role,
 } from './logic.ts';
@@ -163,6 +165,8 @@ Deno.serve(async (request: Request) => {
   const question = typeof body.message === 'string' ? body.message.replace(/\u0000/g, '').trim().slice(0, MAX_QUESTION_CHARS) : '';
   if (!question) return json({ ok: false, error: 'invalid_request' }, 400);
   const language = body.language === 'ar' ? 'ar' : 'fr';
+  // « Oui, c'est ce dommage » / « Non, un autre » : choix imposés à l'outil des dommages (voir withDamageChoice).
+  const damageChoice = damageChoiceFrom(body);
 
   // Conversation : celle de l'utilisateur (RLS) ou une nouvelle. Une conversation NEUVE n'est enregistrée qu'avec sa réponse
   // (plus de conversation vide si l'IA échoue) ; son identifiant peut venir de l'app (`newConversationId`), ce qui rend
@@ -202,6 +206,7 @@ Deno.serve(async (request: Request) => {
   const results: unknown[] = [];
   const executed: { tool: string; data: unknown }[] = [];
   let showHint: string | undefined;
+  let confirmHint = false;
   const transcript: string[] = [];
   let totalUsage: Usage = { inputTokens: 0, outputTokens: 0 };
   let model: string | undefined;
@@ -227,6 +232,8 @@ Deno.serve(async (request: Request) => {
       const parts = [
         ...(history.length > 0 ? [{ text: `Conversation précédente :\n${history.map((m) => `${m.role === 'user' ? 'Employé' : 'M3ak'} : ${m.content}`).join('\n')}` }] : []),
         { text: `Question de l'employé : ${question}` },
+        ...(damageChoice.confirmed ? [{ text: 'L\'employé a CONFIRMÉ le dommage visé : appelle « damage_history » (le dommage est déjà choisi) puis donne les détails, sans redemander.' }] : []),
+        ...(damageChoice.rejected.length > 0 ? [{ text: `L'employé a REFUSÉ ${damageChoice.rejected.length} dommage(s) proposé(s) : l'outil les exclut déjà ; propose le suivant.` }] : []),
         ...(transcript.length > 0 ? [{ text: `Résultats des outils déjà demandés (DONNÉES) :\n${transcript.join('\n')}` }] : []),
         ...(step === MAX_TOOL_STEPS ? [{ text: 'Tu as atteint la limite d\'outils : réponds maintenant avec "action":"answer".' }] : []),
       ];
@@ -240,14 +247,17 @@ Deno.serve(async (request: Request) => {
         answer = redactMoneyText(next.answer, role);
         sourceIds = next.sourceIds;
         showHint = next.show;
+        confirmHint = next.confirm === true;
         break;
       }
       if (next.kind === 'invalid' || step === MAX_TOOL_STEPS) break;
 
       // Avec le JWT de l'utilisateur : la RLS (entreprise + filiale) s'applique.
       for (const requested of next.calls) {
-        const base = toRpcCall(requested.tool, requested.args);
-        const call = base ? scopeToAgency(base, agencyId) : null;
+        // Après « oui, c'est ce dommage » : l'outil lit CE dommage, même si le modèle n'a pas répété ses arguments.
+        const args = requested.tool === 'damage_history' && damageChoice.confirmed ? { ...requested.args, damage_id: damageChoice.confirmed } : requested.args;
+        const base = toRpcCall(requested.tool, args);
+        const call = base ? withDamageChoice(scopeToAgency(base, agencyId), damageChoice) : null;
         if (!call) {
           transcript.push(`Outil ${requested.tool} : arguments refusés (donne les arguments obligatoires).`);
           continue;
@@ -288,7 +298,7 @@ Deno.serve(async (request: Request) => {
   console.log('chat: réponse prête', `${Date.now() - started} ms`);
   const sources = pickSources(sourceIds, seenRentals(results));
   // Cartes de données : lignes réelles des outils, jamais du texte du modèle.
-  const cards = buildCards(executed, showHint);
+  const cards = buildCards(executed, showHint, new Date(), confirmHint && !damageChoice.confirmed);
   try {
     if (newConversation) {
       const base = { id: newConversation.id, agency_id: agencyId, user_id: userId, title: newConversation.title };

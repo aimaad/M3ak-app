@@ -75,6 +75,7 @@ function ProofCard({ item }: { item: ProofItem }) {
         <HText weight="semibold" size={14}>{`${displayCase(item.vehicle)}${item.plate ? ` · ${isolatePlate(item.plate)}` : ''}`}</HText>
         <HText size={13} color={Palette.textSecondary}>{[zone, kind, item.severity ? t(`retour.etat.severities.${item.severity}`) : null].filter(Boolean).join(' · ')}</HText>
         <HText weight="medium" size={13} color={tone}>{responsible}</HText>
+        <StatusPills item={item} />
       </View>
 
       {item.before ? (
@@ -139,8 +140,70 @@ function ProofCard({ item }: { item: ProofItem }) {
   );
 }
 
+/** « Payé par le locataire / non payé » et « réparé / non réparé » : jamais « non payé » quand il n'y a pas de locataire à facturer. */
+function StatusPills({ item }: { item: ProofItem }) {
+  const { t } = useLanguage();
+  const pill = (label: string, ok: boolean) => (
+    <View style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: ok ? '#E8F3EC' : '#FFF3EB' }}>
+      <HText weight="semibold" size={11} color={ok ? Palette.success : '#A8431A'}>{label}</HText>
+    </View>
+  );
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 }}>
+      {item.attribution === 'location' ? pill(t(item.paidByRenter ? 'chatProof.paid' : 'chatProof.unpaid'), item.paidByRenter) : null}
+      {pill(t(item.repaired ? 'chatProof.repaired' : 'chatProof.notRepaired'), item.repaired)}
+    </View>
+  );
+}
+
+/**
+ * « C'est ce dommage ? » : un seul dommage (photo, voiture, zone, date) avec « Oui » et « Non, un autre ». Les boutons ne sont actifs que
+ * sur la dernière réponse ; après, la carte reste affichée sans boutons.
+ */
+function ConfirmCard({ item, active, onChoose }: { item: ProofItem; active: boolean; onChoose?: (item: ProofItem, yes: boolean) => void }) {
+  const { t, language } = useLanguage();
+  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const photo = item.after?.photos[0] ?? item.before?.photos[0];
+  const photoId = photo?.id;
+  useEffect(() => {
+    let live = true;
+    if (photoId) void loadProofUrls([photoId]).then((next) => live && setUrls(next)).catch(() => undefined);
+    return () => { live = false; };
+  }, [photoId]);
+  const when = item.after?.at ?? null;
+  const url = photoId ? urls[photoId] : undefined;
+  return (
+    <View style={{ backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, borderRadius: 14, padding: 12, gap: 10 }}>
+      <View style={{ height: 150, borderRadius: 10, backgroundColor: Palette.surfaceAlt, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={t('chatProof.confirmPhoto')} /> : <HText size={12} color={Palette.textSecondary}>{t('chatProof.noPhoto')}</HText>}
+      </View>
+      <View style={{ gap: 2 }}>
+        <HText weight="semibold" size={14}>{`${displayCase(item.vehicle)}${item.plate ? ` · ${isolatePlate(item.plate)}` : ''}`}</HText>
+        <HText size={13} color={Palette.textSecondary}>{[t(`inspection.analysis.zonesLabel.${item.zone}`), t(`inspection.analysis.types.${item.damageType}`), item.severity ? t(`retour.etat.severities.${item.severity}`) : null].filter(Boolean).join(' · ')}</HText>
+        {when ? <HText size={12} color={Palette.textSecondary}>{t('chatProof.confirmSeenOn', { date: new Date(when).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) })}</HText> : null}
+      </View>
+      {active && onChoose ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable onPress={() => onChoose(item, true)} accessibilityRole="button" style={{ flex: 1 }}>
+            <View style={{ minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.orangeLight }}>
+              <HText weight="bold" size={14} color={Brand.white}>{t('chatProof.confirmYes')}</HText>
+            </View>
+          </Pressable>
+          <Pressable onPress={() => onChoose(item, false)} accessibilityRole="button" style={{ flex: 1 }}>
+            <View style={{ minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F0F0EE' }}>
+              <HText weight="bold" size={14} color={Brand.graphite}>{t('chatProof.confirmNo')}</HText>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Cartes « preuve » (un dommage chacune) sous la réponse du chat. */
-export function ProofCardView({ items }: { items: ProofItem[] }) {
+export function ProofCardView({ items, confirm = false, active = false, onChoose }: { items: ProofItem[]; confirm?: boolean; active?: boolean; onChoose?: (item: ProofItem, yes: boolean) => void }) {
+  if (confirm && items[0]) return <ConfirmCard item={items[0]} active={active} onChoose={onChoose} />;
   return (
     <View style={{ gap: 10 }}>
       {items.map((item) => (

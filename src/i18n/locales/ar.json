@@ -24,7 +24,7 @@
     "optional": "اختياري",
     "edit": "بدّل"
   },
-  "chatProof": {
+  "chatProof": { "paid": "دفعه المكتري", "unpaid": "لم يدفعه المكتري", "repaired": "تم إصلاحه", "notRepaired": "لم يُصلح بعد", "confirmYes": "نعم، هو هذا", "confirmNo": "لا، ضرر آخر", "confirmPhoto": "صورة الضرر المقترح", "noPhoto": "بدون صورة", "confirmSeenOn": "عُوين يوم {{date}}",
     "title": "الإثبات",
     "before": "قبل",
     "after": "بعد",
@@ -4314,6 +4314,7 @@
       "delete": "مسح",
       "deleteTitle": "مسح هاد المحادثة؟",
       "deleteBody": "غادي تختفى من السجل ديالك.",
+      "confirmYesText": "نعم، هذا هو الضرر.", "confirmNoText": "لا، ماشي هذا. اقترح علي ضرر آخر.",
       "respondsIn": {
         "fr": "BIBIP · كيجاوب بالفرنسية",
         "ar": "BIBIP · كيجاوب بالعربية",

@@ -9,7 +9,7 @@ import { useLanguage } from '@/i18n/use-language';
 
 import { AvailabilityCardView } from './availability-card';
 import { ProofCardView } from './proof-card';
-import type { ChatCard, ChatCardItem } from './types';
+import type { ChatCard, ChatCardItem, ProofItem } from './types';
 import { formatDuration, voiceBars } from './voice-utils';
 
 /** Avatar de BIBIP : carré arrondi graphite avec une étincelle orange. */
@@ -102,8 +102,8 @@ const TONE_COLOR: Record<ChatCardItem['tone'], string> = {
  * Carte de données dans la bulle : une ligne par véhicule ou location (point de statut, nom, détail, « Réserver → » / « Voir → »).
  * Les lignes viennent des résultats réels de l'agence, jamais du texte du modèle.
  */
-export function DataCardView({ card, onOpen }: { card: ChatCard; onOpen: (item: ChatCardItem) => void }) {
-  if (card.type === 'proof') return <ProofCardView items={card.items} />;
+export function DataCardView({ card, onOpen, active = false, onChooseDamage }: { card: ChatCard; onOpen: (item: ChatCardItem) => void; active?: boolean; onChooseDamage?: (item: ProofItem, yes: boolean) => void }) {
+  if (card.type === 'proof') return <ProofCardView items={card.items} confirm={card.confirm === true} active={active} onChoose={onChooseDamage} />;
   if (card.type === 'availability') return <AvailabilityCardView items={card.items} />;
   return <ListCardView card={card} onOpen={onOpen} />;
 }

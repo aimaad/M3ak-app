@@ -30,7 +30,7 @@ const proof = (over: Partial<ProofItem> = {}): ProofItem => ({
   after: { at: '2026-09-06T17:00:00.000Z', photos: [{ id: 'p2', angle: 'arriere_droit', serverTime: '2026-09-06T16:50:00.000Z' }] },
   facts: [{ key: 'before_inspection', ok: true, value: null }, { key: 'after_signed', ok: false, value: null }, { key: 'confirmed', ok: true, value: 'Ahmed Bennani' }],
   retenue: [{ label: 'Rayure portière', amount: 450, adjustedFrom: 600, reason: 'Client a payé une partie', removed: false }],
-  settlementId: 's1', reportSealed: true, ...over,
+  settlementId: 's1', reportSealed: true, paidByRenter: false, paidAt: null, repaired: false, repairedAt: null, ...over,
 });
 
 beforeEach(() => { mockRouter.push.mockClear(); mockSend.mockReset(); });
@@ -76,6 +76,41 @@ describe('carte « preuve »', () => {
     await fireEvent.press(screen.getByText('Envoyer les preuves au client'));
     await screen.findByText('Envoyer les preuves au client');
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/retour/[id]/retenue', params: { id: 'r1' } });
+  });
+});
+
+describe('carte « preuve » : payé / réparé', () => {
+  it('dit payé ou non payé par le locataire, et réparé ou non', async () => {
+    await render(<ProofCardView items={[proof()]} />);
+    expect(screen.getByText('Non payé par le locataire')).toBeTruthy();
+    expect(screen.getByText('Pas encore réparé')).toBeTruthy();
+    await render(<ProofCardView items={[proof({ damageId: 'd2', paidByRenter: true, repaired: true })]} />);
+    expect(screen.getByText('Payé par le locataire')).toBeTruthy();
+    expect(screen.getByText('Réparé')).toBeTruthy();
+  });
+
+  it('jamais « non payé » quand il n\'y a pas de locataire à facturer', async () => {
+    await render(<ProofCardView items={[proof({ attribution: 'agence', customer: null, rentalId: null, rentalNumber: null })]} />);
+    expect(screen.queryByText('Non payé par le locataire')).toBeNull();
+    expect(screen.getByText('Pas encore réparé')).toBeTruthy();
+  });
+});
+
+describe('« C\'est ce dommage ? »', () => {
+  it('montre un seul dommage avec Oui / Non, un autre, et renvoie le choix', async () => {
+    const onChoose = jest.fn();
+    await render(<ProofCardView items={[proof(), proof({ damageId: 'd2' })]} confirm active onChoose={onChoose} />);
+    expect(screen.getAllByText('Oui, c\'est celui-là')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('Non, un autre'));
+    expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ damageId: 'd1' }), false);
+    await fireEvent.press(screen.getByText('Oui, c\'est celui-là'));
+    expect(onChoose).toHaveBeenLastCalledWith(expect.objectContaining({ damageId: 'd1' }), true);
+  });
+
+  it('sur une ancienne réponse, la carte reste mais sans boutons', async () => {
+    await render(<ProofCardView items={[proof()]} confirm active={false} onChoose={jest.fn()} />);
+    expect(screen.queryByText('Non, un autre')).toBeNull();
+    expect(screen.getByText(/Dacia Sandero/)).toBeTruthy();
   });
 });
 

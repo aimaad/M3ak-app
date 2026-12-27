@@ -50,7 +50,7 @@ function parseSide(value: unknown): ProofSide | null {
 }
 
 /** Cartes « preuve » : forme revérifiée avant affichage (le serveur est la source, l'app ne fait confiance à rien d'autre). */
-function parseProof(rawItems: unknown[]): ChatCard[] {
+function parseProof(rawItems: unknown[], confirm = false): ChatCard[] {
   const items = rawItems.slice(0, 3).flatMap((raw): ProofItem[] => {
     const row = obj(raw);
     const damageId = text(row.damageId);
@@ -75,9 +75,10 @@ function parseProof(rawItems: unknown[]): ChatCard[] {
       damageId, vehicleId, vehicle: text(row.vehicle) ?? '—', plate: text(row.plate), zone: text(row.zone) ?? '', damageType: text(row.damageType) ?? '', severity: text(row.severity),
       attribution, customer: location ? text(row.customer) : null, rentalId: location ? text(row.rentalId) : null, rentalNumber: location ? text(row.rentalNumber) : null,
       before: parseSide(row.before), after: parseSide(row.after), facts, retenue, settlementId: location ? text(row.settlementId) : null, reportSealed: row.reportSealed === true,
+      paidByRenter: location && row.paidByRenter === true, paidAt: location ? text(row.paidAt) : null, repaired: row.repaired === true, repairedAt: text(row.repairedAt),
     }];
   });
-  return items.length ? [{ type: 'proof', items }] : [];
+  return items.length ? [{ type: 'proof', items: confirm ? items.slice(0, 1) : items, ...(confirm ? { confirm: true } : {}) }] : [];
 }
 
 function parseAvailability(rawItems: unknown[]): ChatCard[] {
@@ -103,7 +104,7 @@ export function parseCards(raw: unknown): ChatCard[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((entry) => {
     const card = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
-    if (card.type === 'proof' && Array.isArray(card.items)) return parseProof(card.items);
+    if (card.type === 'proof' && Array.isArray(card.items)) return parseProof(card.items, card.confirm === true);
     if (card.type === 'availability' && Array.isArray(card.items)) return parseAvailability(card.items);
     if ((card.type !== 'vehicles' && card.type !== 'rentals') || !Array.isArray(card.items)) return [];
     const items = card.items.flatMap((item): ChatCardItem[] => {
@@ -134,6 +135,9 @@ export type ChatInput = {
   title?: string;
   /** Réponse en direct : reçoit le texte déjà écrit (cumulé) au fil de l'eau. Le texte final fait foi (même valeur que `answer`). */
   onText?: (text: string) => void;
+  /** Dommages que l'employé a déjà refusés (« non, un autre ») et dommage qu'il a confirmé (« oui, c'est celui-là »). */
+  rejected?: string[];
+  confirmed?: string;
 };
 
 type AnswerBody = { ok?: boolean; error?: unknown; conversationId?: unknown; answer?: unknown; sources?: unknown; cards?: unknown } | null;
