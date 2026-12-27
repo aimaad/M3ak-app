@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 
+import { DraggableSheet } from '@/components/draggable-sheet';
 import { Brand, Palette } from '@/constants/theme';
 import { setCalendarLocale } from '@/features/rentals/calendar-locale';
 import { CALENDAR_THEME } from '@/features/rentals/calendar-theme';
@@ -23,8 +24,8 @@ export function applyPick(value: Period, edge: PickEdge, day: string): Period {
 const INK = '#212528';
 
 /**
- * Choix d'une période « Du … Au … » : deux cases (jamais de fenêtre native qui peut ne pas s'ouvrir) et, au toucher, un vrai calendrier
- * affiché juste dessous. On touche « Du » puis un jour, le calendrier passe à « Au » : on touche le jour de retour et il se referme.
+ * Choix d'une période « Du … Au … » : deux cases ; un toucher ouvre le calendrier dans une fenêtre qui monte du bas (qu'on referme en la glissant
+ * vers le bas). On touche le jour de départ, le calendrier passe à « Au » ; on touche le jour de retour et la fenêtre se referme.
  */
 export function PeriodPicker({ value, onChange }: { value: Period; onChange: (next: Period) => void }) {
   const { t, language } = useLanguage();
@@ -43,7 +44,7 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (ne
   const box = (which: PickEdge, label: string, day: string) => {
     const on = edge === which;
     return (
-      <Pressable key={which} onPress={() => setEdge(on ? null : which)} accessibilityRole="button" accessibilityState={{ expanded: on }} accessibilityLabel={`${label} ${show(day)}`}
+      <Pressable key={which} onPress={() => setEdge(which)} accessibilityRole="button" accessibilityLabel={`${label} ${show(day)}`}
         style={{ flex: 1, minHeight: 60, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', gap: 2, backgroundColor: on ? INK : '#F0F0EE' }}>
         <HText weight="bold" size={11} color={on ? Brand.mutedOnDark : Palette.textSecondary}>{label}</HText>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
@@ -55,13 +56,13 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (ne
   };
 
   return (
-    <View style={{ gap: 10 }}>
+    <View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {box('from', t('accueil.home.avail.from'), value.from)}
         {box('to', t('accueil.home.avail.to'), value.to)}
       </View>
-      {edge ? (
-        <View style={{ borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: Palette.border }}>
+      <DraggableSheet visible={edge !== null} title={edge === 'to' ? t('accueil.home.avail.to') : t('accueil.home.avail.from')} onClose={() => setEdge(null)}>
+        {edge ? (
           <Calendar
             key={`${language}-${edge}`}
             firstDay={1}
@@ -75,8 +76,8 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (ne
               setEdge(edge === 'from' ? 'to' : null);
             }}
           />
-        </View>
-      ) : null}
+        ) : null}
+      </DraggableSheet>
     </View>
   );
 }

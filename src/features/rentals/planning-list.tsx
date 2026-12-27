@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 
+import { DraggableSheet } from '@/components/draggable-sheet';
 import { Brand, Palette } from '@/constants/theme';
 import { TypeSheet } from '@/features/customers/form/form-ui';
 import type { Customer } from '@/features/customers/types';
@@ -135,26 +136,12 @@ export function PlanningRentals({ rentals, vehicles, customers }: { rentals: Ren
             <HText weight="bold" size={13} color={Brand.graphite} numberOfLines={1} style={{ flex: 1 }}>{vehicleLabel}</HText>
             <Ionicons name="chevron-down" size={15} color={Palette.textSecondary} />
           </Pressable>
-          <Pressable onPress={() => setCalendarOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: calendarOpen }} style={{ flex: 1, minHeight: 48, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: calendarOpen ? INK : Brand.white, borderWidth: period && !calendarOpen ? 1.5 : 0, borderColor: ORANGE }}>
-            <Ionicons name="calendar-outline" size={17} color={calendarOpen ? Brand.white : Brand.graphite} />
-            <HText weight="bold" size={13} color={calendarOpen ? Brand.white : Brand.graphite} numberOfLines={1} style={{ flex: 1 }}>{periodText}</HText>
-            <Ionicons name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={15} color={calendarOpen ? Brand.white : Palette.textSecondary} />
+          <Pressable onPress={() => setCalendarOpen(true)} accessibilityRole="button" accessibilityLabel={periodText} style={{ flex: 1, minHeight: 48, borderRadius: 16, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Brand.white, borderWidth: period ? 1.5 : 0, borderColor: ORANGE }}>
+            <Ionicons name="calendar-outline" size={17} color={Brand.graphite} />
+            <HText weight="bold" size={13} color={Brand.graphite} numberOfLines={1} style={{ flex: 1 }}>{periodText}</HText>
+            <Ionicons name="chevron-down" size={15} color={Palette.textSecondary} />
           </Pressable>
         </View>
-        {calendarOpen ? (
-          <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: Brand.white }}>
-            <Calendar
-              key={language}
-              firstDay={1}
-              markingType="multi-dot"
-              markedDates={marks}
-              onDayPress={(day: DateData) => setPeriod((prev) => nextPeriod(prev, day.dateString))}
-              enableSwipeMonths
-              theme={CALENDAR_THEME}
-            />
-            <HText size={12} color={Palette.textSecondary} style={{ paddingHorizontal: 14, paddingBottom: 12 }}>{t('locations.calendar.pickHint')}</HText>
-          </View>
-        ) : null}
       </View>
 
       {/* La liste, en cartes */}
@@ -209,6 +196,29 @@ export function PlanningRentals({ rentals, vehicles, customers }: { rentals: Ren
           </Pressable>
         </View>
       ) : null}
+
+      <DraggableSheet visible={calendarOpen} title={t('locations.calendar.list.datesTitle')} onClose={() => setCalendarOpen(false)}>
+        <Calendar
+          key={language}
+          firstDay={1}
+          markingType="multi-dot"
+          markedDates={marks}
+          onDayPress={(day: DateData) => setPeriod((prev) => nextPeriod(prev, day.dateString))}
+          enableSwipeMonths
+          theme={CALENDAR_THEME}
+        />
+        <HText size={12} color={Palette.textSecondary} style={{ paddingHorizontal: 8 }}>{t('locations.calendar.pickHint')}</HText>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {period ? (
+            <Pressable onPress={() => setPeriod(null)} accessibilityRole="button" style={{ flex: 1, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F0F0EE' }}>
+              <HText weight="bold" size={14} color={Brand.graphite}>{t('locations.calendar.list.allDates')}</HText>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => setCalendarOpen(false)} accessibilityRole="button" style={{ flex: 1, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: INK }}>
+            <HText weight="bold" size={14} color={Brand.white}>{t('locations.calendar.list.apply')}</HText>
+          </Pressable>
+        </View>
+      </DraggableSheet>
 
       <TypeSheet visible={vehicleSheet} title={t('locations.calendar.filterByVehicle')} options={vehicleOptions} onClose={() => setVehicleSheet(false)} onPick={(key) => { setVehicleId(key); setVehicleSheet(false); }} />
     </View>
