@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
-import { Button } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
-import { ThemedText } from '@/components/themed-text';
-import { Palette } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
+import { HText } from '@/features/dashboard/home-ui';
 import { shrinkImageForUpload } from '@/features/storage/api';
 import { useSignedUrl } from '@/features/storage/hooks';
 import { useLanguage } from '@/i18n/use-language';
@@ -13,6 +14,8 @@ import { useLanguage } from '@/i18n/use-language';
 import { AGENCY_ASSETS_BUCKET } from './api';
 import { useUploadAgencyLogo } from './hooks';
 import { logoContentType, logoUploadErrorCode, validateLogoAsset } from './logo-validation';
+
+const INK = '#212528';
 
 type Phase = 'idle' | 'checking' | 'uploading' | 'saving' | 'done' | 'error';
 
@@ -29,7 +32,7 @@ function barFraction(phase: Phase, uploadFraction: number): number {
  * Logo de l'agence : obligatoire (il s'affiche en haut de chaque contrat PDF). Barre de chargement pendant l'envoi,
  * erreurs expliquées en une phrase avec un bouton « Réessayer ».
  */
-export function LogoField({ agencyId, logoPath, canEdit, initial }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string }) {
+export function LogoField({ agencyId, logoPath, canEdit, initial, name, city }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string; name?: string; city?: string }) {
   const { t } = useLanguage();
   const upload = useUploadAgencyLogo();
   const { data: currentUrl } = useSignedUrl(AGENCY_ASSETS_BUCKET, logoPath ?? undefined);
@@ -107,77 +110,109 @@ export function LogoField({ agencyId, logoPath, canEdit, initial }: { agencyId: 
   }
 
   const shownUri = picked?.uri ?? currentUrl ?? null;
+  const retryable = !!picked && !!errorKey && ['entreprise.logo.errors.network', 'entreprise.logo.errors.timeout', 'entreprise.logo.errors.failed'].includes(errorKey);
+  const statusText = missing ? t('entreprise.logo.required') : t('entreprise.logo.ok');
 
   return (
-    <View className="items-center gap-3">
-      <View className="flex-row items-center gap-2">
-        <ThemedText type="smallBold">{t('entreprise.logo.title')}</ThemedText>
-        <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: missing ? Palette.errorSoft : Palette.successSoft }}>
-          <ThemedText type="small" style={{ fontSize: 11, color: missing ? Palette.error : Palette.success }}>
-            {missing ? t('entreprise.logo.required') : t('entreprise.logo.ok')}
-          </ThemedText>
+    <View style={{ paddingHorizontal: 20, gap: 12 }}>
+      {/* Carte sombre : le logo dans un anneau orange, touchable pour le changer */}
+      <View style={{ borderRadius: 30, backgroundColor: INK, padding: 20, alignItems: 'center', gap: 14 }}>
+        <Pressable onPress={() => pick('library')} disabled={!canEdit || busy} accessibilityRole="button" accessibilityLabel={logoPath ? t('entreprise.logo.change') : t('entreprise.logo.add')}
+          style={{ width: 144, height: 144, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={144} height={144} style={{ position: 'absolute' }}>
+            <Defs><LinearGradient id="logoring" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#F9A777" /><Stop offset="1" stopColor="#CA531D" /></LinearGradient></Defs>
+            <Circle cx={72} cy={72} r={69} stroke="url(#logoring)" strokeWidth={4} fill="none" strokeDasharray={shownUri ? undefined : '8 8'} />
+          </Svg>
+          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', opacity: busy ? 0.6 : 1 }}>
+            {shownUri ? (
+              <Image source={{ uri: shownUri }} style={{ width: 104, height: 104 }} resizeMode="contain" />
+            ) : (
+              <HText font="display" weight="bold" size={44} color="#CA531D">{initial}</HText>
+            )}
+          </View>
+          {canEdit ? (
+            <View style={{ position: 'absolute', right: 4, bottom: 4, width: 38, height: 38, borderRadius: 19, backgroundColor: '#CA531D', borderWidth: 3, borderColor: INK, alignItems: 'center', justifyContent: 'center' }}>
+              {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name={shownUri ? 'camera' : 'add'} size={17} color="#FFFFFF" />}
+            </View>
+          ) : null}
+        </Pressable>
+
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          {name ? <HText font="display" weight="bold" size={22} color={Brand.white} style={{ textAlign: 'center' }} numberOfLines={2}>{name}</HText> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: missing ? '#CA531D' : 'rgba(255,255,255,0.14)' }}>
+            <Ionicons name={missing ? 'alert-circle' : 'checkmark-circle'} size={14} color={missing ? Brand.white : '#7BC47F'} />
+            <HText weight="bold" size={12} color={Brand.white}>{statusText}</HText>
+          </View>
         </View>
+
+        {missing && phase === 'idle' ? (
+          <HText size={13} color="rgba(255,255,255,0.75)" style={{ textAlign: 'center' }}>{canEdit ? t('entreprise.logo.missingOwner') : t('entreprise.logo.missingOther')}</HText>
+        ) : null}
+
+        {canEdit ? (
+          <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
+            <Pressable onPress={() => pick('camera')} disabled={busy} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.12)', opacity: busy ? 0.5 : 1 }}>
+              <Ionicons name="camera-outline" size={18} color={Brand.white} />
+              <HText weight="bold" size={14} color={Brand.white}>{t('common.camera')}</HText>
+            </Pressable>
+            <Pressable onPress={() => pick('library')} disabled={busy} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#CA531D', opacity: busy ? 0.5 : 1 }}>
+              <Ionicons name="images-outline" size={18} color={Brand.white} />
+              <HText weight="bold" size={14} color={Brand.white}>{logoPath ? t('entreprise.logo.change') : t('entreprise.logo.add')}</HText>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {busy ? (
+          <View style={{ alignSelf: 'stretch', gap: 8 }}>
+            <ProgressBar fraction={barFraction(phase, uploadFraction)} />
+            <HText size={12} color="rgba(255,255,255,0.75)" style={{ textAlign: 'center' }}>
+              {phase === 'checking'
+                ? t('entreprise.logo.stageChecking')
+                : phase === 'uploading' && uploadFraction >= 1
+                  ? t('entreprise.logo.stageWaiting')
+                  : phase === 'uploading'
+                    ? t('entreprise.logo.stageUploading', { percent: Math.round(uploadFraction * 100) })
+                    : t('entreprise.logo.stageSaving')}
+            </HText>
+            <Pressable onPress={() => abortRef.current?.abort()} accessibilityRole="button" style={{ minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <HText weight="bold" size={13} color={Brand.white}>{t('entreprise.logo.cancel')}</HText>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {phase === 'done' ? <HText weight="bold" size={13} color="#7BC47F" style={{ textAlign: 'center' }}>{t('entreprise.logo.saved')}</HText> : null}
       </View>
 
-      {shownUri ? (
-        <Image source={{ uri: shownUri }} style={{ width: 110, height: 110, borderRadius: 16, opacity: busy ? 0.6 : 1 }} resizeMode="contain" />
-      ) : (
-        <View className="h-28 w-28 items-center justify-center rounded-2xl bg-background" style={missing ? { borderWidth: 1.5, borderColor: Palette.error } : undefined}>
-          <ThemedText type="title" themeColor="primary">
-            {initial}
-          </ThemedText>
-        </View>
-      )}
-
-      {missing && phase === 'idle' ? (
-        <ThemedText type="small" style={{ color: Palette.error }} className="text-center">
-          {canEdit ? t('entreprise.logo.missingOwner') : t('entreprise.logo.missingOther')}
-        </ThemedText>
-      ) : (
-        <ThemedText type="small" themeColor="textSecondary" className="text-center">
-          {t('entreprise.logo.help')}
-        </ThemedText>
-      )}
-
-      {busy ? (
-        <View className="w-full gap-1">
-          <ProgressBar fraction={barFraction(phase, uploadFraction)} />
-          <ThemedText type="small" themeColor="textSecondary" className="text-center">
-            {phase === 'checking'
-              ? t('entreprise.logo.stageChecking')
-              : phase === 'uploading' && uploadFraction >= 1
-                ? t('entreprise.logo.stageWaiting')
-                : phase === 'uploading'
-                  ? t('entreprise.logo.stageUploading', { percent: Math.round(uploadFraction * 100) })
-                  : t('entreprise.logo.stageSaving')}
-          </ThemedText>
-          <Button label={t('entreprise.logo.cancel')} variant="ghost" size="sm" onPress={() => abortRef.current?.abort()} />
-        </View>
-      ) : null}
-
-      {phase === 'done' ? (
-        <ThemedText type="small" style={{ color: Palette.success }}>
-          {t('entreprise.logo.saved')}
-        </ThemedText>
-      ) : null}
-
       {phase === 'error' && errorKey ? (
-        <View className="w-full gap-2 rounded-2xl bg-error-soft px-4 py-3">
-          <ThemedText type="small" style={{ color: Palette.error }}>
-            {t(errorKey)}
-          </ThemedText>
-          {picked && ['entreprise.logo.errors.network', 'entreprise.logo.errors.timeout', 'entreprise.logo.errors.failed'].includes(errorKey) ? (
-            <Button label={t('entreprise.logo.retry')} variant="secondary" size="sm" onPress={() => send(picked.uri)} />
+        <View style={{ borderRadius: 18, padding: 14, gap: 10, backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45' }}>
+          <HText size={13} weight="semibold" color="#A8431A">{t(errorKey)}</HText>
+          {retryable && picked ? (
+            <Pressable onPress={() => send(picked.uri)} accessibilityRole="button" style={{ minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: INK }}>
+              <HText weight="bold" size={14} color={Brand.white}>{t('entreprise.logo.retry')}</HText>
+            </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      {canEdit ? (
-        <View className="flex-row flex-wrap justify-center gap-2">
-          <Button label={t('common.camera')} variant="secondary" size="sm" disabled={busy} onPress={() => pick('camera')} />
-          <Button label={logoPath ? t('entreprise.logo.change') : t('entreprise.logo.add')} variant={logoPath ? 'secondary' : 'primary'} size="sm" disabled={busy} onPress={() => pick('library')} />
+      {/* Aperçu : où le logo apparaît */}
+      <View style={{ borderRadius: 22, backgroundColor: Brand.white, borderWidth: 1, borderColor: Palette.border, padding: 14, gap: 10 }}>
+        <HText weight="bold" size={12} color={Palette.textSecondary}>{t('entreprise.logo.previewTitle')}</HText>
+        <View style={{ borderRadius: 14, backgroundColor: '#F7F7F5', padding: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              {shownUri ? <Image source={{ uri: shownUri }} style={{ width: 38, height: 38 }} resizeMode="contain" /> : <HText weight="bold" size={18} color="#CA531D">{initial}</HText>}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <HText weight="bold" size={13} color={Brand.graphite} numberOfLines={1}>{name || t('entreprise.logo.previewName')}</HText>
+              {city ? <HText size={11} color={Palette.textSecondary} numberOfLines={1}>{city}</HText> : null}
+            </View>
+          </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4E4E1', width: '90%' }} />
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4E4E1', width: '70%' }} />
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: '#E4E4E1', width: '80%' }} />
         </View>
-      ) : null}
+        <HText size={12} color={Palette.textSecondary}>{t('entreprise.logo.help')}</HText>
+      </View>
     </View>
   );
 }

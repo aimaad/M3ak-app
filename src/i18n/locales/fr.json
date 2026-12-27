@@ -386,6 +386,9 @@
       }
     },
     "stamp": {
+      "photoShort": "Photo de votre cachet utilisée",
+      "savedShort": "Cachet enregistré · sur vos contrats",
+      "notSavedShort": "Pas encore enregistré",
       "title": "Cachet de l'agence",
       "none": "Aucun cachet enregistré. Il est obligatoire pour signer les contrats.",
       "loading": "Chargement du cachet…",
@@ -420,6 +423,8 @@
       "gsmLabel": "GSM (mobile)"
     },
     "logo": {
+      "previewTitle": "Voici où il apparaît : en haut de vos contrats",
+      "previewName": "Nom de l'agence",
       "title": "Logo de l'agence",
       "required": "Obligatoire",
       "ok": "Enregistré",

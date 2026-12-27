@@ -122,7 +122,6 @@ function AiSettings({ agencyId, isOwner }: { agencyId: string; isOwner: boolean 
         <AiSwitch title={t('ocr.inspection.title')} value={settings.inspectionEnabled} available={ok} isOwner={isOwner} pending={inspection.isPending} confirmTitle={t('ocr.inspection.confirmTitle')} confirmBody={t('ocr.inspection.confirmBody')} enableLabel={t('ocr.inspection.enable')} onSet={(v) => inspection.mutate(v, { onError: fail })} />
         <AiSwitch title={t('ocr.insights.title')} value={settings.insightsEnabled} available={ok} isOwner={isOwner} pending={insights.isPending} confirmTitle={t('ocr.insights.confirmTitle')} confirmBody={t('ocr.insights.confirmBody')} enableLabel={t('ocr.insights.enable')} onSet={(v) => insights.mutate(v, { onError: fail })} />
         <AiSwitch title={t('ocr.chat.title')} value={settings.chatEnabled} available={ok} isOwner={isOwner} pending={chat.isPending} confirmTitle={t('ocr.chat.confirmTitle')} confirmBody={t('ocr.chat.confirmBody')} enableLabel={t('ocr.chat.enable')} onSet={(v) => chat.mutate(v, { onError: fail })} />
-        {ok && settings.inspectionEnabled ? <ActionRow icon="flask-outline" label={t('aiLab.title')} onPress={() => router.push('/entreprise/test-ia')} /> : null}
       </Card>
     </Section>
   );
@@ -175,11 +174,7 @@ function EntrepriseForm({ agencyId, isOwner, details }: { agencyId: string; isOw
 
   return (
     <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-      <View style={{ paddingHorizontal: 20 }}>
-        <Card>
-          <LogoField agencyId={agencyId} logoPath={details.logoUrl} canEdit={isOwner} initial={values.nom.charAt(0).toUpperCase() || '?'} />
-        </Card>
-      </View>
+      <LogoField agencyId={agencyId} logoPath={details.logoUrl} canEdit={isOwner} initial={values.nom.charAt(0).toUpperCase() || '?'} name={values.nom} city={values.ville} />
 
       <Section title={t('entreprise.sections.info')}>
         <Card>
@@ -223,9 +218,7 @@ function EntrepriseForm({ agencyId, isOwner, details }: { agencyId: string; isOw
         </Section>
       ) : null}
 
-      <View style={{ paddingHorizontal: 20 }}>
-        <AgencyStampSettings key={`${details.stampPath ?? ''}|${JSON.stringify(details.stampConfig)}`} agencyId={agencyId} isOwner={isOwner} details={details} />
-      </View>
+      <AgencyStampSettings key={`${details.stampPath ?? ''}|${JSON.stringify(details.stampConfig)}`} agencyId={agencyId} isOwner={isOwner} details={details} />
 
       <AiSettings agencyId={agencyId} isOwner={isOwner} />
 
