@@ -22,8 +22,7 @@ import { HomeNotice, pickNotice, type NoticeKind } from '@/features/dashboard/ho
 import { Skeleton } from '@/features/dashboard/home-ui';
 import { useAiInsights, useDashboardMetrics } from '@/features/dashboard/hooks';
 import type { RentalFocus } from '@/features/dashboard/kpis';
-import { OverviewHero } from '@/features/dashboard/overview-hero';
-import { ParcSection } from '@/features/dashboard/parc-section';
+import { ParcOverview } from '@/features/dashboard/overview-hero';
 import { buildPriorities } from '@/features/dashboard/priorities';
 import { ProfileSheet } from '@/features/dashboard/profile-sheet';
 import { listDocumentFailures } from '@/features/documents/retry';
@@ -256,10 +255,9 @@ export default function AccueilScreen() {
           </View>
         ) : (
           <View style={{ marginTop: 30, gap: 30 }}>
-            <OverviewHero metrics={metrics} periodLabel={periodLabel} onPress={() => router.push({ pathname: '/rapports', params: { tab: 'activity' } })} />
+            <ParcOverview metrics={metrics} parc={parc} periodLabel={periodLabel} />
             <PrioritiesSection priorities={priorities} aiTime={aiTime} />
             <AvailabilitySection vehicles={vehicles} rentals={rentalsQuery.data ?? []} error={isError || rentalsQuery.isError} onRetry={refetchAll} />
-            <ParcSection counts={parcCounts(availability)} occupancyPct={metrics.occupancyPct} periodLabel={periodLabel} />
             <AgendaSection
               rentals={rentalsQuery.data ?? []}
               customers={customers}
