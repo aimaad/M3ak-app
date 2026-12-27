@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, ScrollView, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 import { Pager } from '@/components/pager';
 import { DataTable, type DataTableColumn } from '@/components/data-table';
@@ -66,6 +67,8 @@ export default function FlotteScreen() {
   const maintenanceQuery = useMaintenanceItems();
   const customersQuery = useCustomers();
   const complianceQuery = useAllCompliance();
+  const refetchAll = () => Promise.all([vehiclesQuery.refetch(), rentalsQuery.refetch(), maintenanceQuery.refetch(), customersQuery.refetch()]);
+  const pull = usePullRefresh(refetchAll);
   const { statut: initialStatut, regulariser } = useLocalSearchParams<{ statut?: string; regulariser?: string }>();
   // Lien de l'accueil (?regulariser=1) : on ne montre que les véhicules « À régulariser » (assurance ou visite technique expirée).
   const [onlyRegularize, setOnlyRegularize] = useState(regulariser === '1');
@@ -253,12 +256,6 @@ export default function FlotteScreen() {
     </View>
   );
 
-  const refetchAll = () => {
-    void vehiclesQuery.refetch();
-    void rentalsQuery.refetch();
-    void maintenanceQuery.refetch();
-    void customersQuery.refetch();
-  };
   // « Appeler » : appel du client (tel:) ; sans numéro, ouvre la location.
   const runAction = (action: FleetAction) => (action.kind === 'call' ? callOrOpen(action.phone ?? null, action.href) : router.push(action.href as Parameters<typeof router.push>[0]));
   const archivedMode = filters.includeArchived;
@@ -301,7 +298,7 @@ export default function FlotteScreen() {
           </ScrollView>
         ) : archivedMode ? (
           // Véhicules archivés : liste simple (pas de statut du jour ni de frise : ils ne sont plus dans la flotte).
-          <ScrollView contentContainerStyle={{ paddingBottom: tabInset }} refreshControl={<RefreshControl refreshing={vehiclesQuery.isFetching} onRefresh={refetchAll} tintColor={Palette.primary} />}>
+          <ScrollView contentContainerStyle={{ paddingBottom: tabInset }} refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={Palette.primary} />}>
             {header}
             {controls}
             <View style={{ paddingHorizontal: 24, gap: 12 }}>
@@ -320,7 +317,7 @@ export default function FlotteScreen() {
             columnWrapperStyle={{ gap: 12, paddingHorizontal: 20 }}
             contentContainerStyle={{ paddingBottom: tabInset + 8 }}
             ItemSeparatorComponent={() => <View style={{ height: 16 }} />}
-            refreshControl={<RefreshControl refreshing={vehiclesQuery.isFetching} onRefresh={refetchAll} tintColor={Palette.primary} />}
+            refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={Palette.primary} />}
             ListHeaderComponent={
               <View>
                 <GalleryHeader counts={counts} group={group} onToggleGroup={(tapped) => setGroup((current) => toggleGroup(current, tapped))} onList={() => setView('list')} onAdd={() => router.push('/flotte/nouveau')} />
@@ -346,7 +343,7 @@ export default function FlotteScreen() {
             stickySectionHeadersEnabled={false}
             contentContainerStyle={{ paddingBottom: tabInset + 8 }}
             ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-            refreshControl={<RefreshControl refreshing={vehiclesQuery.isFetching} onRefresh={refetchAll} tintColor={Palette.primary} />}
+            refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={Palette.primary} />}
             ListHeaderComponent={
               <View>
                 {header}

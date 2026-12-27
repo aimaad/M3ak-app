@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { BackButton } from '@/components/back-button';
 import { router } from 'expo-router';
 import { whatsappLink } from '@/features/rentals/booking/confirmation-message';
@@ -23,6 +24,7 @@ export default function NotificationsScreen() {
   const { t, language } = useLanguage();
   const agencyId = useMyAgency().data?.agencyId;
   const query = useNotifications(agencyId);
+  const pull = usePullRefresh(() => query.refetch());
   const dismiss = useDismissNotification(agencyId);
   const dismissAll = useDismissAllNotifications(agencyId);
   const restore = useRestoreNotifications(agencyId);
@@ -110,7 +112,7 @@ export default function NotificationsScreen() {
             keyExtractor={(item) => item.id}
             ListHeaderComponent={header}
             contentContainerStyle={{ gap: 12, paddingBottom: 40 }}
-            refreshControl={<RefreshControl refreshing={query.isFetching} onRefresh={() => void query.refetch()} tintColor={Palette.primary} />}
+            refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={Palette.primary} />}
             renderItem={({ item }) => {
               const view = notificationView(item, t, language);
               const hot = item.severity !== 'info';

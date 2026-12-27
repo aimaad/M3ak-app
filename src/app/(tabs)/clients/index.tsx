@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 import { Pager } from '@/components/pager';
 import { ThemedText } from '@/components/themed-text';
@@ -36,6 +37,7 @@ export default function ClientsScreen() {
   const isDesktop = useDesktopLayout();
   const tabInset = useTabBarInset();
   const customersQuery = useCustomers();
+  const pull = usePullRefresh(() => customersQuery.refetch());
   const [filters, setFilters] = useState<CustomerFilters>(DEFAULT_CUSTOMER_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -147,8 +149,8 @@ export default function ClientsScreen() {
             contentContainerStyle={{ paddingBottom: tabInset }}
             refreshControl={
               <RefreshControl
-                refreshing={customersQuery.isFetching}
-                onRefresh={() => void customersQuery.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={Palette.primary}
               />
             }

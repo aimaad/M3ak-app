@@ -54,7 +54,7 @@ export function useDashboardMetrics(period: DashboardPeriod = 'today') {
     /** Toutes les sources sont chargées : les statistiques sont complètes (utile avant d'appeler l'IA). */
     isComplete: queries.every((q) => q.isSuccess),
     isRefreshing: queries.some((q) => q.isFetching),
-    refetchAll: () => queries.forEach((q) => q.refetch()),
+    refetchAll: () => Promise.all(queries.map((q) => q.refetch())),
   };
 }
 

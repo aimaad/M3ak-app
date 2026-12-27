@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
@@ -62,7 +63,8 @@ export default function AccueilScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [briefingLang, setBriefingLang] = useBriefingLang(language);
   const [period, setPeriod] = usePersistedPeriod();
-  const { metrics, insightsMetrics, vehicles, customers, maintenanceItems, isError, isLoading, updatedAt, isComplete, isRefreshing, refetchAll } = useDashboardMetrics(period);
+  const { metrics, insightsMetrics, vehicles, customers, maintenanceItems, isError, isLoading, updatedAt, isComplete, refetchAll } = useDashboardMetrics(period);
+  const pull = usePullRefresh(refetchAll);
   const { agencyId: ocrAgencyId, insightsAvailability, chatAvailability } = useOcrSettings();
   const insights = useAiInsights({
     enabled: insightsAvailability === 'active' && isComplete,
@@ -212,7 +214,7 @@ export default function AccueilScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: tabInset }}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refetchAll} tintColor={Brand.white} colors={[Palette.primary]} progressViewOffset={insets.top} />}
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={Brand.white} colors={[Palette.primary]} progressViewOffset={insets.top} />}
       >
         <HomeHeader
           prenom={prenom}

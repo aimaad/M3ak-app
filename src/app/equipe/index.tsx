@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { Avatar } from '@/components/avatar';
 import { ThemedView } from '@/components/themed-view';
 import { useBranches } from '@/features/branches/hooks';
@@ -36,6 +37,7 @@ export default function EquipeScreen() {
   const agencyQuery = useMyAgency();
   const membersQuery = useAgencyMembers(agencyQuery.data?.agencyId);
   const invitesQuery = useAgencyInvites(agencyQuery.data?.agencyId);
+  const pull = usePullRefresh(() => Promise.all([membersQuery.refetch(), invitesQuery.refetch()]));
   const branchesQuery = useBranches(agencyQuery.data?.agencyId);
   const updateRole = useUpdateMemberRole(agencyQuery.data?.agencyId);
   const removeMember = useRemoveMember(agencyQuery.data?.agencyId);
@@ -143,11 +145,8 @@ export default function EquipeScreen() {
           contentContainerStyle={{ gap: 22, paddingBottom: 48 }}
           refreshControl={
             <RefreshControl
-              refreshing={membersQuery.isFetching || invitesQuery.isFetching}
-              onRefresh={() => {
-                membersQuery.refetch();
-                invitesQuery.refetch();
-              }}
+              refreshing={pull.refreshing}
+              onRefresh={pull.onRefresh}
               tintColor={Palette.primary}
             />
           }

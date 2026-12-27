@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { ScreenHeader } from '@/components/screen-header';
 import { useTabBarInset } from '@/hooks/use-tab-bar-inset';
 import { DataTable, type DataTableColumn } from '@/components/data-table';
@@ -41,6 +42,7 @@ function LocationsTable() {
   const isDesktop = useDesktopLayout();
   const tabInset = useTabBarInset();
   const rentalsQuery = useRentals();
+  const pull = usePullRefresh(() => rentalsQuery.refetch());
   const vehiclesQuery = useVehicles();
   const customersQuery = useCustomers();
   const [statusFilter, setStatusFilter] = useState<RentalStatusFilter>('tous');
@@ -183,8 +185,8 @@ function LocationsTable() {
             contentContainerClassName="gap-3 px-6" contentContainerStyle={{ paddingBottom: tabInset }}
             refreshControl={
               <RefreshControl
-                refreshing={rentalsQuery.isFetching}
-                onRefresh={() => void rentalsQuery.refetch()}
+                refreshing={pull.refreshing}
+                onRefresh={pull.onRefresh}
                 tintColor={Palette.primary}
               />
             }
