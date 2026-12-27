@@ -10,7 +10,7 @@ import { Card } from '@/components/card';
 import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, Palette } from '@/constants/theme';
+import { Brand } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useAllPayments } from '@/features/payments/hooks';
 import { useAmountRights } from '@/features/agency/amount-rights';
@@ -234,7 +234,7 @@ export default function VehicleDetailScreen() {
   const goPhotos = () => vehicle && router.push({ pathname: '/flotte/[id]/photos', params: { id: vehicle.id } });
 
   return (
-    <ThemedView className="flex-1" style={{ backgroundColor: Palette.surface }}>
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <StatusBar style="light" />
       {detail.isLoading ? (
         <View className="flex-1 items-center justify-center" style={{ backgroundColor: Brand.graphite }}>

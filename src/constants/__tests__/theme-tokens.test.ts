@@ -49,19 +49,19 @@ describe('identité BIBIP graphite + orange : valeurs officielles', () => {
 
   it('thème clair', () => {
     expect(light).toMatchObject({
-      background: '#FFFFFF',
+      background: '#F2F2F0',
       surface: '#F6F6F5',
       surfaceAlt: '#EDEEEE',
       border: '#E2E4E5',
       textPrimary: '#202527',
       textSecondary: '#5E6466',
-      textMuted: '#8A9092',
+      textMuted: '#82898B',
       primary: '#CA531D',
       primaryPressed: '#A84416',
       onPrimary: '#FFFFFF',
       primarySoft: '#FBEDE6',
       onPrimarySoft: '#A84416',
-      accentText: '#CA531D',
+      accentText: '#B84A18',
       success: '#1A7F53',
       successSoft: '#E3F3EB',
       error: '#C42B4B',

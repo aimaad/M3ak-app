@@ -137,7 +137,7 @@ export default function VerifierPlaqueScreen() {
   const tabStyle = (on: boolean) => ({ flex: 1, height: 38, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: on ? Brand.white : 'transparent' });
 
   return (
-    <ThemedView className="flex-1" style={{ backgroundColor: Palette.surface }}>
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <StatusBar style="light" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         <AddHeader radius={36} glow>

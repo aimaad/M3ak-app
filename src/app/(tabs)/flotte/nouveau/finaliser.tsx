@@ -222,7 +222,7 @@ export default function FinaliserVehiculeScreen() {
   const problem = offline ? t('vehicleAdd.finalize.offline') : duplicate ? t('vehicleAdd.finalize.duplicate') : touched && missing.identity ? t('vehicleAdd.finalize.needPlate') : touched && missing.fuel ? t('vehicleAdd.finalize.needFuel') : touched && missing.price ? t('vehicleAdd.finalize.needPrice') : touched && vinInvalid ? t('vehicleAdd.verify.invalidVin') : submitError;
 
   return (
-    <ThemedView className="flex-1" style={{ backgroundColor: Palette.surface }}>
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <StatusBar style="light" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>

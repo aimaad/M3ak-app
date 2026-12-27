@@ -36,7 +36,7 @@ export default function ChoixAjoutScreen() {
   }
 
   return (
-    <ThemedView className="flex-1" style={{ backgroundColor: Palette.surface }}>
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
         <AddHeader photo>

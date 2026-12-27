@@ -77,7 +77,7 @@ const brand = {
 };
 
 const light = {
-  background: '#FFFFFF',
+  background: '#F2F2F0',
   surface: '#F6F6F5',
   surfaceAlt: '#EDEEEE',
   /** Fond des cartes : blanc + bordure `border`, sans ombre (arbitrage 6). */
@@ -86,14 +86,14 @@ const light = {
   textPrimary: '#202527',
   textSecondary: '#5E6466',
   /** Placeholders, métadonnées : jamais pour du texte important. */
-  textMuted: '#8A9092',
+  textMuted: '#82898B',
   primary: '#CA531D',
   primaryPressed: '#A84416',
   onPrimary: '#FFFFFF',
   primarySoft: '#FBEDE6',
   onPrimarySoft: '#A84416',
   /** Prix, liens, texte orange : uniquement en taille ≥ 16 px ou en gras. */
-  accentText: '#CA531D',
+  accentText: '#B84A18',
   success: '#1A7F53',
   successSoft: '#E3F3EB',
   error: '#C42B4B',

@@ -266,7 +266,7 @@ export default function FlotteScreen() {
   const noVehicle = vehicles.length === 0;
 
   return (
-    <ThemedView className="flex-1" style={{ backgroundColor: Palette.surface }}>
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <StatusBar style="light" />
       <SafeAreaView className="w-full flex-1" edges={['left', 'right']}>
         {vehiclesQuery.isLoading ? (

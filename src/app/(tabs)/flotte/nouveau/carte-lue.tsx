@@ -114,7 +114,7 @@ export default function CarteLueScreen() {
   const ctaReady = pending.length === 0 && !duplicate;
 
   return (
-    <ThemedView className="flex-1" style={{ backgroundColor: Palette.surface }}>
+    <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <StatusBar style="light" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         <AddHeader radius={36} glow>
