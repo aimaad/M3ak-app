@@ -6,6 +6,8 @@ declare function require(name: string): any;
 const fs = require('node:fs');
 const path = require('node:path');
 
+// La barrière « configuration de l'agence » n'est pas l'objet de ces tests : agence sans rôle, donc aucune redirection.
+jest.mock('@/features/agency/hooks', () => ({ useMyAgency: () => ({ data: undefined }), useAgencyDetails: () => ({ data: undefined }) }));
 jest.mock('@/components/bottom-tab-bar', () => ({
   // Même branchement que la vraie barre d'onglets : le nettoyage des piles orphelines.
   AppTabBar: ({ state, descriptors }: { state: never; descriptors: never }) => {
