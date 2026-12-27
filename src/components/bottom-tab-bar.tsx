@@ -53,10 +53,10 @@ const SECTIONS: {
   },
 ];
 
-const PLUS_SIZE = 64;
-const PLUS_RING = 6;
+const PLUS_SIZE = 46;
+const PLUS_RING = 4;
 /** Hauteur dont le bouton « + » dépasse au-dessus de la barre (la zone de la barre grandit d'autant : il reste cliquable). */
-const PLUS_LIFT = 34;
+const PLUS_LIFT = 16;
 
 /** Ordre dans la barre : Accueil, Flotte, le « + » central, Locations, Clients. Équipe vit dans le menu du profil (avatar). */
 const ITEMS: ((typeof SECTIONS)[number] | 'plus')[] = [SECTIONS[0], SECTIONS[1], 'plus', SECTIONS[3], SECTIONS[2]];
@@ -176,9 +176,9 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
               justifyContent: 'center',
               shadowColor: '#000000',
               shadowOpacity: 0.3,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 6 },
-              elevation: 10,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: 8,
               transform: [{ scale: plusPressed ? 0.94 : 1 }],
             }}
           >
@@ -192,7 +192,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
               <Circle cx={PLUS_SIZE / 2} cy={PLUS_SIZE / 2} r={PLUS_SIZE / 2} fill="url(#plusGradient)" />
             </Svg>
             <View pointerEvents="none" style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="add" size={38} color={Brand.white} />
+              <Ionicons name="add" size={30} color={Brand.white} />
             </View>
           </View>
         </Pressable>
