@@ -4709,6 +4709,7 @@
       "hint": "ما يمكنش تزيدها مرة أخرى. سول المسؤول ديال هاد الفرع."
     }
   },
+  "vehicleDamages": {"title": "أضرار السيارة", "error": "تعذّر تحميل الأضرار. حاول مرة أخرى بعد قليل.", "empty": "لا يوجد ضرر مسجّل", "emptyHint": "تظهر الأضرار بعد فحص الخروج وفحص الرجوع.", "noneInFilter": "لا توجد أضرار في هذه الفئة.", "noPhoto": "بدون صورة", "before": "قبل", "found": "عند الاكتشاف", "detectedOn": "اكتُشف يوم {{date}} {{via}}", "via": {"depart": "عند الخروج", "retour": "عند الرجوع", "reference": "في الفحص المرجعي", "other": "في فحص"}, "detectedUnknown": "تاريخ الاكتشاف غير معروف", "responsibleCustomer": "المسؤول: {{customer}} · الكراء {{rental}}", "responsibleAgency": "كان موجودا قبل الكراء: على عاتق الوكالة", "responsibleUnknown": "المسؤول غير محدد (فحص الخروج غير موجود)", "paid": "دفعه المكتري", "paidOn": "دفعه المكتري يوم {{date}}", "unpaid": "لم يدفعه المكتري", "repaired": "تم إصلاحه", "repairedOn": "أُصلح يوم {{date}}", "notRepaired": "لم يُصلح بعد", "manual": "أُضيف يدويا", "filters": {"all": "الكل", "todo": "للإصلاح", "unpaid": "غير مدفوعة", "repaired": "مُصلحة"}, "entryTitle": "الأضرار", "entryNone": "لا يوجد ضرر مسجّل", "entryCount_one": "ضرر واحد مسجّل", "entryCount_other": "{{count}} أضرار مسجّلة", "entryHint": "متى، من، صور، مدفوع، مُصلح"},
   "vehicleDetail": {
     "header": { "mileageA11y": "المسافة المقطوعة: {{km}} كم" },
     "back": "رجوع للأسطول",

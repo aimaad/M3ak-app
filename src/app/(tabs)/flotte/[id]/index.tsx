@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/form';
 import { useUndo } from '@/components/undo-toast';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,7 +11,8 @@ import { Card } from '@/components/card';
 import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand } from '@/constants/theme';
+import { Brand, Palette } from '@/constants/theme';
+import { useVehicleDamageHistory } from '@/features/vehicles/damages/api';
 import { HText } from '@/features/dashboard/home-ui';
 import { useAllPayments } from '@/features/payments/hooks';
 import { useAmountRights } from '@/features/agency/amount-rights';
@@ -83,6 +85,7 @@ export default function VehicleDetailScreen() {
   }, [vehicle, rentals, maintenanceItems, now, paymentsQuery.data]);
   const inspectionsQuery = useVehicleInspections(id);
   const complianceQuery = useVehicleCompliance(id);
+  const damagesQuery = useVehicleDamageHistory(id);
   const history = useMemo(
     () => buildHistory({ rentals, inspections: inspectionsQuery.data ?? [], maintenance: maintenanceItems, compliance: complianceQuery.data ?? [], customers, showAmounts: showPrice }),
     [rentals, inspectionsQuery.data, maintenanceItems, complianceQuery.data, customers, showPrice]
@@ -334,6 +337,25 @@ export default function VehicleDetailScreen() {
             <View onLayout={onSectionLayout('documents')}>
               <DocumentsRow vehicle={vehicle} onAdd={goDocuments} />
             </View>
+            {/* Historique des dommages de la voiture (quand, qui, photos, payé, réparé). */}
+            <Pressable
+              onPress={() => router.push({ pathname: '/flotte/[id]/dommages', params: { id: vehicle.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={t('vehicleDamages.entryTitle')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.white, borderRadius: 20, borderWidth: 1, borderColor: Palette.border, padding: 16 }}
+            >
+              <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#FFF3EB', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="car-sport-outline" size={20} color="#A8431A" />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <ThemedText type="smallBold">{t('vehicleDamages.entryTitle')}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {damagesQuery.data ? (damagesQuery.data.length === 0 ? t('vehicleDamages.entryNone') : t('vehicleDamages.entryCount', { count: damagesQuery.data.length })) : t('vehicleDamages.entryHint')}
+                </ThemedText>
+              </View>
+              <Ionicons name={language === 'ar' ? 'chevron-back' : 'chevron-forward'} size={18} color={Palette.textSecondary} />
+            </Pressable>
+
             <View onLayout={onSectionLayout('entretien')}>
               <MaintenanceSection
                 vehicle={vehicle}
