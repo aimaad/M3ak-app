@@ -17,8 +17,10 @@ describe('toRpcCall (outils autorisés)', () => {
     expect(cleanDate('2300-01-01')).toBeNull();
   });
   it('exige le véhicule ou le client quand c’est obligatoire', () => {
-    expect(toRpcCall('vehicle_damages', {})).toBeNull();
-    expect(toRpcCall('vehicle_damages', { vehicle: '   ' })).toBeNull();
+    // Sans voiture : tous les dommages enregistrés de la flotte.
+    expect(toRpcCall('vehicle_damages', {})).toEqual({ fn: 'chat_tool_vehicle_damages', params: { p_vehicle: null } });
+    expect(toRpcCall('vehicle_damages', { vehicle: '   ' })).toEqual({ fn: 'chat_tool_vehicle_damages', params: { p_vehicle: null } });
+    expect(toRpcCall('vehicle_damages', { vehicle: 'Logan' })).toEqual({ fn: 'chat_tool_vehicle_damages', params: { p_vehicle: 'Logan' } });
     expect(toRpcCall('customer_history', { customer: 'Karim' })?.params).toEqual({ p_customer: 'Karim' });
     expect(toRpcCall('customers', { search: 'Karim' })).toEqual({ fn: 'chat_tool_customers', params: { p_search: 'Karim' } });
     expect(toRpcCall('customers', {})?.params).toEqual({ p_search: null });

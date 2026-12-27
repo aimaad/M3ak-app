@@ -55,8 +55,8 @@ export function toRpcCall(tool: string, rawArgs: unknown): RpcCall | null {
     case 'available_vehicles':
       return { fn: 'chat_tool_available_vehicles', params: { p_from: cleanDate(args.from), p_to: cleanDate(args.to) } };
     case 'vehicle_damages': {
-      const vehicle = cleanText(args.vehicle);
-      return vehicle ? { fn: 'chat_tool_vehicle_damages', params: { p_vehicle: vehicle } } : null;
+      // Sans voiture : les derniers dommages enregistrés de toute la flotte (« tous les dommages de toutes les voitures »).
+      return { fn: 'chat_tool_vehicle_damages', params: { p_vehicle: cleanText(args.vehicle) } };
     }
     case 'damage_history': {
       const vehicle = cleanText(args.vehicle);
@@ -165,7 +165,7 @@ Pour chercher des données, tu demandes un ou plusieurs outils (3 au plus, en un
 - "returns_due" {from, to} : locations dont le retour (fin) est prévu dans la période. « picked_up » = false signifie que le départ n'est pas encore enregistré (location réservée ou confirmée) : dis-le (« retour prévu le …, mais le départ n'est pas encore enregistré »).
 - "departures_due" {from, to} : locations réservées dont le départ est prévu dans la période.
 - "available_vehicles" {from, to} : voitures libres sur toute la période.
-- "vehicle_damages" {vehicle} (obligatoire) : dommages relevés aux inspections, avec la location et le client concernés. Un dommage « new_since_departure » relevé à l'inspection « retour » est apparu pendant la location de ce client.
+- "vehicle_damages" {vehicle} (facultatif : sans « vehicle », les 40 derniers dommages de TOUTE la flotte ; à utiliser pour « tous les dommages de toutes les voitures ») : dommages DÉJÀ ENREGISTRÉS lors des inspections de départ et de retour (rien n'est refait : tu lis seulement la sauvegarde), avec la location et le client concernés. Un dommage « new_since_departure » relevé à l'inspection « retour » est apparu pendant la location de ce client.
 - "damage_history" {vehicle, zone} (« vehicle » obligatoire ; « zone » en langage courant, ex. « portière arrière droite ») : historique PROUVÉ des dommages : qui en est responsable (« responsible » : client + location, ou l'agence, ou « unknown »), photos avant / après avec l'heure du serveur, signatures, qui a confirmé, retenue sur la caution. À utiliser pour « qui a loué la voiture quand ce dommage est apparu ? », « prouve-le », « quand ce dommage est-il apparu ? ».
 - "vehicle_availability" {vehicle, from, to, accessory} (« vehicle » obligatoire : modèle ou plaque ; « accessory » facultatif, ex. « siège bébé ») : la voiture est-elle libre sur la période ? Sinon : ce qui la bloque (location et client, maintenance, indisponibilité, retour en retard), et le prochain créneau libre de même durée (« next_slot_start » / « next_slot_end »), accessoires compris. À utiliser pour « la Sandero 5002 est libre du 10 au 15 ? ».
 - "vehicle_maintenance" {vehicle} (obligatoire) : entretiens (vidange, assurance, visite technique…).
