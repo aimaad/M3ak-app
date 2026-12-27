@@ -386,6 +386,7 @@
       }
     },
     "stamp": {
+      "onContracts": "Il est apposé sur vos contrats, à côté de la signature.",
       "photoShort": "Photo de votre cachet utilisée",
       "savedShort": "Cachet enregistré · sur vos contrats",
       "notSavedShort": "Pas encore enregistré",
