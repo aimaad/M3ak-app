@@ -11,7 +11,8 @@ import { useLanguage } from '@/i18n/use-language';
 import { HText, formatAmount } from './home-ui';
 import type { AiInsights, InsightRecommendation } from './insights';
 import { insightsErrorMessageKey } from './insights-api';
-import { BigStat, MiniBars, Ring } from './insights-visuals';
+import { MiniBars } from './insights-visuals';
+import { OverviewHero } from './overview-hero';
 import type { DashboardMetrics } from './kpis';
 
 const INK = '#212528';
@@ -50,27 +51,11 @@ function UnavailableCard({ availability }: { availability: InsightsAvailability 
 /** Chiffres réels de l'agence, en schémas : anneau d'occupation, chiffres clés, encaissements, véhicules. Aucun texte généré par l'IA. */
 function Overview({ metrics, showMoney }: { metrics: DashboardMetrics; showMoney: boolean }) {
   const { t } = useLanguage();
-  const { activity, maintenance } = metrics;
   const perVehicle = [...metrics.performance].sort((a, b) => b.occupancyPct - a.occupancyPct).slice(0, 5);
   const trend = metrics.revenueTrend.map((p) => p.total);
   return (
     <>
-      <View style={{ marginHorizontal: 20, borderRadius: 28, backgroundColor: INK, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        <Ring pct={metrics.occupancyPct}>
-          <HText font="display" weight="bold" size={26} color={Brand.white}>{`${metrics.occupancyPct}%`}</HText>
-          <HText size={10} color="rgba(255,255,255,0.7)">{t('accueil.ai.kpi.occupancy')}</HText>
-        </Ring>
-        <View style={{ flex: 1, gap: 16 }}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <BigStat value={String(activity.active)} label={t('accueil.ai.kpi.rented')} />
-            <BigStat value={`${metrics.availableNow}/${metrics.fleetTotal}`} label={t('accueil.ai.kpi.available')} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <BigStat value={String(activity.lateReturns)} label={t('accueil.ai.kpi.late')} accent={activity.lateReturns > 0} />
-            <BigStat value={String(maintenance.overdue)} label={t('accueil.ai.kpi.maintenance')} accent={maintenance.overdue > 0} />
-          </View>
-        </View>
-      </View>
+      <OverviewHero metrics={metrics} />
 
       {showMoney ? (
         <View style={{ ...whiteCard, padding: 18, gap: 14 }}>

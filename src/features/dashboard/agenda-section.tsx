@@ -13,29 +13,22 @@ import { useLanguage } from '@/i18n/use-language';
 
 import { agendaEvents, agendaWeek, weekStart } from './agenda';
 import { ArrowLink, HText, MicroLabel } from './home-ui';
-import type { RentalFocus } from './kpis';
 
 const INK = '#212528';
 const ORANGE = '#CA531D';
 
 /**
  * « Agenda » : une vraie semaine (lundi → dimanche) avec, pour chaque jour, des points départs / retours ; on touche un jour pour voir
- * sa journée heure par heure. Dessous : les réservations à confirmer et les locations à venir.
+ * sa journée heure par heure.
  */
 export function AgendaSection({
   rentals,
   customers,
   vehicles,
-  pendingConfirmation,
-  upcoming7Days,
-  onOpenFocus,
 }: {
   rentals: Rental[];
   customers: Customer[];
   vehicles: Vehicle[];
-  pendingConfirmation: number;
-  upcoming7Days: number;
-  onOpenFocus: (focus: RentalFocus) => void;
 }) {
   const { t, language } = useLanguage();
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
@@ -151,10 +144,6 @@ export function AgendaSection({
         </View>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Tile icon="hourglass-outline" value={pendingConfirmation} label={t('accueil.home.agenda.toConfirm')} onPress={() => onOpenFocus('pending')} />
-        <Tile icon="calendar-outline" value={upcoming7Days} label={t('accueil.home.agenda.upcoming')} onPress={() => onOpenFocus('upcoming')} />
-      </View>
     </View>
   );
 }
@@ -165,24 +154,5 @@ function Legend({ color, label }: { color: string; label: string }) {
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
       <HText size={11} color={Palette.textSecondary}>{label}</HText>
     </View>
-  );
-}
-
-function Tile({ icon, value, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${value} ${label}`}
-      style={{ flex: 1, minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Palette.border, borderRadius: 18, padding: 14, backgroundColor: Palette.card }}
-    >
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: Palette.surface, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={18} color={Palette.textPrimary} />
-      </View>
-      <View style={{ flexShrink: 1, gap: 2 }}>
-        <HText font="display" weight="semibold" size={20} style={{ lineHeight: 22 }}>{String(value)}</HText>
-        <HText size={12} color={Palette.textSecondary} numberOfLines={2}>{label}</HText>
-      </View>
-    </Pressable>
   );
 }

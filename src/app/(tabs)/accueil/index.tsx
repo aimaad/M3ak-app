@@ -22,6 +22,7 @@ import { HomeNotice, pickNotice, type NoticeKind } from '@/features/dashboard/ho
 import { Skeleton } from '@/features/dashboard/home-ui';
 import { useAiInsights, useDashboardMetrics } from '@/features/dashboard/hooks';
 import type { RentalFocus } from '@/features/dashboard/kpis';
+import { OverviewHero } from '@/features/dashboard/overview-hero';
 import { ParcSection } from '@/features/dashboard/parc-section';
 import { buildPriorities } from '@/features/dashboard/priorities';
 import { ProfileSheet } from '@/features/dashboard/profile-sheet';
@@ -254,6 +255,7 @@ export default function AccueilScreen() {
           </View>
         ) : (
           <View style={{ marginTop: 30, gap: 30 }}>
+            <OverviewHero metrics={metrics} onPress={() => router.push('/rapports')} />
             <PrioritiesSection priorities={priorities} aiTime={aiTime} />
             <AvailabilitySection vehicles={vehicles} rentals={rentalsQuery.data ?? []} error={isError || rentalsQuery.isError} onRetry={refetchAll} />
             <ParcSection counts={parcCounts(availability)} occupancyPct={metrics.occupancyPct} />
@@ -261,9 +263,6 @@ export default function AccueilScreen() {
               rentals={rentalsQuery.data ?? []}
               customers={customers}
               vehicles={vehicles}
-              pendingConfirmation={metrics.activity.pendingConfirmation}
-              upcoming7Days={metrics.activity.upcoming7Days}
-              onOpenFocus={openFocus}
             />
           </View>
         )}
