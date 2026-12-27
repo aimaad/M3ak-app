@@ -125,7 +125,7 @@ export function parseCards(raw: unknown): ChatCard[] {
   });
 }
 
-type ChatInput = {
+export type ChatInput = {
   message: string;
   conversationId: string | null;
   language: 'fr' | 'ar';

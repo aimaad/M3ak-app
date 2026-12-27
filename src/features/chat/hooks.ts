@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
-import { askChat, deleteConversation, listConversations, listMessages, renameConversation, searchConversationIds } from './api';
+import { askChat, deleteConversation, listConversations, listMessages, renameConversation, searchConversationIds, type ChatInput } from './api';
+import { chatJobs, type ChatJob } from './chat-jobs';
 
 export function useConversations() {
   return useQuery({ queryKey: ['chat-conversations'], queryFn: listConversations });
@@ -10,15 +12,39 @@ export function useChatMessages(conversationId: string | null) {
   return useQuery({ queryKey: ['chat-messages', conversationId], enabled: !!conversationId, queryFn: () => listMessages(conversationId as string) });
 }
 
-export function useAskChat() {
+/**
+ * Envoie une question du chat. La demande continue en arrière-plan même si l'écran est quitté (voir `chat-jobs.ts`) ; à la fin, l'historique
+ * et la conversation sont relus. Renvoie la promesse de la réponse, ou null si une question est déjà en cours dans cette conversation.
+ */
+export function useSendChat() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: askChat,
-    onSuccess: (answer) => {
-      queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
-      return queryClient.invalidateQueries({ queryKey: ['chat-messages', answer.conversationId] });
+  return useCallback(
+    (input: ChatInput) => {
+      const key = input.conversationId ?? input.newConversationId;
+      if (!key) return null;
+      const promise = chatJobs.start({ key, message: input.message, title: input.title }, (onText) => askChat({ ...input, onText }));
+      promise?.then(
+        (answer) => {
+          void queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
+          void queryClient.invalidateQueries({ queryKey: ['chat-messages', answer.conversationId] });
+        },
+        () => undefined
+      );
+      return promise;
     },
-  });
+    [queryClient]
+  );
+}
+
+/** La question en cours, terminée ou échouée d'une conversation (null s'il n'y en a pas). */
+export function useChatJob(key: string | null | undefined): ChatJob | null {
+  return useSyncExternalStore(chatJobs.subscribe, () => chatJobs.get(key), () => null);
+}
+
+/** Les questions en cours de réponse, dans toutes les conversations (pour l'historique). */
+export function useRunningChatJobs(): ChatJob[] {
+  const all = useSyncExternalStore(chatJobs.subscribe, chatJobs.snapshot, chatJobs.snapshot);
+  return useMemo(() => [...all.values()].filter((job) => job.status === 'running'), [all]);
 }
 
 export function useDeleteConversation() {

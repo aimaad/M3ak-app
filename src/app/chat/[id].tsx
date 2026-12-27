@@ -10,7 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Brand, HomeFonts, Palette } from '@/constants/theme';
 import { chatErrorDetail, chatErrorMessageKey } from '@/features/chat/api';
 import { ActionPill, ChatAvatar, DataCardView, DateSeparator, SmallPill, StreamingBubble, TypingBubble, UserBubble, VoiceBubble } from '@/features/chat/chat-bubble';
-import { useAskChat, useChatMessages, useConversations, useDeleteConversation, useRenameConversation } from '@/features/chat/hooks';
+import { useChatJob, useChatMessages, useConversations, useDeleteConversation, useRenameConversation, useSendChat } from '@/features/chat/hooks';
 import { detectMessageLanguage, type MessageLanguage } from '@/features/chat/language';
 import { RenameDialog } from '@/features/chat/rename-dialog';
 import { useVoicePlayback } from '@/features/chat/use-voice-playback';
@@ -60,20 +60,33 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
   const [conversationId, setConversationId] = useState<string | null>(id && id !== 'nouveau' ? id : null);
   const [draftId] = useState(() => newId());
   const [text, setText] = useState(draft ?? '');
-  const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState<{ message: string; errorKey: string; detail: string | null } | null>(null);
-  // Messages de cette séance : la réponse s'affiche tout de suite, sans attendre que l'historique soit relu en base.
-  const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const messagesQuery = useChatMessages(conversationId);
   const conversations = useConversations();
   const rename = useRenameConversation();
   const { mutate: removeConversation } = useDeleteConversation();
-  const ask = useAskChat();
+  // La question vit hors de l'écran (chat-jobs) : elle continue si on quitte la conversation, et on la retrouve en revenant.
+  const sendChat = useSendChat();
+  const job = useChatJob(conversationId ?? draftId);
+  const running = job?.status === 'running';
+  const pending = running ? job.message : null;
+  const streaming = running ? job.streaming : '';
+  const failed = useMemo(
+    () => (job?.status === 'failed' ? { message: job.message, errorKey: chatErrorMessageKey(job.error), detail: chatErrorDetail(job.error) } : null),
+    [job]
+  );
+  // Réponse qui vient d'arriver : affichée tout de suite, sans attendre que l'historique soit relu en base.
+  const liveMessages = useMemo<ChatMessage[]>(() => {
+    if (job?.status !== 'done' || !job.answer) return [];
+    const stamp = new Date(job.startedAt).toISOString();
+    return [
+      { id: `live-user-${job.startedAt}`, role: 'user', content: job.message, sources: [], cards: [], audioPath: null, audioMs: null, viaVoice: false, createdAt: stamp },
+      { id: `live-answer-${job.startedAt}`, role: 'assistant', content: job.answer.answer, sources: job.answer.sources, cards: job.answer.cards, audioPath: null, audioMs: null, viaVoice: false, createdAt: stamp },
+    ];
+  }, [job]);
   const scrollRef = useRef<ScrollViewInstance>(null);
   // Réponse en cours d'écriture (flux) : texte reçu jusqu'ici.
-  const [streaming, setStreaming] = useState('');
   const playback = useVoicePlayback();
 
   const serverMessages = messagesQuery.data ?? [];
@@ -92,38 +105,18 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
   const send = useCallback(
     (raw: string) => {
       const message = raw.trim();
-      if (!message || ask.isPending) return;
-      setFailed(null);
-      setPending(message);
+      if (!message || running) return;
       setText('');
-      ask.mutate(
-        {
-          message,
-          conversationId,
-          language: language === 'ar' ? 'ar' : 'fr',
-          // Conversation neuve : même identifiant à chaque essai, donc jamais de doublon si l'envoi est réessayé.
-          onText: setStreaming,
-          ...(conversationId ? {} : { newConversationId: draftId, title: makeTitle(message) }),
-        },
-        {
-          onSuccess: (answer) => {
-            const stamp = new Date().toISOString();
-            setLiveMessages((previous) => [
-              ...previous,
-              { id: `live-user-${stamp}`, role: 'user', content: message, sources: [], cards: [], audioPath: null, audioMs: null, viaVoice: false, createdAt: stamp },
-              { id: `live-answer-${stamp}`, role: 'assistant', content: answer.answer, sources: answer.sources, cards: answer.cards, audioPath: null, audioMs: null, viaVoice: false, createdAt: stamp },
-            ]);
-            setConversationId(answer.conversationId);
-          },
-          onError: (error) => setFailed({ message, errorKey: chatErrorMessageKey(error), detail: chatErrorDetail(error) }),
-          onSettled: () => {
-            setPending(null);
-            setStreaming('');
-          },
-        }
-      );
+      // Conversation neuve : même identifiant à chaque essai, donc jamais de doublon si l'envoi est réessayé.
+      const promise = sendChat({
+        message,
+        conversationId,
+        language: language === 'ar' ? 'ar' : 'fr',
+        ...(conversationId ? {} : { newConversationId: draftId, title: makeTitle(message) }),
+      });
+      promise?.then((answer) => setConversationId(answer.conversationId), () => undefined);
     },
-    [ask, conversationId, draftId, language]
+    [sendChat, running, conversationId, draftId, language]
   );
 
   // Question venue de l'accueil ou de l'historique : envoyée une seule fois, dès l'ouverture d'une nouvelle conversation.
@@ -143,7 +136,7 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
   const subtitle = t(`chat.convo.respondsIn.${lastAnswer || pending ? subtitleKey : language === 'ar' ? 'darija' : 'fr'}`);
 
   const empty = messages.length === 0 && !pending && !failed;
-  const canSend = text.trim() !== '' && !ask.isPending;
+  const canSend = text.trim() !== '' && !running;
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
 
   const dayLabel = (iso: string) => {
@@ -310,7 +303,7 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
                 placeholderTextColor={Palette.textSecondary}
                 maxLength={600}
                 returnKeyType="send"
-                editable={!ask.isPending}
+                editable={!running}
                 accessibilityLabel={t('chat.convo.placeholder')}
                 style={{ fontSize: 15, color: Palette.textPrimary, fontFamily: fieldFont, paddingVertical: 0 }}
               />

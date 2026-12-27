@@ -3,7 +3,7 @@ import { BackButton } from '@/components/back-button';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedView } from '@/components/themed-view';
@@ -13,7 +13,7 @@ import { useMyAgency, useMyProfile } from '@/features/agency/hooks';
 import { ConversationRow } from '@/features/chat/conversation-row';
 import { DeferredDeleter } from '@/features/chat/deferred-delete';
 import { groupConversations, matchesSearch } from '@/features/chat/history';
-import { useConversations, useConversationSearch, useDeleteConversation, useRenameConversation } from '@/features/chat/hooks';
+import { useConversations, useConversationSearch, useRunningChatJobs, useDeleteConversation, useRenameConversation } from '@/features/chat/hooks';
 import { RenameDialog } from '@/features/chat/rename-dialog';
 import type { ChatConversation } from '@/features/chat/types';
 import { headerFirstName } from '@/features/dashboard/header-format';
@@ -36,6 +36,8 @@ export default function ChatHistoryScreen() {
   const profile = useMyProfile(agency.data?.agencyId);
   const { chatAvailability, isLoading: settingsLoading } = useOcrSettings();
   const conversations = useConversations();
+  // Questions encore en cours de réponse (elles continuent même si on a quitté la conversation).
+  const runningJobs = useRunningChatJobs();
   const { mutate: removeConversation } = useDeleteConversation();
   const renameMutation = useRenameConversation();
   const active = chatAvailability === 'active';
@@ -140,6 +142,26 @@ export default function ChatHistoryScreen() {
             </View>
           ) : (
             <>
+              {runningJobs.map((job) => (
+                <Pressable
+                  key={job.key}
+                  onPress={() => router.push({ pathname: '/chat/[id]', params: { id: job.key } })}
+                  accessibilityRole="button"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: '#EC7A45', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 }}
+                >
+                  <ActivityIndicator color={Brand.orange} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <HText weight="semibold" size={14} color="#A8431A">
+                      {t('chat.history.running')}
+                    </HText>
+                    <HText size={13} color={Palette.textSecondary} numberOfLines={1}>
+                      {job.message}
+                    </HText>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color="#A8431A" />
+                </Pressable>
+              ))}
+
               {/* Carte d'accueil sombre */}
               <View style={{ backgroundColor: Brand.graphite, borderRadius: 24, paddingTop: 20, paddingHorizontal: 18, paddingBottom: 18, gap: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
