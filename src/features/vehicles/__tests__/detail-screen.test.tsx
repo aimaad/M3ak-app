@@ -60,6 +60,14 @@ jest.mock('@react-native-community/datetimepicker', () => ({
   },
   DateTimePickerAndroid: { open: jest.fn() },
 }));
+jest.mock('@/components/date-sheet', () => ({
+  DateSheet: ({ visible, value, onPick, onClose }: { visible: boolean; value: string | null; onPick: (iso: string) => void; onClose: () => void }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Pressable } = require('react-native');
+    const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return visible ? <Pressable accessibilityLabel="PICKER-DAY" onPress={() => { onPick(day(mockState.pickDate ?? (value ? new Date(`${value}T12:00:00`) : new Date()))); onClose(); }} /> : null;
+  },
+}));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => undefined), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('expo-image-manipulator', () => ({}));
 jest.mock('@/features/vehicles/add/scan-parts', () => ({ ScanFrame: () => null }));
@@ -147,7 +155,6 @@ async function pickDate(label: RegExp | string, date: Date) {
   mockState.pickDate = date;
   await fireEvent.press(screen.getAllByLabelText(label)[0]);
   await fireEvent.press(await screen.findByLabelText('PICKER-DAY', hiddenEls));
-  await fireEvent.press(screen.getByText('OK', hiddenEls));
 }
 const hiddenEls = { includeHiddenElements: true };
 /** Choisit une heure dans le sélecteur du téléphone (simulé). */

@@ -1,7 +1,8 @@
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { createElement, useState } from 'react';
-import { Modal, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+
+import { DateSheet } from '@/components/date-sheet';
 
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
@@ -17,7 +18,6 @@ import { parseIsoDay, relativeDay, toIsoDay } from './logic';
 export function DateField({ label, value, onChange, minimumDate, maximumDate, relative = true, extra, error, showError = false, help }: { label: string; value: string | null; onChange: (iso: string) => void; minimumDate?: Date; maximumDate?: Date; relative?: boolean; extra?: string; error?: string; showError?: boolean; help?: string }) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState<Date>(() => (value ? parseIsoDay(value) : new Date()));
   const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
   const shown = value ? parseIsoDay(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const rel = value && relative ? relativeDay(value, new Date()) : null;
@@ -25,19 +25,9 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, re
   const sub = [relText, extra].filter(Boolean).join(' ');
   const visibleError = !!error && showError;
 
-  function pick() {
-    const current = value ? parseIsoDay(value) : new Date();
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({ value: current, mode: 'date', minimumDate, maximumDate, onValueChange: (_event, date) => onChange(toIsoDay(date)) });
-      return;
-    }
-    setPending(current);
-    setOpen(true);
-  }
-
   const body = (
     <Pressable
-      onPress={Platform.OS === 'web' ? undefined : pick}
+      onPress={Platform.OS === 'web' ? undefined : () => setOpen(true)}
       accessibilityRole="button"
       accessibilityLabel={`${label}${shown ? `: ${shown}` : ''}`}
       style={{ minHeight: 60, borderRadius: 16, borderWidth: visibleError ? 1.5 : 1, borderColor: visibleError ? Palette.error : Palette.border, backgroundColor: visibleError ? Brand.errorFieldFill : Brand.white, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}
@@ -86,20 +76,8 @@ export function DateField({ label, value, onChange, minimumDate, maximumDate, re
           {help}
         </HText>
       ) : null}
-      {Platform.OS === 'ios' ? (
-        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-          <Pressable style={{ flex: 1, backgroundColor: Palette.overlay }} onPress={() => setOpen(false)} accessibilityLabel={t('form.close')} />
-          <View style={{ backgroundColor: Brand.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 32, gap: 8 }}>
-            <View style={{ alignItems: 'center' }}>
-              <DateTimePicker value={pending} mode="date" display="inline" themeVariant="light" locale={locale} minimumDate={minimumDate} maximumDate={maximumDate} accentColor={Brand.orange} onValueChange={(_event, date) => setPending(date)} />
-            </View>
-            <Pressable onPress={() => { onChange(toIsoDay(pending)); setOpen(false); }} accessibilityRole="button" style={{ height: 54, borderRadius: 27, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
-              <HText weight="semibold" size={15} color={Brand.white}>
-                {t('form.done')}
-              </HText>
-            </Pressable>
-          </View>
-        </Modal>
+      {Platform.OS !== 'web' ? (
+        <DateSheet visible={open} title={label} value={value} minDate={minimumDate ? toIsoDay(minimumDate) : undefined} maxDate={maximumDate ? toIsoDay(maximumDate) : undefined} onPick={onChange} onClose={() => setOpen(false)} />
       ) : null}
     </View>
   );

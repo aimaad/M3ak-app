@@ -1,9 +1,9 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Alert, Image, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { DateSheet } from '@/components/date-sheet';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -45,10 +45,6 @@ export function DateField({ label, required, value, onChange, error, warning, pl
   const iso = parseDateInput(value);
   const shown = iso ? frDate(iso) : value;
   if (Platform.OS === 'web') return <Field label={label} required={required} value={value} onChangeText={onChange} placeholder={placeholder} error={error} warning={warning} flex={flex} />;
-  const date = iso ? new Date(`${iso}T12:00:00`) : new Date();
-  const pick = (d: Date | undefined) => {
-    if (d) onChange(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
-  };
   return (
     <View style={{ gap: 6, flex: flex ? 1 : undefined, minWidth: 0 }}>
       <HText weight="bold" size={12} color={Brand.graphite}>{label}{required ? <HText weight="bold" size={12} color="#CA531D">{' *'}</HText> : null}</HText>
@@ -57,21 +53,7 @@ export function DateField({ label, required, value, onChange, error, warning, pl
         <Ionicons name="calendar-outline" size={18} color={Palette.textSecondary} />
       </Pressable>
       {error ? <HText size={12} color="#A8431A">{error}</HText> : warning ? <HText size={12} color="#A8431A">{warning}</HText> : null}
-      {open && Platform.OS === 'android' ? (
-        <DateTimePicker value={date} mode="date" onChange={(e, d) => { setOpen(false); if (e.type === 'set') pick(d); }} />
-      ) : null}
-      {Platform.OS === 'ios' ? (
-        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' }}>
-            <View style={{ backgroundColor: Brand.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 8 }}>
-              <DateTimePicker value={date} mode="date" display="spinner" onChange={(_, d) => pick(d)} />
-              <Pressable onPress={() => setOpen(false)} accessibilityRole="button" style={{ minHeight: 52, borderRadius: 18, backgroundColor: INK, alignItems: 'center', justifyContent: 'center' }}>
-                <HText weight="bold" size={15} color={Brand.white}>OK</HText>
-              </Pressable>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
+      <DateSheet visible={open} title={label} value={iso} onPick={onChange} onClose={() => setOpen(false)} />
     </View>
   );
 }

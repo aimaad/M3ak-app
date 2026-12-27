@@ -5332,6 +5332,8 @@
     "cancel": "Annuler",
     "changesOne": "1 modification",
     "changesMany": "{{count}} modifications",
+    "today": "Aujourd'hui",
+    "pickYear": "Choisir l'année",
     "pickDate": "Choisir une date",
     "done": "OK",
     "close": "Fermer",

@@ -5512,6 +5512,8 @@
     "cancel": "إلغاء",
     "changesOne": "تعديل واحد",
     "changesMany": "{{count}} تعديلات",
+    "today": "اليوم",
+    "pickYear": "اختيار السنة",
     "pickDate": "اختيار تاريخ",
     "done": "حسنًا",
     "close": "إغلاق",
