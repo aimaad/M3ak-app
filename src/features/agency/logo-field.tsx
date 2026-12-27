@@ -8,7 +8,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { shrinkImageForUpload } from '@/features/storage/api';
-import { useSignedUrl } from '@/features/storage/hooks';
+import { useCachedImage } from '@/features/storage/cached-image';
 import { useLanguage } from '@/i18n/use-language';
 
 import { AGENCY_ASSETS_BUCKET } from './api';
@@ -37,7 +37,7 @@ function barFraction(phase: Phase, uploadFraction: number): number {
 export function LogoField({ agencyId, logoPath, canEdit, initial, name, city }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string; name?: string; city?: string }) {
   const { t } = useLanguage();
   const upload = useUploadAgencyLogo();
-  const { data: currentUrl } = useSignedUrl(AGENCY_ASSETS_BUCKET, logoPath ?? undefined);
+  const currentUrl = useCachedImage(AGENCY_ASSETS_BUCKET, logoPath ?? undefined);
 
   const [phase, setPhase] = useState<Phase>('idle');
   const [uploadFraction, setUploadFraction] = useState(0);

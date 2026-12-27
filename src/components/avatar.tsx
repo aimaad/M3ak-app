@@ -1,7 +1,7 @@
 import { Image, View } from 'react-native';
 
 import { MEMBER_AVATARS_BUCKET } from '@/features/agency/api';
-import { useSignedUrl } from '@/features/storage/hooks';
+import { useCachedImage } from '@/features/storage/cached-image';
 import { Brand, HomeFonts, Palette } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
@@ -15,7 +15,7 @@ type AvatarProps = {
 };
 
 export function Avatar({ path, size = 40, initials, tone = 'default' }: AvatarProps) {
-  const { data: signedUrl } = useSignedUrl(MEMBER_AVATARS_BUCKET, path ?? undefined);
+  const signedUrl = useCachedImage(MEMBER_AVATARS_BUCKET, path ?? undefined);
 
   return (
     <View

@@ -4,7 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ZoomableImage } from '@/components/zoomable-image';
 import { Brand } from '@/constants/theme';
-import { useSignedUrl } from '@/features/storage/hooks';
+import { useCachedImage } from '@/features/storage/cached-image';
 import { useLanguage } from '@/i18n/use-language';
 
 import { VEHICLE_PHOTOS_BUCKET } from '../api';
@@ -12,7 +12,7 @@ import type { VehiclePhoto } from '../types';
 import { DEFAULT_VEHICLE_IMAGE } from '../vehicle-image';
 
 function Slide({ photo, width, height, alt }: { photo: VehiclePhoto; width: number; height: number; alt: string }) {
-  const { data: url } = useSignedUrl(VEHICLE_PHOTOS_BUCKET, photo.path);
+  const url = useCachedImage(VEHICLE_PHOTOS_BUCKET, photo.path);
   const [failed, setFailed] = useState(false);
   if (!url || failed) return <Image source={DEFAULT_VEHICLE_IMAGE} accessibilityLabel={alt} style={{ width, height }} resizeMode="cover" />;
   return (

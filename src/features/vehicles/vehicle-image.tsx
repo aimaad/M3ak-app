@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, View, type DimensionValue } from 'react-native';
 
 import { Brand } from '@/constants/theme';
-import { useSignedUrl } from '@/features/storage/hooks';
+import { useCachedImage } from '@/features/storage/cached-image';
 import { useLanguage } from '@/i18n/use-language';
 
 import { VEHICLE_PHOTOS_BUCKET } from './api';
@@ -38,7 +38,7 @@ export function VehicleImage({
 }) {
   const { t } = useLanguage();
   const firstPhoto = vehicle.photos[0]?.path;
-  const { data: photoUrl } = useSignedUrl(VEHICLE_PHOTOS_BUCKET, firstPhoto);
+  const photoUrl = useCachedImage(VEHICLE_PHOTOS_BUCKET, firstPhoto);
   // Si la photo ne se charge pas (hors ligne, lien expiré), on retombe sur l'image par défaut plutôt que sur un cadre vide.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const useRemote = !!photoUrl && failedUrl !== photoUrl;
