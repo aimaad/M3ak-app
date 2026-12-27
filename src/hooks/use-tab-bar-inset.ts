@@ -4,7 +4,7 @@ import { useDesktopLayout } from './use-desktop-layout';
 
 /** Hauteur de la barre du bas flottante et son écart au bord de l'écran (hors zone de sécurité). */
 export const TAB_BAR_HEIGHT = 68;
-export const TAB_BAR_BOTTOM_GAP = 26;
+export const TAB_BAR_BOTTOM_GAP = 14;
 export const TAB_BAR_SIDE_GAP = 16;
 
 /**

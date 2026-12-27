@@ -78,7 +78,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
   const currentName = pathParts[0] === '(tabs)' ? pathParts[1] : state.routes[state.index]?.name;
 
   return (
-    // Barre flottante (position absolue : 16 px des bords, 26 px du bas + zone de sécurité) : une pilule graphite (rayon 34,
+    // Barre flottante (position absolue : 16 px des bords, 14 px du bas + zone de sécurité) : une pilule graphite (rayon 34,
     // hauteur 68). Les écrans à onglets laissent `useTabBarInset()` en bas de leur contenu pour que rien ne soit caché. Cinq emplacements égaux : Accueil, Flotte, le « + »
     // orange central (nouvelle location), Locations, Clients. Actif : blanc ; inactif : gris clair. Seule ombre : grise, légère.
     <View
@@ -120,7 +120,7 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
                     borderRadius: PLUS_SIZE / 2,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: pressed ? Palette.primaryPressed : Palette.primary,
+                    backgroundColor: pressed ? Brand.orange : Brand.orangeLight,
                   })}
                 >
                   <Ionicons name="add" size={26} color={Brand.white} />
