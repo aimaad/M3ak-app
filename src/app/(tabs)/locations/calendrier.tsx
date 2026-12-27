@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Pager } from '@/components/pager';
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, Palette } from '@/constants/theme';
@@ -20,9 +21,12 @@ import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
 import { isolatePlate } from '@/features/vehicles/plate-bidi';
 import { useLanguage } from '@/i18n/use-language';
+import { usePagination } from '@/lib/pagination';
 
-function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+const PAGE = 8;
+
+function formatDay(iso: string, locale = 'fr-FR'): string {
+  return new Date(iso).toLocaleDateString(locale, { day: '2-digit', month: 'short' });
 }
 
 const CARD = { borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E8E6' } as const;
@@ -35,6 +39,8 @@ export default function CalendrierScreen() {
   const { consult } = useLocalSearchParams<{ consult?: string }>();
   const canRent = consult !== '1';
   setCalendarLocale(language);
+  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
+  const fmt = (iso: string) => formatDay(iso, locale);
   const rentalsQuery = useRentals();
   const vehiclesQuery = useVehicles();
   const customersQuery = useCustomers();
@@ -52,8 +58,11 @@ export default function CalendrierScreen() {
   const total = freeProblem ? fleet.length : availability.available.length + availability.unavailable.length;
 
   const isLoading = rentalsQuery.isLoading || vehiclesQuery.isLoading || customersQuery.isLoading;
-  const dayLabel = (key: string) => formatDay(`${key}T12:00:00`);
+  const dayLabel = (key: string) => fmt(`${key}T12:00:00`);
   const freeLabel = freePeriod.from === freePeriod.to ? dayLabel(freePeriod.from) : t('locations.calendar.period', { from: dayLabel(freePeriod.from), to: dayLabel(freePeriod.to) });
+  const periodKey = `${freePeriod.from}|${freePeriod.to}`;
+  const freePager = usePagination(availability.available, periodKey, PAGE);
+  const busyPager = usePagination(availability.unavailable, periodKey, PAGE);
   const freeRatio = total > 0 ? availability.available.length / total : 0;
 
   return (
@@ -128,7 +137,7 @@ export default function CalendrierScreen() {
                 {total > 0 && !freeProblem && availability.available.length === 0 ? <HText size={13} color={Palette.textSecondary}>{t('locations.calendar.noFree')}</HText> : null}
 
                 {/* 3. Les voitures libres, avec le bouton pour louer */}
-                {availability.available.map((vehicle) => {
+                {freePager.items.map((vehicle) => {
                   const next = nextBookingStart(vehicle.id, allRentals, range.end);
                   return (
                     <View key={vehicle.id} style={{ ...CARD, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -136,7 +145,7 @@ export default function CalendrierScreen() {
                       <View style={{ flex: 1, gap: 2 }}>
                         <HText weight="bold" size={15}>{displayName(vehicle)}</HText>
                         <HText size={13} color={Palette.textSecondary}>{isolatePlate(vehicle.immatriculation)}</HText>
-                        <HText weight="semibold" size={12} color={GREEN}>{next ? t('locations.calendar.freeUntil', { date: formatDay(next) }) : t('locations.calendar.freeNoLimit')}</HText>
+                        <HText weight="semibold" size={12} color={GREEN}>{next ? t('locations.calendar.freeUntil', { date: fmt(next) }) : t('locations.calendar.freeNoLimit')}</HText>
                       </View>
                       {canRent ? (
                       <Pressable onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id, date: freePeriod.from, endDate: freePeriod.to } })} accessibilityRole="button"
@@ -148,22 +157,25 @@ export default function CalendrierScreen() {
                   );
                 })}
 
+                <Pager page={freePager.page} pageCount={freePager.pageCount} onChange={freePager.setPage} />
+
                 {/* 4. Les autres, avec la raison */}
-                {availability.unavailable.length > 0 ? <MicroLabel>{t('locations.calendar.busyTitle')}</MicroLabel> : null}
-                {availability.unavailable.map(({ vehicle, reason }) => (
+                {availability.unavailable.length > 0 ? <MicroLabel>{`${t('locations.calendar.busyTitle')} · ${availability.unavailable.length}`}</MicroLabel> : null}
+                {busyPager.items.map(({ vehicle, reason }) => (
                   <View key={vehicle.id} style={{ ...CARD, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FAFAF9' }}>
                     <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: reason.kind === 'late' ? '#EC7A45' : '#C9CDCF' }} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <HText weight="bold" size={14} color="#4A5153">{displayName(vehicle)}</HText>
                       <HText size={12} color={Palette.textSecondary}>{isolatePlate(vehicle.immatriculation)}</HText>
                       <HText weight="semibold" size={12} color={reason.kind === 'late' ? '#A8431A' : '#4A5153'}>
-                        {reason.kind === 'booked' ? t('locations.wizard.reasons.booked', { date: formatDay(reason.freeFrom) })
-                          : reason.kind === 'late' ? t('locations.calendar.lateReason', { date: formatDay(reason.expectedSince) })
+                        {reason.kind === 'booked' ? t('locations.wizard.reasons.booked', { date: fmt(reason.freeFrom) })
+                          : reason.kind === 'late' ? t('locations.calendar.lateReason', { date: fmt(reason.expectedSince) })
                           : t(`locations.wizard.reasons.${reason.kind}`)}
                       </HText>
                     </View>
                   </View>
                 ))}
+                <Pager page={busyPager.page} pageCount={busyPager.pageCount} onChange={busyPager.setPage} />
               </>
             ) : (
               <PlanningRentals rentals={allRentals} vehicles={vehiclesQuery.data ?? []} customers={customersQuery.data ?? []} />

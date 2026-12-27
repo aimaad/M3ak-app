@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Calendar, type DateData } from 'react-native-calendars';
 
 import { DraggableSheet } from '@/components/draggable-sheet';
+import { Pager } from '@/components/pager';
 import { Brand, Palette } from '@/constants/theme';
 import { TypeSheet } from '@/features/customers/form/form-ui';
 import type { Customer } from '@/features/customers/types';
@@ -85,7 +86,6 @@ export function PlanningRentals({ rentals, vehicles, customers }: { rentals: Ren
 
   const statusPills = RENTAL_STATUS_FILTERS.filter((s) => s !== 'reservee');
   const vehicleOptions = [{ key: 'tous', label: t('locations.calendar.allVehicles') }, ...vehicles.filter((v) => !v.archivedAt).map((v) => ({ key: v.id, label: `${displayName(v)} · ${isolatePlate(v.immatriculation)}` }))];
-  const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center' } as const;
 
   return (
     <View style={{ gap: 14 }}>
@@ -185,17 +185,7 @@ export function PlanningRentals({ rentals, vehicles, customers }: { rentals: Ren
         </View>
       )}
 
-      {pager.pageCount > 1 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('locations.calendar.list.prev')} disabled={pager.page <= 1} onPress={() => pager.setPage(pager.page - 1)} style={[round, pager.page <= 1 ? { opacity: 0.4 } : null]}>
-            <Ionicons name={isRtl ? 'chevron-forward' : 'chevron-back'} size={18} color={Brand.graphite} />
-          </Pressable>
-          <HText weight="bold" size={14} color={Brand.graphite}>{t('locations.calendar.list.pageOf', { page: pager.page, count: pager.pageCount })}</HText>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('locations.calendar.list.next')} disabled={pager.page >= pager.pageCount} onPress={() => pager.setPage(pager.page + 1)} style={[round, pager.page >= pager.pageCount ? { opacity: 0.4 } : null]}>
-            <Ionicons name={isRtl ? 'chevron-back' : 'chevron-forward'} size={18} color={Brand.graphite} />
-          </Pressable>
-        </View>
-      ) : null}
+      <Pager page={pager.page} pageCount={pager.pageCount} onChange={pager.setPage} />
 
       <DraggableSheet visible={calendarOpen} title={t('locations.calendar.list.datesTitle')} onClose={() => setCalendarOpen(false)}>
         <Calendar
