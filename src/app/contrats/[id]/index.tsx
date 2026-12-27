@@ -29,6 +29,7 @@ import { SignatureView } from '@/features/signatures/signature-pad';
 import { useLanguage } from '@/i18n/use-language';
 import { friendlyErrorKey } from '@/lib/user-errors';
 import { Palette } from '@/constants/theme';
+import { safeBack } from '@/lib/navigation';
 
 export default function ContratDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -166,7 +167,7 @@ export default function ContratDetailScreen() {
   return (
     <ThemedView className="flex-1" style={{ backgroundColor: PAGE_BG }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ContractHeader numero={contract.numero} status={contract.statut} onBack={() => router.back()} />
+        <ContractHeader numero={contract.numero} status={contract.statut} onBack={() => safeBack('/locations')} />
 
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 40 }}>
           <ContractTicket

@@ -15,6 +15,7 @@ import { useOcrSettings } from '@/features/ocr/hooks';
 import { ContractsExportCard } from '@/features/reports/contracts-export-card';
 import { BlockTitle, HeroNumber, PeriodPills, ReportsHeader, Segmented, StatList, VehicleBars } from '@/features/reports/reports-ui';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 type TabKey = 'finances' | 'activity' | 'ai';
 
@@ -52,7 +53,7 @@ export default function RapportsScreen() {
   return (
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ReportsHeader onBack={() => router.back()} />
+        <ReportsHeader onBack={() => safeBack()} />
         <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 48 }}>
           {tabs.length > 1 ? <Segmented label={t('rapports.tabsLabel')} value={tab} onChange={setSelected} items={tabs.map((key) => ({ key, label: t(`rapports.tabs.${key}`) }))} /> : null}
           {tab !== 'ai' ? <PeriodPills value={period} onChange={setPeriod} items={DASHBOARD_PERIODS.map((key) => ({ key, label: t(`accueil.period.tabs.${PERIOD_KEY[key]}`) }))} /> : null}

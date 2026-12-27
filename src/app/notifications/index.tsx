@@ -85,7 +85,7 @@ export default function NotificationsScreen() {
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
-          <BackButton onPress={() => router.back()} />
+          <BackButton />
           <View style={{ flex: 1, minWidth: 0 }}>
             <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={1}>{t('notifications.title')}</HText>
             {items.length > 0 ? <HText size={13} color={Palette.textSecondary}>{t('notifications.total', { count: items.length })}</HText> : null}

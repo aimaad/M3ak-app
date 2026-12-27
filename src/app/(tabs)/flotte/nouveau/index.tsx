@@ -13,6 +13,7 @@ import { AddHeader, BackButton } from '@/features/vehicles/add/add-ui';
 import { setVehicleCreationDraft } from '@/features/vehicles/creation-draft';
 import { withAlpha } from '@/features/vehicles/fleet-style';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 /**
  * Ajouter un véhicule : deux méthodes (scanner la carte grise, saisir à la main) et, à part, l'outil « Vérifier une plaque » qui ne
@@ -40,7 +41,7 @@ export default function ChoixAjoutScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
         <AddHeader photo>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <BackButton onPress={() => router.dismissTo('/flotte')} />
+            <BackButton onPress={() => safeBack('/flotte')} />
           </View>
           <View style={{ gap: 8, paddingEnd: 90 }}>
             <HText font="display" weight="bold" size={30} color={Brand.white} style={{ lineHeight: 33 }} accessibilityRole="header">

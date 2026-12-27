@@ -23,6 +23,7 @@ import { useRental, useVehicleRentals } from '@/features/rentals/hooks';
 import { useVehicle } from '@/features/vehicles/hooks';
 import { wantOtherVehicle } from '@/features/return/follow-up';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 
 /** Prolonger la location (feuille sombre de la maquette) : durée en plus, disponibilité et prix du serveur, mode client présent / à distance, avenant. */
@@ -62,7 +63,7 @@ export default function ExtendScreen() {
     onMoveShouldSetPanResponder: (_, g) => g.dy > 4,
     onPanResponderMove: (_, g) => { if (g.dy > 0) dragY.setValue(g.dy); },
     onPanResponderRelease: (_, g) => {
-      if (g.dy > 90 || g.vy > 0.8) router.back();
+      if (g.dy > 90 || g.vy > 0.8) safeBack('/locations');
       else Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
     },
   }), [dragY]);
@@ -182,13 +183,13 @@ export default function ExtendScreen() {
     <View style={{ flex: 1, backgroundColor: '#3A4144' }}>
       {/* Pas de geste de fermeture (glisser vers le bas, bord de l'écran) pendant la signature : on ferme avec la croix. */}
       <Stack.Screen options={{ gestureEnabled: step !== 'client' && !drawing, fullScreenGestureEnabled: false }} />
-      <Pressable style={{ height: 40 }} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} />
+      <Pressable style={{ height: 40 }} onPress={() => safeBack('/locations')} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} />
       <Animated.View style={{ flex: 1, transform: [{ translateY: dragY }] }}>
         <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: '#F6F6F5', borderTopLeftRadius: 30, borderTopRightRadius: 30 }}>
           <View {...grabber.panHandlers} style={{ height: 44, justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={t('locations.extend.close')}>
             <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#C9CDCF' }} />
           </View>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} hitSlop={6}
+          <Pressable onPress={() => safeBack('/locations')} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} hitSlop={6}
             style={{ position: 'absolute', end: 14, top: 6, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ECEEEE' }}>
             <Ionicons name="close" size={20} color="#202527" />
           </Pressable>
@@ -237,7 +238,7 @@ export default function ExtendScreen() {
           <HText weight="bold" size={22} font="display">{t('locations.extend.title')}</HText>
           <HText size={13} color={Palette.textSecondary}>{[vehicleLabel, customerName].filter(Boolean).join(' · ')}</HText>
         </View>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#E9EAEA', alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={() => safeBack('/locations')} accessibilityRole="button" accessibilityLabel={t('locations.extend.close')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#E9EAEA', alignItems: 'center', justifyContent: 'center' }}>
           <HText weight="bold" size={16}>×</HText>
         </Pressable>
       </View>

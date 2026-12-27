@@ -28,6 +28,7 @@ import { useCustomerRentals } from '@/features/rentals/hooks';
 import { useAllPayments } from '@/features/payments/hooks';
 import { useLanguage } from '@/i18n/use-language';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
+import { safeBack } from '@/lib/navigation';
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -88,7 +89,7 @@ export default function ClientDetailScreen() {
   return (
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <DetailHeader onBack={() => router.back()} onHistory={customer ? () => setHistoryOpen(true) : undefined} onEdit={customer ? () => router.push(`/clients/${customer.id}/modifier`) : undefined} />
+        <DetailHeader onBack={() => safeBack('/clients')} onHistory={customer ? () => setHistoryOpen(true) : undefined} onEdit={customer ? () => router.push(`/clients/${customer.id}/modifier`) : undefined} />
 
         {isLoading ? (
           <View className="flex-1 items-center justify-center">

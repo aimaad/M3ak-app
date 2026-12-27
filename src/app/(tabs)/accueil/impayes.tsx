@@ -14,6 +14,7 @@ import { useRentals } from '@/features/rentals/hooks';
 import { displayName } from '@/features/vehicles/detail/names';
 import { useVehicles } from '@/features/vehicles/hooks';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 /** Locations non soldées : le plus gros reste à payer d'abord ; la bande sombre filtre en cours / terminées. */
 export default function UnpaidScreen() {
@@ -34,7 +35,7 @@ export default function UnpaidScreen() {
   return (
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <UnpaidHeader count={items.length} onBack={() => router.back()} />
+        <UnpaidHeader count={items.length} onBack={() => safeBack()} />
         {loading ? (
           <View className="flex-1 items-center justify-center"><ActivityIndicator color={Palette.primary} /></View>
         ) : (
