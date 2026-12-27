@@ -44,12 +44,12 @@ export function AgencyStampSettings({ agencyId, isOwner, details }: { agencyId: 
   const saved = !!details.stampConfig;
   const dirty = !!draft && !sameConfig(draft, details.stampConfig);
   const previewConfig = draft ?? initial;
-  const xml = useMemo(() => stampSvg(previewConfig, 140), [previewConfig]);
+  const xml = useMemo(() => stampSvg(previewConfig, 240), [previewConfig]);
   const previewHtml = useMemo(
-    () => `<html><head><meta name="viewport" content="width=140, initial-scale=1, user-scalable=no" /><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>${xml}</body></html>`,
+    () => `<html><head><meta name="viewport" content="width=240, initial-scale=1, user-scalable=no" /><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}svg{display:block}</style></head><body>${xml}</body></html>`,
     [xml]
   );
-  const previewHeight = Number(/height="(\d+)"/.exec(xml)?.[1] ?? 140);
+  const previewHeight = Number(/height="(\d+)"/.exec(xml)?.[1] ?? 240);
 
   async function pickPhoto(source: 'library' | 'camera') {
     const permission = source === 'library' ? await ImagePicker.requestMediaLibraryPermissionsAsync() : await ImagePicker.requestCameraPermissionsAsync();
@@ -83,24 +83,20 @@ export function AgencyStampSettings({ agencyId, isOwner, details }: { agencyId: 
   return (
     <Section title={t('entreprise.stamp.title')}>
       <Card gap={14}>
-        {/* Aperçu + état, côte à côte : pas d'espace vide */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 140, minHeight: 100, alignItems: 'center', justifyContent: 'center' }}>
-            {hasPhoto ? (
-              photoUrl ? <Image source={{ uri: photoUrl }} style={{ width: 120, height: 120 }} resizeMode="contain" /> : <HText size={12} color={Palette.textSecondary}>{t('entreprise.stamp.loading')}</HText>
-            ) : Platform.OS === 'web' ? (
-              <HtmlFrame html={previewHtml} style={{ width: 140, height: previewHeight, pointerEvents: 'none' }} />
-            ) : (
-              <WebView originWhitelist={['*']} source={{ html: previewHtml }} scrollEnabled={false} pointerEvents="none" opaque={false} style={{ width: 140, height: previewHeight, backgroundColor: 'transparent' }} />
-            )}
+        {/* Aperçu en grand (le texte du cachet doit se lire) + état dessous */}
+        <View style={{ borderRadius: 20, backgroundColor: '#F7F7F5', paddingVertical: 14, paddingHorizontal: 10, alignItems: 'center', gap: 10 }}>
+          {hasPhoto ? (
+            photoUrl ? <Image source={{ uri: photoUrl }} style={{ width: 220, height: 220 }} resizeMode="contain" /> : <HText size={12} color={Palette.textSecondary}>{t('entreprise.stamp.loading')}</HText>
+          ) : Platform.OS === 'web' ? (
+            <HtmlFrame html={previewHtml} style={{ width: 240, height: previewHeight, pointerEvents: 'none' }} />
+          ) : (
+            <WebView originWhitelist={['*']} source={{ html: previewHtml }} scrollEnabled={false} pointerEvents="none" opaque={false} style={{ width: 240, height: previewHeight, backgroundColor: 'transparent' }} />
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: ok ? INK : '#FFF3EB' }}>
+            <Ionicons name={ok ? 'checkmark-circle' : 'time-outline'} size={14} color={ok ? '#7BC47F' : '#A8431A'} />
+            <HText weight="bold" size={12} color={ok ? Brand.white : '#A8431A'} style={{ flexShrink: 1 }}>{state}</HText>
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 8, alignItems: 'flex-start' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: ok ? INK : '#FFF3EB' }}>
-              <Ionicons name={ok ? 'checkmark-circle' : 'time-outline'} size={14} color={ok ? '#7BC47F' : '#A8431A'} />
-              <HText weight="bold" size={12} color={ok ? Brand.white : '#A8431A'} style={{ flexShrink: 1 }}>{state}</HText>
-            </View>
-            <HText size={12} color={Palette.textSecondary}>{hasPhoto ? t('entreprise.stamp.photoActive') : t('entreprise.stamp.onContracts')}</HText>
-          </View>
+          <HText size={12} color={Palette.textSecondary} style={{ textAlign: 'center' }}>{hasPhoto ? t('entreprise.stamp.photoActive') : t('entreprise.stamp.onContracts')}</HText>
         </View>
 
         {isOwner ? (
