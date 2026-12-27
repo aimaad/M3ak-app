@@ -56,8 +56,9 @@ describe('describeAuditEntry', () => {
     expect(text).not.toContain('secret');
   });
 
-  it("remplace l'auteur manquant par un texte neutre", () => {
-    expect(describeAuditEntry({ ...base, actorName: null }, t)).toContain('Quelqu');
+  it("remplace l'auteur manquant par un texte clair : un membre sans nom, ou le système", () => {
+    expect(describeAuditEntry({ ...base, actorName: null }, t)).toContain('Un membre');
+    expect(describeAuditEntry({ ...base, actorId: null, actorName: null }, t)).toContain('Le système');
   });
 
   it('couvre toutes les actions déclarées dans fr.json par un texte non vide', () => {

@@ -32,8 +32,9 @@ const money = (value: unknown): string => {
   return Number.isFinite(n) ? `${Math.round(n).toLocaleString('fr-FR')} MAD` : '—';
 };
 
-export function actorLabel(entry: Pick<AuditEntry, 'actorName'>, t: T): string {
-  return entry.actorName?.trim() || t('journal.unknownActor');
+/** Nom de l'auteur ; sans nom : « Un membre » (compte sans nom) ou « Le système » (action automatique, sans compte). */
+export function actorLabel(entry: Pick<AuditEntry, 'actorName'> & { actorId?: string | null }, t: T): string {
+  return entry.actorName?.trim() || (entry.actorId ? t('journal.unknownActor') : t('journal.system'));
 }
 
 /** Phrase lisible d'une ligne du journal : « Sara a créé la location RES-2026-00003 (Dacia Logan pour Fouad B.) ». */

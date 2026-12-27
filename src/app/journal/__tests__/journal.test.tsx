@@ -17,7 +17,7 @@ jest.mock('@/i18n/use-language', () => ({ useLanguage: () => ({ language: 'fr', 
 jest.mock('@/features/storage/hooks', () => ({ useSignedUrl: () => ({ data: undefined }) }));
 jest.mock('@/features/agency/hooks', () => ({
   useMyAgency: () => ({ isLoading: false, data: { agencyId: 'a1', role: 'owner', agencyName: 'Agence', memberName: 'Moi' } }),
-  useAgencyMembers: () => ({ data: [{ userId: 'u1', nomComplet: 'Sara Alami' }] }),
+  useAgencyMembers: () => ({ data: [{ userId: 'u1', nomComplet: 'Sara Alami', role: 'owner' }, { userId: 'u2', nomComplet: null, role: 'employee' }, { userId: 'u3', nomComplet: '', role: 'employee' }] }),
 }));
 jest.mock('@/features/audit/hooks', () => ({
   AUDIT_PAGE_SIZE: 20,
@@ -36,12 +36,20 @@ describe('page Traçabilité', () => {
   it('affiche deux lignes anonymes sans avertissement de clé, et pagine l’historique', async () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await render(<JournalScreen />);
-    expect(screen.getAllByText('Quelqu\'un')).toHaveLength(2);
+    expect(screen.getAllByText('Le système')).toHaveLength(2);
     expect(errors.mock.calls.filter((call) => String(call[0]).includes('key'))).toEqual([]);
     expect(screen.getByText('Page 1 sur 3')).toBeTruthy();
     await fireEvent.press(screen.getAllByLabelText('Suivant')[1]);
     expect(screen.getByText('Page 2 sur 3')).toBeTruthy();
     expect(mockPages).toContain(1);
     errors.mockRestore();
+  });
+
+  it('le filtre employé ne montre jamais deux entrées identiques : un membre sans nom est désigné par son rôle, numéroté', async () => {
+    await render(<JournalScreen />);
+    await fireEvent.press(screen.getByLabelText('Employé : Tous les employés'));
+    expect(screen.getByText('Sara Alami')).toBeTruthy();
+    expect(screen.getByText('Employé (1)')).toBeTruthy();
+    expect(screen.getByText('Employé (2)')).toBeTruthy();
   });
 });

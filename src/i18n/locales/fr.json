@@ -3443,6 +3443,7 @@
     }
   },
   "journal": {
+    "system": "Le système",
     "pageOf": "Page {{page}} sur {{count}}",
     "kpiActions": "Actions",
     "history": "Historique",
@@ -3450,7 +3451,7 @@
     "subtitle": "Tout ce que fait votre équipe, réservé au propriétaire",
     "empty": "Aucune activité pour cette sélection.",
     "loadError": "Impossible de charger l'activité. Vérifiez votre connexion et réessayez.",
-    "unknownActor": "Quelqu'un",
+    "unknownActor": "Un membre",
     "enabled": "activée",
     "disabled": "désactivée",
     "period": {
@@ -3469,6 +3470,8 @@
       "customHelp": "Saisissez deux dates valides au format JJ/MM/AAAA (la première avant la seconde)."
     },
     "filters": {
+      "reset": "Réinitialiser",
+      "title": "Filtres",
       "employee": "Employé",
       "allEmployees": "Tous les employés",
       "category": "Type d'action",
