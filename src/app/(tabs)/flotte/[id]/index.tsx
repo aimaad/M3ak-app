@@ -11,8 +11,9 @@ import { Card } from '@/components/card';
 import { InfoRow } from '@/components/info-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, Palette } from '@/constants/theme';
+import { Brand } from '@/constants/theme';
 import { useVehicleDamageHistory } from '@/features/vehicles/damages/api';
+import { damageCounts } from '@/features/vehicles/damages/logic';
 import { HText } from '@/features/dashboard/home-ui';
 import { useAllPayments } from '@/features/payments/hooks';
 import { useAmountRights } from '@/features/agency/amount-rights';
@@ -86,6 +87,7 @@ export default function VehicleDetailScreen() {
   const inspectionsQuery = useVehicleInspections(id);
   const complianceQuery = useVehicleCompliance(id);
   const damagesQuery = useVehicleDamageHistory(id);
+  const damageSummary = useMemo(() => damageCounts(damagesQuery.data ?? []), [damagesQuery.data]);
   const history = useMemo(
     () => buildHistory({ rentals, inspections: inspectionsQuery.data ?? [], maintenance: maintenanceItems, compliance: complianceQuery.data ?? [], customers, showAmounts: showPrice }),
     [rentals, inspectionsQuery.data, maintenanceItems, complianceQuery.data, customers, showPrice]
@@ -292,6 +294,30 @@ export default function VehicleDetailScreen() {
             {/* Bien visible, en haut de la fiche : on modifie tout (fiche technique, documents, échéances) depuis cet écran. */}
             {!vehicle.archivedAt ? <Button icon="calendar-outline" label={t('vehicleDetail.bookThis')} onPress={() => router.push({ pathname: '/locations/nouveau', params: { vehicleId: vehicle.id } })} /> : null}
             <Button variant="secondary" icon="create-outline" label={t('vehicleDetail.specs.editButton')} onPress={goEdit} accessibilityLabel={t('vehicleDetail.specs.editButton')} />
+            {/* Dommages : la fonction la plus importante, donc tout en haut de la fiche (photos, quand, qui, payé, réparé). */}
+            <Pressable
+              onPress={() => router.push({ pathname: '/flotte/[id]/dommages', params: { id: vehicle.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={t('vehicleDamages.entryTitle')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: Brand.graphite, borderRadius: 22, padding: 16 }}
+            >
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: Brand.orangeLight, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="car-sport" size={24} color={Brand.white} />
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <HText font="display" weight="bold" size={17} color={Brand.white}>
+                  {t('vehicleDamages.entryTitle')}
+                </HText>
+                <HText size={13} color={Brand.mutedOnDark}>
+                  {damagesQuery.data
+                    ? damagesQuery.data.length === 0
+                      ? t('vehicleDamages.entryNone')
+                      : [t('vehicleDamages.entryCount', { count: damagesQuery.data.length }), damageSummary.todo > 0 ? t('vehicleDamages.entryTodo', { count: damageSummary.todo }) : null, damageSummary.unpaid > 0 ? t('vehicleDamages.entryUnpaid', { count: damageSummary.unpaid }) : null].filter(Boolean).join(' · ')
+                    : t('vehicleDamages.entryHint')}
+                </HText>
+              </View>
+              <Ionicons name={language === 'ar' ? 'chevron-back' : 'chevron-forward'} size={20} color={Brand.white} />
+            </Pressable>
             <RegularizeBanner
               issues={regularizationIssues(complianceQuery.data ?? [], vehicle, now)}
               onRegularize={(kind) => editDues(kind)}
@@ -337,25 +363,6 @@ export default function VehicleDetailScreen() {
             <View onLayout={onSectionLayout('documents')}>
               <DocumentsRow vehicle={vehicle} onAdd={goDocuments} />
             </View>
-            {/* Historique des dommages de la voiture (quand, qui, photos, payé, réparé). */}
-            <Pressable
-              onPress={() => router.push({ pathname: '/flotte/[id]/dommages', params: { id: vehicle.id } })}
-              accessibilityRole="button"
-              accessibilityLabel={t('vehicleDamages.entryTitle')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Brand.white, borderRadius: 20, borderWidth: 1, borderColor: Palette.border, padding: 16 }}
-            >
-              <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#FFF3EB', alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="car-sport-outline" size={20} color="#A8431A" />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <ThemedText type="smallBold">{t('vehicleDamages.entryTitle')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {damagesQuery.data ? (damagesQuery.data.length === 0 ? t('vehicleDamages.entryNone') : t('vehicleDamages.entryCount', { count: damagesQuery.data.length })) : t('vehicleDamages.entryHint')}
-                </ThemedText>
-              </View>
-              <Ionicons name={language === 'ar' ? 'chevron-back' : 'chevron-forward'} size={18} color={Palette.textSecondary} />
-            </Pressable>
-
             <View onLayout={onSectionLayout('entretien')}>
               <MaintenanceSection
                 vehicle={vehicle}
