@@ -55,7 +55,7 @@ function Overview({ metrics, showMoney }: { metrics: DashboardMetrics; showMoney
   const trend = metrics.revenueTrend.map((p) => p.total);
   return (
     <>
-      <OverviewHero metrics={metrics} />
+      <OverviewHero metrics={metrics} periodLabel={t('accueil.period.month')} />
 
       {showMoney ? (
         <View style={{ ...whiteCard, padding: 18, gap: 14 }}>

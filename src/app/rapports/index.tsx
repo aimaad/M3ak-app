@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,7 +30,9 @@ export default function RapportsScreen() {
   const role = useMyAgency().data?.role;
   const money = canSeeMoney(role);
   const tabs: TabKey[] = [...(money ? (['finances'] as const) : []), 'activity', ...(canUseAiInsights(role) ? (['ai'] as const) : [])];
-  const [selected, setSelected] = useState<TabKey>(tabs[0]);
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  // Ouvert depuis l'accueil (ex. bloc d'occupation) : on arrive directement sur l'onglet demandé s'il existe.
+  const [selected, setSelected] = useState<TabKey>(() => tabs.find((key) => key === tabParam) ?? tabs[0]);
   const tab = tabs.includes(selected) ? selected : tabs[0];
   const [period, setPeriod] = usePersistedPeriod();
   const { metrics, insightsMetrics, isComplete } = useDashboardMetrics(period);

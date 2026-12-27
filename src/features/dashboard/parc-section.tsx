@@ -30,7 +30,7 @@ export function parcCells(counts: ParcCounts): { status: 'rented' | 'toInspect' 
  * comme un parking vu de dessus), puis trois compteurs. La répartition est celle du bloc Disponibilités (`parcCounts`) :
  * Disponibles = libres ; En location = louées, en retard et à confirmer ; À inspecter = inspection, entretien et indisponibles.
  */
-export function ParcSection({ counts, occupancyPct }: { counts: ParcCounts; occupancyPct: number }) {
+export function ParcSection({ counts, occupancyPct, periodLabel }: { counts: ParcCounts; occupancyPct: number; periodLabel: string }) {
   const { t } = useLanguage();
   const cells = parcCells(counts);
   const hidden = Math.max(0, counts.rented + counts.toInspect + counts.free - cells.length);
@@ -56,7 +56,7 @@ export function ParcSection({ counts, occupancyPct }: { counts: ParcCounts; occu
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
             <HText font="display" weight="bold" size={46} color={Brand.white} style={{ lineHeight: 50 }}>{`${pct} %`}</HText>
-            <HText size={14} color={Brand.mutedOnDark}>{t('accueil.home.parc.occupancy')}</HText>
+            <HText size={14} color={Brand.mutedOnDark} numberOfLines={1} style={{ flexShrink: 1 }}>{`${t('accueil.home.parc.occupancy')} · ${periodLabel}`}</HText>
           </View>
           <View accessibilityRole="progressbar" accessibilityLabel={t('accueil.home.parc.gauge', { pct })} style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
             {pct > 0 ? <View style={{ width: `${pct}%`, height: 10, borderRadius: 5, backgroundColor: RENTED }} /> : null}

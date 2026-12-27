@@ -62,7 +62,7 @@ export function PrioritiesSection({
               }}
             >
               <HText weight="semibold" size={11} color={Brand.white} style={{ lineHeight: 15 }}>
-                {String(total)}
+                {t('accueil.home.priorities.toHandle', { count: total })}
               </HText>
             </View>
           ) : null}

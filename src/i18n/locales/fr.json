@@ -3041,6 +3041,7 @@
       "empty": "Aucune location à venir pour le moment."
     },
     "period": {
+      "month": "Ce mois",
       "label": "Période affichée",
       "tabs": {
         "today": "Aujourd'hui",
@@ -3116,6 +3117,7 @@
         "tomorrow": "Dispo demain"
       },
       "priorities": {
+        "toHandle": "{{count}} à traiter",
         "title": "Priorités",
         "analysis": "Analyse",
         "aiTime": "IA · {{time}}",

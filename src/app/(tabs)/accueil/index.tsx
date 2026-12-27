@@ -203,6 +203,7 @@ export default function AccueilScreen() {
     insights.data?.at != null
       ? new Date(insights.data.at).toLocaleTimeString(language === 'ar' ? 'ar-MA' : 'fr-FR', { hour: '2-digit', minute: '2-digit' })
       : null;
+  const periodLabel = t(`accueil.period.tabs.${period === 'today' ? 'today' : period === '7d' ? 'days7' : 'days30'}`);
   const openFocus = (focus: RentalFocus) => router.push({ pathname: '/locations', params: { focus, period } });
 
   return (
@@ -255,10 +256,10 @@ export default function AccueilScreen() {
           </View>
         ) : (
           <View style={{ marginTop: 30, gap: 30 }}>
-            <OverviewHero metrics={metrics} onPress={() => router.push('/rapports')} />
+            <OverviewHero metrics={metrics} periodLabel={periodLabel} onPress={() => router.push({ pathname: '/rapports', params: { tab: 'activity' } })} />
             <PrioritiesSection priorities={priorities} aiTime={aiTime} />
             <AvailabilitySection vehicles={vehicles} rentals={rentalsQuery.data ?? []} error={isError || rentalsQuery.isError} onRetry={refetchAll} />
-            <ParcSection counts={parcCounts(availability)} occupancyPct={metrics.occupancyPct} />
+            <ParcSection counts={parcCounts(availability)} occupancyPct={metrics.occupancyPct} periodLabel={periodLabel} />
             <AgendaSection
               rentals={rentalsQuery.data ?? []}
               customers={customers}
