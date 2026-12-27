@@ -2,6 +2,8 @@
 // `generate-insights` (recommandations de l'accueil). Toujours avec la clé de l'entreprise de l'appelant, jamais une clé
 // globale, et seulement les modèles Gemini : jamais un autre fournisseur.
 
+import { modelsFor, type ModelTier } from './model-table.ts';
+
 export class StageTimeoutError extends Error {
   constructor(public stage: string) {
     super(`stage_timeout:${stage}`);
@@ -21,19 +23,9 @@ export class ProviderHttpError extends Error {
   }
 }
 
-// Un modèle principal fixe par type de demande, et un seul modèle de secours (quota épuisé, modèle saturé ou retiré) :
-//   - « light » (lecture de documents, conseils de l'accueil) : « lite », rapide, grand quota gratuit ;
-//   - « full » (chat, analyse d'inspection) : modèle complet, meilleure qualité.
-// Les modèles 2.5 sont stables et acceptent de désactiver la réflexion. L'alias « -latest » reste tout dernier recours si Google
-// retirait les deux noms fixes. Pour changer de modèle : modifier cette seule table.
-export type ModelTier = 'light' | 'full';
-const FLASH = 'gemini-2.5-flash';
-const FLASH_LITE = 'gemini-2.5-flash-lite';
-const LATEST_ALIAS = 'gemini-flash-latest';
-export const MODELS_BY_TIER: Record<ModelTier, string[]> = {
-  light: [FLASH_LITE, FLASH, LATEST_ALIAS],
-  full: [FLASH, FLASH_LITE, LATEST_ALIAS],
-};
+// Les modèles par type de demande vivent dans `model-table.ts` (principal + un secours + alias « -latest »), réglables par
+// secrets Supabase (AI_MODEL_FULL, AI_MODEL_LIGHT, …_FALLBACK) si Google renomme ou retire un modèle.
+export type { ModelTier } from './model-table.ts';
 const RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
 /** Durée totale maximale des essais : l'app abandonne à 70 s, donc on répond bien avant. */
 const PROVIDER_DEADLINE_MS = 50_000;
@@ -155,7 +147,12 @@ function isCooling(apiKey: string, model: string): boolean {
 }
 
 function candidateModels(apiKey: string, tier: ModelTier): string[] {
-  const ordered = MODELS_BY_TIER[tier];
+  const ordered = modelsFor(tier, {
+    AI_MODEL_FULL: Deno.env.get('AI_MODEL_FULL'),
+    AI_MODEL_FULL_FALLBACK: Deno.env.get('AI_MODEL_FULL_FALLBACK'),
+    AI_MODEL_LIGHT: Deno.env.get('AI_MODEL_LIGHT'),
+    AI_MODEL_LIGHT_FALLBACK: Deno.env.get('AI_MODEL_LIGHT_FALLBACK'),
+  });
   const available = ordered.filter((model) => !isCooling(apiKey, model));
   return available.length > 0 ? available : ordered;
 }
@@ -167,7 +164,8 @@ function candidateModels(apiKey: string, tier: ModelTier): string[] {
  */
 export async function callGeminiJson(apiKey: string, systemPrompt: string, parts: GeminiPart[], options: { tier?: ModelTier; perCallTimeoutMs?: number; onText?: (partial: string) => void } = {}): Promise<ProviderResult> {
   const started = Date.now();
-  const models = candidateModels(apiKey, options.tier ?? 'light');
+  const tier = options.tier ?? 'light';
+  const models = candidateModels(apiKey, tier);
   let lastError: unknown = null;
   let busyError: ProviderHttpError | null = null; // 503/429 vu au moins une fois : plus parlant qu'un 404 final
   for (let round = 0; round < 1; round++) {
@@ -182,6 +180,10 @@ export async function callGeminiJson(apiKey: string, systemPrompt: string, parts
         if (error instanceof ProviderHttpError) coolDown(apiKey, model, error.status);
         else if (error instanceof StageTimeoutError) coolDown(apiKey, model, 'timeout');
         else if (error instanceof EmptyProviderResponse) coolDown(apiKey, model, 'empty');
+        if (error instanceof ProviderHttpError && error.status === 404) {
+          // Le modèle n'existe plus chez Google : on le dit clairement pour qu'il soit remplacé (secrets AI_MODEL_*).
+          console.warn(`ATTENTION : le modèle Gemini « ${model} » est introuvable (404). Remplacez-le : supabase secrets set AI_MODEL_${tier.toUpperCase()}=<nouveau nom>`);
+        }
         lastError = error;
         // Diagnostic : quel modèle a répondu quoi (jamais la clé ni le contenu envoyé).
         console.error('Gemini', model, error instanceof ProviderHttpError ? `HTTP ${error.status}` : error instanceof StageTimeoutError ? 'timeout' : error instanceof EmptyProviderResponse ? `réponse vide (${error.finishReason ?? 'sans motif'})` : 'erreur');

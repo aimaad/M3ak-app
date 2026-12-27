@@ -99,11 +99,12 @@ describe("confidentialité de l'OCR", () => {
     // surcharge passagère : plusieurs modèles Gemini et un nouvel essai, jamais un autre fournisseur
     const gemini = read('_shared/gemini.ts');
     expect(gemini).toMatch(/RETRYABLE_STATUSES = new Set\(\[[^\]]*503/);
-    expect(gemini).toContain("LATEST_ALIAS = 'gemini-flash-latest'");
     // un modèle principal fixe par type de demande + un secours (table unique), l'alias « latest » en dernier recours
-    expect(gemini).toContain('MODELS_BY_TIER');
-    expect(gemini).toContain("FLASH_LITE = 'gemini-2.5-flash-lite'");
-    expect(gemini).toContain("FLASH = 'gemini-2.5-flash'");
+    expect(gemini).toContain('modelsFor(');
+    const table = read('_shared/model-table.ts');
+    expect(table).toContain("FLASH_LITE = 'gemini-2.5-flash-lite'");
+    expect(table).toContain("FLASH = 'gemini-2.5-flash'");
+    expect(table).toContain("LATEST_ALIAS = 'gemini-flash-latest'");
     expect(gemini).not.toContain('gemini-2.0-flash'); // modèle retiré par Google
 
     for (const code of [scan, inspection, insights, gemini]) {
