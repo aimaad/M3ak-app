@@ -4,7 +4,7 @@ import { agencyHeaders, getSupabase } from '@/lib/supabase';
 
 import type { AvailabilityBlocker, AvailabilityItem, ChatAnswer, ChatCard, ChatCardItem, ChatConversation, ChatMessage, ChatSource, ProofFact, ProofFactKey, ProofItem, ProofRetenueLine, ProofSide } from './types';
 
-export type ChatErrorCode = 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'ocr_failed' | 'unavailable';
+export type ChatErrorCode = 'chat_disabled' | 'access_expired' | 'ocr_not_configured' | 'ocr_busy' | 'ocr_quota' | 'ocr_timeout' | 'chat_limit' | 'chat_no_answer' | 'interrupted' | 'ocr_failed' | 'unavailable';
 
 export class ChatError extends Error {
   constructor(public code: ChatErrorCode, public detail: string | null = null) {
@@ -270,6 +270,8 @@ export function chatErrorMessageKey(error: unknown): string {
       return 'chat.errors.limit';
     case 'chat_no_answer':
       return 'chat.errors.noAnswer';
+    case 'interrupted':
+      return 'chat.errors.interrupted';
     case 'unavailable':
       return 'chat.errors.unavailable';
     default:

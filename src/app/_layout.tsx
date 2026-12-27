@@ -32,6 +32,7 @@ import type { ReactNode } from 'react';
 
 import { DesktopShell } from '@/components/desktop-shell';
 import { UndoProvider } from '@/components/undo-toast';
+import { initChatJobsPersistence } from '@/features/chat/chat-jobs-storage';
 import { useAgencyAccess } from '@/features/agency/hooks';
 import { SessionProvider, useSession } from '@/features/auth/session-context';
 import { OpeningGate } from '@/features/opening/opening-gate';
@@ -110,6 +111,10 @@ export default function RootLayout() {
 
   // Vidéo d'ouverture : armée à chaque lancement à froid, avant le premier affichage (sauf animations réduites / écran
   // « bureau »). Un rideau noir plein écran prend le relais du splash, puis la vidéo se joue.
+  // Questions du chat restées en suspens à la fermeture de l'app : remises dans leur conversation, à relancer.
+  useEffect(() => {
+    void initChatJobsPersistence();
+  }, []);
   const reduceMotion = useReducedMotion();
   const desktop = useDesktopLayout();
   useState(() => {

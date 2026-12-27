@@ -107,16 +107,18 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
       const message = raw.trim();
       if (!message || running) return;
       setText('');
-      // Conversation neuve : même identifiant à chaque essai, donc jamais de doublon si l'envoi est réessayé.
+      // Conversation neuve : même identifiant à chaque essai, donc jamais de doublon si l'envoi est réessayé (même après une
+      // fermeture de l'app : la conversation rouverte depuis l'historique n'existe pas encore côté serveur).
+      const asNew = !conversationId || (job?.status === 'failed' && job.isNew && conversationId === job.key);
       const promise = sendChat({
         message,
-        conversationId,
+        conversationId: asNew ? null : conversationId,
         language: language === 'ar' ? 'ar' : 'fr',
-        ...(conversationId ? {} : { newConversationId: draftId, title: makeTitle(message) }),
+        ...(asNew ? { newConversationId: conversationId ?? draftId, title: makeTitle(message) } : {}),
       });
       promise?.then((answer) => setConversationId(answer.conversationId), () => undefined);
     },
-    [sendChat, running, conversationId, draftId, language]
+    [sendChat, running, job, conversationId, draftId, language]
   );
 
   // Question venue de l'accueil ou de l'historique : envoyée une seule fois, dès l'ouverture d'une nouvelle conversation.

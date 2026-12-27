@@ -22,7 +22,7 @@ export function useSendChat() {
     (input: ChatInput) => {
       const key = input.conversationId ?? input.newConversationId;
       if (!key) return null;
-      const promise = chatJobs.start({ key, message: input.message, title: input.title }, (onText) => askChat({ ...input, onText }));
+      const promise = chatJobs.start({ key, message: input.message, title: input.title, isNew: !input.conversationId }, (onText) => askChat({ ...input, onText }));
       promise?.then(
         (answer) => {
           void queryClient.invalidateQueries({ queryKey: ['chat-conversations'] });
@@ -41,10 +41,10 @@ export function useChatJob(key: string | null | undefined): ChatJob | null {
   return useSyncExternalStore(chatJobs.subscribe, () => chatJobs.get(key), () => null);
 }
 
-/** Les questions en cours de réponse, dans toutes les conversations (pour l'historique). */
-export function useRunningChatJobs(): ChatJob[] {
+/** Les questions en cours ou interrompues, dans toutes les conversations (pour l'historique). */
+export function useUnfinishedChatJobs(): ChatJob[] {
   const all = useSyncExternalStore(chatJobs.subscribe, chatJobs.snapshot, chatJobs.snapshot);
-  return useMemo(() => [...all.values()].filter((job) => job.status === 'running'), [all]);
+  return useMemo(() => [...all.values()].filter((job) => job.status !== 'done'), [all]);
 }
 
 export function useDeleteConversation() {

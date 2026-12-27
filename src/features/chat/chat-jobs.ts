@@ -10,6 +10,8 @@ export type ChatJob = {
   key: string;
   message: string;
   title: string | null;
+  /** Conversation créée par cette question (l'app a fourni l'identifiant) : un nouvel essai doit la recréer. */
+  isNew: boolean;
   status: 'running' | 'done' | 'failed';
   /** Début de la réponse déjà reçue (flux). */
   streaming: string;
@@ -57,10 +59,10 @@ export function createChatJobStore(now: () => number = Date.now) {
      * Lance une question. Sans effet (renvoie null) si une question est déjà en cours dans cette conversation. `run` reçoit une fonction
      * qui enregistre le texte reçu au fil de l'eau. Renvoie la promesse de la réponse (rejetée en cas d'échec).
      */
-    start(input: { key: string; message: string; title?: string | null }, run: (onText: (text: string) => void) => Promise<ChatAnswer>): Promise<ChatAnswer> | null {
+    start(input: { key: string; message: string; title?: string | null; isNew?: boolean }, run: (onText: (text: string) => void) => Promise<ChatAnswer>): Promise<ChatAnswer> | null {
       if (jobs.get(input.key)?.status === 'running') return null;
       clearTimeout(timers.get(input.key));
-      publish(new Map(jobs).set(input.key, { key: input.key, message: input.message, title: input.title ?? null, status: 'running', streaming: '', answer: null, error: null, startedAt: now() }));
+      publish(new Map(jobs).set(input.key, { key: input.key, message: input.message, title: input.title ?? null, isNew: input.isNew ?? false, status: 'running', streaming: '', answer: null, error: null, startedAt: now() }));
       return run((text) => patch(input.key, { streaming: text })).then(
         (answer) => {
           patch(input.key, { status: 'done', answer, streaming: '' });
@@ -74,8 +76,38 @@ export function createChatJobStore(now: () => number = Date.now) {
       );
     },
     dismiss: forget,
+    /** Remet en mémoire des questions retrouvées après la fermeture de l'app : elles sont « échouées » (à relancer), jamais « en cours ». */
+    restore(entries: StoredJob[], error: unknown) {
+      const next = new Map(jobs);
+      for (const entry of entries) {
+        if (next.has(entry.key)) continue;
+        next.set(entry.key, { ...entry, status: 'failed', streaming: '', answer: null, error, startedAt: now() });
+      }
+      publish(next);
+    },
+    /** Questions à garder d'une ouverture de l'app à l'autre : celles en cours ou échouées (une réponse reçue est déjà dans l'historique). */
+    unfinished: () => [...jobs.values()].filter((job) => job.status !== 'done').map(toStored),
     running: () => [...jobs.values()].filter((job) => job.status === 'running'),
   };
+}
+
+export type StoredJob = { key: string; message: string; title: string | null; isNew: boolean };
+const toStored = (job: ChatJob): StoredJob => ({ key: job.key, message: job.message, title: job.title, isNew: job.isNew });
+
+/** Lit ce qui a été enregistré, en ignorant tout ce qui n'a pas la bonne forme. */
+export function parseStoredJobs(raw: string | null): StoredJob[] {
+  if (!raw) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    return data.flatMap((item): StoredJob[] => {
+      const o = item as Partial<StoredJob> | null;
+      if (!o || typeof o.key !== 'string' || typeof o.message !== 'string' || !o.key || !o.message) return [];
+      return [{ key: o.key, message: o.message, title: typeof o.title === 'string' ? o.title : null, isNew: o.isNew === true }];
+    });
+  } catch {
+    return [];
+  }
 }
 
 /** Le magasin de l'application (un seul, partagé par tous les écrans). */

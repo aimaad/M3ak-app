@@ -1,4 +1,4 @@
-import { createChatJobStore, DONE_KEEP_MS } from '../chat-jobs';
+import { createChatJobStore, DONE_KEEP_MS, parseStoredJobs } from '../chat-jobs';
 import type { ChatAnswer } from '../types';
 
 const answer = (conversationId = 'c1'): ChatAnswer => ({ conversationId, answer: 'Voilà', sources: [], cards: [] });
@@ -61,5 +61,31 @@ describe('questions du chat en arrière-plan', () => {
     off();
     store.dismiss('c1');
     expect(listener.mock.calls.length).toBe(calls);
+  });
+});
+
+
+describe('questions gardées après la fermeture de l\'app', () => {
+  it('lit seulement les entrées valides', () => {
+    expect(parseStoredJobs(null)).toEqual([]);
+    expect(parseStoredJobs('pas du json')).toEqual([]);
+    expect(parseStoredJobs('{"a":1}')).toEqual([]);
+    expect(parseStoredJobs(JSON.stringify([{ key: 'c1', message: 'Salut', title: 'T', isNew: true }, { key: '', message: 'x' }, { message: 'y' }, null]))).toEqual([
+      { key: 'c1', message: 'Salut', title: 'T', isNew: true },
+    ]);
+  });
+
+  it('une question en cours est gardée, une réponse reçue non ; au retour elle est « à relancer »', async () => {
+    jest.useFakeTimers();
+    const store = createChatJobStore();
+    store.start({ key: 'run', message: 'En cours', isNew: true, title: 'T' }, () => new Promise<ChatAnswer>(() => undefined));
+    await store.start({ key: 'ok', message: 'Fini' }, () => Promise.resolve(answer('ok')));
+    expect(store.unfinished().map((j) => j.key)).toEqual(['run']);
+
+    const fresh = createChatJobStore();
+    fresh.restore(store.unfinished(), new Error('interrompu'));
+    expect(fresh.get('run')).toMatchObject({ status: 'failed', message: 'En cours', isNew: true, title: 'T' });
+    expect(fresh.running()).toHaveLength(0);
+    jest.useRealTimers();
   });
 });
