@@ -125,12 +125,14 @@ export function BookingBar({ title, subtitle, dot, actionLabel, onAction, disabl
         accessibilityRole="button"
         accessibilityLabel={actionLabel}
         accessibilityState={{ disabled: !!disabled }}
-        style={{ height: 48, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: disabled ? Brand.surfaceOnDark : Brand.orange }}
+        style={({ pressed }) => ({ height: 52, borderRadius: 26, paddingStart: 20, paddingEnd: 8, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: pressed && !disabled ? Brand.orange : Brand.orangeLight, opacity: disabled ? 0.45 : 1 })}
       >
-        <HText weight="bold" size={14} color={disabled ? Brand.mutedOnDark : Brand.white} numberOfLines={1}>
+        <HText weight="bold" size={15} color={Brand.white} numberOfLines={1}>
           {actionLabel}
         </HText>
-        <Ionicons name={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'} size={16} color={disabled ? Brand.mutedOnDark : Brand.white} />
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.28)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'} size={18} color={Brand.white} />
+        </View>
       </Pressable>
     </View>
   );
