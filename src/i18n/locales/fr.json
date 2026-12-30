@@ -89,7 +89,7 @@
     "signUpTitle": "Créer un compte",
     "signUpSubtitle": "Pour créer ou rejoindre une agence",
     "signOut": "Déconnexion",
-    "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe", "noAccountHint": "Pas de compte ? Créer un compte",
+    "taglineStart": "Gestion de votre agence de location,", "taglineEnd": "simplement.", "loginSubtitle": "Accédez à votre espace Bibip", "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe", "noAccountHint": "Pas de compte ? Créer un compte",
     "backToLogin": "Retour à la connexion",
     "invalidCredentials": "E-mail ou mot de passe incorrect.",
     "genericError": "Une erreur est survenue. Réessayez.",

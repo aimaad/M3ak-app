@@ -16,9 +16,9 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('react-native-svg', () => {
   const Stub = () => null;
-  return { __esModule: true, default: Stub, Svg: Stub, Circle: Stub, Path: Stub, Line: Stub };
+  return { __esModule: true, default: Stub, Svg: Stub, Circle: Stub, Path: Stub, Line: Stub, Defs: Stub, LinearGradient: Stub, RadialGradient: Stub, Stop: Stub, Rect: Stub, Ellipse: Stub };
 });
-jest.mock('@/components/logo', () => ({ Logo: () => null }));
+jest.mock('@/components/logo', () => ({ BibipSymbol: () => null }));
 
 import LoginScreen from '../login';
 
