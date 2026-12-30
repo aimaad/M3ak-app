@@ -133,7 +133,7 @@ export function BriefingCard({ briefing, lang, onLangChange, updatedAt, loading,
           maxLength={600}
           autoCorrect
           accessibilityLabel={t('accueil.home.briefing.openChat')}
-          style={{ flex: 1, height: 48, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, fontSize: 14, color: Palette.textPrimary, paddingVertical: 0 }}
+          style={{ flex: 1, height: 48, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, fontSize: 14, color: Palette.textPrimary, paddingVertical: 0, ...(language === 'ar' ? { textAlign: 'right' as const, writingDirection: 'rtl' as const } : {}) }}
         />
         <Pressable
           onPress={submit}
