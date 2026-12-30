@@ -6,16 +6,14 @@
 // fait qu'ajouter l'envoi de l'e-mail, avec des identifiants SMTP qui restent
 // côté serveur (secrets Supabase), jamais dans l'app mobile.
 //
-// Secrets à définir (voir supabase/README.md) :
-//   SMTP_USER       adresse Gmail d'envoi
-//   SMTP_PASSWORD   mot de passe d'application Gmail (16 caractères)
-//   SMTP_FROM_NAME  (optionnel) nom affiché, ex. « M3ak »
+// Secrets SMTP : voir supabase/functions/_shared/mailer.ts (Gmail par défaut ; Brevo possible avec SMTP_HOST / SMTP_PORT).
 //
 // Si les secrets sont absents ou si l'envoi échoue, l'invitation est quand même
 // créée et le code est renvoyé à l'app (partage WhatsApp / copie).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
+
+import { sendMail } from '../_shared/mailer.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -135,43 +133,8 @@ export function buildInviteEmail(invite: InvitePayload): { subject: string; text
 }
 
 async function sendEmail(invite: InvitePayload): Promise<{ sent: boolean; error?: string }> {
-  const user = Deno.env.get('SMTP_USER');
-  const password = Deno.env.get('SMTP_PASSWORD');
-  if (!user || !password) {
-    return { sent: false, error: 'smtp_not_configured' };
-  }
-
-  const fromName = Deno.env.get('SMTP_FROM_NAME') ?? 'M3ak';
   const { subject, text, html } = buildInviteEmail(invite);
-
-  const client = new SMTPClient({
-    connection: {
-      hostname: 'smtp.gmail.com',
-      port: 465,
-      tls: true,
-      auth: { username: user, password },
-    },
-  });
-
-  try {
-    await client.send({
-      from: `${fromName} <${user}>`,
-      to: invite.email,
-      subject,
-      content: text,
-      html,
-    });
-    return { sent: true };
-  } catch (error) {
-    console.error('Échec de l\'envoi SMTP :', error instanceof Error ? error.message : error);
-    return { sent: false, error: 'smtp_send_failed' };
-  } finally {
-    try {
-      await client.close();
-    } catch {
-      // connexion déjà fermée
-    }
-  }
+  return sendMail({ to: invite.email, subject, text, html });
 }
 
 Deno.serve(async (request: Request) => {

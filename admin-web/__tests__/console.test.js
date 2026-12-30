@@ -145,3 +145,15 @@ describe('plafonds d\'appels IA saisis dans la console', () => {
     expect(adminErrorMessage({ message: 'invalid_limit' })).toMatch(/1 à 100 000/);
   });
 });
+
+describe("envoi du code propriétaire par e-mail", () => {
+  const app = read('app.js');
+  it("la console appelle la fonction serveur après une création ou un nouveau code, sans jamais bloquer l'affichage du code", () => {
+    expect(app).toContain("functions.invoke('send-owner-code'");
+    expect((app.match(/void emailOwnerCode\(\)/g) ?? []).length).toBe(2);
+    expect(app).toContain('state.created.code'); // le code reste affiché
+  });
+  it("aucun identifiant SMTP dans la console", () => {
+    expect(app).not.toMatch(/SMTP_USER|SMTP_PASSWORD|smtp-relay|smtp-brevo/);
+  });
+});

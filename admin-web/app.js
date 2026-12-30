@@ -407,6 +407,32 @@ document.getElementById('limits-form').addEventListener('submit', async (event) 
   renderDashboard(`Plafonds enregistrés pour ${agency.nom}.`);
 });
 
+// ---------- Envoi du code propriétaire par e-mail ----------
+function mailStatusLabel(created) {
+  if (created.mail === 'sending') return `Envoi du code par e-mail à ${created.email}…`;
+  if (created.mail === 'sent') return `✔ Le code a été envoyé par e-mail à ${created.email}.`;
+  return `L’e-mail n’a pas pu partir (${created.mail === 'not_configured' ? 'envoi d’e-mails non configuré' : 'envoi impossible'}) : transmettez le code vous-même.`;
+}
+
+/** Demande à la fonction serveur d'envoyer le code propriétaire au client ; n'empêche jamais d'utiliser le code affiché. */
+async function emailOwnerCode() {
+  const created = state.created;
+  if (!created) return;
+  let status = 'failed';
+  try {
+    const { data, error } = await supabase.functions.invoke('send-owner-code', {
+      body: { email: created.email, code: created.code, agencyName: created.nom, prenom: created.prenom },
+    });
+    if (!error && data?.emailSent) status = 'sent';
+    else if (data?.emailError === 'smtp_not_configured') status = 'not_configured';
+  } catch {
+    // fonction non déployée ou réseau : le code reste affiché
+  }
+  if (state.created !== created) return; // le message a été masqué entre-temps
+  created.mail = status;
+  renderDashboard();
+}
+
 // ---------- Création d'agences et durée d'accès ----------
 function accessSection() {
   const nom = h('input', { maxlength: 120, autocomplete: 'off' });
@@ -441,14 +467,16 @@ function accessSection() {
       message.hidden = false;
       return;
     }
-    state.created = { nom: nom.value.trim(), email: data.email, code: data.invite_code };
+    state.created = { nom: nom.value.trim(), email: data.email, code: data.invite_code, prenom: prenom.value.trim(), mail: 'sending' };
     await refresh();
+    void emailOwnerCode();
   });
 
   const created = state.created
     ? h('div', { class: 'note' },
         h('strong', {}, `Agence « ${state.created.nom} » créée.`),
-        h('p', {}, 'Donnez ce code au client (il ne sera plus affiché) :'),
+        h('p', {}, mailStatusLabel(state.created)),
+        h('p', {}, 'Le code reste affiché ici (il ne sera plus affiché ensuite), au cas où vous voudriez le transmettre vous-même :'),
         h('p', {}, h('strong', { class: 'code' }, state.created.code)),
         h('button', { class: 'btn small ghost', type: 'button', onclick: () => { state.created = null; renderDashboard(); } }, 'J’ai copié le code, masquer'),
         h('p', {}, `Le client doit créer son compte dans l’application avec l’e-mail ${state.created.email} (et confirmer cet e-mail), puis saisir ce code dans « Rejoindre ». Le code est valable 30 jours.`))
@@ -516,8 +544,9 @@ async function reissueCode(agency) {
     window.alert(adminErrorMessage(error));
     return;
   }
-  state.created = { nom: agency.nom, email: data.email, code: data.invite_code };
+  state.created = { nom: agency.nom, email: data.email, code: data.invite_code, prenom: '', mail: 'sending' };
   await refresh();
+  void emailOwnerCode();
 }
 
 async function setAccess(agency, args) {
