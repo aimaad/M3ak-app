@@ -207,8 +207,9 @@ type InputProps = {
 export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, invalid, fieldError, secure, reveal, keyboardType = 'default', autoComplete, autoCapitalize = 'none', returnKeyType, onSubmitEditing, inputRef, placeholder, maxLength }: InputProps) {
   const shell = useContext(ShellContext);
   const { language } = useLanguage();
-  // Texte saisi (ou prérempli) : blanc et un cran plus gras ; l'exemple (placeholder) : gris terne. On les distingue au premier coup d'œil.
-  const fontFamily = homeTextFont(language, value ? 'medium' : 'regular');
+  // Texte saisi (ou prérempli) : blanc ; l'exemple (placeholder) : gris terne. On les distingue au premier coup d'œil.
+  // Police constante : la changer pendant la frappe peut perturber le champ actif sur téléphone.
+  const fontFamily = homeTextFont(language, 'medium');
   const [focused, setFocused] = useState(false);
   const registry = shell?.fieldProps(fieldKey);
   // Numéro, e-mail, code : toujours écrits de gauche à droite (en arabe aussi), seul l'alignement suit la langue.
