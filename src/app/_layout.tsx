@@ -26,11 +26,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DefaultTheme, router, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { ReactNode } from 'react';
 
 import { DesktopShell } from '@/components/desktop-shell';
+import { LanguageHandle } from '@/components/language-handle';
 import { UndoProvider } from '@/components/undo-toast';
 import { initChatJobsPersistence } from '@/features/chat/chat-jobs-storage';
 import { useAgencyAccess } from '@/features/agency/hooks';
@@ -38,6 +40,8 @@ import { SessionProvider, useSession } from '@/features/auth/session-context';
 import { OpeningGate } from '@/features/opening/opening-gate';
 import { armOpening } from '@/features/opening/opening-store';
 import { useDesktopLayout } from '@/hooks/use-desktop-layout';
+import { initLanguagePersistence } from '@/i18n/language-storage';
+import { useLanguage } from '@/i18n/use-language';
 import { NotificationsBootstrap } from '@/features/notifications/notifications-bootstrap';
 import { useClearCacheOnUserChange } from '@/features/auth/use-clear-cache-on-user-change';
 import { leaveToLogin } from '@/lib/navigation';
@@ -115,6 +119,11 @@ export default function RootLayout() {
   useEffect(() => {
     void initChatJobsPersistence();
   }, []);
+  // Langue choisie (FR / العربية) : retrouvée à chaque démarrage ; le sens de lecture suit la langue tout de suite.
+  useEffect(() => {
+    void initLanguagePersistence();
+  }, []);
+  const { language } = useLanguage();
   const reduceMotion = useReducedMotion();
   const desktop = useDesktopLayout();
   useState(() => {
@@ -135,6 +144,7 @@ export default function RootLayout() {
   // GestureHandlerRootView : requis par les gestes (glisser pour supprimer dans l'historique du chat).
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+    <View style={{ flex: 1, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
         <ThemeProvider value={DefaultTheme}>
@@ -145,6 +155,7 @@ export default function RootLayout() {
                   <DesktopShell>
                     <Stack screenOptions={STACK_SCREEN_OPTIONS} />
                   </DesktopShell>
+                  <LanguageHandle />
                 </OpeningGate>
                 <SwipeBackEdges />
                 <NotificationsBootstrap />
@@ -155,6 +166,7 @@ export default function RootLayout() {
         </ThemeProvider>
       </SessionProvider>
     </QueryClientProvider>
+    </View>
     </GestureHandlerRootView>
   );
 }

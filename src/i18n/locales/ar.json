@@ -1,5 +1,5 @@
 {
-  "common": {
+  "common": {"changeLanguage": "تبديل اللغة", 
     "accessExpired": "اشتراك الوكالة غير نشط: هذه الخدمة متوقفة. اتصل بـ M3ak لتجديده.",
     "close": "سد",
     "zoomHint": "ضغط باش تكبر",
