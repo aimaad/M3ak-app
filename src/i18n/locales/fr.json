@@ -89,7 +89,7 @@
     "signUpTitle": "Créer un compte",
     "signUpSubtitle": "Pour créer ou rejoindre une agence",
     "signOut": "Déconnexion",
-    "heroTitle": "Votre agence, sous contrôle.", "emailPlaceholder": "vous@agence.ma", "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe", "noAccount": "Pas encore de compte ?", "features": {"inspection": "Inspection par caméra IA", "chat": "Chat M3ak", "alerts": "Alertes intelligentes"}, "noAccountHint": "Pas de compte ? Créer un compte",
+    "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe", "noAccountHint": "Pas de compte ? Créer un compte",
     "backToLogin": "Retour à la connexion",
     "invalidCredentials": "E-mail ou mot de passe incorrect.",
     "genericError": "Une erreur est survenue. Réessayez.",

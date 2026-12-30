@@ -19,12 +19,6 @@ const LANGUAGE_LABEL_KEY: Record<SupportedLanguage, 'french' | 'arabic'> = {
   ar: 'arabic',
 };
 
-const FEATURES = [
-  { key: 'inspection', icon: 'camera-outline' },
-  { key: 'chat', icon: 'chatbubbles-outline' },
-  { key: 'alerts', icon: 'notifications-outline' },
-] as const;
-
 type TextInputHandle = React.ComponentRef<typeof TextInput>;
 
 const FIELD_BG = '#F4F4F2';
@@ -47,7 +41,6 @@ type InputProps = {
   value: string;
   onChangeText: (value: string) => void;
   icon: keyof typeof Ionicons.glyphMap;
-  placeholder?: string;
   testID: string;
   secure?: boolean;
   reveal?: { shown: boolean; onToggle: () => void; showLabel: string; hideLabel: string };
@@ -59,7 +52,7 @@ type InputProps = {
 };
 
 /** Champ de connexion : icône, texte, et pour le mot de passe un œil pour l'afficher ou le masquer. */
-function LoginInput({ label, value, onChangeText, icon, placeholder, testID, secure, reveal, keyboardType = 'default', autoComplete, returnKeyType, onSubmitEditing, inputRef }: InputProps) {
+function LoginInput({ label, value, onChangeText, icon, testID, secure, reveal, keyboardType = 'default', autoComplete, returnKeyType, onSubmitEditing, inputRef }: InputProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -74,8 +67,6 @@ function LoginInput({ label, value, onChangeText, icon, placeholder, testID, sec
           accessibilityLabel={label}
           value={value}
           onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={Palette.textSecondary}
           secureTextEntry={secure && !reveal?.shown}
           autoCapitalize="none"
           autoCorrect={false}
@@ -169,7 +160,7 @@ export default function LoginScreen() {
       <Rings />
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 28, gap: 26 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
             {/* Langue */}
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingTop: 8 }}>
               {SUPPORTED_LANGUAGES.map((code) => {
@@ -186,41 +177,21 @@ export default function LoginScreen() {
               })}
             </View>
 
-            {/* Marque et accroche */}
-            <View style={{ gap: 18, paddingTop: 6 }}>
-              <Logo tone="light" size={64} />
-              <View style={{ gap: 6 }}>
-                <HText font="display" weight="bold" size={28} color={Brand.white} accessibilityRole="header" style={{ lineHeight: 36 }}>
-                  {t('auth.heroTitle')}
-                </HText>
-                <HText size={15} color={Brand.mutedOnDark}>
-                  {t('auth.subtitle')}
-                </HText>
-              </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {FEATURES.map((feature) => (
-                  <View key={feature.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                    <Ionicons name={feature.icon} size={14} color={Brand.orangeLight} />
-                    <HText weight="medium" size={12} color={Brand.white}>
-                      {t(`auth.features.${feature.key}`)}
-                    </HText>
-                  </View>
-                ))}
-              </View>
+            {/* Marque : prend la place qui reste, la carte est collée en bas */}
+            <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+              <Logo tone="light" size={72} />
+              <HText size={15} color={Brand.mutedOnDark} style={{ textAlign: 'center' }} accessibilityRole="header">
+                {t('auth.subtitle')}
+              </HText>
             </View>
 
             {/* Carte de connexion */}
-            <View style={{ borderRadius: 28, backgroundColor: Brand.white, padding: 20, gap: 16 }}>
-              <HText font="display" weight="bold" size={20}>
-                {t('auth.title')}
-              </HText>
-
+            <View style={{ borderRadius: 28, backgroundColor: Brand.white, padding: 18, gap: 14 }}>
               <LoginInput
                 label={t('auth.email')}
                 value={email}
                 onChangeText={setEmail}
                 icon="mail-outline"
-                placeholder={t('auth.emailPlaceholder')}
                 keyboardType="email-address"
                 autoComplete="email"
                 returnKeyType="next"
@@ -248,7 +219,7 @@ export default function LoginScreen() {
               </Pressable>
 
               {error ? (
-                <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: Brand.orangeLight, backgroundColor: ORANGE_SOFT, paddingHorizontal: 14, paddingVertical: 12 }}>
+                <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: Brand.orangeLight, backgroundColor: ORANGE_SOFT, paddingHorizontal: 14, paddingVertical: 10 }}>
                   <Ionicons name="alert-circle-outline" size={18} color={ORANGE_TEXT} style={{ marginTop: 1 }} />
                   <HText size={13} color={ORANGE_TEXT} style={{ flex: 1 }}>
                     {error}
@@ -257,17 +228,13 @@ export default function LoginScreen() {
               ) : null}
 
               <PillButton label={isSubmitting ? t('auth.signingIn') : t('auth.signIn')} onPress={() => void handleSubmit()} disabled={!email || !password} busy={isSubmitting} variant="primary" />
-
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ flex: 1, height: 1, backgroundColor: Palette.border }} />
-                <HText size={12} color={Palette.textSecondary}>
-                  {t('auth.noAccount')}
-                </HText>
-                <View style={{ flex: 1, height: 1, backgroundColor: Palette.border }} />
-              </View>
-
-              <PillButton label={t('auth.signUpTitle')} onPress={() => router.push('/signup')} variant="outline" />
             </View>
+
+            <Pressable onPress={() => router.push('/signup')} accessibilityRole="link" style={{ alignItems: 'center', paddingVertical: 16 }}>
+              <HText weight="semibold" size={14} color={Brand.white}>
+                {t('auth.noAccountHint')}
+              </HText>
+            </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

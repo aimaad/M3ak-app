@@ -61,7 +61,7 @@ describe('page de connexion', () => {
     await render(<LoginScreen />);
     await fireEvent.press(screen.getByText('Mot de passe oublié ?'));
     expect(mockPush).toHaveBeenCalledWith('/mot-de-passe-oublie');
-    await fireEvent.press(screen.getByText('Créer un compte'));
+    await fireEvent.press(screen.getByText('Pas de compte ? Créer un compte'));
     expect(mockPush).toHaveBeenCalledWith('/signup');
   });
 });
