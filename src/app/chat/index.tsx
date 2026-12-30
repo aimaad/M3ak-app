@@ -121,7 +121,7 @@ export default function ChatHistoryScreen() {
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 18 }}>
           {/* En-tête */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/accueil'))} />
             <HText font="display" weight="bold" size={17}>
               {t('chat.title')}

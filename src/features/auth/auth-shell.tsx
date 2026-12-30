@@ -277,7 +277,7 @@ export function AuthNotice({ message, tone = 'error' }: { message: string | null
 
 /** Bouton « retour » de l'écran sombre : rond discret, flèche blanche qui se retourne en arabe. */
 export function AuthBackButton() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   return (
     <Pressable
       onPress={() => safeBack()}
@@ -286,7 +286,7 @@ export function AuthBackButton() {
       accessibilityLabel={t('common.back')}
       style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
     >
-      <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={20} color={Brand.white} />
+      <Ionicons name="chevron-back" size={20} color={Brand.white} />
     </Pressable>
   );
 }
@@ -465,7 +465,7 @@ export function AuthShell({ left, children }: { left: ReactNode; children: React
       </ScrollView>
 
       {/* En-tête fixe, au-dessus de tout : il ne bouge jamais (ni clavier, ni focus) */}
-      <View style={{ position: 'absolute', top: insets.top + 10, start: 24, end: 24, height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ position: 'absolute', top: insets.top + 10, start: 24, end: 24, height: 54, direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         {left}
         <LanguagePill />
       </View>

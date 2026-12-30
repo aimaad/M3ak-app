@@ -40,7 +40,7 @@ export default function ChoixAjoutScreen() {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
         <AddHeader photo>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center' }}>
             <BackButton onPress={() => safeBack('/flotte')} />
           </View>
           <View style={{ gap: 8, paddingEnd: 90 }}>

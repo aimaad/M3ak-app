@@ -16,7 +16,7 @@ export function DetailHeader({ onBack, onHistory, onEdit }: { onBack: () => void
   const { t } = useLanguage();
   const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.white, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, borderColor: Palette.border };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 }}>
+    <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 }}>
       <BackButton onPress={onBack} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {onHistory ? <Pressable onPress={onHistory} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')} style={round}><Ionicons name="time-outline" size={20} color={Brand.graphite} /></Pressable> : null}

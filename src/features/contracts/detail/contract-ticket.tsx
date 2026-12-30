@@ -29,7 +29,7 @@ const STATUS_ICON: Record<ContractStatus, keyof typeof Ionicons.glyphMap> = {
 export function ContractHeader({ numero, status, onBack }: { numero: string; status: ContractStatus; onBack: () => void }) {
   const { t } = useLanguage();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
+    <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
       <BackButton onPress={onBack} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <MicroLabel color={Palette.textSecondary} size={11} track={0.12}>{t('contract.detail.label')}</MicroLabel>

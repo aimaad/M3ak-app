@@ -34,7 +34,7 @@ export function HomeListScreen<T>({
   return (
     <ThemedView className="flex-1" style={{ backgroundColor: '#F2F2F0' }}>
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
+        <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
           <BackButton />
           <View style={{ flex: 1, minWidth: 0 }}>
             <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={2}>{title}</HText>

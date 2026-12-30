@@ -206,7 +206,7 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
     <ThemedView className="flex-1">
       <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right', 'bottom']}>
         {/* En-tête */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: Palette.surfaceAlt }}>
+        <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: Palette.surfaceAlt }}>
           <BackButton onPress={goBack} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <HText weight="semibold" size={15} numberOfLines={1} accessibilityRole="header">

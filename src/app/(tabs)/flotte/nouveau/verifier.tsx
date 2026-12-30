@@ -141,7 +141,7 @@ export default function VerifierPlaqueScreen() {
       <StatusBar style="light" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
         <AddHeader radius={36} glow>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <BackButton />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Brand.textOnDark, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
               <Ionicons name="search" size={12} color={Brand.graphite} />

@@ -13,7 +13,7 @@ const INK = '#212528';
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
+    <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
       <BackButton />
       <View style={{ flex: 1, minWidth: 0 }}>
         <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={1}>{title}</HText>

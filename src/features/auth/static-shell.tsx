@@ -53,7 +53,7 @@ export function StaticAuthShell({ left, children }: { left: ReactNode; children:
         {children}
       </ScrollView>
 
-      <View style={{ position: 'absolute', top: insets.top + 10, start: 24, end: 24, height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ position: 'absolute', top: insets.top + 10, start: 24, end: 24, height: 54, direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         {left}
         <LanguagePill />
       </View>

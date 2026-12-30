@@ -15,7 +15,7 @@ export type UnpaidFilter = 'all' | 'en_cours' | 'terminee';
 export function UnpaidHeader({ count, onBack }: { count: number; onBack: () => void }) {
   const { t } = useLanguage();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
+    <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
       <BackButton onPress={onBack} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <HText font="display" weight="bold" size={26} color={Brand.graphite} numberOfLines={1}>{t('accueil.home.lists.unpaid.title')}</HText>

@@ -43,7 +43,7 @@ export function FicheHeader({ numero, onBack, onShare, onHistory }: { numero: st
   const { t } = useLanguage();
   const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, alignItems: 'center' as const, justifyContent: 'center' as const };
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 }}>
+    <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 }}>
       <BackButton onPress={onBack} />
       <View style={{ flex: 1 }}>
         <MicroLabel color={Palette.textSecondary} size={11}>{t('locations.fiche.title')}</MicroLabel>

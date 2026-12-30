@@ -275,7 +275,7 @@ export function LateTicketScreen(props: LateTicketProps) {
   const askDraft = t('locations.fiche.reportDraft', { numero: rental.numero, customer: customerName, vehicle: props.vehicleLabel });
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 }}>
+    <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 }}>
       <BackButton onPress={props.onBack} />
       <HText weight="bold" size={14} style={{ flex: 1, writingDirection: 'ltr' }}>{rental.numero}</HText>
       <Pressable onPress={() => setHistoryOpen(true)} accessibilityRole="button" accessibilityLabel={t('locations.late.history.open')} style={{ height: 44, borderRadius: 22, paddingHorizontal: 14, backgroundColor: Palette.card, borderWidth: 1, borderColor: Palette.border, flexDirection: 'row', alignItems: 'center', gap: 6 }}>

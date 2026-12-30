@@ -227,7 +227,7 @@ export default function FinaliserVehiculeScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>
           <AddHeader radius={36} photo gap={16}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <BackButton onPress={() => (fromCard ? router.replace('/flotte/nouveau/carte-lue') : safeBack())} />
               <ProgressRing done={progress.done} total={progress.total} />
             </View>

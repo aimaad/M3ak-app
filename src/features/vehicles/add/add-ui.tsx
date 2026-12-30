@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Brand } from '@/constants/theme';
-import { isRTL } from '@/i18n';
 import { useLanguage } from '@/i18n/use-language';
 
 import { withAlpha } from '../fleet-style';
@@ -33,8 +32,8 @@ export function RoundButton({ icon, label, onPress, active = false, color = Bran
 }
 
 export function BackButton({ onPress = () => goBack() }: { onPress?: () => void }) {
-  const { t, language } = useLanguage();
-  return <RoundButton icon={isRTL(language) ? 'chevron-forward' : 'chevron-back'} label={t('vehicleAdd.back')} onPress={onPress} solid />;
+  const { t } = useLanguage();
+  return <RoundButton icon="chevron-back" label={t('vehicleAdd.back')} onPress={onPress} solid />;
 }
 
 /**
