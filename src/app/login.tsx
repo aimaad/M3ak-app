@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Logo } from '@/components/logo';
@@ -25,12 +25,12 @@ const FIELD_BG = '#F4F4F2';
 const ORANGE_SOFT = '#FFF3EB';
 const ORANGE_TEXT = '#A8431A';
 
-/** Anneaux concentriques en fond : un écho discret des ondes du logo (aucune ombre, aucun dégradé). */
+/** Anneaux concentriques autour du logo : un écho des ondes de la marque (aucune ombre, aucun dégradé). */
 function Rings() {
   return (
-    <Svg width={360} height={360} viewBox="0 0 360 360" style={{ position: 'absolute', top: -120, end: -150 }} pointerEvents="none">
-      {[70, 110, 150, 190].map((r, index) => (
-        <Circle key={r} cx={180} cy={180} r={r} fill="none" stroke={index === 0 ? 'rgba(236,122,69,0.35)' : 'rgba(255,255,255,0.07)'} strokeWidth={index === 0 ? 2 : 1.5} />
+    <Svg width={320} height={320} viewBox="0 0 320 320" style={{ position: 'absolute' }} pointerEvents="none">
+      {[88, 118, 148].map((r, index) => (
+        <Circle key={r} cx={160} cy={160} r={r} fill="none" stroke={index === 0 ? 'rgba(236,122,69,0.5)' : `rgba(255,255,255,${index === 1 ? 0.1 : 0.05})`} strokeWidth={index === 0 ? 2 : 1.5} />
       ))}
     </Svg>
   );
@@ -89,34 +89,22 @@ function LoginInput({ label, value, onChangeText, icon, testID, secure, reveal, 
 }
 
 /** Bouton plein : le fond est porté par une View (un Pressable à style dynamique perd sa couleur avec NativeWind). */
-function PillButton({ label, onPress, disabled, busy, variant }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean; variant: 'primary' | 'outline' }) {
+function PillButton({ label, onPress, disabled, busy, rtl }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean; rtl: boolean }) {
   const [pressed, setPressed] = useState(false);
-  const primary = variant === 'primary';
   return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      disabled={disabled || busy}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled, busy: !!busy }}
-    >
-      <View
-        style={{
-          minHeight: 58,
-          borderRadius: 29,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: primary ? Brand.orangeLight : Brand.white,
-          borderWidth: primary ? 0 : 1.5,
-          borderColor: Palette.border,
-          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-        }}
-      >
-        {busy ? <ActivityIndicator color={primary ? Brand.white : Brand.graphite} /> : (
-          <HText weight="bold" size={16} color={primary ? Brand.white : Brand.graphite}>
-            {label}
-          </HText>
+    <Pressable onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} disabled={disabled || busy} accessibilityRole="button" accessibilityState={{ disabled: !!disabled, busy: !!busy }}>
+      <View style={{ minHeight: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: Brand.orangeLight, opacity: disabled ? 0.45 : pressed ? 0.88 : 1 }}>
+        {busy ? (
+          <ActivityIndicator color={Brand.white} />
+        ) : (
+          <>
+            <HText weight="bold" size={17} color={Brand.white}>
+              {label}
+            </HText>
+            <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.25)' }}>
+              <Ionicons name={rtl ? 'arrow-back' : 'arrow-forward'} size={18} color={Brand.white} />
+            </View>
+          </>
         )}
       </View>
     </Pressable>
@@ -136,6 +124,8 @@ export default function LoginScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passwordRef = useRef<TextInputHandle>(null);
+  const insets = useSafeAreaInsets();
+  const rtl = language === 'ar';
 
   async function handleSubmit() {
     if (isSubmitting || !email || !password) return;
@@ -157,18 +147,17 @@ export default function LoginScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: Brand.graphite }}>
-      <Rings />
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
-            {/* Langue */}
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingTop: 8 }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
+          {/* Langue : un petit sélecteur à deux choix */}
+          <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 22, flexDirection: 'row', justifyContent: 'flex-end' }}>
+            <View style={{ flexDirection: 'row', borderRadius: 999, padding: 3, backgroundColor: 'rgba(255,255,255,0.1)' }}>
               {SUPPORTED_LANGUAGES.map((code) => {
                 const selected = code === language;
                 return (
                   <Pressable key={code} onPress={() => changeLanguage(code)} accessibilityRole="button" accessibilityState={{ selected }}>
-                    <View style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1, borderColor: selected ? Brand.orangeLight : 'rgba(255,255,255,0.22)', backgroundColor: selected ? Brand.orangeLight : 'transparent' }}>
-                      <HText weight="semibold" size={13} color={Brand.white}>
+                    <View style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: selected ? Brand.orangeLight : 'transparent' }}>
+                      <HText weight="semibold" size={13} color={selected ? Brand.white : Brand.mutedOnDark}>
                         {t(`common.${LANGUAGE_LABEL_KEY[code]}`)}
                       </HText>
                     </View>
@@ -176,68 +165,69 @@ export default function LoginScreen() {
                 );
               })}
             </View>
+          </View>
 
-            {/* Marque : prend la place qui reste, la carte est collée en bas */}
-            <View style={{ flex: 1, minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-              <Logo tone="light" size={72} />
-              <HText size={15} color={Brand.mutedOnDark} style={{ textAlign: 'center' }} accessibilityRole="header">
-                {t('auth.subtitle')}
+          {/* Marque : le logo au centre des anneaux */}
+          <View style={{ flex: 1, minHeight: 150, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <Rings />
+            <Logo tone="light" size={78} />
+            <HText size={14} color={Brand.mutedOnDark} style={{ textAlign: 'center', marginTop: 16, paddingHorizontal: 40 }} accessibilityRole="header">
+              {t('auth.subtitle')}
+            </HText>
+          </View>
+
+          {/* Panneau blanc collé en bas de l'écran */}
+          <View style={{ borderTopLeftRadius: 36, borderTopRightRadius: 36, backgroundColor: Brand.white, paddingTop: 26, paddingHorizontal: 22, paddingBottom: insets.bottom + 14, gap: 14 }}>
+            <LoginInput
+              label={t('auth.email')}
+              value={email}
+              onChangeText={setEmail}
+              icon="mail-outline"
+              keyboardType="email-address"
+              autoComplete="email"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              testID="login-email"
+            />
+            <LoginInput
+              label={t('auth.password')}
+              value={password}
+              onChangeText={setPassword}
+              icon="lock-closed-outline"
+              secure
+              reveal={{ shown: showPassword, onToggle: () => setShowPassword((value) => !value), showLabel: t('auth.showPassword'), hideLabel: t('auth.hidePassword') }}
+              autoComplete="password"
+              returnKeyType="go"
+              onSubmitEditing={() => void handleSubmit()}
+              inputRef={passwordRef}
+              testID="login-password"
+            />
+
+            <Pressable onPress={() => router.push('/mot-de-passe-oublie')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-end' }}>
+              <HText weight="semibold" size={13} color={ORANGE_TEXT}>
+                {t('auth.forgot.link')}
               </HText>
-            </View>
+            </Pressable>
 
-            {/* Carte de connexion */}
-            <View style={{ borderRadius: 28, backgroundColor: Brand.white, padding: 18, gap: 14 }}>
-              <LoginInput
-                label={t('auth.email')}
-                value={email}
-                onChangeText={setEmail}
-                icon="mail-outline"
-                keyboardType="email-address"
-                autoComplete="email"
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                testID="login-email"
-              />
-              <LoginInput
-                label={t('auth.password')}
-                value={password}
-                onChangeText={setPassword}
-                icon="lock-closed-outline"
-                secure
-                reveal={{ shown: showPassword, onToggle: () => setShowPassword((value) => !value), showLabel: t('auth.showPassword'), hideLabel: t('auth.hidePassword') }}
-                autoComplete="password"
-                returnKeyType="go"
-                onSubmitEditing={() => void handleSubmit()}
-                inputRef={passwordRef}
-                testID="login-password"
-              />
-
-              <Pressable onPress={() => router.push('/mot-de-passe-oublie')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-end' }}>
-                <HText weight="semibold" size={13} color={ORANGE_TEXT}>
-                  {t('auth.forgot.link')}
+            {error ? (
+              <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: Brand.orangeLight, backgroundColor: ORANGE_SOFT, paddingHorizontal: 14, paddingVertical: 10 }}>
+                <Ionicons name="alert-circle-outline" size={18} color={ORANGE_TEXT} style={{ marginTop: 1 }} />
+                <HText size={13} color={ORANGE_TEXT} style={{ flex: 1 }}>
+                  {error}
                 </HText>
-              </Pressable>
+              </View>
+            ) : null}
 
-              {error ? (
-                <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: Brand.orangeLight, backgroundColor: ORANGE_SOFT, paddingHorizontal: 14, paddingVertical: 10 }}>
-                  <Ionicons name="alert-circle-outline" size={18} color={ORANGE_TEXT} style={{ marginTop: 1 }} />
-                  <HText size={13} color={ORANGE_TEXT} style={{ flex: 1 }}>
-                    {error}
-                  </HText>
-                </View>
-              ) : null}
+            <PillButton label={isSubmitting ? t('auth.signingIn') : t('auth.signIn')} onPress={() => void handleSubmit()} disabled={!email || !password} busy={isSubmitting} rtl={rtl} />
 
-              <PillButton label={isSubmitting ? t('auth.signingIn') : t('auth.signIn')} onPress={() => void handleSubmit()} disabled={!email || !password} busy={isSubmitting} variant="primary" />
-            </View>
-
-            <Pressable onPress={() => router.push('/signup')} accessibilityRole="link" style={{ alignItems: 'center', paddingVertical: 16 }}>
-              <HText weight="semibold" size={14} color={Brand.white}>
+            <Pressable onPress={() => router.push('/signup')} accessibilityRole="link" style={{ alignItems: 'center', paddingVertical: 6 }}>
+              <HText weight="semibold" size={14} color={ORANGE_TEXT}>
                 {t('auth.noAccountHint')}
               </HText>
             </Pressable>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

@@ -13,7 +13,7 @@ jest.mock('@/i18n/use-language', () => {
   return { useLanguage: () => ({ language: 'fr', changeLanguage: jest.fn(), t: (key: string) => get(key) ?? key }) };
 });
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('react-native-svg', () => {
   const Stub = () => null;
   return { __esModule: true, default: Stub, Svg: Stub, Circle: Stub, Path: Stub, Line: Stub };
