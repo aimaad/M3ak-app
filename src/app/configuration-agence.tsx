@@ -17,6 +17,8 @@ import {
   type SetupValues,
 } from '@/features/agency/setup';
 import { signOut } from '@/features/auth/api';
+import { AuthButton } from '@/features/auth/auth-shell';
+import { Logo } from '@/components/logo';
 import { Field } from '@/features/customers/form/form-ui';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -31,7 +33,7 @@ const KEYBOARDS: Partial<Record<SetupField, 'phone-pad' | 'email-address'>> = { 
  * Les managers et employés ne passent jamais ici ; les barrières sont dans `(tabs)/_layout.tsx`.
  */
 export default function ConfigurationAgenceScreen() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const membership = useMyAgency();
   const agencyId = membership.data?.agencyId;
   const role = membership.data?.role;
@@ -90,11 +92,8 @@ export default function ConfigurationAgenceScreen() {
   }
 
   const iconKey = stage === 'intro' ? 'intro' : stage === 'done' ? 'done' : (step?.key ?? 'intro');
-  const primary = (label: string, onPress: () => void, busy = false) => (
-    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: pressed ? Brand.orange : ORANGE, opacity: busy ? 0.7 : 1 })}>
-      {busy ? <ActivityIndicator color={Brand.white} /> : <HText weight="bold" size={16} color={Brand.white}>{label}</HText>}
-    </Pressable>
-  );
+  const rtl = language === 'ar';
+  const primary = (label: string, onPress: () => void, busy = false) => <AuthButton label={label} onPress={onPress} busy={busy} rtl={rtl} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: Brand.graphite }}>
@@ -103,7 +102,9 @@ export default function ConfigurationAgenceScreen() {
           <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24, gap: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {/* Progression : trois traits, orange pour les étapes atteintes */}
             <View style={{ minHeight: 44, justifyContent: 'center', gap: 8 }}>
-              {step && typeof stage === 'number' ? (
+              {stage === 'intro' ? (
+                <View style={{ alignItems: 'flex-start' }}><Logo tone="light" size={40} wordSize={22} /></View>
+              ) : step && typeof stage === 'number' ? (
                 <>
                   <HText weight="semibold" size={12} color="rgba(255,255,255,0.7)">{t('agencySetup.stepOf', { current: stage + 1, total })}</HText>
                   <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -120,8 +121,8 @@ export default function ConfigurationAgenceScreen() {
             ) : (
               <>
                 <View style={{ alignItems: 'center', gap: 14 }}>
-                  <View style={{ width: 112, height: 112, borderRadius: 56, borderWidth: 3, borderColor: ORANGE, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(236,122,69,0.12)' }}>
-                    <Ionicons name={ICONS[iconKey]} size={52} color={Brand.white} />
+                  <View style={{ width: 104, height: 104, borderRadius: 52, borderWidth: 1.5, borderColor: 'rgba(236,122,69,0.55)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(236,122,69,0.14)' }}>
+                    <Ionicons name={ICONS[iconKey]} size={46} color={Brand.white} />
                   </View>
                   <HText font="display" weight="bold" size={26} color={Brand.white} style={{ textAlign: 'center' }} accessibilityRole="header">
                     {stage === 'intro' ? t('agencySetup.introTitle') : stage === 'done' ? t('agencySetup.doneTitle') : t(`agencySetup.steps.${step?.key}.title`)}
@@ -130,6 +131,19 @@ export default function ConfigurationAgenceScreen() {
                     {stage === 'intro' ? t('agencySetup.introBody') : stage === 'done' ? t('agencySetup.doneBody') : t(`agencySetup.steps.${step?.key}.hint`)}
                   </HText>
                 </View>
+
+                {stage === 'intro' ? (
+                  <View style={{ gap: 10 }}>
+                    {SETUP_STEPS.map((item, index) => (
+                      <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                        <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(236,122,69,0.18)' }}>
+                          <HText font="display" weight="bold" size={14} color={ORANGE}>{index + 1}</HText>
+                        </View>
+                        <HText weight="semibold" size={15} color={Brand.white} style={{ flex: 1 }}>{t(`agencySetup.steps.${item.key}.title`)}</HText>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
 
                 {step ? (
                   <View style={{ borderRadius: 28, backgroundColor: Brand.white, padding: 18, gap: 14 }}>
