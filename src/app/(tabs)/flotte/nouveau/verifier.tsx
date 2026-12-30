@@ -262,7 +262,8 @@ export default function VerifierPlaqueScreen() {
             />
           ) : null}
 
-          {checks.length > 0 ? (
+          {/* Historique : montré seulement après une vérification faite pendant cette visite (pas dès l'ouverture) */}
+          {outcome && checks.length > 0 ? (
             <View style={{ gap: 8 }}>
               <MicroLabel size={11} track={0.16} color={Palette.textSecondary}>
                 {t('vehicleAdd.verify.recent')}

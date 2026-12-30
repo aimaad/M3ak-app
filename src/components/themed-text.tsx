@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
 import { fontFamilyFor, Fonts, ThemeColor, type FontWeightName, Palette } from '@/constants/theme';
 import { useLanguage } from '@/i18n/use-language';
@@ -19,28 +19,35 @@ export function ThemedText({ style, type = 'default', themeColor, children, ...r
   const colorKey: ThemeColor =
     themeColor === 'primary' && !ORANGE_TEXT_TYPES.has(type) ? 'text' : (themeColor ?? 'text');
 
+  const resolved = (StyleSheet.flatten([
+    // flexShrink : dans une ligne, un texte long passe à la ligne au lieu de déborder sur son voisin (React Native ne réduit pas par défaut).
+    { color: theme[colorKey], flexShrink: 1 },
+    weight ? { fontFamily: fontFamilyFor(language, weight) } : null,
+    type === 'default' && styles.default,
+    type === 'title' && styles.title,
+    type === 'small' && styles.small,
+    type === 'smallBold' && styles.smallBold,
+    type === 'subtitle' && styles.subtitle,
+    type === 'link' && styles.link,
+    type === 'linkPrimary' && styles.linkPrimary,
+    type === 'code' && styles.code,
+    style,
+  ] as StyleProp<TextStyle>) ?? {}) as TextStyle;
+  // Arabe (Cairo) : les lettres et les chiffres débordent d'une hauteur de ligne serrée et sont coupés en haut ou en bas.
+  const arabicLineHeight =
+    language === 'ar' && typeof resolved.fontSize === 'number' && (resolved.lineHeight ?? 0) < Math.round(resolved.fontSize * ARABIC_LINE_RATIO)
+      ? { lineHeight: Math.round(resolved.fontSize * ARABIC_LINE_RATIO) }
+      : null;
+
   return (
-    <Text
-      style={[
-        // flexShrink : dans une ligne, un texte long passe à la ligne au lieu de déborder sur son voisin (React Native ne réduit pas par défaut).
-        { color: theme[colorKey], flexShrink: 1 },
-        weight ? { fontFamily: fontFamilyFor(language, weight) } : null,
-        type === 'default' && styles.default,
-        type === 'title' && styles.title,
-        type === 'small' && styles.small,
-        type === 'smallBold' && styles.smallBold,
-        type === 'subtitle' && styles.subtitle,
-        type === 'link' && styles.link,
-        type === 'linkPrimary' && styles.linkPrimary,
-        type === 'code' && styles.code,
-        style,
-      ]}
-      {...rest}
-    >
+    <Text style={[resolved, arabicLineHeight]} {...rest}>
       {normalizeText(children)}
     </Text>
   );
 }
+
+/** Hauteur de ligne minimale de l'arabe, en multiple de la taille du texte. */
+const ARABIC_LINE_RATIO = 1.75;
 
 /** Types de texte où l'orange est autorisé : gras, ou 16 px et plus. */
 const ORANGE_TEXT_TYPES = new Set<NonNullable<ThemedTextProps['type']>>(['smallBold', 'default', 'title', 'subtitle']);
