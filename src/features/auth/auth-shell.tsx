@@ -26,7 +26,7 @@ export const BG = Brand.graphite; // #202527
 /** Teinte un peu plus sombre vers laquelle le fond descend en bas de page (même famille que le graphite). */
 const BG_DEEP = '#161A1C';
 export const MUTED = '#9AA2A5';
-export const PLACEHOLDER = '#A3AAAD';
+export const PLACEHOLDER = '#7B8386'; // nettement plus terne que le texte saisi (blanc, un cran plus gras)
 /** Fond opaque (le graphite éclairci de 5 %) : si le champ passe devant la voiture au clavier, le texte et le placeholder restent lisibles. */
 export const FIELD_FILL = '#2B3032';
 export const FIELD_STROKE = 'rgba(255,255,255,0.10)';
@@ -207,7 +207,8 @@ type InputProps = {
 export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, invalid, fieldError, secure, reveal, keyboardType = 'default', autoComplete, autoCapitalize = 'none', returnKeyType, onSubmitEditing, inputRef, placeholder, maxLength }: InputProps) {
   const shell = useContext(ShellContext);
   const { language } = useLanguage();
-  const fontFamily = homeTextFont(language, 'regular');
+  // Texte saisi (ou prérempli) : blanc et un cran plus gras ; l'exemple (placeholder) : gris terne. On les distingue au premier coup d'œil.
+  const fontFamily = homeTextFont(language, value ? 'medium' : 'regular');
   const [focused, setFocused] = useState(false);
   const registry = shell?.fieldProps(fieldKey);
   const accent = focused || invalid || !!fieldError;
