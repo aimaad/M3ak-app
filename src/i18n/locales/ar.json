@@ -89,7 +89,7 @@
     "signUpTitle": "صاوب حساب",
     "signUpSubtitle": "باش تصاوب أو تنضم لوكالة",
     "signOut": "خروج",
-    "noAccountHint": "ماعندكش حساب؟ صاوب حساب",
+    "heroTitle": "وكالتك، تحت السيطرة.", "emailPlaceholder": "you@agence.ma", "showPassword": "إظهار كلمة المرور", "hidePassword": "إخفاء كلمة المرور", "noAccount": "ليس لديك حساب بعد؟", "features": {"inspection": "فحص بالكاميرا والذكاء الاصطناعي", "chat": "شات M3ak", "alerts": "تنبيهات ذكية"}, "noAccountHint": "ماعندكش حساب؟ صاوب حساب",
     "backToLogin": "رجوع لتسجيل الدخول",
     "invalidCredentials": "البريد الإلكتروني أو كلمة السر خاطئة.",
     "genericError": "وقعت مشكلة. عاود المحاولة.",
