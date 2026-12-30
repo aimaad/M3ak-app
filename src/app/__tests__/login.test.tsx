@@ -1,5 +1,7 @@
 /* eslint-disable import/first -- les « jest.mock » doivent précéder les imports */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act } from 'react';
+import { Keyboard } from 'react-native';
 
 const mockPush = jest.fn();
 const mockSignIn = jest.fn();
@@ -63,5 +65,26 @@ describe('page de connexion', () => {
     expect(mockPush).toHaveBeenCalledWith('/mot-de-passe-oublie');
     await fireEvent.press(screen.getByText('Créer un compte'));
     expect(mockPush).toHaveBeenCalledWith('/signup');
+  });
+
+  it('l\'ouverture puis la fermeture du clavier ne retire ni ne recompose le formulaire', async () => {
+    const handlers: Record<string, (event: unknown) => void> = {};
+    const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, handler: (event: unknown) => void) => {
+      handlers[name] = handler;
+      return { remove: jest.fn() };
+    }) as unknown as typeof Keyboard.addListener);
+    await render(<LoginScreen />);
+    await fireEvent(screen.getByTestId('login-email'), 'focus');
+    await act(async () => {
+      for (const name of ['keyboardDidShow', 'keyboardWillShow']) handlers[name]?.({ endCoordinates: { height: 300 } });
+    });
+    expect(screen.getByTestId('login-email')).toBeTruthy();
+    expect(screen.getByTestId('login-password')).toBeTruthy();
+    expect(screen.getByText('Se connecter')).toBeTruthy();
+    await act(async () => {
+      for (const name of ['keyboardDidHide', 'keyboardWillHide']) handlers[name]?.({});
+    });
+    expect(screen.getByText('Connexion')).toBeTruthy();
+    spy.mockRestore();
   });
 });
