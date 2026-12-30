@@ -20,7 +20,7 @@ const LANGUAGE_LABEL_KEY: Record<SupportedLanguage, 'french' | 'arabic'> = { fr:
 /** La photo de voiture utilisée partout dans l'app (voiture par défaut) : on ne la remplace pas. */
 const CAR = require('../../../assets/images/voiture-par-defaut.png');
 /** Rapport largeur / hauteur de cette photo (1200 × 750). */
-const CAR_RATIO = 750 / 1200;
+export const CAR_RATIO = 750 / 1200;
 
 export const BG = Brand.graphite; // #202527
 /** Teinte un peu plus sombre vers laquelle le fond descend en bas de page (même famille que le graphite). */
@@ -36,9 +36,9 @@ export const ERROR_TEXT = '#F4A57E';
 /** Le fond reste uni jusqu'à cette hauteur (part de l'écran), puis s'assombrit jusqu'en bas. */
 const BG_DARKEN_FROM = 0.42;
 /** Dans la photo : la voiture occupe verticalement de ~11 % à ~63 % ; son centre horizontal est à ~48 % (≈ 6 px de décalage). */
-const CAR_VISUAL_TOP = 0.113;
-const CAR_VISUAL_BOTTOM = 0.627;
-const CAR_CENTER_SHIFT = 0.0167;
+export const CAR_VISUAL_TOP = 0.113;
+export const CAR_VISUAL_BOTTOM = 0.627;
+export const CAR_CENTER_SHIFT = 0.0167;
 /** Place réservée sous le formulaire pour que le clavier puisse faire défiler sans que la page « saute ». */
 const KEYBOARD_ROOM = 220;
 /** Au-delà du champ mot de passe, on autorise juste de quoi voir un peu du bouton : la page ne monte jamais plus haut. */
@@ -58,7 +58,7 @@ function backgroundAt(fraction: number): string {
 }
 
 /** Fond de page : graphite uni, qui s'assombrit très légèrement vers le bas. */
-function Backdrop({ width, height }: { width: number; height: number }) {
+export function Backdrop({ width, height }: { width: number; height: number }) {
   return (
     <Svg width={width} height={height} style={{ position: 'absolute', top: 0, start: 0 }} pointerEvents="none">
       <Defs>
@@ -77,7 +77,7 @@ function Backdrop({ width, height }: { width: number; height: number }) {
  * Photo de la voiture et son habillage : des fondus vers la couleur exacte du fond à cet endroit (côtés, haut, bas) pour
  * qu'aucun bord de l'image ne se voie, et une lueur orange très discrète sous les phares. Aucune ombre.
  */
-function CarScene({ width, height, top, screenHeight }: { width: number; height: number; top: number; screenHeight: number }) {
+export function CarScene({ width, height, top, screenHeight }: { width: number; height: number; top: number; screenHeight: number }) {
   const topColor = backgroundAt(top / screenHeight);
   const bottomColor = backgroundAt((top + height) / screenHeight);
   const sideColor = backgroundAt((top + height * 0.4) / screenHeight);
