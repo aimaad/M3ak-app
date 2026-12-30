@@ -26,7 +26,8 @@ export const BG = Brand.graphite; // #202527
 const BG_DEEP = '#161A1C';
 export const MUTED = '#9AA2A5';
 export const PLACEHOLDER = '#A3AAAD';
-export const FIELD_FILL = 'rgba(255,255,255,0.05)';
+/** Fond opaque (le graphite éclairci de 5 %) : si le champ passe devant la voiture au clavier, le texte et le placeholder restent lisibles. */
+export const FIELD_FILL = '#2B3032';
 export const FIELD_STROKE = 'rgba(255,255,255,0.10)';
 export const ICON_SIZE = 20;
 /** Message d'erreur sur fond sombre : orange clair, jamais de rouge. */
