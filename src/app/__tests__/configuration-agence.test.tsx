@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Text as MockText } from 'react-native';
 
 import ConfigurationAgenceScreen from '../configuration-agence';
 
@@ -17,6 +18,7 @@ jest.mock('react-native-svg', () => {
 });
 jest.mock('@/components/logo', () => ({ Logo: () => null }));
 jest.mock('@/features/auth/session-context', () => ({ useSession: () => ({ session: { user: { email: 'contact@atlas.ma' } } }) }));
+jest.mock('@/features/agency/logo-field', () => ({ LogoField: () => <MockText>logo-field</MockText> }));
 jest.mock('@/features/auth/api', () => ({ signOut: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@/features/agency/hooks', () => ({
   useMyAgency: () => ({ isSuccess: true, data: { agencyId: 'a1', role: 'owner' } }),
@@ -32,12 +34,14 @@ describe('configuration de l’agence', () => {
     await render(<ConfigurationAgenceScreen />);
     await fireEvent.press(screen.getByText('agencySetup.start'));
 
+    expect(screen.getByText('logo-field')).toBeTruthy(); // logo facultatif, à l'étape « Votre agence »
     await fireEvent.press(screen.getByText('agencySetup.next')); // champs vides : refusé
     expect(screen.getAllByText('agencySetup.errors.required').length).toBeGreaterThan(0);
 
     await fireEvent.changeText(screen.getByTestId('setup-nom'), 'Atlas Cars');
     await fireEvent.changeText(screen.getByTestId('setup-ville'), 'Casablanca');
     await fireEvent.press(screen.getByText('agencySetup.next'));
+    expect(screen.queryByText('logo-field')).toBeNull(); // pas de logo aux étapes suivantes
     await fireEvent.changeText(screen.getByTestId('setup-telephone'), '0661234567');
     expect(screen.getByTestId('setup-email').props.value).toBe('contact@atlas.ma'); // prérempli avec l'e-mail du compte
     await fireEvent.press(screen.getByText('agencySetup.next'));

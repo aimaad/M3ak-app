@@ -14,6 +14,7 @@ import {
   type SetupField,
   type SetupValues,
 } from '@/features/agency/setup';
+import { LogoField } from '@/features/agency/logo-field';
 import { signOut } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-context';
 import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthTitle, MUTED } from '@/features/auth/auth-shell';
@@ -129,6 +130,14 @@ export default function ConfigurationAgenceScreen() {
                   <HText weight="semibold" size={15} color={Brand.white} style={{ flex: 1 }}>{t(`agencySetup.steps.${item.key}.title`)}</HText>
                 </View>
               ))}
+            </View>
+          ) : null}
+
+          {/* Logo : facultatif, à l'étape « Votre agence » ; envoyé tout de suite, on peut aussi continuer sans */}
+          {step?.key === 'identity' && agencyId ? (
+            <View style={{ marginBottom: 18, alignItems: 'center', gap: 8 }}>
+              <LogoField agencyId={agencyId} logoPath={details?.logoUrl ?? null} canEdit initial={form.nom.charAt(0).toUpperCase() || '?'} compact />
+              <HText size={12} color={MUTED} style={{ textAlign: 'center' }}>{t('agencySetup.logoHint')}</HText>
             </View>
           ) : null}
 

@@ -34,7 +34,7 @@ function barFraction(phase: Phase, uploadFraction: number): number {
  * Logo de l'agence : obligatoire (il s'affiche en haut de chaque contrat PDF). Barre de chargement pendant l'envoi,
  * erreurs expliquées en une phrase avec un bouton « Réessayer ».
  */
-export function LogoField({ agencyId, logoPath, canEdit, initial, name }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string; name?: string }) {
+export function LogoField({ agencyId, logoPath, canEdit, initial, name, compact = false }: { agencyId: string; logoPath: string | null; canEdit: boolean; initial: string; name?: string; compact?: boolean }) {
   const { t } = useLanguage();
   const upload = useUploadAgencyLogo();
   const currentUrl = useCachedImage(AGENCY_ASSETS_BUCKET, logoPath ?? undefined);
@@ -116,9 +116,9 @@ export function LogoField({ agencyId, logoPath, canEdit, initial, name }: { agen
   const statusText = missing ? t('entreprise.logo.required') : t('entreprise.logo.ok');
 
   return (
-    <View style={{ paddingHorizontal: 20, gap: 12 }}>
-      {/* Carte sombre : le logo dans un anneau orange, touchable pour le changer */}
-      <View style={{ borderRadius: 30, backgroundColor: INK, padding: 20, alignItems: 'center', gap: 14 }}>
+    <View style={{ paddingHorizontal: compact ? 0 : 20, gap: 12 }}>
+      {/* Carte sombre : le logo dans un anneau orange, touchable pour le changer (version compacte : sans carte, sans nom ni état) */}
+      <View style={compact ? { alignItems: 'center', gap: 10 } : { borderRadius: 30, backgroundColor: INK, padding: 20, alignItems: 'center', gap: 14 }}>
         <Pressable onPress={() => pick('library')} disabled={!canEdit || busy} accessibilityRole="button" accessibilityLabel={logoPath ? t('entreprise.logo.change') : t('entreprise.logo.add')}
           style={{ width: 144, height: 144, alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={144} height={144} style={{ position: 'absolute' }}>
@@ -139,19 +139,26 @@ export function LogoField({ agencyId, logoPath, canEdit, initial, name }: { agen
           ) : null}
         </Pressable>
 
-        <View style={{ alignItems: 'center', gap: 8 }}>
+        {compact ? null : <View style={{ alignItems: 'center', gap: 8 }}>
           {name ? <HText font="display" weight="bold" size={22} color={Brand.white} style={{ textAlign: 'center' }} numberOfLines={2}>{name}</HText> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: missing ? '#CA531D' : 'rgba(255,255,255,0.14)' }}>
             <Ionicons name={missing ? 'alert-circle' : 'checkmark-circle'} size={14} color={missing ? Brand.white : '#7BC47F'} />
             <HText weight="bold" size={12} color={Brand.white}>{statusText}</HText>
           </View>
-        </View>
+        </View>}
 
-        {missing && phase === 'idle' ? (
+        {!compact && missing && phase === 'idle' ? (
           <HText size={13} color="rgba(255,255,255,0.75)" style={{ textAlign: 'center' }}>{canEdit ? t('entreprise.logo.missingOwner') : t('entreprise.logo.missingOther')}</HText>
         ) : null}
 
-        {canEdit ? (
+        {canEdit && compact ? (
+          <Pressable onPress={() => pick('library')} disabled={busy} accessibilityRole="button" style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.10)', opacity: busy ? 0.5 : 1 }}>
+            <Ionicons name="images-outline" size={18} color={Brand.white} />
+            <HText weight="bold" size={14} color={Brand.white}>{logoPath ? t('entreprise.logo.change') : t('entreprise.logo.add')}</HText>
+          </Pressable>
+        ) : null}
+
+        {canEdit && !compact ? (
           <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
             <Pressable onPress={() => pick('camera')} disabled={busy} accessibilityRole="button" style={{ flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.12)', opacity: busy ? 0.5 : 1 }}>
               <Ionicons name="camera-outline" size={18} color={Brand.white} />

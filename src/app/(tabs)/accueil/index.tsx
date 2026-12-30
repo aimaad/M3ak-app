@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,7 +34,6 @@ import { usePersistedPeriod } from '@/features/dashboard/use-persisted-period';
 import { headerFirstName } from '@/features/dashboard/header-format';
 import { buildGettingStarted, dismissKey, progressOf, shouldShowGettingStarted } from '@/features/onboarding/getting-started';
 import { useStoredFlag } from '@/features/onboarding/use-stored-flag';
-import { shouldAutoOpenWelcome, welcomeSeenKey } from '@/features/onboarding/welcome-flow';
 import { useOcrSettings } from '@/features/ocr/hooks';
 import { useAllCompliance } from '@/features/compliance/hooks';
 import { regularizationByVehicle } from '@/features/compliance/logic';
@@ -171,20 +170,7 @@ export default function AccueilScreen() {
   };
   const noticeDismiss: Record<NoticeKind, () => Promise<void>> = { logo: dismissLogo, start: dismissStart, trial: dismissTrial };
 
-  // Toute première arrivée dans une agence encore vide : parcours de bienvenue plein écran (une seule fois).
-  const [welcomeSeen] = useStoredFlag(welcomeSeenKey(session?.user.id, agencyId));
-  const openWelcome =
-    startReady &&
-    shouldAutoOpenWelcome({
-      steps: gettingStarted,
-      seen: welcomeSeen,
-      vehicleCount: vehicles.length,
-      customerCount: customers.length,
-      rentalCount: rentalsQuery.data?.length ?? 0,
-    });
-  useEffect(() => {
-    if (openWelcome) router.replace('/bienvenue');
-  }, [openWelcome]);
+  // Pas d'écran de bienvenue imposé : le logo se demande dans la configuration, le reste se guide par les rappels ci-dessus.
 
   if (agencyQuery.isPending) {
     return (
