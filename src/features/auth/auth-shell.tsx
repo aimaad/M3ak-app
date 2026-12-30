@@ -195,7 +195,7 @@ type InputProps = {
   reveal?: { shown: boolean; onToggle: () => void; showLabel: string; hideLabel: string };
   keyboardType?: 'email-address' | 'default' | 'number-pad';
   autoComplete?: 'email' | 'password' | 'new-password' | 'one-time-code' | 'given-name' | 'family-name';
-  autoCapitalize?: 'none' | 'words';
+  autoCapitalize?: 'none' | 'words' | 'characters';
   returnKeyType?: 'next' | 'go';
   onSubmitEditing?: () => void;
   inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;

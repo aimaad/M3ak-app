@@ -1,29 +1,25 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Palette } from '@/constants/theme';
+import { Logo } from '@/components/logo';
+import { HText } from '@/features/dashboard/home-ui';
 import { saveMyNames, signOut } from '@/features/auth/api';
+import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle, MUTED } from '@/features/auth/auth-shell';
 import { buildFullName, readNamesFromMetadata, validatePersonName } from '@/features/auth/names';
 import { useSession } from '@/features/auth/session-context';
 import { useMyAgency, useRedeemInvite } from '@/features/agency/hooks';
-import {
-  formatInviteCode,
-  isValidInviteCode,
-  normalizeInviteCode,
-} from '@/features/agency/invite-code';
+import { formatInviteCode, INVITE_CODE_LENGTH, isValidInviteCode, normalizeInviteCode } from '@/features/agency/invite-code';
 import { inviteErrorKey } from '@/features/agency/invite-errors';
-import { errorReference, friendlyErrorKey, userErrorMessage } from '@/lib/user-errors';
 import { useLanguage } from '@/i18n/use-language';
+import { errorReference, friendlyErrorKey, userErrorMessage } from '@/lib/user-errors';
 
+/**
+ * Après la création du compte : saisir le code d'invitation (ou le code propriétaire) pour rejoindre son agence.
+ * Même composition que la connexion. La logique est inchangée.
+ */
 export default function OnboardingScreen() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const agencyQuery = useMyAgency();
   const redeemInvite = useRedeemInvite();
 
@@ -55,7 +51,7 @@ export default function OnboardingScreen() {
       await redeemInvite.mutateAsync(normalizeInviteCode(code));
       router.replace('/accueil');
     } catch (err) {
-      console.error('Échec pour rejoindre une agence :', err);
+      console.warn('Échec pour rejoindre une agence :', err);
       const general = friendlyErrorKey(err, 'errors.none');
       if (['errors.network', 'errors.rateLimit', 'errors.emailNotConfirmed', 'errors.server', 'errors.emailSend'].includes(general)) {
         setError(userErrorMessage(err, t));
@@ -72,73 +68,54 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader
-          title={t('onboarding.title')}
-          subtitle={t('onboarding.subtitle')}
-          right={
-            <Pressable onPress={() => signOut()} hitSlop={8}>
-              <ThemedText type="small" themeColor="primary">
-                {t('auth.signOut')}
-              </ThemedText>
-            </Pressable>
-          }
-        />
+    <AuthShell left={<Logo tone="light" size={54} wordSize={30} />}>
+      <AuthTitle title={t('onboarding.title')} subtitle={t('onboarding.subtitle')} />
 
-        <View className="gap-4 px-6">
-          {savedNames ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {buildFullName(savedNames)}
-            </ThemedText>
-          ) : (
-            <View className="gap-4">
-              <TextField
-                label={t('auth.prenom')}
-                value={prenom}
-                onChangeText={setPrenom}
-                autoComplete="given-name"
-              />
-              <TextField
-                label={t('auth.nom')}
-                value={nomFamille}
-                onChangeText={setNomFamille}
-                autoComplete="family-name"
-              />
-            </View>
-          )}
+      {savedNames ? null : (
+        <>
+          <AuthInput fieldKey="prenom" label={t('auth.prenom')} value={prenom} onChangeText={setPrenom} icon="person-outline" autoCapitalize="words" autoComplete="given-name" testID="onboarding-prenom" />
+          <View style={{ height: 14 }} />
+          <AuthInput fieldKey="nom" label={t('auth.nom')} value={nomFamille} onChangeText={setNomFamille} icon="person-outline" autoCapitalize="words" autoComplete="family-name" testID="onboarding-nom" />
+          <View style={{ height: 14 }} />
+        </>
+      )}
 
-          <View className="gap-4">
-            <TextField
-              label={t('onboarding.inviteCode')}
-              value={code}
-              onChangeText={(v) => setCode(formatInviteCode(v))}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              placeholder="ABCD-EFGH-JK23"
-            />
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('onboarding.joinHint', { email: session?.user.email ?? '' })}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('onboarding.noAgencyNote')}
-            </ThemedText>
+      <AuthInput
+        fieldKey="code"
+        label={t('onboarding.inviteCode')}
+        placeholder="ABCD-EFGH-JK23"
+        value={code}
+        onChangeText={(value) => setCode(formatInviteCode(value))}
+        icon="key-outline"
+        invalid={!!error}
+        autoCapitalize="characters"
+        maxLength={INVITE_CODE_LENGTH + 2}
+        returnKeyType="go"
+        onSubmitEditing={() => void handleJoin()}
+        testID="onboarding-code"
+      />
 
-            {error ? (
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {error}
-              </ThemedText>
-            ) : null}
+      <View style={{ marginTop: 10, gap: 4 }}>
+        {savedNames ? (
+          <HText weight="semibold" size={13} color={MUTED}>
+            {buildFullName(savedNames)}
+          </HText>
+        ) : null}
+        <HText size={12} color={MUTED} style={{ lineHeight: 18 }}>
+          {t('onboarding.joinHint', { email: session?.user.email ?? '' })}
+        </HText>
+      </View>
 
-            <Button
-              label={t('onboarding.joinAction')}
-              onPress={handleJoin}
-              disabled={redeemInvite.isPending}
-              loading={redeemInvite.isPending}
-            />
-          </View>
-        </View>
-      </SafeAreaView>
-    </ThemedView>
+      <AuthNotice message={error} />
+
+      <View style={{ marginTop: 14 }}>
+        <AuthButton label={t('onboarding.joinAction')} onPress={() => void handleJoin()} busy={redeemInvite.isPending} rtl={language === 'ar'} />
+      </View>
+
+      <AuthLink onPress={() => void signOut()} link={t('auth.signOut')} />
+      <HText size={12} color={MUTED} style={{ textAlign: 'center', lineHeight: 18 }}>
+        {t('onboarding.noAgencyNote')}
+      </HText>
+    </AuthShell>
   );
 }
