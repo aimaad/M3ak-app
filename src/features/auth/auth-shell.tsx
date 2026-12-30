@@ -211,6 +211,8 @@ export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, 
   const fontFamily = homeTextFont(language, value ? 'medium' : 'regular');
   const [focused, setFocused] = useState(false);
   const registry = shell?.fieldProps(fieldKey);
+  // Numéro, e-mail, code : toujours écrits de gauche à droite (en arabe aussi), seul l'alignement suit la langue.
+  const latin = keyboardType !== 'default' || autoCapitalize === 'characters';
   const accent = focused || invalid || !!fieldError;
   return (
     <View onLayout={registry?.onLayout}>
@@ -239,7 +241,7 @@ export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, 
           onBlur={() => setFocused(false)}
           selectionColor={Brand.orangeLight}
           textAlign={language === 'ar' ? 'right' : 'left'}
-          style={{ flex: 1, fontSize: 16, fontFamily, color: Brand.white, paddingVertical: 0, height: '100%', writingDirection: language === 'ar' ? 'rtl' : 'ltr' }}
+          style={{ flex: 1, fontSize: 16, fontFamily, color: Brand.white, paddingVertical: 0, height: '100%', writingDirection: language === 'ar' && !latin ? 'rtl' : 'ltr' }}
         />
         {reveal ? (
           <Pressable onPress={reveal.onToggle} hitSlop={12} accessibilityRole="button" accessibilityLabel={reveal.shown ? reveal.hideLabel : reveal.showLabel}>

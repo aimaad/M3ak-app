@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, homeDisplayFont, homeTextFont, Palette } from '@/constants/theme';
 import { isRTL } from '@/i18n';
+import { isolateNumbersIn } from '@/lib/bidi';
 import { useLanguage } from '@/i18n/use-language';
 
 type TextFont = 'text' | 'display';
@@ -44,7 +45,7 @@ export function HText({
       {...rest}
       style={[{ fontFamily: family, fontSize: size, lineHeight: Math.round(size * 1.35), color, letterSpacing }, style]}
     >
-      {children}
+      {isolateNumbersIn(children, language) as ReactNode}
     </ThemedText>
   );
 }

@@ -187,6 +187,7 @@ describe('écran Photos', () => {
     mockState.photos = six();
     await render(<VehiclePhotosScreen />);
     expect(screen.getByLabelText('الأمام، الصورة الرئيسية')).toBeTruthy();
-    expect(screen.getByText('3 صور · 3 من 6 زوايا')).toBeTruthy();
+    // En arabe, chaque nombre est isolé (\u2066 … \u2069) pour garder son ordre d'affichage.
+    expect(screen.getByText('\u20663\u2069 صور · \u20663\u2069 من \u20666\u2069 زوايا')).toBeTruthy();
   });
 });
