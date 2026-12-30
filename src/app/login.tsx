@@ -280,6 +280,8 @@ export default function LoginScreen() {
   async function handleSubmit() {
     if (isSubmitting || !email || !password) return;
     setError(null);
+    // Clavier fermé : le formulaire reprend sa place et le message (ou la connexion) est bien visible.
+    Keyboard.dismiss();
     setIsSubmitting(true);
     try {
       await signInWithEmail(email.trim(), password);
@@ -385,22 +387,25 @@ export default function LoginScreen() {
               testID="login-password"
             />
 
-            {error ? (
-              <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 14 }}>
-                <Ionicons name="alert-circle-outline" size={ICON_SIZE - 2} color={ERROR_TEXT} style={{ marginTop: 1 }} />
-                <HText size={13} color={ERROR_TEXT} style={{ flex: 1 }}>
-                  {error}
-                </HText>
-              </View>
-            ) : null}
+            {/* Emplacement réservé au message d'erreur : il apparaît sans rien décaler (ni formulaire, ni voiture) */}
+            <View style={{ minHeight: 48, marginTop: 12, justifyContent: 'center' }}>
+              {error ? (
+                <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(236,122,69,0.45)', backgroundColor: 'rgba(236,122,69,0.12)', paddingHorizontal: 12, paddingVertical: 10 }}>
+                  <Ionicons name="alert-circle-outline" size={ICON_SIZE} color={ERROR_TEXT} />
+                  <HText weight="medium" size={13} color={ERROR_TEXT} style={{ flex: 1 }}>
+                    {error}
+                  </HText>
+                </View>
+              ) : null}
+            </View>
 
-            <Pressable onPress={() => router.push('/mot-de-passe-oublie')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-end', marginTop: 14 }}>
+            <Pressable onPress={() => router.push('/mot-de-passe-oublie')} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'flex-end', marginTop: 2 }}>
               <HText weight="medium" size={13} color={Brand.orangeLight}>
                 {t('auth.forgot.link')}
               </HText>
             </Pressable>
 
-            <View style={{ marginTop: 22 }}>
+            <View style={{ marginTop: 14 }}>
               <LoginButton label={isSubmitting ? t('auth.signingIn') : t('auth.signIn')} onPress={() => void handleSubmit()} disabled={!email || !password} busy={isSubmitting} rtl={rtl} />
             </View>
 
