@@ -284,7 +284,7 @@ export default function LoginScreen() {
     try {
       await signInWithEmail(email.trim(), password);
     } catch (err) {
-      console.error('Échec de connexion Supabase :', err);
+      console.warn('Échec de connexion Supabase :', err);
       setError(t(friendlyErrorKey(err)));
     } finally {
       setIsSubmitting(false);

@@ -51,7 +51,7 @@ describe('page de connexion', () => {
 
   it('un échec affiche un message clair (jamais un code technique)', async () => {
     mockSignIn.mockRejectedValueOnce(new Error('Invalid login credentials'));
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await render(<LoginScreen />);
     await fireEvent.changeText(screen.getByTestId('login-email'), 'a@b.ma');
     await fireEvent.changeText(screen.getByTestId('login-password'), 'mauvais');
