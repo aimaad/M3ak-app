@@ -16,6 +16,7 @@ jest.mock('react-native-svg', () => {
   return { __esModule: true, default: Stub, Defs: Stub, LinearGradient: Stub, RadialGradient: Stub, Stop: Stub, Rect: Stub, Ellipse: Stub };
 });
 jest.mock('@/components/logo', () => ({ Logo: () => null }));
+jest.mock('@/features/auth/session-context', () => ({ useSession: () => ({ session: { user: { email: 'contact@atlas.ma' } } }) }));
 jest.mock('@/features/auth/api', () => ({ signOut: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@/features/agency/hooks', () => ({
   useMyAgency: () => ({ isSuccess: true, data: { agencyId: 'a1', role: 'owner' } }),
@@ -38,7 +39,7 @@ describe('configuration de l’agence', () => {
     await fireEvent.changeText(screen.getByTestId('setup-ville'), 'Casablanca');
     await fireEvent.press(screen.getByText('agencySetup.next'));
     await fireEvent.changeText(screen.getByTestId('setup-telephone'), '0661234567');
-    await fireEvent.changeText(screen.getByTestId('setup-email'), 'contact@atlas.ma');
+    expect(screen.getByTestId('setup-email').props.value).toBe('contact@atlas.ma'); // prérempli avec l'e-mail du compte
     await fireEvent.press(screen.getByText('agencySetup.next'));
     await fireEvent.changeText(screen.getByTestId('setup-adresse'), '12 rue Zerktouni');
     await fireEvent.press(screen.getByText('agencySetup.finish'));

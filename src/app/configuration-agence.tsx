@@ -15,6 +15,7 @@ import {
   type SetupValues,
 } from '@/features/agency/setup';
 import { signOut } from '@/features/auth/api';
+import { useSession } from '@/features/auth/session-context';
 import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle, MUTED } from '@/features/auth/auth-shell';
 import { Logo } from '@/components/logo';
 import { HText } from '@/features/dashboard/home-ui';
@@ -36,6 +37,7 @@ export default function ConfigurationAgenceScreen() {
   const role = membership.data?.role;
   const detailsQuery = useAgencyDetails(role === 'owner' ? agencyId : undefined);
   const update = useUpdateAgencyDetails();
+  const { session } = useSession();
 
   const [stage, setStage] = useState<'intro' | number | 'done'>('intro');
   const [values, setValues] = useState<SetupValues | null>(null);
@@ -43,7 +45,9 @@ export default function ConfigurationAgenceScreen() {
   const [saveError, setSaveError] = useState(false);
 
   const details = detailsQuery.data;
-  const form = values ?? setupValuesOf(details);
+  // L'e-mail du compte est déjà connu : on le propose dans le champ (modifiable) au lieu de le redemander.
+  const base = setupValuesOf(details);
+  const form = values ?? { ...base, email: base.email || (session?.user.email ?? '') };
 
   if (membership.isSuccess && (!membership.data || role !== 'owner')) return <Redirect href="/accueil" />;
   if (detailsQuery.isSuccess && stage !== 'done' && !mustCompleteSetup(role, details)) return <Redirect href="/accueil" />;
