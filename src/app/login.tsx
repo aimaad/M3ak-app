@@ -311,7 +311,8 @@ export default function LoginScreen() {
   const carLeft = (width - carWidth) / 2 + carWidth * CAR_CENTER_SHIFT;
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
+    // `direction` suit la langue choisie tout de suite : le sens de lecture (logo, langue, flèche, champs) bascule sans redémarrer l'app.
+    <View style={{ flex: 1, backgroundColor: BG, direction: rtl ? 'rtl' : 'ltr' }}>
       <Backdrop width={width} height={baseHeight} />
 
       {/* Voiture et en-tête : fixes, ils ne bougent jamais (ni clavier, ni focus) */}
@@ -324,7 +325,13 @@ export default function LoginScreen() {
           {SUPPORTED_LANGUAGES.map((code) => {
             const selected = code === language;
             return (
-              <Pressable key={code} onPress={() => changeLanguage(code)} accessibilityRole="button" accessibilityState={{ selected }} hitSlop={6}>
+              <Pressable key={code} onPress={() => {
+                  if (!selected) void changeLanguage(code);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                hitSlop={10}
+              >
                 <View style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: selected ? 'rgba(255,255,255,0.13)' : 'transparent' }}>
                   <HText weight="medium" size={11} color={selected ? Brand.white : '#8A9194'}>
                     {t(`common.${LANGUAGE_LABEL_KEY[code]}`)}
