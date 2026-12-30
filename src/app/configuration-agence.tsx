@@ -16,7 +16,8 @@ import {
 } from '@/features/agency/setup';
 import { signOut } from '@/features/auth/api';
 import { useSession } from '@/features/auth/session-context';
-import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle, MUTED } from '@/features/auth/auth-shell';
+import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthTitle, MUTED } from '@/features/auth/auth-shell';
+import { StaticAuthShell } from '@/features/auth/static-shell';
 import { Logo } from '@/components/logo';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -99,7 +100,7 @@ export default function ConfigurationAgenceScreen() {
   const subtitle = stage === 'intro' ? t('agencySetup.introBody') : stage === 'done' ? t('agencySetup.doneBody') : t(`agencySetup.steps.${step?.key}.hint`);
 
   return (
-    <AuthShell left={<Logo tone="light" size={54} wordSize={30} />}>
+    <StaticAuthShell left={<Logo tone="light" size={54} wordSize={30} />}>
       {loading ? (
         <View style={{ paddingVertical: 40, alignItems: 'center' }}><ActivityIndicator color={Brand.white} /></View>
       ) : (
@@ -168,6 +169,6 @@ export default function ConfigurationAgenceScreen() {
           ) : null}
         </>
       )}
-    </AuthShell>
+    </StaticAuthShell>
   );
 }
