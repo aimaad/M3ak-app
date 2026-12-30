@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Dimensions, Image, Keyboard, type LayoutChangeEvent, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Image, Keyboard, type LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -449,6 +449,8 @@ export function AuthShell({ left, children }: { left: ReactNode; children: React
           }}
           style={{ minHeight: baseHeight, justifyContent: 'flex-end', paddingTop: headerBottom + 6, paddingHorizontal: 24, paddingBottom: insets.bottom + 18 }}
         >
+          {/* Toucher le fond (au-dessus ou autour du formulaire) ferme le clavier : le clavier numérique n'a pas de touche « Terminé ». */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} accessible={false} />
           <View
             onLayout={(event) => {
               formY.current = event.nativeEvent.layout.y;
