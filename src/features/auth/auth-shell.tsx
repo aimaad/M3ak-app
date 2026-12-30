@@ -234,7 +234,8 @@ export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, 
           }}
           onBlur={() => setFocused(false)}
           selectionColor={Brand.orangeLight}
-          style={{ flex: 1, fontSize: 16, fontFamily, color: Brand.white, paddingVertical: 0, height: '100%' }}
+          textAlign={language === 'ar' ? 'right' : 'left'}
+          style={{ flex: 1, fontSize: 16, fontFamily, color: Brand.white, paddingVertical: 0, height: '100%', writingDirection: language === 'ar' ? 'rtl' : 'ltr' }}
         />
         {reveal ? (
           <Pressable onPress={reveal.onToggle} hitSlop={12} accessibilityRole="button" accessibilityLabel={reveal.shown ? reveal.hideLabel : reveal.showLabel}>
