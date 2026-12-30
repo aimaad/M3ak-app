@@ -1,15 +1,9 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRef, useState } from 'react';
+import { Keyboard, TextInput, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { ScreenHeader } from '@/components/screen-header';
-import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Palette } from '@/constants/theme';
 import { resendSignupCode, signUpWithEmail, verifySignupCode } from '@/features/auth/api';
+import { AuthBackButton, AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle } from '@/features/auth/auth-shell';
 import { useSession } from '@/features/auth/session-context';
 import {
   isSignupFormValid,
@@ -23,10 +17,17 @@ import { userErrorMessage } from '@/lib/user-errors';
 
 const EMPTY_VALUES: SignupFormValues = { prenom: '', nom: '', email: '', password: '', confirmPassword: '' };
 
+type InputHandle = React.ComponentRef<typeof TextInput>;
+
+/**
+ * Création de compte : même composition que la connexion (voiture, formulaire ancré en bas, orange doux, jamais de rouge).
+ * Étape 1 : identité + e-mail + mot de passe ; étape 2 : code de confirmation reçu par e-mail. La logique est inchangée.
+ */
 export default function SignupScreen() {
   const { session } = useSession();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [values, setValues] = useState<SignupFormValues>(EMPTY_VALUES);
+  const [showPasswords, setShowPasswords] = useState(false);
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +38,15 @@ export default function SignupScreen() {
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
 
+  const nomRef = useRef<InputHandle>(null);
+  const emailRef = useRef<InputHandle>(null);
+  const passwordRef = useRef<InputHandle>(null);
+  const confirmRef = useRef<InputHandle>(null);
+  const rtl = language === 'ar';
+
   const errors = validateSignupForm(values);
+  const reveal = { shown: showPasswords, onToggle: () => setShowPasswords((value) => !value), showLabel: t('auth.showPassword'), hideLabel: t('auth.hidePassword') };
+  const fieldError = (key: keyof SignupFormValues) => (touched && errors[key] ? t(`auth.errors.${errors[key]}`) : undefined);
 
   function update<K extends keyof SignupFormValues>(key: K, value: SignupFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -48,6 +57,7 @@ export default function SignupScreen() {
     setError(null);
     if (!isSignupFormValid(errors)) return;
 
+    Keyboard.dismiss();
     setIsSubmitting(true);
     try {
       const hasSession = await signUpWithEmail(values.email.trim(), values.password, {
@@ -68,11 +78,13 @@ export default function SignupScreen() {
 
   async function handleVerify() {
     setVerifyError(null);
+    setResendMessage(null);
     if (!isValidOtpCode(code)) {
       setVerifyError(t('auth.invalidCode'));
       return;
     }
 
+    Keyboard.dismiss();
     setIsVerifying(true);
     try {
       await verifySignupCode(values.email.trim(), code);
@@ -86,6 +98,7 @@ export default function SignupScreen() {
 
   async function handleResend() {
     setResendMessage(null);
+    setVerifyError(null);
     try {
       await resendSignupCode(values.email.trim());
       setResendMessage(t('auth.codeResent'));
@@ -100,106 +113,119 @@ export default function SignupScreen() {
 
   if (awaitingCode) {
     return (
-      <ThemedView className="flex-1">
-        <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-          <ScreenHeader title={t('auth.confirmEmailTitle')} subtitle={t('auth.confirmEmailBody')} />
-
-          <View className="gap-4 px-6">
-            <TextField
-              label={t('auth.code')}
-              value={code}
-              onChangeText={(v) => setCode(normalizeOtpCode(v))}
-              keyboardType="number-pad"
-              placeholder="123456"
-              error={verifyError ?? undefined}
-            />
-
-            {resendMessage ? (
-              <ThemedText type="small" themeColor="primary">
-                {resendMessage}
-              </ThemedText>
-            ) : null}
-
-            <Button
-              label={isVerifying ? t('auth.verifying') : t('auth.verify')}
-              onPress={handleVerify}
-              disabled={isVerifying}
-              loading={isVerifying}
-            />
-
-            <Pressable onPress={handleResend} className="items-center py-2">
-              <ThemedText type="small" themeColor="primary">
-                {t('auth.resendCode')}
-              </ThemedText>
-            </Pressable>
-          </View>
-        </SafeAreaView>
-      </ThemedView>
+      <AuthShell left={<AuthBackButton />}>
+        <AuthTitle title={t('auth.confirmEmailTitle')} subtitle={t('auth.confirmEmailBody')} />
+        <AuthInput
+          fieldKey="code"
+          label={t('auth.code')}
+          placeholder="123456"
+          value={code}
+          onChangeText={(value) => setCode(normalizeOtpCode(value))}
+          icon="keypad-outline"
+          invalid={!!verifyError}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          testID="signup-code"
+        />
+        <AuthNotice message={verifyError ?? resendMessage} tone={verifyError ? 'error' : 'info'} />
+        <View style={{ marginTop: 14 }}>
+          <AuthButton label={isVerifying ? t('auth.verifying') : t('auth.verify')} onPress={() => void handleVerify()} busy={isVerifying} rtl={rtl} />
+        </View>
+        <AuthLink onPress={() => void handleResend()} link={t('auth.resendCode')} />
+      </AuthShell>
     );
   }
 
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView className="w-full flex-1" edges={['top', 'left', 'right']}>
-        <ScreenHeader title={t('auth.signUpTitle')} subtitle={t('auth.signUpSubtitle')} showBack />
+    <AuthShell left={<AuthBackButton />}>
+      <AuthTitle title={t('auth.signUpTitle')} subtitle={t('auth.signUpSubtitle')} />
 
-        <View className="gap-4 px-6">
-          <TextField
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <AuthInput
+            fieldKey="prenom"
             label={t('auth.prenom')}
             value={values.prenom}
             onChangeText={(v) => update('prenom', v)}
+            icon="person-outline"
+            autoCapitalize="words"
             autoComplete="given-name"
-            error={touched && errors.prenom ? t(`auth.errors.${errors.prenom}`) : undefined}
+            returnKeyType="next"
+            onSubmitEditing={() => nomRef.current?.focus()}
+            fieldError={fieldError('prenom')}
+            testID="signup-prenom"
           />
-          <TextField
+        </View>
+        <View style={{ flex: 1 }}>
+          <AuthInput
+            fieldKey="nom"
             label={t('auth.nom')}
             value={values.nom}
             onChangeText={(v) => update('nom', v)}
+            icon="person-outline"
+            autoCapitalize="words"
             autoComplete="family-name"
-            error={touched && errors.nom ? t(`auth.errors.${errors.nom}`) : undefined}
-          />
-          <TextField
-            label={t('auth.email')}
-            value={values.email}
-            onChangeText={(v) => update('email', v)}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            error={touched && errors.email ? t(`auth.errors.${errors.email}`) : undefined}
-          />
-          <TextField
-            label={t('auth.password')}
-            value={values.password}
-            onChangeText={(v) => update('password', v)}
-            secureTextEntry
-            autoCapitalize="none"
-            error={touched && errors.password ? t(`auth.errors.${errors.password}`) : undefined}
-          />
-          <TextField
-            label={t('auth.confirmPassword')}
-            value={values.confirmPassword}
-            onChangeText={(v) => update('confirmPassword', v)}
-            secureTextEntry
-            autoCapitalize="none"
-            error={touched && errors.confirmPassword ? t(`auth.errors.${errors.confirmPassword}`) : undefined}
-          />
-
-          {error ? (
-            <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: Palette.errorSoft }}>
-              <ThemedText type="small" style={{ color: Palette.error }}>
-                {error}
-              </ThemedText>
-            </View>
-          ) : null}
-
-          <Button
-            label={isSubmitting ? t('auth.signingUp') : t('auth.signUp')}
-            onPress={handleSubmit}
-            disabled={isSubmitting}
-            loading={isSubmitting}
+            returnKeyType="next"
+            onSubmitEditing={() => emailRef.current?.focus()}
+            inputRef={nomRef}
+            fieldError={fieldError('nom')}
+            testID="signup-nom"
           />
         </View>
-      </SafeAreaView>
-    </ThemedView>
+      </View>
+      <View style={{ height: 14 }} />
+      <AuthInput
+        fieldKey="email"
+        label={t('auth.email')}
+        value={values.email}
+        onChangeText={(v) => update('email', v)}
+        icon="mail-outline"
+        keyboardType="email-address"
+        autoComplete="email"
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        inputRef={emailRef}
+        fieldError={fieldError('email')}
+        testID="signup-email"
+      />
+      <View style={{ height: 14 }} />
+      <AuthInput
+        fieldKey="password"
+        label={t('auth.password')}
+        value={values.password}
+        onChangeText={(v) => update('password', v)}
+        icon="lock-closed-outline"
+        secure
+        reveal={reveal}
+        autoComplete="new-password"
+        returnKeyType="next"
+        onSubmitEditing={() => confirmRef.current?.focus()}
+        inputRef={passwordRef}
+        fieldError={fieldError('password')}
+        testID="signup-password"
+      />
+      <View style={{ height: 14 }} />
+      <AuthInput
+        fieldKey="confirm"
+        label={t('auth.confirmPassword')}
+        value={values.confirmPassword}
+        onChangeText={(v) => update('confirmPassword', v)}
+        icon="lock-closed-outline"
+        secure
+        reveal={reveal}
+        autoComplete="new-password"
+        returnKeyType="go"
+        onSubmitEditing={() => void handleSubmit()}
+        inputRef={confirmRef}
+        fieldError={fieldError('confirmPassword')}
+        testID="signup-confirm"
+      />
+
+      <AuthNotice message={error} />
+      <View style={{ marginTop: 14 }}>
+        <AuthButton label={isSubmitting ? t('auth.signingUp') : t('auth.signUp')} onPress={() => void handleSubmit()} busy={isSubmitting} rtl={rtl} />
+      </View>
+      <AuthLink onPress={() => router.replace('/login')} prefix={t('auth.haveAccountPrefix')} link={t('auth.signIn')} />
+    </AuthShell>
   );
 }

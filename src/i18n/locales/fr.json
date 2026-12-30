@@ -89,7 +89,7 @@
     "signUpTitle": "Créer un compte",
     "signUpSubtitle": "Pour créer ou rejoindre une agence",
     "signOut": "Déconnexion",
-    "noAccountPrefix": "Pas de compte ?", "noAccountLink": "Créer un compte", "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe", "noAccountHint": "Pas de compte ? Créer un compte",
+    "noAccountPrefix": "Pas de compte ?", "noAccountLink": "Créer un compte", "haveAccountPrefix": "Déjà un compte ?", "showPassword": "Afficher le mot de passe", "hidePassword": "Masquer le mot de passe", "noAccountHint": "Pas de compte ? Créer un compte",
     "backToLogin": "Retour à la connexion",
     "invalidCredentials": "E-mail ou mot de passe incorrect.",
     "genericError": "Une erreur est survenue. Réessayez.",

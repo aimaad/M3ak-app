@@ -1,11 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Keyboard, Pressable, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View } from 'react-native';
 
-import { Brand } from '@/constants/theme';
 import { requestPasswordReset, resetPasswordWithCode } from '@/features/auth/api';
-import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle } from '@/features/auth/auth-shell';
+import { AuthBackButton, AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle } from '@/features/auth/auth-shell';
 import {
   isPasswordChangeFormValid,
   isValidEmail,
@@ -14,24 +12,7 @@ import {
   validatePasswordChangeForm,
 } from '@/features/auth/validation';
 import { useLanguage } from '@/i18n/use-language';
-import { safeBack } from '@/lib/navigation';
 import { friendlyErrorKey } from '@/lib/user-errors';
-
-/** Bouton « retour » de l'écran sombre : rond discret, flèche blanche qui se retourne en arabe. */
-function DarkBackButton() {
-  const { t, language } = useLanguage();
-  return (
-    <Pressable
-      onPress={() => safeBack()}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={t('common.back')}
-      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
-    >
-      <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={20} color={Brand.white} />
-    </Pressable>
-  );
-}
 
 /**
  * Mot de passe oublié : 1) saisir l'e-mail, 2) saisir le code reçu et choisir un nouveau mot de passe.
@@ -110,7 +91,7 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <AuthShell left={<DarkBackButton />}>
+    <AuthShell left={<AuthBackButton />}>
       <AuthTitle title={t('auth.forgot.title')} subtitle={step === 'email' ? t('auth.forgot.subtitleEmail') : t('auth.forgot.subtitleCode')} />
 
       {step === 'email' ? (

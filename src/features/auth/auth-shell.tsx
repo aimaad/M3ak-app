@@ -8,6 +8,7 @@ import { Brand, homeTextFont } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/i18n';
 import { useLanguage } from '@/i18n/use-language';
+import { safeBack } from '@/lib/navigation';
 
 /**
  * Composants communs aux écrans d'accès (connexion, mot de passe oublié) : fond graphite, voiture de l'app qui sort de
@@ -193,7 +194,8 @@ type InputProps = {
   secure?: boolean;
   reveal?: { shown: boolean; onToggle: () => void; showLabel: string; hideLabel: string };
   keyboardType?: 'email-address' | 'default' | 'number-pad';
-  autoComplete?: 'email' | 'password' | 'new-password' | 'one-time-code';
+  autoComplete?: 'email' | 'password' | 'new-password' | 'one-time-code' | 'given-name' | 'family-name';
+  autoCapitalize?: 'none' | 'words';
   returnKeyType?: 'next' | 'go';
   onSubmitEditing?: () => void;
   inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
@@ -202,7 +204,7 @@ type InputProps = {
 };
 
 /** Champ un peu plus clair que le fond, contour fin ; contour orange au focus et en cas d'erreur. */
-export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, invalid, fieldError, secure, reveal, keyboardType = 'default', autoComplete, returnKeyType, onSubmitEditing, inputRef, placeholder, maxLength }: InputProps) {
+export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, invalid, fieldError, secure, reveal, keyboardType = 'default', autoComplete, autoCapitalize = 'none', returnKeyType, onSubmitEditing, inputRef, placeholder, maxLength }: InputProps) {
   const shell = useContext(ShellContext);
   const { language } = useLanguage();
   const fontFamily = homeTextFont(language, 'regular');
@@ -222,7 +224,7 @@ export function AuthInput({ fieldKey, label, value, onChangeText, icon, testID, 
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secure && !reveal?.shown}
-          autoCapitalize="none"
+          autoCapitalize={autoCapitalize}
           autoCorrect={false}
           autoComplete={autoComplete}
           keyboardType={keyboardType}
@@ -266,6 +268,22 @@ export function AuthNotice({ message, tone = 'error' }: { message: string | null
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Bouton « retour » de l'écran sombre : rond discret, flèche blanche qui se retourne en arabe. */
+export function AuthBackButton() {
+  const { t, language } = useLanguage();
+  return (
+    <Pressable
+      onPress={() => safeBack()}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={t('common.back')}
+      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Ionicons name={language === 'ar' ? 'chevron-forward' : 'chevron-back'} size={20} color={Brand.white} />
+    </Pressable>
   );
 }
 
