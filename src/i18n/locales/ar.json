@@ -89,7 +89,7 @@
     "signUpTitle": "صاوب حساب",
     "signUpSubtitle": "باش تصاوب أو تنضم لوكالة",
     "signOut": "خروج",
-    "taglineStart": "تسيير وكالة الكراء ديالك،", "taglineEnd": "ببساطة.", "loginSubtitle": "ادخل إلى فضاء Bibip ديالك", "showPassword": "إظهار كلمة المرور", "hidePassword": "إخفاء كلمة المرور", "noAccountHint": "ماعندكش حساب؟ صاوب حساب",
+    "noAccountPrefix": "ما عندكش حساب؟", "noAccountLink": "إنشاء حساب", "showPassword": "إظهار كلمة المرور", "hidePassword": "إخفاء كلمة المرور", "noAccountHint": "ماعندكش حساب؟ صاوب حساب",
     "backToLogin": "رجوع لتسجيل الدخول",
     "invalidCredentials": "البريد الإلكتروني أو كلمة السر خاطئة.",
     "genericError": "وقعت مشكلة. عاود المحاولة.",

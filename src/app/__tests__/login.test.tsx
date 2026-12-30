@@ -18,7 +18,7 @@ jest.mock('react-native-svg', () => {
   const Stub = () => null;
   return { __esModule: true, default: Stub, Svg: Stub, Circle: Stub, Path: Stub, Line: Stub, Defs: Stub, LinearGradient: Stub, RadialGradient: Stub, Stop: Stub, Rect: Stub, Ellipse: Stub };
 });
-jest.mock('@/components/logo', () => ({ BibipSymbol: () => null }));
+jest.mock('@/components/logo', () => ({ Logo: () => null }));
 
 import LoginScreen from '../login';
 
@@ -61,7 +61,7 @@ describe('page de connexion', () => {
     await render(<LoginScreen />);
     await fireEvent.press(screen.getByText('Mot de passe oublié ?'));
     expect(mockPush).toHaveBeenCalledWith('/mot-de-passe-oublie');
-    await fireEvent.press(screen.getByText('Pas de compte ? Créer un compte'));
+    await fireEvent.press(screen.getByText('Créer un compte'));
     expect(mockPush).toHaveBeenCalledWith('/signup');
   });
 });
