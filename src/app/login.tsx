@@ -38,7 +38,9 @@ const CAR_VISUAL_TOP = 0.113;
 const CAR_VISUAL_BOTTOM = 0.627;
 const CAR_CENTER_SHIFT = 0.0167;
 /** Place réservée sous le formulaire pour que le clavier puisse faire défiler sans que la page « saute ». */
-const KEYBOARD_ROOM = 460;
+const KEYBOARD_ROOM = 220;
+/** Au-delà du champ mot de passe, on autorise juste de quoi voir un peu du bouton : la page ne monte jamais plus haut. */
+const EXTRA_SCROLL = 36;
 /** Marge visible entre le champ actif et le haut du clavier. */
 const KEYBOARD_GAP = 24;
 
@@ -238,6 +240,19 @@ export default function LoginScreen() {
     scrollRef.current?.scrollTo({ y: target, animated: true });
   }
 
+  /** Limite haute du défilement : le champ mot de passe au-dessus du clavier, plus un peu de marge. */
+  function maxScroll(): number {
+    if (keyboardHeight.current === 0) return 0;
+    const bottom = formY.current + fieldBottom.current.password;
+    return Math.min(KEYBOARD_ROOM, Math.max(0, bottom + KEYBOARD_GAP + EXTRA_SCROLL - (baseHeight - keyboardHeight.current)));
+  }
+
+  /** Si le doigt (ou l'élan) a dépassé la limite, la page revient doucement à la limite. */
+  function clampScroll(y: number) {
+    const limit = maxScroll();
+    if (y > limit + 1) scrollRef.current?.scrollTo({ y: limit, animated: true });
+  }
+
   const revealRef = useRef(revealFocusedField);
   useEffect(() => {
     revealRef.current = revealFocusedField;
@@ -320,7 +335,7 @@ export default function LoginScreen() {
       </View>
 
       {/* Pas de KeyboardAvoidingView : la page garde sa hauteur de référence, seul un défilement minimal révèle le champ actif */}
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" scrollEnabled={keyboardOpen}>
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" scrollEnabled={keyboardOpen} scrollEventThrottle={16} onScrollEndDrag={(event) => clampScroll(event.nativeEvent.contentOffset.y)} onMomentumScrollEnd={(event) => clampScroll(event.nativeEvent.contentOffset.y)}>
         <View style={{ minHeight: baseHeight, justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: insets.bottom + 18 }}>
           <View
             onLayout={(event) => {
