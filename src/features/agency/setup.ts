@@ -50,6 +50,21 @@ export function mustCompleteSetup(role: string | null | undefined, details: Pick
   return role === 'owner' && !!details && missingSetupFields(details).length > 0;
 }
 
+/**
+ * Vrai tant qu'on ne sait pas encore si le propriétaire doit configurer son agence (rôle ou fiche en cours de chargement,
+ * sans données déjà en mémoire) : les onglets ne s'affichent pas, pour ne pas montrer l'accueil une seconde avant de basculer.
+ */
+export function isSetupCheckPending(input: {
+  membershipHasData: boolean;
+  membershipFetching: boolean;
+  role: string | null | undefined;
+  detailsHasData: boolean;
+  detailsLoading: boolean;
+}): boolean {
+  if (!input.membershipHasData && input.membershipFetching) return true;
+  return input.role === 'owner' && !input.detailsHasData && input.detailsLoading;
+}
+
 export function setupValuesOf(details: Partial<Record<SetupField, string | null>> | null | undefined): SetupValues {
   return {
     nom: details?.nom ?? '',

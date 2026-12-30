@@ -1,9 +1,11 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { ActivityIndicator, View } from 'react-native';
 
+import { Palette } from '@/constants/theme';
 import { AppTabBar } from '@/components/bottom-tab-bar';
 import { useAgencyDetails, useMyAgency } from '@/features/agency/hooks';
-import { mustCompleteSetup } from '@/features/agency/setup';
+import { isSetupCheckPending, mustCompleteSetup } from '@/features/agency/setup';
 
 /**
  * Les 5 onglets sont un vrai navigateur : chaque onglet reste monté et garde sa pile d'écrans et sa position de
@@ -17,6 +19,22 @@ export default function TabsLayout() {
   const membership = useMyAgency();
   const role = membership.data?.role;
   const details = useAgencyDetails(role === 'owner' ? membership.data?.agencyId : undefined);
+  // Tant qu'on ne sait pas si la configuration est à faire, on n'affiche pas l'accueil (sinon il apparaît puis disparaît).
+  if (
+    isSetupCheckPending({
+      membershipHasData: !!membership.data,
+      membershipFetching: membership.isFetching,
+      role,
+      detailsHasData: !!details.data,
+      detailsLoading: details.isLoading,
+    })
+  ) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F2F0' }}>
+        <ActivityIndicator color={Palette.primary} />
+      </View>
+    );
+  }
   if (mustCompleteSetup(role, details.data)) return <Redirect href="/configuration-agence" />;
 
   return (

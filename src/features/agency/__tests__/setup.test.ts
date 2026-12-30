@@ -1,4 +1,4 @@
-import { missingSetupFields, mustCompleteSetup, setupValuesOf, validateSetupField, validateSetupStep } from '../setup';
+import { isSetupCheckPending, missingSetupFields, mustCompleteSetup, setupValuesOf, validateSetupField, validateSetupStep } from '../setup';
 
 const full = { nom: 'Atlas Cars', ville: 'Casablanca', telephone: '+212 661 234 567', email: 'contact@atlas.ma', adresse: '12 rue Zerktouni' };
 
@@ -29,5 +29,19 @@ describe('configuration obligatoire de l\'agence', () => {
     expect(mustCompleteSetup('owner', undefined)).toBe(false);
     expect(mustCompleteSetup('manager', { ...full, adresse: '' })).toBe(false);
     expect(mustCompleteSetup('employee', { ...full, nom: '' })).toBe(false);
+  });
+});
+
+describe('isSetupCheckPending', () => {
+  const base = { membershipHasData: true, membershipFetching: false, role: 'owner', detailsHasData: true, detailsLoading: false };
+  it("attend quand le rôle n'est pas encore connu (juste après le code d'invitation)", () => {
+    expect(isSetupCheckPending({ ...base, membershipHasData: false, membershipFetching: true, role: undefined })).toBe(true);
+  });
+  it('attend quand le propriétaire est connu mais sa fiche se charge', () => {
+    expect(isSetupCheckPending({ ...base, detailsHasData: false, detailsLoading: true })).toBe(true);
+  });
+  it("n'attend pas quand tout est connu, ni pour un employé", () => {
+    expect(isSetupCheckPending(base)).toBe(false);
+    expect(isSetupCheckPending({ ...base, role: 'employee', detailsHasData: false, detailsLoading: false })).toBe(false);
   });
 });
