@@ -8,7 +8,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
   if (error) throw error;
 }
 
-/** @returns true si une session a été ouverte immédiatement (confirmation e-mail désactivée) */
+/** @returns true si une session a été ouverte immédiatement (confirmation e-mail désactivée) ; lève « déjà inscrit » si l'adresse a déjà un compte. */
 export async function signUpWithEmail(
   email: string,
   password: string,
@@ -20,6 +20,11 @@ export async function signUpWithEmail(
     options: { data: { prenom: name.prenom.trim(), nom: name.nom.trim() } },
   });
   if (error) throw error;
+  // Adresse déjà inscrite : pour ne pas révéler le compte, Supabase répond « succès » SANS envoyer d'e-mail (aucun code ne
+  // viendra jamais) et renvoie un utilisateur sans identité. On le dit clairement, au lieu de laisser attendre un code.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new Error('User already registered');
+  }
   return !!data.session;
 }
 
