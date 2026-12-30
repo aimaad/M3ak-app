@@ -1,8 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, View } from 'react-native';
 
 import { Brand } from '@/constants/theme';
 import { useAgencyDetails, useMyAgency, useUpdateAgencyDetails } from '@/features/agency/hooks';
@@ -17,13 +15,12 @@ import {
   type SetupValues,
 } from '@/features/agency/setup';
 import { signOut } from '@/features/auth/api';
-import { AuthButton } from '@/features/auth/auth-shell';
+import { AuthButton, AuthInput, AuthLink, AuthNotice, AuthShell, AuthTitle, MUTED } from '@/features/auth/auth-shell';
 import { Logo } from '@/components/logo';
-import { Field } from '@/features/customers/form/form-ui';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
 
-const ICONS = { intro: 'business-outline', identity: 'storefront-outline', contact: 'call-outline', address: 'location-outline', done: 'checkmark-circle' } as const;
+const FIELD_ICONS = { nom: 'storefront-outline', ville: 'business-outline', telephone: 'call-outline', email: 'mail-outline', adresse: 'location-outline' } as const;
 const ORANGE = '#EC7A45';
 const KEYBOARDS: Partial<Record<SetupField, 'phone-pad' | 'email-address'>> = { telephone: 'phone-pad', email: 'email-address' };
 
@@ -91,105 +88,82 @@ export default function ConfigurationAgenceScreen() {
     }
   }
 
-  const iconKey = stage === 'intro' ? 'intro' : stage === 'done' ? 'done' : (step?.key ?? 'intro');
   const rtl = language === 'ar';
-  const primary = (label: string, onPress: () => void, busy = false) => <AuthButton label={label} onPress={onPress} busy={busy} rtl={rtl} />;
+  const busy = update.isPending;
+  const primary = (label: string, onPress: () => void, isBusy = false) => <AuthButton label={label} onPress={onPress} busy={isBusy} rtl={rtl} />;
+  const title = stage === 'intro' ? t('agencySetup.introTitle') : stage === 'done' ? t('agencySetup.doneTitle') : t(`agencySetup.steps.${step?.key}.title`);
+  const subtitle = stage === 'intro' ? t('agencySetup.introBody') : stage === 'done' ? t('agencySetup.doneBody') : t(`agencySetup.steps.${step?.key}.hint`);
 
   return (
-    <View style={{ flex: 1, backgroundColor: Brand.graphite }}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24, gap: 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {/* Progression : trois traits, orange pour les étapes atteintes */}
-            <View style={{ minHeight: 44, justifyContent: 'center', gap: 8 }}>
-              {stage === 'intro' ? (
-                <View style={{ alignItems: 'flex-start' }}><Logo tone="light" size={40} wordSize={22} /></View>
-              ) : step && typeof stage === 'number' ? (
-                <>
-                  <HText weight="semibold" size={12} color="rgba(255,255,255,0.7)">{t('agencySetup.stepOf', { current: stage + 1, total })}</HText>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {SETUP_STEPS.map((s, index) => (
-                      <View key={s.key} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: index <= stage ? ORANGE : 'rgba(255,255,255,0.18)' }} />
-                    ))}
-                  </View>
-                </>
-              ) : null}
+    <AuthShell left={<Logo tone="light" size={54} wordSize={30} />}>
+      {loading ? (
+        <View style={{ paddingVertical: 40, alignItems: 'center' }}><ActivityIndicator color={Brand.white} /></View>
+      ) : (
+        <>
+          {/* Progression : trois traits, orange pour les étapes atteintes */}
+          {step && typeof stage === 'number' ? (
+            <View style={{ gap: 8, marginBottom: 18 }}>
+              <HText weight="semibold" size={12} color={MUTED}>{t('agencySetup.stepOf', { current: stage + 1, total })}</HText>
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {SETUP_STEPS.map((s, index) => (
+                  <View key={s.key} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: index <= stage ? ORANGE : 'rgba(255,255,255,0.14)' }} />
+                ))}
+              </View>
             </View>
+          ) : null}
 
-            {loading ? (
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={Brand.white} /></View>
-            ) : (
-              <>
-                <View style={{ alignItems: 'center', gap: 14 }}>
-                  <View style={{ width: 104, height: 104, borderRadius: 52, borderWidth: 1.5, borderColor: 'rgba(236,122,69,0.55)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(236,122,69,0.14)' }}>
-                    <Ionicons name={ICONS[iconKey]} size={46} color={Brand.white} />
+          <AuthTitle title={title} subtitle={subtitle} />
+
+          {stage === 'intro' ? (
+            <View style={{ gap: 10 }}>
+              {SETUP_STEPS.map((item, index) => (
+                <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(236,122,69,0.18)' }}>
+                    <HText font="display" weight="bold" size={13} color={ORANGE}>{index + 1}</HText>
                   </View>
-                  <HText font="display" weight="bold" size={26} color={Brand.white} style={{ textAlign: 'center' }} accessibilityRole="header">
-                    {stage === 'intro' ? t('agencySetup.introTitle') : stage === 'done' ? t('agencySetup.doneTitle') : t(`agencySetup.steps.${step?.key}.title`)}
-                  </HText>
-                  <HText size={15} color="rgba(255,255,255,0.8)" style={{ textAlign: 'center' }}>
-                    {stage === 'intro' ? t('agencySetup.introBody') : stage === 'done' ? t('agencySetup.doneBody') : t(`agencySetup.steps.${step?.key}.hint`)}
-                  </HText>
+                  <HText weight="semibold" size={15} color={Brand.white} style={{ flex: 1 }}>{t(`agencySetup.steps.${item.key}.title`)}</HText>
                 </View>
+              ))}
+            </View>
+          ) : null}
 
-                {stage === 'intro' ? (
-                  <View style={{ gap: 10 }}>
-                    {SETUP_STEPS.map((item, index) => (
-                      <View key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
-                        <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(236,122,69,0.18)' }}>
-                          <HText font="display" weight="bold" size={14} color={ORANGE}>{index + 1}</HText>
-                        </View>
-                        <HText weight="semibold" size={15} color={Brand.white} style={{ flex: 1 }}>{t(`agencySetup.steps.${item.key}.title`)}</HText>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
+          {step ? (
+            <View style={{ gap: 14 }}>
+              {step.fields.map((field) => (
+                <AuthInput
+                  key={field}
+                  fieldKey={field}
+                  label={t(`agencySetup.fields.${field}`)}
+                  placeholder={t(`agencySetup.fields.${field}Placeholder`)}
+                  value={form[field]}
+                  onChangeText={(text) => change(field, text)}
+                  icon={FIELD_ICONS[field]}
+                  invalid={!!errors[field]}
+                  fieldError={errors[field] ? t(`agencySetup.errors.${errors[field]}`) : undefined}
+                  keyboardType={KEYBOARDS[field]}
+                  autoCapitalize={field === 'email' ? 'none' : 'words'}
+                  returnKeyType="done"
+                  testID={`setup-${field}`}
+                />
+              ))}
+            </View>
+          ) : null}
 
-                {step ? (
-                  <View style={{ borderRadius: 28, backgroundColor: Brand.white, padding: 18, gap: 14 }}>
-                    {step.fields.map((field) => (
-                      <Field
-                        key={field}
-                        label={t(`agencySetup.fields.${field}`)}
-                        required
-                        value={form[field]}
-                        onChangeText={(text) => change(field, text)}
-                        placeholder={t(`agencySetup.fields.${field}Placeholder`)}
-                        error={errors[field] ? t(`agencySetup.errors.${errors[field]}`) : undefined}
-                        keyboardType={KEYBOARDS[field]}
-                        autoCapitalize={field === 'email' ? 'none' : 'words'}
-                        mono={field === 'telephone'}
-                        multiline={field === 'adresse'}
-                      />
-                    ))}
-                    {saveError ? (
-                      <View style={{ borderRadius: 14, padding: 12, backgroundColor: '#FFF3EB', borderWidth: 1, borderColor: ORANGE }}>
-                        <HText weight="semibold" size={13} color="#A8431A">{t('agencySetup.saveError')}</HText>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null}
+          <AuthNotice message={saveError ? t('agencySetup.saveError') : null} />
 
-                <View style={{ flex: 1 }} />
-                <View style={{ gap: 6 }}>
-                  {stage === 'intro' ? primary(t('agencySetup.start'), () => setStage(0)) : null}
-                  {step && typeof stage === 'number' ? primary(stage === total - 1 ? t('agencySetup.finish') : t('agencySetup.next'), () => void next(), update.isPending) : null}
-                  {stage === 'done' ? primary(t('agencySetup.goOn'), () => router.replace('/accueil')) : null}
-                  {typeof stage === 'number' && stage > 0 ? (
-                    <Pressable onPress={() => { setErrors({}); setStage(stage - 1); }} accessibilityRole="button" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-                      <HText weight="bold" size={14} color="rgba(255,255,255,0.8)">{t('agencySetup.back')}</HText>
-                    </Pressable>
-                  ) : stage === 'intro' ? (
-                    <Pressable onPress={() => void signOut().then(() => router.replace('/login'))} accessibilityRole="button" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
-                      <HText weight="bold" size={14} color="rgba(255,255,255,0.7)">{t('agencySetup.signOut')}</HText>
-                    </Pressable>
-                  ) : <View style={{ minHeight: 48 }} />}
-                </View>
-              </>
-            )}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </View>
+          <View style={{ marginTop: 14 }}>
+            {stage === 'intro' ? primary(t('agencySetup.start'), () => setStage(0)) : null}
+            {step && typeof stage === 'number' ? primary(stage === total - 1 ? t('agencySetup.finish') : t('agencySetup.next'), () => void next(), busy) : null}
+            {stage === 'done' ? primary(t('agencySetup.goOn'), () => router.replace('/accueil')) : null}
+          </View>
+
+          {typeof stage === 'number' && stage > 0 ? (
+            <AuthLink onPress={() => { setErrors({}); setStage(stage - 1); }} link={t('agencySetup.back')} />
+          ) : stage === 'intro' ? (
+            <AuthLink onPress={() => void signOut().then(() => router.replace('/login'))} link={t('agencySetup.signOut')} />
+          ) : null}
+        </>
+      )}
+    </AuthShell>
   );
 }

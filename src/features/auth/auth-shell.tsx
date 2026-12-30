@@ -193,10 +193,10 @@ type InputProps = {
   fieldError?: string;
   secure?: boolean;
   reveal?: { shown: boolean; onToggle: () => void; showLabel: string; hideLabel: string };
-  keyboardType?: 'email-address' | 'default' | 'number-pad';
+  keyboardType?: 'email-address' | 'default' | 'number-pad' | 'phone-pad';
   autoComplete?: 'email' | 'password' | 'new-password' | 'one-time-code' | 'given-name' | 'family-name';
   autoCapitalize?: 'none' | 'words' | 'characters';
-  returnKeyType?: 'next' | 'go';
+  returnKeyType?: 'next' | 'go' | 'done';
   onSubmitEditing?: () => void;
   inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
   placeholder?: string;
