@@ -47,7 +47,7 @@ export function ThemedText({ style, type = 'default', themeColor, children, ...r
 }
 
 /** Hauteur de ligne minimale de l'arabe, en multiple de la taille du texte. */
-const ARABIC_LINE_RATIO = 1.75;
+const ARABIC_LINE_RATIO = 1.6;
 
 /** Types de texte où l'orange est autorisé : gras, ou 16 px et plus. */
 const ORANGE_TEXT_TYPES = new Set<NonNullable<ThemedTextProps['type']>>(['smallBold', 'default', 'title', 'subtitle']);

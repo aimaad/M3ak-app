@@ -12,7 +12,7 @@ describe('texte arabe : hauteur de ligne', () => {
     mockLanguage = 'ar';
     await render(<ThemedText style={{ fontSize: 34, lineHeight: 46 }}>٠٢</ThemedText>);
     const style = StyleSheet.flatten(screen.getByText('٠٢').props.style);
-    expect(style.lineHeight).toBeGreaterThanOrEqual(Math.round(34 * 1.7));
+    expect(style.lineHeight).toBeGreaterThanOrEqual(Math.round(34 * 1.6));
   });
 
   it('en français, la hauteur de ligne ne change pas', async () => {

@@ -36,7 +36,7 @@ function FilterTile({ tile, count, active, onPress }: { tile: Tile; count: numbe
   const iconColor = tile === 'retard' ? Brand.white : hot ? Brand.orange : active ? Brand.white : Palette.textSecondary;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={t('locations.wallet.a11yTile', { label, count })}
-      style={{ width: '31.8%', height: 66, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'space-between', backgroundColor: active ? Brand.graphite : Brand.white, borderWidth: 1, borderColor: active ? Brand.graphite : Palette.border }}>
+      style={{ width: '31.8%', minHeight: 66, gap: 4, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'space-between', backgroundColor: active ? Brand.graphite : Brand.white, borderWidth: 1, borderColor: active ? Brand.graphite : Palette.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <HText font="display" weight="bold" size={22} color={numColor} style={{ lineHeight: 24 }}>{String(count)}</HText>
         <View style={[{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, iconStyle]}><HText weight="bold" size={12} color={iconColor}>{TILE_GLYPH[tile]}</HText></View>
