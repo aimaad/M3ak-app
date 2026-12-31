@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { customerDocumentAlerts } from '@/features/customers/document-alerts';
@@ -63,7 +63,7 @@ export default function DocumentsScreen() {
               })}
             </HText>
           </View>
-          <Ionicons name="chevron-forward" size={16} color={Palette.textMuted} />
+          <NextChevron size={16} color={Palette.textMuted} />
         </Pressable>
       )}
     />

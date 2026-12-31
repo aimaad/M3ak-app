@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 
@@ -14,7 +15,7 @@ export function DossierTile({ icon, title, lines, pill, chevron, onPress }: { ic
           <Ionicons name={icon} size={18} color={Brand.graphite} />
         </View>
         {pill ? <View style={{ height: 22, borderRadius: 11, paddingHorizontal: 8, justifyContent: 'center', backgroundColor: '#FFF1EA' }}><HText weight="bold" size={10} color="#A8431A" style={{ letterSpacing: 0.4 }}>{pill}</HText></View> : null}
-        {chevron ? <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#F4F4F3', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-forward" size={11} color={Brand.graphite} /></View> : null}
+        {chevron ? <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#F4F4F3', alignItems: 'center', justifyContent: 'center' }}><NextChevron size={11} color={Brand.graphite} /></View> : null}
       </View>
       <View style={{ marginTop: 'auto', gap: 3 }}>
         <HText weight="bold" size={14}>{title}</HText>

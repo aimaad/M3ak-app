@@ -17,6 +17,7 @@ import { useConversations, useConversationSearch, useUnfinishedChatJobs, useDele
 import { RenameDialog } from '@/features/chat/rename-dialog';
 import type { ChatConversation } from '@/features/chat/types';
 import { headerFirstName } from '@/features/dashboard/header-format';
+import { NextChevron } from '@/components/next-chevron';
 import { ArrowIcon, HText, MicroLabel, Skeleton } from '@/features/dashboard/home-ui';
 import { useOcrSettings } from '@/features/ocr/hooks';
 import { useLanguage } from '@/i18n/use-language';
@@ -158,7 +159,7 @@ export default function ChatHistoryScreen() {
                       {job.message}
                     </HText>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color="#A8431A" />
+                  <NextChevron size={18} color="#A8431A" />
                 </Pressable>
               ))}
 

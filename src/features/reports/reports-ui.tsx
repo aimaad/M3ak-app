@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BackButton } from '@/components/back-button';
+import { NextChevron } from '@/components/next-chevron';
 import { Pressable, View } from 'react-native';
 
 import { Brand, Palette } from '@/constants/theme';
@@ -91,7 +92,7 @@ export function StatList({ rows }: { rows: StatRow[] }) {
               {r.hint ? <HText size={12} color={Palette.textSecondary}>{r.hint}</HText> : null}
             </View>
             <HText font="display" weight="bold" size={18} color={r.accent ? '#A8431A' : Brand.graphite}>{r.value}</HText>
-            {r.onPress ? <Ionicons name="chevron-forward" size={16} color={Palette.textMuted} /> : null}
+            {r.onPress ? <NextChevron size={16} color={Palette.textMuted} /> : null}
           </View>
         );
         return r.onPress ? <Pressable key={r.label} onPress={r.onPress} accessibilityRole="button">{body}</Pressable> : <View key={r.label}>{body}</View>;

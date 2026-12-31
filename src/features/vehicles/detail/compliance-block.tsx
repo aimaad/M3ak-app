@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { Button, CameraCapture, checkPhoto, DateField, DocumentSlot, FormField, Segmented } from '@/components/form';
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
 import { isAlreadyRecordedError } from '@/features/compliance/api';
@@ -564,7 +565,7 @@ export function ComplianceBlock({ vehicle, now, openKind = null, readOnly = fals
                   </HText>
                 ) : null}
               </View>
-              <Ionicons name={readOnly ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'} size={16} color={Palette.textSecondary} />
+              <NextChevron state={readOnly ? 'forward' : expanded ? 'up' : 'down'} size={16} color={Palette.textSecondary} />
             </Pressable>
 
             {expanded && !readOnly ? (

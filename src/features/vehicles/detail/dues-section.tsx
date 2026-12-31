@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { Button, ChoiceTiles, DangerLink, DateField, FormField, Segmented, TileIconView, type TileIcon } from '@/components/form';
+import { NextChevron } from '@/components/next-chevron';
 import { DUE_TYPE_IMAGE } from '@/constants/due-icons';
 import { Brand, Palette } from '@/constants/theme';
 import { useMyAgency } from '@/features/agency/hooks';
@@ -352,7 +353,7 @@ export function DuesSection({ vehicle, rows: allRows, now, openKind = null, open
                   {sub}
                 </HText>
               </View>
-              <Ionicons name={readOnly ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'} size={16} color={Palette.textSecondary} />
+              <NextChevron state={readOnly ? 'forward' : expanded ? 'up' : 'down'} size={16} color={Palette.textSecondary} />
             </Pressable>
             {expanded && !readOnly ? <EditDue row={row} vehicle={vehicle} now={now} canDelete={canDelete} onClose={() => setOpen(null)} onSaved={() => setSaved(true)} /> : null}
           </View>

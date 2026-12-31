@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -82,7 +83,7 @@ export function PendingDocCard({ entry, errors, uncertain = [], required, onValu
       {licence ? (
         <View style={{ gap: 12 }}>
           <Pressable onPress={() => setMore((m) => !m)} accessibilityRole="button" accessibilityState={{ expanded: more }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}>
-            <Ionicons name={more ? 'chevron-down' : 'chevron-forward'} size={14} color={Brand.graphite} />
+            <NextChevron state={more ? 'down' : 'forward'} size={14} color={Brand.graphite} />
             <HText weight="bold" size={13} color={Brand.graphite}>{t('customer.formUi.moreDetails')}</HText>
             <HText size={12} color={Palette.textSecondary} style={{ flexShrink: 1 }}>{` · ${t('customer.formUi.moreDetailsHint')}`}</HText>
           </Pressable>

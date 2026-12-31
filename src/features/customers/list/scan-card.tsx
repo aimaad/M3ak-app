@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
 
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -73,7 +74,7 @@ export function ManualCard({ onPress }: { onPress: () => void }) {
       </View>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t('customer.create.manualButton')} style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: '#F0F0EE', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <HText weight="bold" size={13} color={Brand.graphite}>{t('customer.create.manualShort')}</HText>
-        <Ionicons name="chevron-forward" size={14} color={Brand.graphite} />
+        <NextChevron size={14} color={Brand.graphite} />
       </Pressable>
     </View>
   );

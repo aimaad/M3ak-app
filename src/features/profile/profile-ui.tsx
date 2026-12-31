@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/components/avatar';
 import { BackButton } from '@/components/back-button';
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { HText } from '@/features/dashboard/home-ui';
 import { useLanguage } from '@/i18n/use-language';
@@ -84,7 +85,7 @@ export function ActionRow({ icon, label, hint, onPress, open }: { icon: keyof ty
         <HText weight="bold" size={15} color={Brand.graphite}>{label}</HText>
         {hint ? <HText size={12} color={Palette.textSecondary}>{hint}</HText> : null}
       </View>
-      <Ionicons name={open ? 'chevron-up' : 'chevron-forward'} size={18} color={Palette.textMuted} />
+      <NextChevron state={open ? 'up' : 'forward'} size={18} color={Palette.textMuted} />
     </Pressable>
   );
 }

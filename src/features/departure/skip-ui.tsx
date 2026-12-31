@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Modal, Pressable, TextInput, View } from 'react-native';
 
 import { Button, FormField, Segmented } from '@/components/form';
+import { NextChevron } from '@/components/next-chevron';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Palette } from '@/constants/theme';
 import { useLanguage } from '@/i18n/use-language';
@@ -70,7 +71,7 @@ export function SkippedDashboard({ inspection, agencyId, reasonLabel, onSaved, o
       <Pressable onPress={() => router.push({ pathname: '/inspection/tableau', params: { inspectionId: inspection.id, agencyId } })} accessibilityRole="button" className="flex-row items-center gap-3 rounded-2xl border border-border px-3 py-3">
         <Ionicons name={inspection.hasDashboardPhoto ? 'checkmark-circle' : 'camera-outline'} size={20} color={inspection.hasDashboardPhoto ? Palette.success : Palette.textSecondary} />
         <ThemedText type="small" style={{ flex: 1, flexShrink: 1 }}>{inspection.hasDashboardPhoto ? t('departure.etat.dashboardDone') : t('departure.etat.dashboardPhoto')}</ThemedText>
-        <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+        <NextChevron size={16} color={Palette.textSecondary} />
       </Pressable>
       <Button label={t('departure.etat.saveContinue')} loading={saving} onPress={save} />
       {onUndo ? (

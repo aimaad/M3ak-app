@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BackButton } from '@/components/back-button';
+import { NextChevron } from '@/components/next-chevron';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, Pressable, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -107,7 +108,7 @@ export function ContractTicket(p: TicketProps) {
             <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', paddingHorizontal: 6 }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' }} />
               <View style={{ flex: 1, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)', marginHorizontal: 4 }} />
-              <Ionicons name="chevron-forward" size={12} color="#EC7A45" />
+              <NextChevron size={12} color="#EC7A45" />
             </View>
           </View>
           <View style={{ flexShrink: 0, alignItems: 'flex-end' }}>

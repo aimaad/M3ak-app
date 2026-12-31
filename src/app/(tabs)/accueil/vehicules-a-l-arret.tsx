@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
+import { NextChevron } from '@/components/next-chevron';
 import { Brand, Palette } from '@/constants/theme';
 import { MONO } from '@/features/customers/list/list-ui';
 import { HText } from '@/features/dashboard/home-ui';
@@ -39,7 +39,7 @@ export default function StoppedVehiclesScreen() {
               <HText weight="bold" size={15} color={Brand.graphite} numberOfLines={1}>{item.label}</HText>
               {vehicle ? <HText size={12} color={Palette.textSecondary} style={{ fontFamily: MONO }}>{isolatePlate(vehicle.immatriculation)}</HText> : null}
             </View>
-            <Ionicons name="chevron-forward" size={16} color={Palette.textMuted} />
+            <NextChevron size={16} color={Palette.textMuted} />
           </Pressable>
         );
       }}
