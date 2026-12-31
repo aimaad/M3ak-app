@@ -1,0 +1,12 @@
+{
+  "name": "BIBIP",
+  "short_name": "BIBIP",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#202527",
+  "theme_color": "#202527",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

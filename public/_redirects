@@ -13,3 +13,6 @@
 /locations/:id/inspection-retour   /locations/[id]/inspection-retour.html   200
 /locations/:id/inspection-analyse  /locations/[id]/inspection-analyse.html  200
 /maintenance/:id                   /maintenance/[id].html                   200
+
+# Toute autre adresse (ex. /accueil) : on sert l'application, qui affiche le bon écran.
+/*  /index.html  200
