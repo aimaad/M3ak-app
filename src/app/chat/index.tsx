@@ -184,7 +184,7 @@ export default function ChatHistoryScreen() {
                     returnKeyType="send"
                     maxLength={600}
                     accessibilityLabel={t('chat.history.askPlaceholder')}
-                    style={{ flex: 1, minWidth: 0, height: 44, color: Brand.white, fontSize: 14, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, paddingVertical: 0 }}
+                    style={{ flex: 1, minWidth: 0, height: 44, color: Brand.white, fontSize: 14, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, paddingVertical: 0, ...(language === 'ar' ? { textAlign: 'right' as const, writingDirection: 'rtl' as const } : null) }}
                   />
                   <Pressable onPress={() => startChat(question)} accessibilityRole="button" accessibilityLabel={t('chat.history.askSend')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Brand.orange, alignItems: 'center', justifyContent: 'center' }}>
                     <ArrowIcon color={Brand.white} size={18} />
@@ -205,7 +205,7 @@ export default function ChatHistoryScreen() {
                   placeholderTextColor={Palette.textSecondary}
                   accessibilityLabel={t('chat.history.searchLabel')}
                   returnKeyType="search"
-                  style={{ flex: 1, height: 44, fontSize: 14, color: Palette.textPrimary, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, paddingVertical: 0 }}
+                  style={{ flex: 1, height: 44, fontSize: 14, color: Palette.textPrimary, fontFamily: language === 'ar' ? HomeFonts.arabic.medium : HomeFonts.text.regular, paddingVertical: 0, ...(language === 'ar' ? { textAlign: 'right' as const, writingDirection: 'rtl' as const } : null) }}
                 />
               </View>
 

@@ -324,7 +324,7 @@ function Conversation({ id, question, draft }: { id: string; question?: string; 
                 returnKeyType="send"
                 editable={!running}
                 accessibilityLabel={t('chat.convo.placeholder')}
-                style={{ fontSize: 15, color: Palette.textPrimary, fontFamily: fieldFont, paddingVertical: 0 }}
+                style={{ fontSize: 15, color: Palette.textPrimary, fontFamily: fieldFont, paddingVertical: 0, ...(language === 'ar' ? { textAlign: 'right' as const, writingDirection: 'rtl' as const } : null) }}
               />
             </View>
             <Pressable
