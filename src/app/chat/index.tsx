@@ -127,9 +127,14 @@ export default function ChatHistoryScreen() {
             <HText font="display" weight="bold" size={17}>
               {t('chat.title')}
             </HText>
-            <Pressable onPress={() => startChat('')} accessibilityRole="button" accessibilityLabel={t('chat.newConversation')} style={circle}>
-              <Ionicons name="create-outline" size={18} color={Palette.textPrimary} />
-            </Pressable>
+            {/* Nouvelle conversation : seulement quand le Chat est activé ; sinon un espace garde le titre centré. */}
+            {active ? (
+              <Pressable onPress={() => startChat('')} accessibilityRole="button" accessibilityLabel={t('chat.newConversation')} style={circle}>
+                <Ionicons name="create-outline" size={18} color={Palette.textPrimary} />
+              </Pressable>
+            ) : (
+              <View style={{ width: 44, height: 44 }} />
+            )}
           </View>
 
           {settingsLoading ? (
