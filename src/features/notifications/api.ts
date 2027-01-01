@@ -115,6 +115,18 @@ export async function registerPushToken(token: string, userId: string, platform:
   if (error) throw error;
 }
 
+export async function registerWebPushSubscription(subscription: { endpoint: string; p256dh: string; auth: string }, userId: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from('web_push_subscriptions')
+    .upsert({ ...subscription, user_id: userId, updated_at: new Date().toISOString() }, { onConflict: 'endpoint' });
+  if (error) throw error;
+}
+
+export async function removeWebPushSubscription(endpoint: string): Promise<void> {
+  const { error } = await getSupabase().from('web_push_subscriptions').delete().eq('endpoint', endpoint);
+  if (error) throw error;
+}
+
 export async function removePushToken(token: string): Promise<void> {
   const { error } = await getSupabase().from('push_tokens').delete().eq('token', token);
   if (error) throw error;

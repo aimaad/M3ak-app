@@ -4,11 +4,17 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { removePushToken } from './api';
+import { removePushToken, removeWebPushSubscription } from './api';
+import { currentWebPushEndpoint } from './web-push';
 
 /** À la déconnexion : ce téléphone ne doit plus recevoir les notifications de la personne qui part. */
 export async function unregisterThisDevice(): Promise<void> {
   try {
+    if (Platform.OS === 'web') {
+      const endpoint = await currentWebPushEndpoint();
+      if (endpoint) await removeWebPushSubscription(endpoint);
+      return;
+    }
     if (!isPushSupported()) return;
     if (!(await Notifications.getPermissionsAsync()).granted) return;
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;

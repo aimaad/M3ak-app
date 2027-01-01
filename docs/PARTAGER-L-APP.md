@@ -19,3 +19,11 @@
 4. Pour une mise à jour : refaire 1 et 2 (même site → « Deploys » → glisser le nouveau dossier).
 
 Limites de la version web : notifications push et mode hors ligne moins fiables que l'app native ; la caméra utilise le moteur simplifié.
+
+## Notifications sur la version web (iPhone, Android, PC)
+Fonctionne pour une app **ajoutée à l'écran d'accueil** (iOS 16.4 ou plus) ; le client active via Réglages des notifications → « Activer les notifications ».
+1. Générer les clés (une seule fois) : `npx web-push generate-vapid-keys`.
+2. Clé privée → secrets Supabase (jamais dans le chat ni dans le code) :
+   `npx supabase secrets set VAPID_PRIVATE_KEY=... VAPID_PUBLIC_KEY=...`
+3. Clé publique → ton `.env` : `EXPO_PUBLIC_VAPID_PUBLIC_KEY=...`, puis `npm run build:web` et remettre `dist` sur Netlify.
+4. Déployer la migration 0160 (`npx supabase db push`) et `send-push` (`npx supabase functions deploy send-push --no-verify-jwt`).

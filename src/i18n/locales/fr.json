@@ -3853,6 +3853,15 @@
       "push": "Notifications sur ce téléphone",
       "pushHint": "Reçues même quand l'application est fermée.",
       "pushUnavailable": "Les notifications sur l'écran de verrouillage ne fonctionnent pas dans Expo Go : elles arrivent avec l'application installée sur le téléphone.",
+      "web": {
+        "title": "Notifications sur cet appareil",
+        "hint": "Reçues même quand BIBIP est fermée.",
+        "enable": "Activer les notifications",
+        "enabled": "Activées sur cet appareil",
+        "needsInstall": "Sur iPhone, ajoutez d'abord BIBIP à l'écran d'accueil (Partager, puis Sur l'écran d'accueil), ouvrez-la depuis l'icône, puis réessayez.",
+        "denied": "Notifications bloquées. Autorisez-les dans les réglages de l'appareil pour BIBIP, puis réessayez.",
+        "error": "Activation impossible. Réessayez."
+      },
       "categories": "Types de notifications",
       "saveError": "Impossible d'enregistrer ce réglage. Réessayez."
     },
